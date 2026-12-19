@@ -227,6 +227,36 @@
     sync();
   }
 
+  // One small pitch pattern per fighter. Text has no speech or recorded samples.
+  const motifs = [
+    [55,62,55,58,50], [74,69,72,77,81], [62,65,69,62,74], [77,74,77,72,69],
+    [81,77,81,84,79], [60,62,67,69,74], [50,55,57,53,50], [72,76,79,84,88], [57,69,58,70,50]
+  ];
+  let caption;
+  function hush(){
+    if(!caption)return;
+    const old=caption;
+    old.gain.setTargetAtTime(0,ctx.currentTime,.006);
+    setTimeout(()=>old.disconnect(),50);
+    caption=null;
+  }
+  function phrase(h,text=h.line,superMove=false){
+    hush();
+    if(!ctx||!enabled||!h)return;
+    const mix=caption=gain(fx,superMove?1:.85);
+    const pattern=motifs[h.i],step=superMove?4/60:.078;
+    const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse][h.i];
+    [...text].forEach((ch,i)=>{
+      if(/[，。！、？… ]/.test(ch))return;
+      const t=ctx.currentTime+i*step;
+      const pitch=hz(pattern[i%pattern.length]+(superMove?5:0));
+      const vol=wave==='square'?.079:.157;
+      const duration=step*(i%3===0?.91:.72);
+      note(mix,t,wave,pitch,duration,vol,pitch*(h.i%2?1.08:.9),.003,.5);
+      note(mix,t+.006,'triangle',pitch*2,duration*.68,.051,pitch*1.98,.002,.3);
+    });
+  }
+
   const last = {};
   function play(event) {
     if (!ctx || !enabled || ctx.state === 'closed') return;
@@ -303,6 +333,15 @@
         tone(pulse, 596, 84, 0.33, 0.24);
         rush(2800, 690, 0.39, 0.45, 0.033);
         break;
+      case 'finisher':
+        // Abrupt crack, delayed low impact, then a descending noise tail.
+        rush(7200,810,.095,.96);
+        tone('square',685,85,.086,.16);
+        tone(pulse,216,43,.28,.43,.018);
+        tone('sine',122,35,.61,.83,.02);
+        rush(2140,120,.58,.76,.026,.04);
+        rush(4500,150,.36,.37,.03,.14);
+        break;
       case 'hit':
       case 'smash':
       case 'ko': {
@@ -346,5 +385,5 @@
     else unlock();
   });
 
-  window.sound = { unlock, enable, scene, play };
+  window.sound = { unlock, enable, scene, play, phrase, hush };
 })();

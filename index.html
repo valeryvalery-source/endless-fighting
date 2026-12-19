@@ -8,15 +8,16 @@
   <title>ENDLESS 格斗挑战 · 无垠</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23130e39' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ff6626' d='M4 4h10v3H7v1h5v3H6v1h6v3H2z'/%3E%3Cpath fill='%23ffed9e' d='M5 2h10v3H8L7 7h6v2H4z'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="cover.webp">
-  <link rel="stylesheet" href="style.css?v=44e7d7ef75">
-  <script defer src="art.js?v=44e7d7ef75"></script>
-  <script defer src="roster.js?v=44e7d7ef75"></script>
-  <script defer src="intro.js?v=44e7d7ef75"></script>
-  <script defer src="sprites.js?v=44e7d7ef75"></script>
-  <script defer src="combat.js?v=44e7d7ef75"></script>
-  <script defer src="sound.js?v=44e7d7ef75"></script>
-  <script defer src="fx.js?v=44e7d7ef75"></script>
-  <script defer src="game.js?v=44e7d7ef75"></script>
+  <link rel="stylesheet" href="style.css?v=ad0ef8b0ca">
+  <script defer src="art.js?v=ad0ef8b0ca"></script>
+  <script defer src="roster.js?v=ad0ef8b0ca"></script>
+  <script defer src="intro.js?v=ad0ef8b0ca"></script>
+  <script defer src="sprites.js?v=ad0ef8b0ca"></script>
+  <script defer src="combat.js?v=ad0ef8b0ca"></script>
+  <script defer src="sound.js?v=ad0ef8b0ca"></script>
+  <script defer src="fx.js?v=ad0ef8b0ca"></script>
+  <script defer src="ultimate.js?v=ad0ef8b0ca"></script>
+  <script defer src="game.js?v=ad0ef8b0ca"></script>
 </head>
 <body>
   <main id="game" data-page="home">
@@ -33,7 +34,7 @@
       </nav>
       <div id="featured" aria-label="英雄登场">
         <button data-action="leadPrev" aria-label="上一位英雄" title="上一位英雄 Q"><i data-icon="back"></i></button>
-        <button data-action="leadSpeak" title="重播招式与台词"><canvas width="176" height="126"></canvas><span class="lead-copy"></span></button>
+        <button data-action="leadSpeak" title="重播招式和台词像素音"><canvas width="176" height="126"></canvas><span class="lead-copy"></span></button>
         <button data-action="leadNext" aria-label="下一位英雄" title="下一位英雄 E"><i data-icon="next"></i></button>
       </div>
       <div class="links">
@@ -49,6 +50,7 @@
         <div id="hud"></div>
         <div id="announce" aria-live="polite"></div>
         <div id="keys"></div>
+        <div id="theater-tools" hidden></div>
       </div>
       <div id="touch"></div>
     </section>

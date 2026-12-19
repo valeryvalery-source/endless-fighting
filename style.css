@@ -477,6 +477,45 @@ button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:cen
  .try-input button{min-height:2.6em}
 }
 @media(max-height:480px) and (orientation:landscape){
- .panel.lab{font-size:3dvh;gap:.65em;padding:1em 1.25em}
+ .panel.lab{font-size:2.86dvh;gap:.58em;padding:.85em 1.25em}
  .try-input button{min-height:2.4em}
 }
+/* Five techniques per fighter. The selected effect stays with the demonstration. */
+.lab .tech{margin:0 0 .25em}
+.lab .effect{color:#d2d1fa;min-height:1.6em;font-size:.86em;line-height:1.35;padding:0 .65em}
+.lab .routes-list button{padding:.64em .68em}
+.lab .routes-list button.active{box-shadow:inset .2em 0 var(--gold)}
+.lab .routes-list button span:first-child{white-space:nowrap}
+.lab .routes-list button span+span{gap:.22em}
+.lab .routes-list button kbd{font-size:.88em}
+.lab .sequence kbd.lit{border-color:var(--accent)}
+.fighter-card .try{margin-top:.5em;gap:.6em}
+.duo .fighter-card .try button{padding:.5em .64em;white-space:nowrap;font-size:.84em}
+#battle.theater{justify-content:center}
+.theater :is(#keys,#touch,#hud){display:none}
+#theater-tools{position:absolute;inset:0;z-index:3;background:linear-gradient(#07041ee8,transparent 16%,transparent 83%,#07041ee8);font-size:1.5em;text-shadow:0 .12em #080518}
+#theater-tools button{font-size:1em;border:.1em solid #a5a0cf;padding:.48em .88em .58em;background:#100c2dec;box-shadow:0 .18em #05041d;display:flex;align-items:center;gap:.25em;white-space:nowrap}
+#theater-tools button:hover{border-color:var(--accent);color:var(--accent)}
+#theater-tools [data-action=back]{position:absolute;top:1em;left:1.35em}
+#theater-tools [data-action=repeat]{background:var(--accent);color:#100c2d;border-color:#ffffffe0;padding-inline:1.4em}
+.feature-name{position:absolute;top:1.52em;right:1.55em;color:var(--accent);display:flex;align-items:center;gap:1em}
+.feature-name small{color:white}
+.art-controls{position:absolute;display:flex;bottom:1em;left:50%;transform:translateX(-50%);gap:.75em}
+@media(max-aspect-ratio:11/10){
+ .duo .fighter-card .try{gap:.35em}
+ .duo .fighter-card .try button{font-size:.85em;padding:.48em .45em}
+ .lab .routes-list button{padding:.51em .82em}
+ .theater #view{overflow:visible}
+ .theater #theater-tools{font-size:min(3.5vw,2.3dvh);background:none}
+ .theater .feature-name{top:-2.85em;right:1em}
+ .theater #theater-tools [data-action=back]{top:-3.5em;left:1em}
+ .theater .art-controls{bottom:-4.4em;gap:.45em}
+ .theater #theater-tools button{min-height:3em}
+}
+@media(pointer:coarse) and (min-aspect-ratio:11/10){#theater-tools{font-size:1.86em}}
+
+.cinematic .move,.cinematic .combo{visibility:hidden}
+.art-stats{position:absolute;top:4em;right:1.55em;letter-spacing:.045em;color:#fff5b9}
+.art-stats:not(:empty){padding:.42em .7em .5em;border-right:.22em solid var(--accent);background:#0a0628d4}
+@media(max-aspect-ratio:11/10){.art-stats{top:.6em;right:.7em;font-size:.87em}}
+@media(pointer:coarse) and (orientation:landscape){.cinematic #touch{opacity:.2}}

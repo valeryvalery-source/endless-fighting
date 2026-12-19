@@ -1,23 +1,9 @@
-// Stage entrances and voiced exhibition loops run on the same clock as combat.
+// Stage entrances and exhibition loops run on the combat clock.
 (() => {
 'use strict';
-const files=['round1.wav','round2.wav','round3.wav','fight.wav'];
-const lines={
- pan:'line-pan.wav', zoe:'line-zoe.wav', river:'line-river.wav',
- x:'line-x.wav', lee:'line-lee.wav', sample:'line-sample.wav',
- jessie:'line-jessie.wav', scarlett7:'line-scarlett7.wav', nikolaos:'line-nikolaos.wav'
-};
-const voices=new Map();
-let voice=null;
-function load(id){
- if(!voices.has(id))voices.set(id,new Audio(typeof id==='number'?files[id]:lines[id]));
- return voices.get(id);
-}
-function stop(){if(voice){voice.pause();voice=null}}
+function stop(){sound.hush()}
 function speak(id,muted){
- stop();if(muted)return;
- voice=load(id);voice.currentTime=0;voice.volume=typeof id==='number'?.9:.88;
- voice.play().catch(()=>{});
+ if(!muted)sound.phrase(window.endlessCast.find(h=>h.id===id));
 }
 const clamp=u=>Math.max(0,Math.min(1,u));
 const {sin,cos,PI,round}=Math,TAU=2*PI;
@@ -121,9 +107,12 @@ class Exhibition{
   c.clearRect(0,0,w,H);c.save();
   c.imageSmoothingEnabled=false;
   if(opts.flip){c.translate(w,0);c.scale(-1,1)}
-  const center=combo?Math.max(a.x+28,Math.min((a.x+b.x)/2,a.x+w*.21)):a.x;
-  const y=H-(combo?16:9);
-  c.translate(round(w*(combo?.5:(opts.center||.375))-center),y-303);
+  // Frame the launch apex and the knockback together, even on the 292 px pad.
+  const center=combo?(a.x+b.x)/2:a.x;
+  const y=H-(combo?13:9);
+  const scale=combo?Math.min(1,y/(303-Math.min(a.y,b.y)+101),w/(Math.abs(a.x-b.x)+112)):1;
+  c.translate(round(w*(combo?.5:(opts.center||.375))-scale*center),round(y-303*scale));
+  c.scale(scale,scale);
   for(const f of combo?[a,b]:[a]){
    const x=round(f.x);
    c.fillStyle='#03051fb0';c.beginPath();c.ellipse(x,304,31,5,0,0,TAU);c.fill();
@@ -143,8 +132,5 @@ class Exhibition{
  }
 }
 window.Exhibition=Exhibition;
-window.opening={entry,speak,stop,load,
- pause(){if(voice)voice.pause()},
- resume(){if(voice&&!voice.ended)voice.play().catch(()=>{})}
-};
+window.opening={entry,speak,stop};
 })();
