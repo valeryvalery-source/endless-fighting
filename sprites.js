@@ -33,22 +33,41 @@
   const wood = ramp('371a2f 69312b a85637 cc7945 e8a35e fddb8b');
   const flame = ramp('8d1644 cf1c34 f94022 ff8420 ffd63d ffffc4');
   const ghost = ramp('132859 1b4b94 2981e2 52c8ff 8bffff e4ffff');
-  const rigs = {
-    // hip height, shoulder width, arm, thigh, shin, head offset, armor, trim, energy
-    pan:   [35, 8, 5, 6, 5, 6, steel, steel, aqua],
-    zoe:   [39, 6, 4, 5, 4, 4, black, purple, pink],
-    evan:  [33,10, 7, 7, 7, 4, steel, gold, red],
-    lily:  [34, 6, 4, 5, 4, 5, teal, blue, coral],
-    river: [36, 9, 6, 6, 6, 5, black, silver, silver],
-    james: [34,12, 9, 7, 6, 9, ash, purple, gold],
-    xuan:  [37, 6, 4, 5, 4, 4, silver, gold, flame],
-    x:     [39, 7, 5, 5, 5, 4, black, steel, ghost]
+  const lavender=ramp('403059 67558b 9585b3 b4acd0 dbd5f1 fdf7ff');
+  const turquoise=ramp('073a58 006077 0ca59f 32e3d6 60fff0 deffff');
+  const pale=ramp('6c4551 a57070 e49586 ffd0ac ffeacb fff6e9');
+  const brown=ramp('26152b 452534 703635 a35a42 cb8465 fdb47c');
+  const umber=ramp('361933 58232c 873e35 b16a48 dc935f ffc989');
+  const willow=ramp('103039 0c534c 18896d 2cca88 8ef7b8 e0ffdf');
+  const ivory=ramp('4a3d64 7c6b8d af9eb4 d7c7cd fff1e5 fffffb');
+  // The pivot and cadence are specific to each style of movement.
+  // Hands: forward x/y, rear x/y (relative to collar), angle of weapon.
+  const rigs={
+    pan:{ hips:36, width:8, arm:5, thigh:6, shin:5, shirt:steel, trim:steel, glow:aqua,
+      pace:22, breath:63, stride:19, lean:3, ready:[3,19,21,7,32], win:[-14,-20,16,22,-131], reach:[52,63,69] },
+    zoe:{ hips:40, width:6, arm:4, thigh:5, shin:4, shirt:black, trim:purple, glow:pink,
+      pace:23, breath:83, stride:14, lean:-1, ready:[5,21,24,10,0], win:[19,-13,-9,21,0], reach:[44,52,46] },
+    x:{ hips:40, width:8, arm:5, thigh:5, shin:5, shirt:black, trim:steel, glow:ghost,
+      pace:26, breath:89, stride:16, lean:1, ready:[-1,21,20,12,27], win:[14,0,15,23,-63], reach:[49,60,59] },
+    river:{ hips:36, width:9, arm:6, thigh:6, shin:6, shirt:black, trim:silver, glow:gold,
+      pace:21, breath:48, stride:20, lean:2, ready:[3,15,22,6,0], win:[-11,-21,14,2,0], reach:[45,52,57] },
+    lee:{ hips:36, width:9, arm:5, thigh:6, shin:5, shirt:silver, trim:silver, glow:turquoise,
+      pace:19, breath:36, stride:20, lean:6, ready:[6,6,19,-1,0], win:[13,-17,-9,-18,0], reach:[45,51,57] },
+    sample:{ hips:37, width:6, arm:4, thigh:5, shin:4, shirt:silver, trim:lavender, glow:lavender,
+      pace:20, breath:64, stride:16, lean:2, ready:[6,15,22,8,-16], win:[18,-13,12,22,-66], reach:[43,46,45] },
+    scarlett7:{ hips:40, width:6, arm:4, thigh:5, shin:4, shirt:ivory, trim:ivory, glow:aqua,
+      pace:27, breath:85, stride:13, lean:-1, ready:[15,14,-8,19,0], win:[22,-13,-12,5,0], reach:[46,53,59] },
+    jessie:{ hips:32, width:6, arm:4, thigh:5, shin:4, shirt:black, trim:black, glow:ghost,
+      pace:18, breath:51, stride:15, lean:2, ready:[8,12,23,14,16], win:[10,15,18,-9,-22], reach:[45,51,49] },
+    nikolaos:{ hips:37, width:8, arm:5, thigh:6, shin:5, shirt:black, trim:steel, glow:willow,
+      pace:24, breath:72, stride:19, lean:1, ready:[5,17,18,13,-6], win:[-8,-11,19,10,-121], reach:[46,48,47] }
   };
 
   let ox,oy;
   function at(x,y) { ox = X+round(x); oy = Y+round(y); }
   function dot(c,x,y) { base[(y+oy)*W + x+ox] = c; }
   function rect(c,x,y,w,h) {
+    x=round(x);y=round(y);
     const end = (y+oy+h)*W;
     for(let i=(y+oy)*W+x+ox; i<end; i+=W) base.fill(c,i,i+w);
   }
@@ -87,6 +106,7 @@
     }
   }
   function tile(c,x,y,rx,ry=rx,cut=round(min(rx,ry)*.5)) {
+    x=round(x);y=round(y);
     for(let j=-ry;j<=ry;j++) {
       const edge=max(0,abs(j)-ry+cut);
       const i=(oy+y+j)*W+ox+x;
@@ -128,75 +148,54 @@
 
   function leg(id,rig,back,hx,hy,kx,ky,fx,fy,kick) {
     const joint = back ? -4 : 4;
-    const w=rig[3], r=rig[4], tech=id==='river'||id==='evan';
-    const cloth=id==='xuan', ape=id==='james', fish=id==='lily';
-    const custom=profiles[id];
-    const pal=custom?rig[6]:tech?steel:cloth?red:ape?ash:id==='pan'?steel:fish?teal:black;
-    const boot=custom?(custom.dress==='machine'||custom.dress==='armor'?rig[7]:rig[6]):tech?(id==='river'?black:gold):cloth?silver:ape?ash:id==='pan'?steel:fish?teal:id==='zoe'?purple:black;
-    const trim=rig[8], k=back?0:1;
+    const w=rig.thigh, r=rig.shin, tech=id==='river';
+    const pal=id==='scarlett7'?pale:id==='pan'||tech?steel:rig.shirt;
+    const boot=id==='scarlett7'?pale:id==='zoe'?purple:id==='pan'?steel:id==='lee'?silver:black;
+    const trim=rig.glow, k=back?0:1;
     at(0,0);
     limb(hx+joint,hy,kx,ky,w+1,w-1,pal,back,tech||id==='pan');
-    if (id==='zoe'||fish) {
+    if (id==='zoe'||id==='nikolaos') {
       const y=round(mix(hy,ky,.54));
       const x=round(mix(hx+joint,kx,.54));
       span(ink,x-w,y+1,x+w,y-1,2);
       line(boot[k+2],x-w+2,y+1,x+w,y-1);
       rect(trim[k+2],x+w-2,y-2,2,2);
     }
-    limb(kx,ky,fx,fy,r+1,min(4,r-1),boot,back,!ape);
+    limb(kx,ky,fx,fy,r+1,min(4,r-1),boot,back,id!=='scarlett7');
     tile(ink,kx+2,ky,r-1,r-1);
     tile((tech?steel:boot)[k+1],kx+2,ky,r-2,r-2);
     line(boot[k+3],kx+1,ky-r+2,kx+r-1,ky-r+2);
-    if (tech || fish || id==='pan') {
+    if (tech || id==='lee' || id==='pan') {
       rect(trim[k+2],kx+r-2,ky-1,2,2);
       line(boot[k+3],kx+r-2,ky+5,fx+r-2,fy-3);
     }
     if(kick) {
       tile(ink,fx+2,fy,5,10);
-      tile(steel[2],fx+2,fy,4,9);
+      tile(boot[2],fx+2,fy,4,9);
+      rect(black[1],fx+1,fy-8,2,16);
+      line(boot[4],fx-1,fy-7,fx+4,fy-7);
       rect(silver[3],fx+3,fy-7,2,14);
       return;
     }
     at(fx,fy);
     const t=back?7:10;
+    if(id==='scarlett7') {
+      poly(ink,-4,-3,3,-4,5,0,t+1,4,t,5,5,5,-1,1,-2,5,-4,5);
+      poly(gold[k+1],-3,-3,3,-3,4,0,t,4,5,4,-2,0,-3,4);
+      line(gold[5],-2,-2,4,0);line(gold[4],5,4,t,4);
+      return;
+    }
     poly(ink,-r,-3, r-1,-4, r+1,-1, t,1,t+1,5,-r,5);
     poly(boot[k],1-r,-2,r-1,-3,r,0,t,2,t,3,1-r,3);
     poly(boot[k+1],-1,-2,r-1,-3,r,0,t,2,1,2,-2,0);
     line(boot[k+3],r,0,t-1,1);
-    rect(ape?ash[3]:black[3],2-r,4,t+r-4,1);
-    if(!ape) rect(boot[k+3],2-r,1,2,1);
+    rect(black[3],2-r,4,t+r-4,1);
+    if(id!=='scarlett7') rect(boot[k+3],2-r,1,2,1);
     if(tech) {
       rect(black[0],1-r,0,2*r,2);
       rect(steel[3],2-r,0,r,1);
       rect(steel[5],r-2,0,2,1);
       line(steel[2],r+2,3,t+1,3);
-    }
-  }
-
-  function longcoat(id,hx,hy,t,flow,front) {
-    const pure=id==='xuan', zoe=id==='zoe', dark=id==='x';
-    const pal=pure?silver:zoe?purple:dark?black:id==='evan'?gold:purple;
-    const bright=pure?gold:zoe?pink:dark?ghost:gold;
-    const dy=round(sin(t*.75)*2)-round(flow*8);
-    const dx=round(3*cos(t*.75))+round(flow*9);
-    at(hx,hy);
-    if(!front) {
-      poly(ink,-6,-13,6,-10,17,12,27,21+dy,11,26+dy,-7,22+dy,-29-dx,26+dy,-22-dx,19+dy,-35-dx,18+dy,-22,10);
-      poly(pal[0],-6,-9,6,-8,16,13,24,20+dy,8,24+dy,-7,19+dy,-25-dx,23+dy,-15,12,-27-dx,16+dy);
-      poly(pal[1],6,-4,16,14,24,20+dy,14,22+dy,5,12);
-      line(pal[3],19,17+dy,24,20+dy);
-    } else {
-      const tail=dark||zoe ? 24 : 21;
-      poly(ink,-9,-7,1,-2,-3,10,-14,tail,-32-dx,tail+dy,-22-dx,18+dy,-37-dx,17+dy,-26-dx,11+dy,-15,5);
-      poly(pal[1],-8,-7,0,-1,-5,10,-15,tail-1,-29-dx,tail+dy-1,-17-dx,16+dy,-34-dx,16+dy,-20,10);
-      poly(pal[2],-7,-6,-2,-3,-9,10,-20,18+dy,-33-dx,16+dy,-16,9);
-      poly(pal[pure?4:3],-8,-5,-5,-4,-13,8,-25-dx,15+dy,-33-dx,16+dy,-18,8);
-      path(bright[pure?3:2],0,-1,-7,12,-17,tail-2,-27-dx,tail+dy-1);
-      if (pure) {
-        poly(silver[4],0,0,6,-2,10,11,17,23,6,28,2,16);
-        path(gold[3],1,0,4,15,8,26,16,22);
-        poly(gold[2],10,15,14,20,11,23,8,18);
-      }
     }
   }
 
@@ -227,54 +226,6 @@
     line(red[2],-2,-8,0,-1);
     line(black[0],6,-2,13,-2);
     line(umber[4],8,-1,13,-1);
-  }
-  function robot(hurt,t) {
-    tile(ink,0,-10,11,10,6);
-    tile(gold[1],0,-10,10,9,5);
-    poly(gold[2],-10,-11,-5,-18,2,-19,9,-15,10,-10);
-    poly(gold[3],-6,-17,1,-19,6,-17,9,-13,3,-13,0,-16);
-    path(gold[5],-6,-18,-1,-20,4,-19,8,-16);
-    path(ink,-5,-18,0,-16,3,-11);
-    path(gold[4],-2,-18,1,-16,4,-12);
-    poly(ink,-5,-12,10,-11,11,-7,9,-1,6,1,0,1,-5,-3);
-    poly(steel[3],-4,-9,8,-8,9,-2,6,0,1,0,-4,-4);
-    poly(steel[5],0,-8,4,-7,6,-5,7,-2,4,-1,3,-4,0,-6);
-    path(ink,0,-9,1,-5,-1,-3,1,0);
-    rect(gold[2],-3,-4,3,4);
-    tile(ink,-8,-8,4,5);
-    tile(gold[2],-8,-8,3,4);
-    tile(black[2],-9,-8,2,3);
-    line(gold[4],-10,-12,-7,-12);
-    tile(ink,7,-10,5);
-    tile(red[1],7,-10,4);
-    rect(red[3],-3,-11,14,1);
-    tile(red[3],7,-10,3);
-    if (!hurt) {
-      tile(red[5],7,-10,2);
-      tile(white,7,-10,1);
-      if(sin(t)>0) rect(red[4],10,-10,6,1);
-    }
-  }
-  function gorilla(hurt) {
-    const f=black;
-    poly(f[1],-17,-10,-11,-17,-13,-17,-7,-20,2,-20,8,-16,12,-10,16,-5,15,0,10,5,1,5,-4,3,-9,6,-8,2,-16,2,-12,-3,-18,-1,-14,-7);
-    poly(f[2],-15,-11,-7,-19,4,-18,9,-13,-3,-14,-14,-6,-9,-11);
-    path(purple[3],-17,-11,-10,-17,-4,-20,3,-20,7,-17);
-    path(f[4],-8,-16,-4,-18,1,-18);
-    tile(ink,-6,-10,4);
-    tile(ash[3],-6,-10,3);
-    tile(ash[1],-5,-10,2);
-    poly(ash[3],-2,-13,7,-15,11,-10,14,-7,16,-4,14,0,10,1,3,-1,-2,-6);
-    poly(ash[4],3,-7,11,-10,15,-6,15,-3,7,-4);
-    poly(ink,-2,-15,3,-16,11,-12,9,-10,4,-10);
-    poly(ash[3],0,-15,4,-17,11,-13,11,-12,4,-14);
-    if (!hurt) { rect(red[4],6,-12,2,2); dot(white,7,-12); }
-    tile(black[1],11,-9,4,2);
-    line(ash[4],11,-11,14,-9);
-    path(ink,5,-4,8,-5,15,-4);
-    line(ash[5],7,-3,13,-3);
-    path(ash[2],-2,-2,4,2,10,3,15,-1);
-    line(red[1],3,-10,0,-7);
   }
   function soldier(hurt) {
     tile(pale[2],0,-10,9,10,5);
@@ -329,1741 +280,715 @@
     tile(black[0],0,-3,2);
     rect(steel[2],0,-4,1,3);
   }
-  function blaze(x,y,size,t) {
-    const f=round(2*sin(t*4+x));
-    const a=axis(x,y,x+size,y);
-    a(flame[2],-size,0,-size-1,-size-2,-2,-size+f,-4,-size*2-2,2,-size-1,size,-size*2+f,size,0,0,3);
-    a(flame[4],-size+1,-1,-1,-size,-2,-size*2,3,-size+1,size,-size-1,size-1,0,0,2);
-    a(flame[5],-2,0,0,-size-2,2,0);
-    dot(flame[3],x+f-1,y-size*2-5+f);
-  }
-  // Three agile fighters share a side profile, each has a unique silhouette.
-  function profile(id,hurt,t,flow) {
-    const sea=id==='lily', fire=id==='xuan';
-    const face=sea?teal:fire?red:skin;
-    const gleam=sea||fire?gold:pink;
-    const m=round(sin(t)*2)-round(flow*6);
-    if(sea) {
-      poly(coral[1],-6,-4,-20,m,-12,-8,-22,-5+m,-16,-12,-9,-14,-20,-15+m,-12,-21,-3,-23,5,-20,9,-15,3,-6);
-      poly(coral[2],-21,-6+m,-14,-12,-4,-14,-13,-9,-17,-4+m,-11,-6,-15,-2+m,-8,-4,3,-9,6,-15,-3,-19,-17,-16+m,-8,-21,1,-22,6,-20,9,-16,-2,-9);
-      path(coral[4],-18,-17+m,-12,-20,-5,-21,-1,-19);
-      path(aqua[3],-21,-6+m,-15,-12,-6,-14);
-      line(coral[3],-13,-11,-5,-12);
-    } else if (fire) {
-      poly(silver[1],4,-18,-5,-20,-12,-12,-16,0,-26,10+m,-10,8+m,-1,2);
-      poly(silver[4],3,-18,-6,-18,-11,-12,-15,2,-23,9+m,-13,6+m,-3,-5);
-      path(gold[2],-20,6+m,-13,0,-9,-11,0,-19);
-      path(gold[4],-18,6+m,-11,0,-7,-11,-1,-17);
-      for(let i=-1;i<3;i++) {
-        const y=-13+i*4;
-        poly(gold[3],-10,y,-17,y-3,-11,y-2);
-      }
-      for(let i=0;i<4;i++) blaze(-7+4*i,-14+(i-1)*(i-1),4,t+i);
-    } else {
+
+  function face(id,t,wind,hurt) {
+    if(id==='pan') return doberman(hurt);
+    if(id==='river') return soldier(hurt);
+    if(id==='x') return walker(hurt,t,wind);
+    const scarlet=id==='scarlett7', sample=id==='sample', medic=id==='nikolaos';
+    const lee=id==='lee', elf=id==='jessie', zoe=id==='zoe';
+    const skinTone=elf?silver:medic?sand:zoe?skin:pale;
+    const f=skinTone, m=round(1.7*sin(t*1.4)-wind*7);
+    if(zoe) {
       poly(black[1],7,-12,8,-17,3,-20,-6,-19,-13,-14,-23,-14+m,-17,-11+m,-9,-11,-24,-7+m,-16,-5+m,-28,3+m,-17,2+m,-6,-2,-14,5+m,0,1);
       poly(black[3],-23,-8+m,-10,-12,-19,-13+m,-10,-15,-6,-18,3,-17,-7,-11,-16,-5+m,-23,m,-13,-6+m);
       path(purple[3],-20,-12+m,-10,-15,-5,-19,1,-20,6,-18);
       path(pink[3],-23,-7+m,-14,-8+m,-9,-11);
       path(purple[4],-24,1+m,-15,-3+m,-8,-8);
     }
-    poly(face[2],-4,-12,3,-17,8,-14,8,-10,11,-7,9,-6,8,-1,6,0,1,-2,1,3,-5,1);
-    poly(face[sea?4:3],-2,-10,4,-14,7,-12,8,-9,11,-7,9,-6,8,-2,6,-1,3,-2,-1,-6);
-    if(!sea) poly(face[4],1,-10,6,-13,8,-9,10,-7,6,-7,3,-5);
-    path(ink,0,-12,3,-12,7,-10);
-    line(ink,1,-10,7,-9);
+    tile(f[1],0,-10,9,9,5);
+    poly(f[2],-7,-11,3,-17,8,-14,9,-9,11,-7,10,-5,9,-1,6,0,-1,-2,-2,2,-6,2);
+    poly(f[3],-2,-12,6,-16,9,-10,11,-7,9,-6,8,-1,5,-1,-2,-6);
+    poly(f[4],0,-12,5,-15,8,-11,10,-7,5,-7,2,-6);
+    tile(f[2],-5,-8,2,3); line(f[1],-6,-10,-5,-7);
+    path(lee?turquoise[2]:black[0],0,-13,3,-12,8,-11);
+    path(ink,1,-11,4,-10,8,-10);
     if(!hurt) {
-      rect(white,3,-9,4,2);
-      rect(gleam[1],5,-9,2,2);
-      dot(gleam[4],5,-9);
-      dot(ink,7,-9);
+      rect(white,4,-9,4,2);rect(black[1],6,-9,2,2);
+      dot(zoe?pink[3]:lee?turquoise[3]:ash[4],7,-9);
     }
-    line(sea?teal[0]:red[1],6,-4,8,-4);
-    if(sea) {
-      poly(teal[2],-1,-8,-7,-12,-16,-13,-9,-8,-12,-5,-5,-6,-7,-3,-3,-4);
-      path(teal[5],-14,-13,-6,-11,-2,-9);
-      poly(coral[3],-12,-12,-5,-10,-8,-9);
-      path(black[1],-9,-12,-5,-15,5,-18,10,-15);
-      for(let i=1;i<12;i+=8) {
-        tile(ink,i,-16,5,4); tile(gold[3],i,-16,4,3);
-        tile(blue[1],i,-16,3,2); rect(aqua[3],i-1,-16,4,2); dot(ice,i-1,-17);
+    line(medic||lee?f[1]:red[1],6,-4,9,-4);
+    if(scarlet) {
+      poly(brown[1],-12,-1,-14,-6,-11,-16,-6,-21,4,-21,10,-16,12,-10,8,-13,6,-17,1,-14,-4,-10,-3,-4,-8,3,-9,8,-17,14+m,-13,6);
+      poly(wood[2],-15,11+m,-11,4,-12,-6,-9,-15,-5,-20,4,-20,8,-16,4,-18,-3,-11,-6,-3,-10,3);
+      path(wood[4],-11,-2,-10,-12,-6,-18,-1,-21,6,-19);
+      path(wood[3],-17,12+m,-12,4,-12,-2,-8,-6,-7,-12,-1,-17);
+      path(gold[4],0,-14,5,-13,8,-15);
+      tile(gold[2],-4,-7,2);dot(lemon,-4,-8);
+      path(gold[4],-4,-6,-3,-3,-4,-2,-5,-3,-4,-4);
+      tile(gold[3],-4,0,1);dot(ice,-4,0);
+    } else if(sample) {
+      const l=lavender;
+      poly(l[1],-13,4,-13,-11,-10,-18,-5,-21,3,-21,9,-16,10,-11,6,-13,4,-11,2,-15,0,-11,-2,-13,-3,3,-7,6);
+      poly(l[3],-12,3,-12,-11,-9,-17,-4,-20,3,-20,8,-16,9,-13,5,-15,3,-12,1,-16,-2,-12,-5,-2,-7,5);
+      path(l[5],-12,-12,-9,-17,-5,-20,1,-20);
+      path(l[4],-11,1,-10,-11,-6,-17,-1,-19);
+      path(l[2],-8,3,-7,-9,-4,-15);
+      rect(l[1],-7,-13,2,5);line(l[4],-6,-12,-6,-10);
+      line(l[1],-4,-10,10,-10);
+      for(const u of [10,4]){
+        tile(l[0],u,-9,4);tile(pale[5],u,-9,3);
+        rect(l[1],u-2,-10,5,1);
+        if(!hurt){rect(l[0],u,-9,2,2);dot(l[4],u,-9);}
       }
-    } else if (fire) {
-      blaze(-6,-9,4,t);
-      poly(gold[3],-4,-16,4,-20,9,-16,6,-13,5,-16,1,-16);
-      tile(red[3],5,-16,1);
-      path(gold[5],-8,-14,-4,-18,2,-20,6,-19);
-      line(red[5],-2,-6,0,-5);
+      line(purple[2],2,-5,3,-3);line(purple[2],5,-5,5,-4);
+      line(l[1],7,-3,9,-3);
+    } else if(elf) {
+      poly(silver[1],-3,-5,-12,-8,-18,-16,-7,-13,-2,-9);
+      poly(silver[3],-4,-6,-11,-9,-17,-16,-5,-12);
+      path(silver[5],-17,-16,-9,-13,-4,-12);
+      line(ash[2],-12,-12,-6,-9);
+      tile(brown[1],-5,-22,5,5);tile(brown[2],-5,-23,4,3);
+      path(brown[4],-8,-25,-4,-26,-2,-24);
+      rect(brown[0],-9,-20,9,2);
+      poly(brown[1],-11,-10,-10,-15,-6,-19,3,-20,8,-17,10,-11,4,-14,3,-9,-1,-13,-6,-10,-8,-6);
+      path(brown[3],-10,-12,-6,-17,0,-19,6,-17,9,-13);
+      path(brown[4],-6,-14,-2,-17,3,-16);
+      for(const x of [-7,10]) for(let i=0;i<5;i++) {
+        const u=x-round(i*wind)-i%2+round(i*sin(t*2)*.35);
+        tile(brown[1],u,-6+i*3,2);
+        line(brown[3],u-1,-5+i*3,u+1,-7+i*3);
+        if(i===4)rect(black[0],u-2,6,5,2);
+      }
+      tile(steel[1],5,-9,5);tile(steel[3],5,-9,4);
+      path(steel[5],1,-10,3,-13,7,-12);
+      tile(ghost[1],5,-9,3);
+      if(!hurt){tile(ghost[3],5,-9,2);tile(white,6,-9,1);}
+    } else if(lee) {
+      const l=turquoise;
+      poly(l[1],-9,-6,-11,-14,-9,-18,-3,-21,3,-20,8,-22,11,-17,9,-12,7,-16,7,-12,4,-15,3,-18,1,-12,0,-16,-3,-10,-6,-10);
+      poly(l[3],-9,-9,-10,-14,-8,-18,-3,-21,3,-19,8,-21,10,-16,9,-13,7,-17,5,-14,3,-18,-2,-15,-3,-12);
+      path(l[4],-10,-13,-7,-18,-2,-20,4,-18,8,-20);
+      path(l[5],-5,-19,-2,-20,1,-19);
+      path(l[2],-6,-13,-2,-16,3,-17,5,-13);
+      line(l[3],6,-15,6,-12);
+      rect(l[3],2,-13,2,1);rect(white,6,-5,3,1);
+    } else if(medic) {
+      poly(black[1],-10,-6,-11,-14,-7,-20,2,-21,8,-18,10,-13,6,-16,2,-16,-4,-11,-6,-12);
+      poly(black[3],-9,-13,-5,-18,1,-20,8,-17,3,-18,-3,-14);
+      path(steel[3],-8,-16,-4,-19,0,-20,4,-19);
+      line(wood[1],3,-14,4,-10);line(red[0],4,-8,3,-4);
+      poly(black[1],-5,-8,-1,-4,3,-2,9,-2,8,1,4,2,-3,0);
+      path(ash[2],-4,-6,0,-2,6,0);
+      path(ink,3,-4,5,-5,10,-5);
     } else {
       poly(black[1],-8,-5,-4,-14,1,-19,8,-18,11,-13,12,-8,8,-13,6,-16,2,-13,-3,-4,-2,-11);
       path(purple[3],-6,-9,-3,-14,4,-18);
       path(black[4],5,-18,9,-15,11,-10);
       path(black[2],6,-16,5,-12,2,-10);
+      tile(pink[1],-4,-6,1,2);
+      rect(pink[3],-4,-5,1,5);rect(pink[5],-4,-4,1,2);
     }
-    tile(gleam[1],-4,-6,1,2);
-    rect(gleam[3],-4,-5,1,5);
-    rect(gleam[5],-4,-4,1,2);
   }
 
-  function extras(id,cx,cy,hx,hy,t,flow) {
-    if (id==='pan') {
-      at(cx,cy);
-      // Upright jacket collar, folded back in the wind.
-      poly(steel[1],-9,6,-16,-8,-4,-5,5,0);
-      path(steel[4],-15,-8,-8,-7,-2,-4);
-    } else if (id==='lily') {
+  // Loose cloth is anchored to the hip. Separate panels fall in front of and
+  // behind the legs. The hem trails changes of speed and direction.
+  function tails(id,rig,hx,hy,cx,cy,t,wind,front) {
+    const scar=id==='scarlett7', short=id==='pan'||id==='lee'||id==='nikolaos';
+    if(id==='river') return;
+    const p=id==='zoe'?purple:rig.shirt;
+    const edge=scar?gold:id==='zoe'?pink:id==='x'?ghost:id==='sample'?lavender:p;
+    const drag=round(10*wind+sin(t*1.3)*3), v=round(sin(t)*2-7*wind);
+    const length=min(-hy-2,short?13:scar?-hy-2:id==='sample'?23:26);
+    const x=(short?-18:scar?-32:-27)-drag, y=min(-hy-2,length+v);
+    if(!front) {
+      if(scar) {
+        at(cx,cy);
+        poly(brown[1],-5,-14,-12,-17,-18,-7,-16,0,-26,10+v,-25,14+v,-34,21+v,-23,20+v,-12,12,-6,16);
+        poly(wood[2],-8,-15,-15,-9,-14,-2,-24,10+v,-22,14+v,-28,19+v,-16,13,-8,6);
+        path(wood[4],-14,-8,-13,-1,-18,5,-21,13+v,-25,16+v);
+        path(wood[3],-17,-7,-18,0,-24,4+v,-27,13+v,-31,19+v);
+      }
       at(hx,hy);
-      const h=round(sin(t)*5)-round(flow*7);
-      poly(teal[0],-1,-7,-12,5,-22,8+h,-30,3+h,-35,6+h,-30,11+h,-24,13+h,-12,12,-2,8);
-      poly(teal[3],-2,-4,-12,6,-22,9+h,-31,4+h,-32,7+h,-23,11+h,-14,10);
-      poly(coral[2],-28,5+h,-33,-4+h,-44,-6+h,-40,1+h,-33,5+h,-43,7+h,-35,10+h,-30,9+h);
-      path(teal[4],-41,-6+h,-32,-4+h,-29,2+h);
-      path(coral[4],-40,-4+h,-34,0+h,-31,5+h);
+      poly(ink,-8,-15,6,-6,12,5,21,y-4,10,y,-6,y-1,x-5,y,x+2,y-9);
+      poly(p[1],-7,-11,5,-6,10,5,20,y-5,11,y-1,-9,y-3,x-3,y-1,x+5,y-9);
+      poly(p[2],6,-1,14,10,19,y-6,10,y-3,3,y-7);
+      path(p[3],16,y-9,19,y-5,13,y-4);
+    } else {
+      at(hx,hy);
+      poly(ink,-9,-11,x+7,y-14,x-7,y-4,x+5,y-3,x-2,y,-8,length,2,10,6,-2);
+      poly(p[1],-8,-9,x+8,y-13,x-5,y-5,x+9,y-5,x+1,y-1,-8,length-1,2,9,5,-2);
+      poly(p[2],-7,-7,x+9,y-13,x-5,y-5,x+8,y-5,-5,6);
+      poly(p[3],-7,-7,x+5,y-8,x-3,y-5,x+6,y-6,-9,6);
+      path(p[4],-10,0,x+6,y-10,x-4,y-5);
+      path(edge[3],5,-2,-4,11,x+6,y-1);
+      if(scar) {
+        poly(ivory[3],-6,-7,x-6,y,-3,length-1,10,1);
+        poly(ivory[4],-5,-6,x+3,y-2,x+10,y-1,8,5);
+        poly(ivory[5],3,-5,-17,22,-2,11,10,3);
+        path(ivory[2],8,5,-6,12,-17,23,-9,22);
+        path(white,9,0,-4,11,-26,y-6);
+        path(ivory[3],-2,6,-8,8,-11,13);
+        tile(gold[3],-14,19,1);
+      } else if(id==='jessie') {
+        const hem=min(-hy-1,23);
+        poly(black[2],-9,-3,-16,16,-9,hem,10,hem-2,5,9);
+        path(black[4],-13,16,-10,hem-2,7,hem-3);
+      }
     }
   }
-  function trunk(id,rig,hx,hy,cx,cy) {
-    const [ ,w,,,,,pal,trim,energy ]=rig;
-    const bot=id==='evan', ape=id==='james', pure=id==='xuan', hound=id==='pan', girl=id==='zoe', man=id==='river', sea=id==='lily';
-    const core=ape?black:pal;
+
+  function torso(id,rig,hx,hy,cx,cy) {
+    const {shirt:p,width:w,glow:g}=rig;
+    const scar=id==='scarlett7', uniform=id==='lee'||id==='sample', zoe=id==='zoe';
     at(0,0);
-    limb(hx,hy-1,cx,cy+4,7,w+2,core,false);
+    limb(hx,hy-1,cx,cy+4,7,w+2,p,false);
     at(hx,hy);
-    tile(ink,0,-1,9,5,2);
-    tile(core[1],0,-1,8,4,2);
-    rect(ink,-9,-6,18,5);
-    rect(steel[2],-8,-5,16,2);
-    tile(ink,4,-4,3,2);
-    rect(trim[3],2,-5,5,3);
-    rect(energy[4],4,-5,2,2);
-    rect(black[1],-7,-4,5,5);
-    rect(steel[3],-6,-4,4,2);
-    if(bot||ape) {
-      poly(ink,-7,-5,7,-4,9,12,3,15,-6,12);
-      poly(trim[1],-6,-4,6,-3,8,12,3,14,-5,11);
-      poly(trim[2],-3,-2,6,-2,7,9,1,11);
-      path(gold[3],-4,-2,-3,10,3,12,7,10);
-      rect(gold[3],2,1,1,8); rect(gold[4],0,4,5,1);
-    }
+    tile(ink,0,-2,9,4);tile(p[2],0,-2,8,3);
+    rect(black[0],-9,-6,18,4);
+    rect(scar?gold[3]:steel[2],-8,-6,16,2);
+    rect(ink,2,-6,6,4);rect(scar?gold[4]:g[3],3,-6,4,3);
+    dot(white,5,-6);
     at(cx,cy);
     tile(ink,0,4,w+3,9,4);
-    tile(core[1],0,4,w+2,8,3);
-    poly(core[2],-w,-1,w,-2,w+2,6,4,11,-5,8);
-    if(bot) {
-      const panel=gold;
-      poly(ink,-8,-3,8,-3,w+3,4,w,10,3,13,-7,10,-11,2);
-      poly(panel[1],-8,-2,7,-2,w+2,3,w-1,9,2,11,-7,8);
-      poly(panel[2],-7,-2,8,-2,w+2,3,4,8,-6,6);
-      path(panel[4],-5,-1,7,-2,w+1,2);
-      poly(ink,-2,2,3,5,w+1,3,6,8,0,8);
-      path(energy[3],1,5,4,6,8,5);
-      rect(energy[5],3,6,3,1);
-      path(black[0],-2,11,5,13,8,11);
-      path(core[3],-3,12,4,14,8,12);
+    tile(p[1],0,4,w+2,8,3);
+    poly(p[2],-w,-1,w,-2,w+2,6,4,11,-5,8);
+    if(scar) {
+      poly(pale[3],-8,-5,9,-3,11,6,-6,8);
+      poly(pale[4],-3,-4,8,-3,10,4,3,6);
+      poly(ivory[4],-8,4,10,2,9,9,6,15,-6,14);
+      poly(white,-4,7,10,4,9,8,2,11);
+      path(gold[2],-5,-2,4,4,10,-1);
+      path(gold[3],-6,-3,4,2,9,-2);
+      path(gold[4],1,0,5,3,9,0);
+      rect(white,0,-3,8,2);
+      at(hx,hy);
+      poly(ivory[3],-8,-9,6,-9,10,3,-9,9);
+      path(gold[2],-8,-5,6,-7,9,-6);
+      line(gold[4],-6,-4,7,-6);
+      return;
+    }
+    if(id==='nikolaos') {
+      poly(silver[2],-8,0,10,-1,9,14,-4,14);
+      poly(silver[4],-5,0,9,0,7,7,-2,6);
+      span(black[0],-8,-4,9,15,2);
+      span(black[1],-6,15,9,-2,1);
+      poly(steel[1],-13,-10,-1,-5,3,1,-10,-1);
+      line(steel[4],-13,-10,-3,-6);
+      tile(steel[3],6,11,2);dot(white,6,10);
+      return;
+    }
+    if(uniform) {
+      poly(black[1],-7,-5,7,-6,10,7,5,16);
+      poly(silver[4],-14,-13,-2,-5,5,14,-8,8);
+      poly(silver[4],9,-6,14,-9,7,10);
+      poly(steel[3],-12,-10,-6,-7,-2,1,-6,-2);
+      path(white,-14,-13,-4,-8,5,14);
+      if(id==='sample') {
+        poly(white,-9,-3,10,-1,7,15,-7,13);
+        path(lavender[2],-11,-6,1,2,4,13);
+        path(lavender[3],10,-3,7,0,5,6);
+        rect(lavender[2],6,9,2,2);
+      } else for(let i=0;i<3;i++) rect(gold[3],7,5+i*4,2,2);
+      return;
+    }
+    if(id==='jessie') {
+      poly(black[0],-9,-4,8,-4,9,10,-7,11);
+      path(black[3],-3,-3,-2,5,3,13);
+      for(let i=0;i<3;i++)dot(steel[3],5,3+i*4);
+      return;
+    }
+    const lapel=zoe?purple:p;
+    poly(id==='river'?steel[3]:black[1],-7,-2,9,-2,8,14,-3,13);
+    poly(lapel[2],-14,-10,-2,-7,4,13,-7,14);
+    poly(lapel[3],-13,-10,-2,-6,2,7,-5,1);
+    poly(lapel[2],9,-5,14,-9,7,16,5,15);
+    path(lapel[4],-13,-9,-4,-5,4,12);
+    line(lapel[4],10,-3,6,11);
+    if(id==='river') {
+      rect(silver[4],-3,2,2,2);rect(silver[5],8,7,2,2);
+      line(black[0],2,12,4,16);
+    } else if(id==='pan') {
+      line(steel[5],-4,-3,3,11);
+      rect(gold[3],7,6,3,2);
     } else {
-      poly(trim[1],-8,-9,-1,-6,4,-2,11,-7,10,1,5,11,-3,9);
-      poly(core[pure?4:2],-4,-3,7,0,10,6,7,11,2,10,-3,5);
-      path(core[pure?5:3],1,7,7,8,10,5);
-      path(trim[3],-8,-9,-6,-3,2,5,5,10);
-      path(energy[3],-6,-6,-2,0,3,6);
-      line(trim[3],7,1,11,-5);
-      if(id==='x'||girl) {
-        poly(core[0],-10,-9,1,-5,5,3,-3,-1,-4,2,-9,-1);
-        path(energy[girl?3:2],-10,-9,-2,-7,1,-4);
-        path(core[4],-7,-3,1,5,5,12);
-        rect(gold[2],4,9,2,2);
-        rect(gold[3],4,13,2,2);
-      }
-    }
-    if(ape) {
-      rect(black[0],-7,-3,18,9);
-      rect(silver[4],5,2,4,4);
-      for(const x of [-5,11]) {
-        poly(purple[1],x-4,-2,x+1,0,x+2,16,x-2,16);
-        line(gold[3],x,1,x+1,15);
-        rect(gold[4],x-2,7,4,1);
-      }
-    }
-    if(hound||man) {
-      const p=hound?steel:black;
-      poly(man?steel[3]:black[1],-7,-2,9,-2,8,14,-3,13);
-      poly(p[2],-11,-10,-2,-7,4,13,-7,14);
-      poly(p[3],-11,-10,-2,-6,2,7,-5,1);
-      poly(p[2],9,-5,14,-9,7,16,5,15);
-      path(p[4],-10,-9,-4,-5,4,12);
-      line(p[4],10,-3,6,11);
-      if(man) {
-        rect(silver[4],-3,2,2,2);rect(silver[5],8,7,2,2);
-        line(black[0],2,12,4,16);
-      }
-    }
-    if(sea) {
-      const p=blue;
-      poly(p[0],-10,-7,9,-5,13,0,10,5,2,4,-8,0);
-      poly(p[2],-9,-6,9,-5,12,0,6,3,-5,-1);
-      path(p[4],-9,-5,2,-3,11,-1);
-      path(p[1],-3,-1,4,0,10,3);
-    }
-    if(bot) {
-      for (let i=0;i<5;i++) {
-        const x=i*5-10,y=round(4+sin(i*.8)*4);
-        tile(ink,x,y,3);
-        tile(ash[1],x,y,2);
-        line(gold[2],x-1,y-2,x-2,y);
-        dot(gold[4],x-1,y-1);
-      }
+      path(g[3],-13,-10,-6,-8,-1,-5,1,1);
+      line(steel[4],2,8,5,15);
+      for(let i=0;i<3;i++)rect(zoe?pink[4]:gold[3],6,5+i*4,2,2);
     }
   }
 
-  function shoulder(id,rig,x,y) {
-    const iron=id==='evan'||id==='river';
-    const ape=id==='james', pure=id==='xuan', sea=id==='lily';
-    const armor=iron||id==='pan';
-    const r=rig[2]+(armor?3:2);
-    const pal=id==='river'?silver:iron?gold:ape?ash:pure?silver:sea?teal:id==='x'?black:rig[7];
-    at(x,y);
-    tile(ink,0,1,r,r-1);
-    tile(pal[1],0,1,r-1,r-2);
-    poly(pal[2],-r+1,2,-r+3,-r+5,0,-r+3,r-2,-2,r-2,2,-2,5);
-    poly(pal[3],-r+2,1,4-r,4-r,1,3-r,r-3,-2,-1,-2);
-    path(pal[4],2-r,0,4-r,4-r,1,3-r,r-3,-2);
-    if(id==='pan') {
-      poly(red[2],-8,-4,3,-8,5,-4,-7,0);
-      for(let i=0;i<4;i++) line(gold[4],-7+i*3,-4-i,-6+i*3,-i);
-    } else if(id==='river') {
-      tile(silver[4],0,0,6);
-      path(steel[1],-6,0,-1,-4,5,0);
-      path(steel[1],-5,2,-1,-1,4,2);
-      path(white,-7,-2,-5,-6,1,-7);
-    } else if (armor) {
-      path(ink,1-r,4,1,2,r-2,-1);
-      tile(ink,1-r,3,2);
-      tile(steel[2],1-r,3,1);
-      dot(ice,1-r,2);
-      line(rig[8][3],-3,0,2,-2);
-      line(rig[8][5],-3,1,2,-1);
-      rect(pal[4],-1,4,4,1);
-    } else if (ape) {
-      poly(black[2],-13,2,-8,-7,-1,-9,7,-4,4,1,-4,-2);
-      path(purple[3],-12,2,-6,-6,0,-6,5,-4);
-      path(gold[3],-10,3,-5,-3,0,-3,5,-1);
-    } else {
-      line((pure||sea||id==='x'?gold:pink)[3],-3,0,2,-2);
-      rect(pal[5],-2,-2,2,1);
-    }
-  }
-  function gauntlet(id,rig,ex,ey,x,y,far,casting,t,rest) {
-    const iron=id==='river'||id==='evan', pure=id==='xuan', ape=id==='james';
-    const lit=id==='zoe'||id==='x';
-    const arm=id==='river'?(far?pale:silver):iron?gold:pure?silver:ape?ash:id==='lily'?teal:rig[7];
-    const hand=id==='river'?(far?pale:silver):iron?gold:pure?red:ape?ash:id==='lily'?teal:black;
-    const glow=rig[8], k=far?0:1;
-    const r=rig[2]+(lit||iron?1:0)-(far?1:0);
-    const d=hypot(x-ex,y-ey);
+  function armSegment(id,rig,sx,sy,ex,ey,x,y,far,cast,glint) {
+    const mech=id==='river'&&!far, grace=id==='scarlett7';
+    const p=id==='river'?(mech?silver:pale):grace?pale:rig.shirt;
+    const t=id==='river'?p:rig.trim;
+    const r=rig.arm, g=rig.glow;
     at(0,0);
-    limb(ex,ey,x,y,r,r-1,arm,far,!ape);
-    if(lit||iron&&id!=='river') {
-      const a=axis(ex,ey,x,y);
+    limb(sx,sy,ex,ey,r+1,r-1,p,far,mech||id==='nikolaos');
+    if(!far) {
+      at(sx,sy);
+      const w=r+2;
+      tile(ink,0,1,w,w-1);
+      tile(p[1],0,1,w-1,w-2);
+      poly(p[2],-w+1,2,-w+3,-w+5,0,-w+3,w-2,-2,w-2,2,-2,5);
+      poly(p[3],-w+2,1,4-w,4-w,1,3-w,w-3,-2,-1,-2);
+      path(p[4],2-w,0,4-w,4-w,1,3-w,w-3,-2);
+    if(id==='pan'||id==='lee') {
+        poly(id==='pan'?red[2]:gold[2],-9,-3,3,-8,5,-4,-7,1);
+        for(let i=0;i<4;i++) {
+          line(gold[4],-7+i*3,-4-i,-6+i*3,-i);
+          if(id==='lee')rect(gold[3],-7+i*3,-i,2,4);
+        }
+        line(gold[5],-8,-4,3,-8);
+        if(id==='pan')rect(steel[5],-4,3,4,1);
+      } else if(id==='sample'||id==='nikolaos') {
+        tile(steel[1],-1,0,4,4,2);
+        tile(id==='sample'?steel[3]:silver[4],-1,0,3,3,1);
+        if(id==='sample')rect(red[3],-3,-1,4,3);
+        else {rect(willow[2],-2,-2,2,5);rect(willow[2],-3,0,5,1);}
+      } else if(mech) {
+        tile(silver[4],0,0,6);
+        path(steel[1],-6,0,-1,-4,5,0);
+        path(steel[1],-5,2,-1,-1,4,2);
+        path(white,-7,-2,-5,-6,1,-7);
+        tile(steel[1],-1,3,2);dot(silver[5],-1,2);
+      } else if(grace) {
+        tile(pale[4],0,0,5);
+        line(gold[3],-4,1,4,1);
+        rect(white,-5,3,10,3);
+      } else if(id==='zoe'||id==='x') {
+        line(id==='x'?gold[3]:pink[3],-4,0,2,-2);
+        rect(g[5],-2,-2,2,1);
+      }
+    }
+    at(0,0);
+    const armored=mech||id==='zoe'||id==='nikolaos';
+    limb(ex,ey,x,y,r+(armored?1:0),r-1,t,far,!grace);
+    const d=hypot(x-ex,y-ey);
+    const a=axis(ex,ey,x,y);
+    if(mech) {
+      a(ink,-2,2-r,d-2,-r+2,d-3,-r+4,3,-r+4);
+      a(silver[5],2,-2,d-3,-2,d-7,2,4,3);
+      a(steel[1],d-4,-r+1,d-3,-r+1,d-1,r,d-3,r);
+      tile(black[0],ex,ey,4);tile(steel[3],ex,ey,3);tile(gold[4],ex,ey,1);
+    }
+    if(id==='zoe'||id==='x') {
       a(ink,2,1-r,d-1,2-r,d-4,0,6,0);
-      a(glow[k+2],4,2-r,d-2,3-r,d-5,-1,7,-1);
-      a(glow[k+4],5,2-r,d-3,3-r,7,3-r);
+      a(g[3],4,2-r,d-2,3-r,d-5,-1,7,-1);
+      a(g[5],5,2-r,d-3,3-r,7,3-r);
+    }
+    if(id==='lee'||id==='sample'||grace) {
+      a(id==='sample'?lavender[2]:gold[2],d-7,-r,d-4,-r,d-2,r,d-5,r);
+      a(id==='sample'?lavender[4]:gold[5],d-6,-r,d-5,-r,d-3,r,d-4,r);
     }
     at(x,y);
-    tile(ink,0,0,r,r);
-    tile(hand[k+1],0,0,r-1,r-1);
+    const hand=mech?silver:id==='river'?pale:grace?ivory:id==='lee'?steel:black;
+    const k=far?0:1;
+    tile(ink,0,0,r);
+    tile(hand[k+1],0,0,r-1);
     poly(hand[k+2],2-r,1-r,1,1-r,r-1,-1,1,0,2-r,0);
-    for(let n=0;n<3;n++) {
-      const v=(n-1)*round(r*.53);
-      line(hand[k],2,v,r-1,v);
-      dot(hand[k+3],r-2,v-1);
+    for(let n=-1;n<=1;n++) {
+      const v=n*round(r*.52);
+      line(hand[k],2,v,r-1,v);dot(hand[k+3],r-2,v-1);
     }
-    if(lit||iron&&id!=='river') {
-      tile(ink,-1,0,r-2);
-      tile(iron?steel[2]:glow[2],-1,0,r-3);
-      tile(glow[4],-1,0,r-4);
-      dot(ice,0,0);
+    if(id==='zoe'||id==='x'||id==='lee') {
+      tile(ink,-1,0,r-1);tile(g[2],-1,0,r-2);
+      tile(g[4],-1,0,r-3);dot(white,-1,-1);
     }
-    if(casting && (lit||pure)) {
-      for(let i=-1;i<=1;i++) {
+    if(cast) {
+      for(let i=-1;i<=1;i++){
         line(ink,0,i*3,r+3,i*5);
         line(hand[4],1,i*3-1,r+2,i*5-1);
       }
-      tile(glow[2],r+2,0,4);
-      tile(glow[4],r+2,0,3);
-      tile(ice,r+2,0,2);
-      for(let i=0;i<5;i++) {
-        const ang=t*3+i*PI*.4;
-        const dx=r+round(9*cos(ang)),dy=round(10*sin(ang));
-        rect(glow[3],dx,dy,2,2);
+    }
+    if(glint>0) {
+      const c=round(2+glint*3);
+      path(g[4],-r-2,-c,1,-c-1,r+2,-2,r+2,1,r-1,c,-3,c);
+      line(g[3],-r-7,1,-r-1,1);
+      line(g[5],0,-c,r-1,-c+1);
+      rect(white,r,0,2,1);
+    }
+  }
+  function atom(x,y,t,power) {
+    at(x,y);
+    const size=8+round(power*6);
+    for(let i=0;i<2;i++){
+      const p=i?gold:aqua;
+      for(let j=0;j<26;j++) {
+        const phase=t*(i?-2.5:2.3)-j*.18;
+        const u=round(size*cos(phase)),v=round((i ? .58:-.58)*u+4*sin(phase));
+        if(!j) {tile(p[4],u,v,2);dot(white,u,v);}
+        else if(j<16||j%2)dot(p[j<8?4:2],u,v);
       }
     }
-    if(ape) {
-      path(ash[4],-5,-5,-1,-6,4,-6,6,-4);
-      path(ash[1],-6,0,-2,-2,0,0,1,3);
-      line(ash[2],-3,3,3,4);
-      line(ash[3],-6,-3,-4,-4);
-    }
-    if(pure&&!rest) blaze(2,-4,4,t);
-    if(id==='zoe'&&far&&!casting&&!rest) {
-      const y=round(sin(t)*2)-10;
-      tile(pink[1],0,y,4);
-      tile(pink[3],0,y,3);
-      tile(pink[5],0,y,2);
-      line(pink[3],-6,y+1,6,y-1);
+    tile(aqua[3],0,0,4+round(power));
+    tile(ice,0,0,2+round(power));
+    dot(white,-1,-2);
+  }
+  function pulse(x,y,t,power) {
+    at(x,y);
+    const r=4+round(power*4);
+    tile(pink[1],0,0,r);tile(pink[3],0,0,r-1);tile(pink[5],0,0,r-2);
+    line(pink[3],-r-3,1,r+3,-1);
+    rect(white,-1,-1,3,2);
+    for(let i=0;i<4;i++) {
+      const a=t*2.8+i*PI*.5;
+      dot(pink[4],round(cos(a)*(r+3)),round(sin(a)*(r+3)));
     }
   }
 
-  function weapon(kind,x,y,angle,t,firing) {
-    at(0,0);
-    const a=axis(x,y,x+cos(angle),y+sin(angle));
-    if(kind==='pan'||kind==='lily'||kind==='x') {
-      const knife=kind==='lily', g=knife?coral:kind==='x'?ghost:aqua;
-      const d=knife?16:35;
+  function saber(id,x,y,angle,charge,t) {
+    at(x,y);
+    const curved=id==='x';
+    const length=curved?26:35;
+    const a=axis(0,0,cos(angle),sin(angle));
+    const g=curved?ghost:aqua;
+    if(!curved) {
       a(ink,-9,-2,9,-2,9,2,-9,2);
       a(steel[2],-8,-1,8,-1,8,1,-8,1);
       a(ink,2,-7,6,-6,8,-3,8,4,3,7,1,6);
       a(steel[3],3,-6,6,-5,6,4,2,6);
-      a(g[1],6,-4,d,-3,d,3,6,4);
-      a(g[3],6,-3,knife?d-6:d,-3,d,knife?-3:2,6,3);
-      a(g[5],7,-2,d-1,-2,d-1,knife?-2:1,7,1);
-      a(g[3],7,-2,12,0,7,0);
-      a(white,8,-1,d-2,-1,8,0);
       a(g[4],3,-5,4,-3,4,4,3,5);
-    } else if(kind==='oar') {
-      a(ink,-17,-2,39,-2,42,-5,51,-5,54,0,51,5,42,5,39,2,-17,2);
-      a(wood[2],-16,-1,39,-1,42,-4,51,-4,53,0,51,4,42,4,38,1,-16,1);
-      a(wood[4],-16,-1,39,-1,43,-4,50,-4,52,-1,41,0,-16,0);
-      a(wood[1],41,1,51,0,48,3,43,3);
-      a(gold[3],36,-2,39,-2,39,2,36,2);
-      a(gold[5],48,-4,50,-4,50,4,48,4);
-    } else if(kind==='gun') {
-      a(ink,-12,-6,0,-6,2,-10,11,-10,11,-6,18,-6,18,-3,26,-3,26,3,13,3,15,11,7,11,6,4,-12,4);
-      a(blue[2],-11,-5,17,-5,17,1,5,2,-11,0);
-      a(steel[3],-11,-5,17,-5,14,-2,-11,-2);
-      a(steel[2],6,1,11,1,14,10,9,10);
-      a(aqua[3],2,-9,10,-9,10,-7,2,-7);
-      a(steel[3],17,-2,25,-2,25,1,17,1);
-      a(aqua[4],2,-3,12,-3,12,-2,2,-2);
-      a(steel[4],4,5,11,5,12,7,5,7);
-      for(let i=0;i<4;i++) a(ink,i*3-4,0,i*3-3,0,i*3-3,3,i*3-4,3);
     } else {
-      a(ink,-11,-10,7,-10,10,-7,20,-7,20,7,10,7,7,10,-11,10);
-      for(let j=-1;j<=1;j++) {
-        const y=4*j;
-        a(steel[2],6,y-1,19,y-1,19,y+1,6,y+1);
-        a(steel[4],6,y-1,19,y-1,19,y,6,y);
-        a(red[3],18,y-1,19,y-1,19,y,18,y);
-      }
-      a(black[1],-10,-9,7,-9,9,-5,9,5,7,9,-10,9);
-      a(gold[2],-10,-8,3,-8,6,-4,6,0,-10,3);
-      a(gold[4],-10,-8,3,-8,4,-6,-10,-4);
-      a(red[3],-9,2,3,0,3,2,-9,4);
-      a(black[0],-9,4,2,3,6,4,2,7,-9,7);
-      a(steel[2],-9,5,4,4,0,6,-9,6);
-      a(steel[2],-9,-7,-5,-7,-5,8,-9,8);
-      a(steel[4],-9,-6,-6,-6,-6,-4,-9,-4);
-      a(gold[5],-4,-7,2,-7,3,-5,-4,-5);
-      for(let i=0;i<3;i++) a(black[1],i*3-3,-3,i*3-2,-3,i*3-3,-1,i*3-4,-1);
-      a(steel[1],12,-8,15,-8,15,8,12,8);
-      a(steel[4],12,-7,15,-7,15,-4,12,-4);
-    }
-    if(firing) {
-      const d=kind==='gun'?26:20;
-      const h=round(7+4*sin(t*7));
-      a(flame[3],d,-3,d+6,-h,d+5,-3,d+9+h,0,d+5,3,d+6,h,d,3);
-      a(lemon,d,-2,d+6+h,0,d,2);
-    }
-  }
-
-  // Attack anticipation, contact, recovery. Ranges are in arena coordinates.
-  const reach = {
-    pan:[52,63,69,49], zoe:[44,52,46,46], evan:[47,54,48,48],
-    lily:[47,56,61,61], river:[45,52,57,68], james:[53,66,58,90],
-    xuan:[42,48,44,44], x:[46,53,59,50]
-  };
-  const poses=['light','heavy','special','ultimate'];
-  function fighter(id,pose,tick,p) {
-    if(profiles[id]) return castFighter(profiles[id],pose,tick,p);
-    const rig=rigs[id], [height,w,arm,,,neck]=rig;
-    const t=floor(tick/4)*.36, phase=floor(tick/3)*.70;
-    const walk=pose==='walk', jump=pose==='jump', guard=pose==='guard', hurt=pose==='hurt';
-    const down=pose==='ko', fallen=down?ease(p/.65):0, win=pose==='win'?ease(p/.5):0;
-    const stage=poses.indexOf(pose), active=stage>=0, light=stage===0, power=stage>=2, ultra=stage===3;
-    const heavy=stage===1;
-    const ape=id==='james', bot=id==='evan', pan=id==='pan', sea=id==='lily', man=id==='river';
-    const coat=id==='zoe'||id==='x'||id==='xuan';
-    const fireGun=power&&(bot||pan&&ultra);
-    const kick=man&&ultra;
-    const spin=sea&&power;
-    const start=(fireGun||spin) ? .24 : light ? .30 : power ? .37 : .34;
-    const end=fireGun ? .70 : spin ? .65 : power ? .59 : .54;
-    const prep=active ? ease(p/(start*.5))*(1-ease((p-start*.52)/(start*.48))) : 0;
-    const strike=active ? ease((p-start*.48)/(start*.52))*(1-ease((p-end)/(1-end))) : 0;
-    const follow=active ? ease((p-start)/.4)*(1-ease((p-.7)/.3)) : 0;
-    const hit=hurt?1-ease(p):down?1-fallen:0;
-    const step=walk?sin(phase):0;
-    const wave=walk?cos(phase):0;
-    const breathe=round(sin(t)*1.25);
-    const flow=min(1,(walk ? .75 : jump ? .55 : 0)+strike+fallen);
-    const crouch=guard?8:jump?1:walk?round(abs(step)*3):breathe;
-    const drive=kick?13:fireGun?3:light?4:power?9:7;
-    const hx=round(strike*drive-prep*5-hit*4);
-    const hy=round(-height+crouch+prep*5+strike*(kick?0:light?1:4)-win*2);
-    const lean=walk?5:jump?4:guard?-2:ape?4:1;
-    const cx=hx+round(lean-prep*6+(kick?-22:fireGun?2:light?5:9)*strike-hit*10-fallen*2-win*3);
-    const cy=hy-(ape||bot?25:21)+round((walk||jump?1:0)+breathe*.5+strike*(light?1:3)+prep*2+hit*4);
-    const chinX=cx+round(neck+strike*2-hit*4-win*2);
-    const chinY=cy-1+round((guard?4:0)+hit*3-win*2);
-    const stride=ape||bot?3:0;
-    const moving=abs(step);
-    const recoil=fireGun?round(2*strike*sin(tick*1.5)):0;
-    let fx=walk?round(18*step):13+stride, fy=walk?round(-5-9*max(0,wave)):-5;
-    let bx=walk?round(-18*step):-18-stride, by=walk?round(-5-9*max(0,-wave)):-5;
-    let kx=round((walk?10+10*step:17+stride)+hx*.9+(guard?2:0));
-    let ky=round((hy+fy)*.5-3-abs(fx-13)*.16);
-    let rx=round((walk?9-10*step:-9-stride)+hx*.65), ry=round((hy+by)*.5+1-moving);
-    if (jump) {
-      fx=7; fy=-17; kx=20; ky=-34;
-      bx=-18; by=-11; rx=-3; ry=-17;
-    }
-    if(active) {
-      fx+=round(strike*(kick?47:6)-prep*2);
-      bx-=round(prep*3);
-      if(kick) {
-        const arc=sin((p-.29)*PI*9);
-        fx=round(mix(12,61-5*arc,strike));
-        fy=round(mix(-5,-47+17*arc,strike));
-        kx=round(mix(kx,35,strike));
-        ky=round(mix(ky,-45+4*arc,strike));
-        bx+=round(19*strike);
-        rx+=round(7*strike);
-      }
-    }
-    if(down) {
-      bx=round(mix(-12,2,fallen)); by=-5; rx=1; ry=-20;
-      fx=round(mix(13,6,fallen)); fy=-8; kx=10; ky=-24;
-    }
-    extras(id,cx,cy,hx,hy,t,flow);
-    if(coat) longcoat(id,hx,hy,t,flow,false);
-    if(down||!walk||step>0) {
-      leg(id,rig,true,hx,hy,rx,ry,bx,by);
-      leg(id,rig,false,hx,hy,kx,ky,fx,fy,kick&&strike>.4);
-    } else {
-      leg(id,rig,true,hx,hy,kx,ky,fx,fy);
-      leg(id,rig,false,hx,hy,rx,ry,bx,by);
-    }
-    if(coat) longcoat(id,hx,hy,t,flow,true);
-
-    function armPose(far) {
-      const side=far?1:-1;
-      // Torso rotates through the blow, bringing the punching shoulder forward.
-      const sx=cx+round((w-1)*side+strike*(far||ape||pan&&!ultra?0:9));
-      const sy=cy+(far?1:2);
-      let x=cx+(far?20+stride:2)-round(step*side*9);
-      let y=cy+(far?8:20)+round(cos(t)*1.7)+(walk?4:0);
-      if(!far&&ape) {x+=4; y+=1;}
-      if(!far&&bot) {x+=4; y-=2;}
-      if(far&&id==='zoe') {x+=3; y+=3;}
-      if(guard) {
-        x=cx+(far?18:11);
-        y=cy+(far?0:-7);
-      }
-      if(jump) {
-        x=cx+(far?18:-14);
-        y=cy+(far?-4:19);
-      }
-      if(hurt||down) {
-        x=cx+round(mix(far?17:-13,far?10:1,fallen));
-        y=cy+round(mix(far?10:22,far?25:31,fallen));
-      }
-      if(win) {
-        x=round(mix(x,cx+(far?17:-16),win));
-        y=round(mix(y,cy+(far?23:-20),win));
-      }
-      if(active) {
-        const isSwing=!far&&!fireGun&&!kick;
-        const lifted=isSwing&&(heavy&&(ape||pan||sea)||power&&ape);
-        x=round(mix(x,cx+(far?15:lifted?-12:-20),prep));
-        y=round(mix(y,cy+(far?4:lifted?-12:12),prep));
-        let tx,ty;
-        if(kick) {
-          tx=cx+(far?17:-19); ty=cy+(far?6:27);
-        } else if(ape&&light) {
-          // Jab with the free hand, keeping the paddle low at the hip.
-          tx=far?reach.james[0]-8:-3;
-          ty=far?-44:-27;
-        } else if(fireGun) {
-          tx=bot?(far?24:28):(far?30:21);
-          ty=bot?-42:-43;
-          tx+=recoil;
-        } else if(far) {
-          tx=cx+(light?14:9);
-          ty=cy+(light?8:19);
-          if(spin) { tx=38; ty=-43+16*cos((p-.25)*PI*(ultra?17:9)); }
-        } else {
-          const tip=pan?34:sea?16:bot?20:ape?power&&!ultra?38:53:id==='x'&&power&&!ultra?35:arm+1;
-          tx=reach[id][stage]-tip;
-          ty=light?-50:heavy?-41:-42;
-          if(pan) ty=light?-43:-39;
-          if(bot&&light) ty=-45;
-          if(ape) ty=power&&!ultra?-40:-36;
-          if(spin) ty=-43-16*cos((p-.25)*PI*(ultra?17:9));
-          if(power&&id==='xuan') ty=ultra?-65:-39;
-          if(id==='zoe'&&ultra) ty=-61;
-          if((heavy||power)&&man) ty-=round(follow*9);
-        }
-        x=round(mix(x,tx,strike));
-        y=round(mix(y,ty,strike));
-      }
-      // Elbow bends in an arc, straightening as wrist approaches full reach.
-      const dx=x-sx, dy=y-sy, len=hypot(dx,dy)||1;
-      const arc=sqrtSafe(15*15-len*len*.25);
-      const dir=win>.4&&!far?-1:1;
-      const ex=round((sx+x)/2-dir*dy*arc/len);
-      const ey=round((sy+y)/2+dir*dx*arc/len);
-      at(0,0);
-      limb(sx,sy,ex,ey,arm+1,arm-1,man?(far?pale:silver):rig[6],far,man||bot);
-      if(!far) shoulder(id,rig,sx,sy);
-      let angle;
-      if((pan&&!far&&!ultra)||sea||(id==='x'&&!far&&power&&!ultra)) {
-        angle=far?-.85:.55;
-        if(walk) angle=far?-.72:.39;
-        if(guard) angle=-1.35;
-        if(jump) angle=far?-.8:1;
-        angle=mix(angle,-2.18,win);
-        if(active) {
-          angle=mix(angle,light?1.45:-1.4,prep);
-          angle=mix(angle,spin?(far?-1:1)*cos((p-.25)*PI*(ultra?17:9))*.56:light?-.2:.02,strike);
-          angle+=(light?-1:1)*max(0,follow-.4)*.9;
-        }
-        if(!down) weapon(id,x,y,angle,t,false);
-      }
-      if(ape&&!far&&!down) {
-        angle=guard ? -1.38 : jump ? .17 : walk ? .36 : .42;
-        angle=mix(angle,-2.29,win);
-        if(active) {
-          angle=mix(angle,light ? .35 : -1.64,prep);
-          angle=mix(angle,light ? .18 : power&&!ultra ? .76 : -.07,strike);
-          if(!light) angle+=max(0,follow-.5)*.68;
-        }
-        angle=min(angle,Math.asin(clamp((-y-4)/54)));
-        weapon('oar',x,y,angle,t,false);
-      }
-      gauntlet(id,rig,ex,ey,x,y,far,power&&!far&&strike>.3,t,hurt||down||active);
-      if(!far&&!down&&(bot||pan&&ultra)) {
-        angle=guard?-.7:win?-1:fireGun?0:.08;
-        weapon(bot?'cannon':'gun',x,y,angle,t,fireGun&&strike>.9&&tick%4<2);
-      }
-    }
-
-    armPose(true);
-    trunk(id,rig,hx,hy,cx,cy);
-    at(chinX,chinY);
-    if(pan) doberman(hurt||down);
-    else if(bot) robot(hurt||down,t);
-    else if(ape) gorilla(hurt||down);
-    else if(man) soldier(hurt||down);
-    else if(id==='x') walker(hurt||down,t,flow);
-    else profile(id,hurt||down,t,flow);
-    armPose(false);
-  }
-  const sqrtSafe = x => Math.sqrt(max(0,x));
-
-
-  // Extended cast ─ each silhouette has its own wardrobe and motion score.
-  const lavender=ramp('403059 67558b 9585b3 b4acd0 dbd5f1 fdf7ff');
-  const turquoise=ramp('073a58 006077 0ca59f 32e3d6 60fff0 deffff');
-  const pale=ramp('6c4551 a57070 e49586 ffd0ac ffeacb fff6e9');
-  const jade=ramp('102031 15443e 24775c 43b572 8be68d e4ffc2');
-  const moss=ramp('142832 293737 495844 758250 a8ae62 f8df96');
-  const plum=ramp('361433 581643 84365e c6507c f1879a ffc2b6');
-  const umber=ramp('361933 58232c 873e35 b16a48 dc935f ffc989');
-  const sky=ramp('211c53 303a89 4363c5 668deb 92baff e3faff');
-  const lime=ramp('14444c 317043 76a438 aed452 dbf592 f4ffda');
-
-  // Species, hair/headgear, hair colour, suit, secondary, costume,
-  // detail, bespoke item and stance build.
-  const looks={
-    sample:['pale','bob',lavender,silver,lavender,'lab','spectacles','carbine','lean'],
-    lee:['pale','split',turquoise,silver,silver,'uniform','officer','knuckle','soldier'],
-    jujube:['man','curl',wood,silver,teal,'lab','goggles','bubble','lean'],
-    gemini:['man','split',black,moss,jade,'pilot','echo','smg','soldier'],
-    leonie:['man','spikes',coral,red,gold,'sash','bandana','cutlass','lean'],
-    ning:['scales','hood',black,black,red,'mantle','horn','probe','lean'],
-    painter:['larPurple','beret',teal,purple,teal,'coat','paint','brush','tall'],
-    cathy:['monkey','crest',blue,blue,coral,'sash','tail','talon','nimble'],
-
-    singer:['elfRed','long',silver,red,gold,'robe','eyes','lyre','small'],
-    martin:['elder','fringe',silver,steel,silver,'lab','monocle','sensor','tall'],
-    sam:['elfGreen','cowboy',wood,wood,gold,'poncho','sheriff','revolver','small'],
-    marris:['boy','page',gold,red,gold,'royal','prince','sceptre','youth'],
-    scarlett7:['pale','long',wood,silver,silver,'gown','earring','rapier','lean'],
-    leo:['elder','slick',steel,gold,black,'coat','goatee','lion','soldier'],
-    jessie:['elfGrey','bun',umber,black,black,'coat','cyber','astrolabe','small'],
-    darb:['indigo','fire',aqua,blue,silver,'robe','horn','tome','tall'],
-    arnold:['man','crest',coral,steel,wood,'armor','braids','greatAxe','wide'],
-    nikolaos:['man','split',black,black,steel,'military','veteran','pistol','soldier'],
-    iasonas:['elder','beret',jade,moss,silver,'uniform','moustache','pike','tall'],
-    ivy:['lady','braid',silver,teal,steel,'mantle','patch','crescent','lean'],
-    werner:['bot','sprout',jade,gold,jade,'machine','vine','garden','mech'],
-    current:['grey','hood',red,red,black,'mantle','halo','void','lean'],
-    erve:['fish','fin',aqua,purple,aqua,'sash','fins','coral','nimble'],
-    gong:['girl','hood',jade,jade,wood,'poncho','fringe','stiletto','youth'],
-
-    kllis:['larTeal','fringe',silver,teal,silver,'robe','scholar','trident','tall'],
-    rru:['elfRose','bun',gold,plum,gold,'robe','pin','silk','small'],
-    maggie:['woman','mitre',silver,red,silver,'bishop','halo','gospel','lean'],
-    copra:['man','mane',gold,gold,red,'royal','lion','battleAxe','wide'],
-    boboshen:['broad','page',purple,purple,gold,'royal','king','maul','round'],
-    scarlett3:['woman','ponytail',gold,red,gold,'uniform','cap','lance','soldier'],
-    kong:['tan','bun',black,silver,black,'sash','beard','palm','wide'],
-    jenny:['woman','helm',silver,blue,silver,'pilot','shield','laser','nimble'],
-    wallinator:['tan','turban',gold,wood,moss,'poncho','beard','shotgun','soldier'],
-    obrien:['elfGreen','curl',coral,jade,gold,'coat','whiskers','mallet','stout'],
-    yasmine:['dark','mohawk',silver,black,steel,'armor','studs','shackle','soldier'],
-    pigeon:['eagle','feather',silver,steel,gold,'armor','wings','eagle','tall'],
-    parpatti:['elfPurple','slick',purple,purple,gold,'armor','visor','plasma','stout'],
-    samsr:['elfBlue','cowboy',red,blue,red,'coat','sideburns','musket','small'],
-    alpheus:['elder','bald',silver,silver,steel,'lab','lenses','beetle','lean'],
-    hsu:['man','split',black,silver,black,'coat','lens','katana','lean'],
-
-    vold:['man','shag',black,black,blue,'mantle','glasses','dirk','lean'],
-    zshan:['scales','fire',flame,coral,gold,'bishop','horn','sun','tall'],
-    hirst:['tiger','mane',coral,wood,coral,'armor','stripe','tiger','wide'],
-    glis:['elfGold','hat',purple,purple,plum,'coat','diamond','merchant','small'],
-    eaves:['grey','hood',teal,teal,aqua,'poncho','quiver','energy','lean'],
-    fat:['grey','bald',steel,steel,blue,'armor','plate','crusher','round'],
-    sean:['larRed','crest',red,red,wood,'sash','wrap','glaive','tall'],
-    ben:['larGreen','cap',jade,jade,steel,'military','ammo','gatling','wide'],
-    stephen:['larBlue','headdress',gold,blue,gold,'bishop','halo','codex','tall'],
-    brain:['bot','dome',pink,black,purple,'machine','cables','satellite','mech'],
-    ib777:['bot','pilot',silver,silver,red,'machine','jets','blaster','soldier'],
-    tok:['bot','blade',gold,black,gold,'machine','blades','pulse','nimble'],
-    eegg:['bot','box',red,red,steel,'machine','smoke','howitzer','mech'],
-    george:['man','wave',wood,sky,gold,'royal','king','regalia','soldier'],
-    joseph:['elder','wave',steel,steel,jade,'uniform','scientist','prism','lean'],
-    brown:['tan','beret',wood,wood,gold,'military','cigar','rocket','wide']
-  };
-
-  // The resting hand (x,y) and weapon angle determine the guard line.
-  // Followed by backswing, strike inclination, win pose (x,y,angle),
-  // tempo, foot spread, sidestep and breathing offset. Angles are degrees.
-  const score={
-    sample:    [ 6,14,-19,-67, -6, 15,-18,-71, 39,14, 4,1],
-    lee:       [ 3,14,  0,-19, 12,-17,-24,-58, 57,21, 2,3],
-    jujube:    [11,22, -3,-86,-12, 21, -7, -3, 72,15,-2,2],
-    gemini:    [10,16,  9,-58,  4,-18,-18,-96, 47,17, 4,0],
-    leonie:    [ 5,18, 25,-98, -9, 16,-17,-44, 41,18, 5,2],
-    ning:      [ 7,21, -8,-33, 18, 20,  8, 35, 66,14,-1,4],
-    painter:   [ 4,20,-54, 47,-13, -8,-19,-147,59,19, 1,2],
-    cathy:     [ 5,23, 18,-78, 17, 16,-22,-41, 34,20, 7,4],
-    singer:    [ 9,18,-10,-38,-11, 21, -5,-24, 68,11,-1,2],
-    martin:    [11,23, 21,-67, 20, 17,  4, -3, 77,15, 0,1],
-    sam:       [ 4,22,-29,-90, -9, -6,-16,-81, 44,17, 3,5],
-    marris:    [10,17,-71,-103,10, 17,-17,-49, 52,12,-2,2],
-    scarlett7: [ 1,24,-14, 53, -7,-18,  6,-147,49,20, 2,3],
-    leo:       [14,15, 74,-95,  9, 12,  6, 68, 74,13,-2,1],
-    jessie:    [13,17,  0,-73, 12, 17,-14, 38, 58,13, 1,4],
-    darb:      [11,16,-13,-69,  6, 21, -9,-14, 64,16,-1,2],
-    arnold:    [ 2,14, 23,-119,15,-15,-16,-128,56,22, 5,3],
-    nikolaos:  [ 8,17,-11,-47,  7,-13,-14,-121,48,21, 3,1],
-    iasonas:   [ 3,19,-49, 26, -3, 16, -9,-61, 63,18, 0,2],
-    ivy:       [ 5,21, 17,-109, 8, 13, 10,-68, 67,16,-1,1],
-    werner:    [ 4,17,  9,-77, 19,-16,-20,-78, 43,22, 4,4],
-    current:   [ 9,21, 16,-57,-14, 20,-16,  0, 80,12,-3,5],
-    erve:      [12,17, -9,-58, -8, 21, -6,-29, 40,18, 6,3],
-    gong:      [ 3,16, 49,-87,-12,-15,-21,-104,35,15, 5,1],
-    kllis:     [10,18,-66, 19, -8, 17,  3,-70, 85,16, 2,2],
-    rru:       [15,15, -9,-88, 21, 16,-13,-55, 70,11,-3,4],
-    maggie:    [10,14,-18,-46,-11, 17,-19,-11, 75,15,-2,2],
-    copra:     [-1,19, 19,-127,11,-17,-11,-112,62,23, 4,1],
-    boboshen:  [ 8,23, 17,-103,19, 16, -8,-71, 79,24, 3,4],
-    scarlett3: [ 1,17,-29, 54, -5, -8,-15,-127,46,20, 2,2],
-    kong:      [11,20,  0,-18,-17,  5,  5,  0, 86,22, 0,3],
-    jenny:     [ 7,16,-23,-78,-10, 17,-15,-50, 43,18, 5,2],
-    wallinator:[ 5,16,  8,-42,  3, 14, -8,-56, 54,19, 4,3],
-    obrien:    [ 3,20, 24,-117,11, -8,-22,-113,42,20, 6,5],
-    yasmine:   [ 5,15,  9,-80,-17, 12, -9,  4, 60,21, 5,2],
-    pigeon:    [ 9,22, -7, 59,-24, -8,-24,-92, 44,18, 7,3],
-    parpatti:  [ 7,19,  6,-41, 13, 15,-19,-50, 53,21, 1,2],
-    samsr:     [ 4,18, -4,-66,  1, -8,-12,-105,66,17, 2,1],
-    alpheus:   [ 4,23,-25,-90, 13, 17,  9,  5, 82,14, 4,2],
-    hsu:       [-1,19, -9,-98,  6,-13,-14,-113,51,19,-1,4],
-    vold:      [ 8,19, 33, 87, -8, 14, -8,-53, 48,15, 4,1],
-    zshan:     [15,19,-18,-121,16, 17,-16,-38, 63,14,-1,5],
-    hirst:     [ 8,22, 11,-54,-18,-15,-21,-72, 39,23, 7,3],
-    glis:      [15,24, 78, 13,  4, 16, 10, 74, 75,13,-2,2],
-    eaves:     [12,18, 11,-41,  9,-10,-16,-96, 67,18, 3,2],
-    fat:       [ 7,20,  7,-92, 13,-19, -8,-129,76,23, 2,5],
-    sean:      [-2,20, 19,-87,  9,  7,-21,-73, 55,19, 4,2],
-    ben:       [ 3,19, -3,-64,  4,-10,-11,-113,52,22, 6,3],
-    stephen:   [13,17, -6,-68,-16, 16, -7,  0, 79,17,-2,1],
-    brain:     [ 8,21, -7,-44, 17, 16,-17,-17, 61,20, 0,4],
-    ib777:     [ 6,16,  6,-26,  1,-18,-16,-109,42,19, 3,1],
-    tok:       [ 4,20, 29,-141, 2, 17,  3,-69, 37,22, 6,2],
-    eegg:      [ 9,17, -4,-53, 18, 15,-12,-57, 69,22, 3,3],
-    george:    [ 6,16,-23, 38, -5, 14,-16,-62, 57,18, 1,4],
-    joseph:    [ 7,15,  9,-72,  3, 22,  6, -9, 72,16, 3,1],
-    brown:     [ 8,18, -9,-63,  4, -4,-15,-113,64,20, 2,2]
-  };
-  const profiles={};
-  const build={
-    small:[31,6,4,5,4,4], youth:[30,6,4,5,4,4],
-    stout:[32,9,6,6,5,5], lean:[39,6,4,5,4,4],
-    nimble:[36,6,4,5,4,5], soldier:[37,8,5,6,5,5],
-    tall:[40,8,5,6,5,6], wide:[36,10,7,7,6,6],
-    round:[33,12,7,7,6,5], mech:[35,10,7,7,6,4]
-  };
-  function luminous(hex) {
-    const rgb=(hex||'').replace('#','').match(/[A-F\da-f]{2}/g);
-    if(!rgb||rgb.length<3) return aqua;
-    return [.24,.52,.79,1,1.5,1.93].map(k=>rgba(rgb.slice(0,3).map((s,i)=>{
-      const c=parseInt(s,16);
-      return round(k<=1?mix([17,8,30][i],c,k):mix(c,255,k-1)).toString(16).padStart(2,'0');
-    }).join('')));
-  }
-  for(const row of window.extraHeroes||[]) {
-    const id=row[0];
-    if(!looks[id]) continue;
-    const [race,hair,hairColor,suit,trim,dress,detail,gear,body]=looks[id];
-    const [color,baseId,special,ultimate,item]=row.slice(10);
-    const glow=luminous(color);
-    rigs[id]=[...build[body],suit,trim,glow];
-    profiles[id]={id,race,hair,hairColor,suit,trim,dress,detail,gear,body,glow,baseId,special,ultimate,item};
-  }
-
-  function machineHead(c,t,rest) {
-    const {id,suit,trim,glow}=c;
-    const blink=rest?0:round(.5+.5*cos(3*t));
-    const lens=(x,y,w,pal)=>{
-      tile(ink,x,y,w+1); tile(pal[1],x,y,w);
-      if(!rest){ tile(pal[3+blink],x,y,w-1); dot(ice,x,y-1); }
-    };
-    tile(ink,0,-10,10,10,5);
-    tile(steel[1],1,-9,8,9,4);
-    poly(steel[3],-6,-12,8,-11,9,-3,6,-1,-1,-4);
-    rect(black[1],4,-4,6,2);
-    rect(trim[3],7,-4,2,2);
-    if(id==='brain') {
-      tile(aqua[2],0,-14,12,10,6);
-      tile(blue[1],0,-14,11,9,5);
-      for(let i=0;i<5;i++) {
-        const y=round(-15-3*sin(.77*i)+cos(t*2)*1.5);
-        tile(plum[1],4*i-8,y,3,5);
-        tile(plum[3],4*i-8,y-1,3);
-        path(pink[4],4*i-10,y-2,4*i-8,y-3,4*i-6,y-1);
-        line(red[2],4*i-9,y+1,4*i-8,y-1);
-      }
-      path(aqua[4],-11,-16,-8,-21,-3,-23,5,-23,9,-20);
-      rect(black[2],-14,-10,28,4);
-      rect(purple[3],-12,-9,25,2);
-      lens(6,-8,3,pink);
-      return;
-    }
-    if(id==='eegg') {
-      rect(ink,-10,-20,21,17);
-      rect(red[1],-10,-19,20,15);
-      rect(red[3],-9,-19,19,5);
-      rect(red[4],-8,-19,17,1);
-      rect(ink,-4,-15,15,8);
-      for(let i=0;i<3;i++) lens(-2+5*i,-11,2,silver);
-      rect(steel[3],-12,-13,5,7);
-      rect(steel[1],-11,-11,4,3);
-      for(let i=0;i<4;i++) rect(black[1],-8+3*i,-17,1,2);
-      line(steel[4],-10,-18,-13,-25);
-      tile(red[3+blink],-13,-25,1);
-      return;
-    }
-    if(id==='werner') {
-      tile(gold[2],-1,-12,11,9);
-      poly(gold[3],-10,-13,-6,-19,2,-21,8,-16,-1,-16);
-      tile(steel[1],-8,-10,4);
-      tile(jade[2],-8,-10,3);
-      rect(black[0],-2,-17,12,11);
-      lens(5,-12,5,aqua);
-      const j=round(sin(t*2)*2);
-      path(jade[3],-4,-19,-4+j,-25,-1+j,-28);
-      poly(jade[2],-4+j,-24,-13,-25,-16,-30+j,-7,-29);
-      line(lime[3],-10,-28,-4+j,-24);
-      poly(jade[4],-2+j,-27,2,-31,8,-31-j,4,-26);
-      return;
-    }
-    if(id==='tok') {
-      poly(black[0],-15,-23,-3,-18,2,-21,10,-16,11,-9,8,-1,1,-3,-8,-8);
-      poly(black[3],-12,-19,-3,-17,2,-20,9,-16,-4,-13);
-      path(gold[3],-14,-23,-3,-17,1,-19);
-      poly(gold[rest?1:3],-4,-15,6,-10,11,-15,9,-9,6,-6);
-      line(lemon,1,-11,5,-8);
-      path(steel[2],-3,-9,3,-4,9,-3);
-      poly(steel[2],-5,-7,-17,-10,-11,-13,-5,-12);
-    } else {
-      poly(suit[2],-10,-8,-11,-15,-6,-20,3,-21,11,-16,11,-12,-2,-12,-5,-6);
-      poly(suit[4],-6,-17,-2,-20,4,-20,9,-17);
-      path(white,-8,-18,-5,-20,0,-21);
-      rect(black[0],-3,-14,15,6);
-      rect(red[rest?1:3+blink],-2,-13,14,2);
-      rect(red[5],6,-13,5,1);
-      tile(steel[1],-7,-10,4);
-      tile(silver[2],-7,-10,3);
-      rect(trim[2],-8,-11,3,2);
-      line(steel[4],-10,-11,-13,-23);
-      dot(glow[4],-13,-24);
-    }
-  }
-
-  function animalHead(c,t,hurt) {
-    const {race}=c;
-    if(race==='eagle') {
-      poly(steel[1],-14,1,-9,-6,-18,-4,-11,-12,-18,-12,-8,-18,2,-20,10,-14,7,-7,4,-3,2,2,-2,-2);
-      poly(silver[2],-11,-6,-5,-13,-15,-11,-5,-18,5,-18,11,-13,6,-7,-2,-7,-6,-1,-5,-6);
-      poly(silver[4],-10,-12,-1,-19,6,-18,11,-13,2,-15,-4,-12,0,-15);
-      poly(ink,-1,-14,10,-12,6,-8,2,-9);
-      if(!hurt) rect(gold[4],5,-11,2,2);
-      poly(gold[1],2,-7,10,-11,16,-7,15,-3,11,-6,6,-3);
-      poly(gold[3],3,-7,9,-11,15,-8,16,-5,11,-7);
-      line(gold[5],9,-11,14,-9);
-      line(ink,4,-6,10,-7);
-      return;
-    }
-    if(race==='tiger') {
-      tile(coral[0],-7,-17,4);
-      tile(coral[3],-7,-17,3);
-      tile(black[0],-7,-17,2);
-      tile(coral[2],0,-10,11,10,6);
-      poly(coral[3],-6,-15,1,-20,10,-14,11,-9,-3,-4,-9,-8);
-      poly(silver[4],-10,-6,2,-8,8,-9,14,-7,13,-1,7,1,0,0,2,3,-7,1,-11,-2,-5,-2);
-      poly(ink,-2,-14,10,-11,5,-9,2,-10);
+      // The spatial blade crystallises out of the guard, with floating shards.
       for(let i=0;i<3;i++) {
-        poly(ink,-10,-14+4*i,-3,-11+4*i,-10,-10+4*i);
-        poly(ink,-2+i*4,-19+i,-1+i*4,-14+i,1+i*4,-18+i);
+        const u=6+i*6,v=round(5+sin(3*t+i)*1.7);
+        a(g[i+2],u,-v,u+4,-v-2,u+2,2-v);
       }
-      if(!hurt) rect(gold[4],5,-11,3,2);
-      tile(black[0],12,-7,2,1);
-      path(ink,4,-4,11,-3,13,-4);
-      dot(ash[3],9,-6);
-      return;
     }
-    // Cathy's distinct curled ears, pale muzzle and burning crest.
-    tile(blue[2],0,-10,10,10,6);
-    tile(blue[3],-9,-11,5);
-    tile(sand[2],-9,-11,3);
-    tile(sand[1],-9,-11,2);
-    poly(sand[3],-5,-12,0,-15,3,-12,8,-15,9,-10,13,-6,10,-2,4,-1,-3,-5);
-    poly(sand[4],4,-7,10,-8,12,-5,8,-4,3,-4);
-    path(ink,-1,-13,5,-10,9,-12);
-    if(!hurt) rect(white,5,-10,2,2);
-    line(ink,6,-4,10,-5);
-    for(let i=0;i<3;i++) blaze(-6+5*i,-15-i%2*2,4,t+i);
+    const d=length+round(charge*2),end=curved?-5:0;
+    a(g[1],4,-4,d-8,-4,d,end-3,d,end+3,4,4);
+    a(g[3],5,-3,d-9,-3,d,end-3,d,end+2,5,3);
+    a(g[5],6,-2,d-7,-2,d-1,end-2,d-1,end+1,6,1);
+    a(g[3],6,-2,12,0,6,0);
+    a(white,8,-1,d-4,end-1,8,0);
+    const shine=round(8+(d-12)*(.5+.5*sin(t*3)));
+    if(!curved) a(ice,shine,-5,shine+1,0,shine,5,shine-1,0);
   }
-
-  function headgear(c,t,m) {
-    const {hair,hairColor:h,trim,id,glow}=c;
-    switch(hair) {
-      case 'bald': case 'fin': case 'hood': return;
-      case 'fire':
-        for(let i=0;i<4;i++) {
-          const u=-6+4*i,y=-17+round(sin(t*2+i)*2);
-          if(id==='zshan') blaze(u,y,4,t+i);
-          else {
-            poly(sky[2],u-4,-14,u-5,y-8,u,y-4,u+3,y-11,u+4,-15);
-            poly(aqua[3],u-2,-15,u,y-7,u+1,y-3,u+4,y-6,u+1,-14);
-            line(ice,u,-15,u+1,y-4);
-          }
-        }
-        return;
-      case 'mitre':
-        poly(red[1],-9,-13,-10,-22,-2,-31,6,-26,10,-14);
-        poly(red[3],-6,-17,-5,-26,-2,-31,5,-25,7,-17);
-        path(gold[3],-9,-14,2,-17,10,-14);
-        path(gold[4],-8,-23,-2,-31,6,-26);
-        rect(gold[4],0,-27,2,10);rect(gold[5],-2,-24,6,2);
-        return;
-      case 'headdress':
-        for(let i=-2;i<=2;i++) {
-          const y=-28+abs(i)*3;
-          poly(gold[2],-3+i*4,-14,i*6,y,2+i*4,-14);
-          line(gold[5],i*6,y,1+i*4,-17);
-        }
-        rect(gold[3],-9,-17,18,3);
-        tile(aqua[4],4,-16,2); return;
-      case 'cowboy': case 'hat': case 'cap':
-        poly(h[1],-10,-14,-8,-23,-2,-21,5,-23,9,-15,15,-14,7,-12,-12,-13,-16,-18);
-        poly(h[3],-8,-17,-7,-22,-3,-22,-1,-20,5,-22,7,-17);
-        rect(trim[2],-8,-17,16,2);
-        path(h[4],-14,-16,-9,-14,12,-15,15,-14);
-        tile(gold[4],3,-16,1);
-        if(hair==='hat') {
-          rect(h[2],-7,-27,14,10);
-          rect(h[4],-6,-27,11,2);rect(trim[4],-7,-20,14,2);
-        }
-        return;
-      case 'turban':
-        tile(gold[2],-1,-14,11,8);
-        poly(gold[3],-10,-17,-3,-22,6,-20,9,-16,1,-12);
-        path(gold[5],-9,-17,-2,-21,8,-18);
-        path(gold[1],-10,-14,1,-12,9,-16);
-        tile(jade[4],5,-15,2);return;
-      case 'helm':
-        tile(steel[2],-3,-14,10,9);
-        poly(silver[3],-12,-15,-6,-22,4,-21,12,-15,3,-15,-3,-11,-6,-6,-12,-10);
-        poly(blue[3],-12,-17,-5,-23,2,-22,-4,-18);
-        path(ice,-9,-19,-5,-22,2,-22,9,-18);
-        tile(steel[1],-7,-9,4);tile(aqua[3],-7,-9,2);
-        return;
-      case 'beret':
-        poly(h[1],-14,-12,-10,-19,-2,-23,8,-20,10,-15,4,-14,-6,-15);
-        poly(h[3],-13,-13,-9,-19,-2,-22,6,-20,9,-17,-3,-18);
-        path(h[4],-10,-18,-4,-22,4,-21);
-        rect(black[0],-5,-16,14,2);tile(gold[4],4,-18,2);
-        return;
-      case 'curl':
-        for(let i=0;i<7;i++) {
-          const u=-9+i*3,v=round(-14-sin(i*.59)*6);
-          tile(h[1],u,v,4,4,2);
-          tile(h[3],u,v-1,3,2,1);
-          dot(h[5],u-1,v-2);
-        }
-        return;
-      case 'mohawk': case 'crest':
-        poly(h[1],-12,-11,-15,-20,-9,-19,-6,-25,1,-24,2,-27,9,-21,7,-14);
-        poly(h[3],-13,-19,-8,-18,-6,-24,-1,-22,2,-26,8,-19,4,-17);
-        path(h[5],-5,-23,0,-21,3,-25,8,-21);
-        line(h[2],-7,-11,-4,-15);return;
-      case 'bun':
-        tile(h[1],-5,-22,6,5);
-        tile(h[3],-5,-23,5,3);
-        line(h[5],-8,-25,-4,-26);
-        rect(gold[3],-9,-20,8,2); break;
-      case 'fringe':
-        poly(h[2],-8,-4,-15,-12,-10,-11,-14,-18,-7,-16,-3,-20,-4,-12);
-        path(h[5],-14,-18,-8,-15,-5,-20); return;
-      case 'crew':
-        poly(h[2],-9,-9,-10,-18,-5,-21,7,-20,9,-15,1,-16,-5,-11);
-        line(h[4],-6,-20,6,-20);return;
-      case 'bob':
-        poly(h[1],-12,-2,-12,-15,-7,-20,4,-20,9,-15,10,-11,6,-13,4,-10,3,-14,-3,-11,-3,-3,-7,0);
-        poly(h[3],-11,-4,-10,-15,-5,-19,4,-19,9,-14,4,-15,-2,-13,-8,-4);
-        path(h[5],-11,-12,-6,-16,2,-17);
-        line(h[4],-7,-10,-8,-4);return;
-      case 'slick':
-        poly(h[2],-8,-5,-14,-19,-3,-18,7,-20,9,-15,5,-16,-2,-12);
-        path(h[4],-13,-19,-4,-17,5,-20,8,-18);
-        line(h[5],-8,-15,5,-18);return;
-      case 'spikes': case 'mane':
-        poly(h[1],-8,-7,-16,-9,-10,-14,-16,-18,-8,-17,-10,-23,0,-20,1,-24,7,-19,12,-20,7,-14);
-        poly(h[3],-13,-16,-7,-16,-9,-22,2,-19,2,-23,6,-18,11,-20,6,-15,-7,-12);
-        path(h[5],-6,-20,2,-18,3,-21,6,-17); return;
-    }
-    poly(h[1],-10,-7,-11,-16,-6,-20,3,-21,9,-17,10,-11,6,-16,-1,-12,-5,-8,-3,-14);
-    poly(h[3],-10,-11,-9,-17,-5,-19,4,-20,8,-17,3,-17,-3,-15);
-    path(h[4],-9,-16,-5,-19,1,-20);
-    if(hair==='shag'||hair==='split') {
-      poly(h[2],-12,-6,-5,-17,5,-19,1,-13,-1,-10,0,-14);
-      line(h[4],1,-17,-8,-11);
-    }
-    if(hair==='page') {
-      poly(h[3],-11,-4,-8,-15,8,-16,8,-12,4,-13,3,-10,-3,-13,-6,-6);
-      line(h[5],-8,-15,6,-15);
-    }
-    if(hair==='wave') {
-      tile(h[2],4,-18,5,3); tile(h[4],4,-19,3,2);
-      line(h[1],-7,-14,2,-19);
-    }
-  }
-
-  const faceColor={
-    elfGrey:silver,pale,elfBlue:aqua,elfViolet:purple,elfGreen:jade,elfRed:red,elfRose:plum,
-    elfPurple:purple,elfGold:gold,fish:purple,scales:red,indigo:sky,
-    larRed:red,larBlue:sky,larPurple:purple,larGreen:jade,larTeal:teal,
-    man:sand,elder:sand,lady:skin,grey:silver,tan:umber,dark:wood,broad:sand
-  };
-  function newHead(c,t,flow,rest) {
-    const {race,hair,hairColor:h,trim,detail,id,suit,glow}=c;
-    const m=round(2*sin(t*1.3)-5*flow);
-    if(race==='bot') return machineHead(c,t,rest);
-    if(['monkey','tiger','eagle'].includes(race)) return animalHead(c,t,rest);
-    const elf=race.startsWith('elf'), lar=race.startsWith('lar'), grey=race==='grey';
-    const skinPal=faceColor[race]||skin;
-    const female=['lady','woman','girl','fish'].includes(race)||['scarlett7','sample','singer','rru','jessie','ning','maggie','yasmine'].includes(id);
-    const s=skinPal, tired=race==='elder'||race==='lady';
-    if(hair==='hood') {
-      poly(h[0],-16,-3,-11,-17,-2,-23,8,-20,12,-15,9,-10,4,0,2,4,-11,3);
-      poly(h[2],-14,-4,-9,-18,1,-22,9,-19,11,-14,6,-17,-3,-14,-9,0);
-      path(h[4],-11,-16,-2,-22,6,-21,10,-17);
-    }
-    if(['long','ponytail','mane','mitre','turban'].includes(hair)) {
-      const y=hair==='ponytail'?-13:-3;
-      poly(h[1],-6,-17,-15,-13,-16,y-2,-23,y+9+m,-15,y+6+m,-17,y+13+m,-7,y+7,-2,-7);
-      poly(h[2],-8,-14,-14,-11,-17,y+2,-22,y+8+m,-14,y+4,-9,-2);
-      path(h[4],-10,-14,-15,-10,-16,y-2,-21,y+6+m);
-      if(hair==='ponytail') tile(gold[3],-10,-15,2);
-    }
-    if(hair==='braid') {
-      for(let i=0;i<6;i++) {
-        const x=-6-3*i,y=-12+4*i+round(m*i/5);
-        tile(h[1],x,y,4);tile(h[4],x-1,y-1,3);line(h[5],x-2,y,x+1,y-2);
-      }
-      rect(teal[4],-22,8+m,4,3);
-    }
-    if(grey) {
-      tile(silver[1],-1,-12,11,11,6);
-      tile(silver[3],0,-14,10,8,5);
-      tile(silver[4],2,-17,7,5,4);
-      poly(silver[3],-7,-10,9,-11,10,-5,6,0,1,0);
-      poly(ink,-3,-12,3,-11,6,-6,2,-6,-1,-8);
-      poly(black[1],8,-7,10,-12,11,-9,10,-7);
-      if(!rest) {rect(glow[4],1,-10,2,2);dot(ice,1,-10);}
-      line(steel[2],5,-3,8,-3);
-      if(hair==='hood') {
-        poly(h[2],-12,1,-13,-13,-6,-22,3,-25,10,-21,11,-15,4,-20,-4,-16,-7,-8,-3,-2);
-        path(h[4],-10,0,-5,-14,3,-21,10,-18);
-      }
-      if(detail==='plate') {
-        tile(steel[1],-9,-9,4);tile(steel[3],-9,-9,3);
-        line(blue[4],-7,-13,3,-16);
-      }
-      return;
-    }
-    const wide=race==='broad'?3:0;
-    tile(s[1],0,-10,9+wide,9,5);
-    poly(s[2],-6,-12,3,-17,8,-14,9,-9,12,-6,10,-5,9,-1,6,1,-1,-2,-2,2,-6,2);
-    poly(s[3],-2,-12,6,-16,9,-10,11,-7,9,-6,8,-1,5,-1,-2,-6);
-    poly(s[4],0,-12,5,-15,8,-11,10,-7,5,-7,2,-6);
-    if(tired) {
-      line(s[1],0,-7,4,-6);line(s[2],4,-5,2,-3);
-      line(s[2],1,-14,6,-14);
-    }
-    tile(s[2],-5,-8,2,3);
-    line(s[1],-6,-10,-5,-7);
-    path(black[0],0,-13,3,-12,8,-11);
-    path(ink,1,-11,4,-10,8,-10);
-    if(!rest) {
-      rect(white,4,-9,4,2);rect(h[0],6,-9,2,2);
-      dot(glow[4],7,-9);
-      if(detail==='eyes'){dot(aqua[3],6,-8);rect(gold[4],9,-10,1,2);}
-    }
-    line(female?red[1]:s[0],6,-4,9,-4);
-    if(race==='scales'||race==='indigo') {
-      for(let j=0;j<5;j++) {
-        const x=-4+j%3*2,y=-12+j*2;
-        rect(s[1],x,y,2,1);dot(s[4],x+1,y+1);
-      }
-    }
-    if(hair==='hood') {
-      poly(h[1],-11,-2,-11,-13,0,-21,9,-18,11,-14,5,-16,-1,-12,-3,-4,3,2,-6,2);
-      path(h[4],-8,-2,-5,-11,4,-18,10,-16);
-      if(detail==='fringe') poly(wood[2],-4,-13,4,-17,9,-14,5,-14,3,-10,2,-13,-2,-8);
-    } else headgear(c,t,m);
-    if(elf) {
-      poly(s[1],-3,-5,-12,-8,-18,-16,-7,-13,-2,-9);
-      poly(s[3],-4,-6,-11,-9,-17,-16,-5,-12);
-      path(s[4],-17,-16,-9,-13,-4,-12);
-      line(s[1],-12,-12,-6,-9);
-      tile(gold[4],-6,-6,1);
-    }
-    if(race==='fish') {
-      poly(aqua[2],-5,-6,-16,-9,-10,-13,-20,-16,-6,-17,-13,-23,0,-22,9,-17,2,-16);
-      path(aqua[4],-15,-10,-7,-12,-17,-16,-7,-16);
-      path(ice,-12,-23,1,-22,9,-17);
-      tile(gold[3],-6,-6,2);
-    }
-    if(lar) {
-      for(let i=0;i<5;i++) {
-        const u=i*3-3, v=round(6+sin(i+t)*3), w=round(sin(.75*i+2*t)*3);
-        path(ink,u,-5,u+2,1,u+w,v,u+w-2,v+1);
-        span(s[1],u,-5,u+1,0,2);
-        span(s[2],u+1,-1,u+w,v,2,1);
-        path(s[4],u,-5,u+1,0,u+w-1,v,u+w-3,v+1);
-        dot(s[5],u+w,v-1);
-      }
-    }
-    if(['braids','veteran','lion','beard','whiskers'].includes(detail)) {
-      const b=detail==='beard'?black:h;
-      poly(b[1],-5,-9,-1,-7,1,-4,6,-2,10,-3,9,3,3,7,0,4,-4,3);
-      path(b[3],-3,-7,1,-1,5,1,9,-1);
-      line(b[4],2,0,4,4);
-      if(detail==='braids') for(let j=0;j<3;j++) {
-        const x=1+4*j;
-        for(let k=0;k<3;k++) {
-          const a=x+round(sin(k+t)*2);
-          tile(coral[1],a,3+3*k,2);
-          line(coral[4],a-1,4+3*k,a+1,2+3*k);
-        }
-        rect(gold[4],x-1,11,3,1);
-      }
-    }
-    if(detail==='goatee') poly(ash[2],3,-1,10,-2,6,5);
-    if(detail==='moustache'||detail==='cigar') {
-      poly(silver[3],1,-1,4,-6,9,-6,12,-2,7,-4,4,-3);
-      if(detail==='cigar') {
-        rect(wood[1],9,-3,9,2);rect(coral[4],17,-3,2,2);
-        path(silver[2],19,-5,21,-8,19+m,-11);
-      }
-    }
-    if(detail==='horn') {
-      poly(gold[1],-9,-13,-14,-19,-11,-29,-9,-21,-3,-17);
-      path(gold[4],-12,-19,-11,-28,-10,-20,-5,-17);
-      poly(gold[2],5,-18,10,-23,9,-18,7,-16);
-    }
-    if(['king','prince','lion'].includes(detail)) {
-      poly(gold[1],-8,-16,-11,-24,-5,-21,-2,-27,3,-21,8,-25,8,-15);
-      poly(gold[3],-7,-17,-10,-23,-5,-20,-2,-26,1,-21,7,-24,7,-17);
-      rect(gold[5],-7,-18,15,1);
-      tile(red[3],2,-20,2);dot(white,2,-21);
-    }
-    if(['sideburns','scientist'].includes(detail)) {
-      poly(silver[2],-7,-12,-2,-13,-2,-8,1,-3,-5,-5);
-      line(silver[4],-4,-11,-4,-6);
-    }
-    if(['lenses','goggles','specs','scientist','glasses'].includes(detail)) {
-      const p=detail==='scientist'?jade:detail==='glasses'?aqua:trim;
-      line(black[0],-6,-11,10,-11);
-      for(const u of [10,4]) {
-        tile(black[1],u,-10,4,3,1);
-        tile(p[3],u,-10,3,2,1);
-        line(ice,u-1,-11,u-2,-10);
-        dot(p[1],u+1,-9);
-      }
-
-    }
-    if(detail==='patch') {
-      path(ink,-5,-15,5,-10,7,-10);tile(black[1],5,-10,3);
-      rect(steel[3],3,-11,2,1);
-    }
-    if(detail==='spectacles') {
-      poly(lavender[3],-11,-12,-4,-10,-4,1,-7,6,-12,3);
-      path(lavender[5],-10,-10,-11,-3,-10,3);
-      path(purple[2],-7,-10,-7,-15,-5,-14,-5,-11);
-      line(lavender[1],-4,-10,10,-10);
-      for(const x of [10,4]) {
-        tile(lavender[0],x,-10,4);
-        tile(pale[4],x,-10,3);
-        rect(lavender[1],x-2,-11,5,1);
-        rect(lavender[0],x,-10,2,2);dot(white,x,-10);
-      }
-      line(purple[2],3,-6,4,-3);line(purple[2],5,-6,5,-4);
-      line(lavender[1],7,-4,9,-4);
-    }
-    if(detail==='cyber') {
-      for(const x of [-6,10]) for(let i=0;i<5;i++) {
-        const u=x-round(i*flow)-i%2;
-        tile(umber[1],u,-6+i*3,2);
-        line(umber[3],u-1,-5+i*3,u+1,-7+i*3);
-      }
-      tile(steel[1],5,-10,5);
-      tile(steel[3],5,-10,4);
-      tile(ghost[2],5,-10,3);
-      tile(ghost[4],5,-10,2);
-      dot(white,5,-10);
-    }
-    if(detail==='veteran') {
-      line(wood[2],3,-14,4,-10);line(wood[1],4,-8,3,-4);
-      poly(black[1],-4,-7,0,-3,9,-2,8,1,4,2,-3,0);
-      line(ink,4,-5,10,-5);
-    }
-    if(detail==='officer') {
-      path(aqua[4],-10,-14,-8,-19,0,-21,4,-19,8,-20);
-      path(aqua[3],4,-18,6,-14,6,-12);
-      line(aqua[2],2,-13,7,-12);
-      line(teal[3],0,-13,4,-13);
-    }
-    if(detail==='headset') {
-      path(steel[1],-9,-7,-9,-15,-5,-20,0,-21);
-      tile(black[1],-6,-9,4);tile(pink[3],-6,-9,2);
-      path(ink,-5,-7,0,-4,4,-4);tile(steel[2],4,-4,1);
-    }
-    if(detail==='cap') {
-      poly(red[1],-11,-16,-9,-23,8,-22,11,-15);
-      rect(red[3],-10,-21,18,4);
-      rect(black[0],-4,-16,18,3);
-      rect(gold[4],0,-16,14,1);tile(gold[3],4,-19,2);
-    }
-    if(['monocle','lens'].includes(detail)) {
-      line(black[0],-5,-11,6,-11);
-      tile(steel[1],5,-10,4);tile(detail==='lens'?red[3]:aqua[3],5,-10,3);tile(ice,5,-10,1);
-      rect(gold[3],2,-7,1,5);
-    }
-    if(detail==='visor'||detail==='shield') {
-      const p=detail==='visor'?gold:aqua;
-      rect(black[0],-5,-13,17,5);rect(p[3],-3,-12,15,3);line(p[5],3,-10,5,-12);
-    }
-    if(detail==='bandana') {
-      rect(gold[3],-10,-16,19,3);
-      poly(gold[2],-9,-16,-22,-12+m,-14,-11,-9,-13);
-    }
-    if(detail==='pin') {
-      line(gold[4],-16,-20,1,-17);tile(red[3],-15,-20,2);
-    }
-    if(detail==='earring'||detail==='studs') {
-      rect(gold[4],-4,-7,1,5);tile(gold[3],-4,-2,1);
-      if(id==='scarlett7') {
-        path(gold[4],0,-14,5,-13,8,-15);
-        path(wood[4],-10,-14,-12,-8,-11,-4,-16,1+m,-17,7+m);
-        path(wood[3],-9,-12,-10,-7,-9,-4,-14,1+m,-15,6+m);
-      }
-    }
-  }
-
-  function trailing(c,cx,cy,hx,hy,t,flow) {
-    const {id,dress,detail,suit:s,trim:h,glow:g}=c;
-    const v=round(3*sin(t*1.3)-flow*8), w=round(8*flow+3*cos(t));
-    at(cx,cy);
-    if(detail==='halo') {
-      for(let i=0;i<17;i++) {
-        const a=t*.55+i*PI*2/17;
-        const x=round(16*cos(a)),y=-14+round(16*sin(a));
-        tile(id==='current'?g[3]:gold[3],x,y,i%4?1:2);dot(white,x,y);
-      }
-    }
-    if(detail==='echo') {
-      // Cathy's projected second profile follows Shawn half a beat behind.
-      const x=-17-w,y=-12+v;
-      poly(ghost[1],x+6,y+11,x+1,y+4,x-8,y+5,x-17,y+14,x-10,y+13,x-15,y+23,x+3,y+27);
-      tile(ghost[2],x,y,8);
-      poly(ghost[4],x-7,y-7,x+2,y-7,x+8,y-1,x+5,y+5,x+1,y+7,x-4,y+4);
-      poly(ghost[2],x-20,y+6,x-11,y-7,x-3,y-10,x+7,y-5,x+2,y-4,x-3,y+1,x-7,y+10,x-8,y+2);
-      path(ghost[4],x-19,y+5,x-7,y-8,x-1,y-10,x+6,y-7);
-      rect(ghost[1],x+2,y,4,1);
-      line(ghost[3],x-16,y+11,x-4,y+7);
-      for(let i=0;i<6;i++) rect(blue[2],x-15-i,y+5+i*3,8+i*2,1);
-    }
-    if(detail==='cables'||detail==='vine') {
-      for(let i=0;i<3;i++) {
-        const a=-17-i*6, b=9+round(6*sin(t+i));
-        const p=detail==='vine'?jade:purple;
-        path(ink,-6,2,a,7,a-2,b+10,a+7,b+25);
-        path(p[3],-6,3,a+1,7,a-1,b+10,a+8,b+25);
-        if(detail==='vine') poly(jade[3],a,b+8,a-6,b-2,a+1,b+1);
-        else tile(g[3],a+7,b+25,2);
-      }
-    }
-    if(detail==='wings') {
-      for(let i=4;i>=0;i--) {
-        const y=-19+i*10+v,x=-44-w+i*3;
-        poly(steel[0],-6,2,-19,-5+i*3,x,y,x+10,y+9,-7,17);
-        poly(silver[2],-7,3,-19,-4+i*3,x+1,y+1,x+14,y+9,-9,11);
-        line(silver[5],x+2,y+2,-18,1+i*3);
-      }
-      line(gold[2],-25,-1,-16,16);
-    }
-    if(detail==='quiver'||detail==='jets'||detail==='smoke'||detail==='ammo') {
-      tile(black[0],-14,3,6,15,3);
-      tile(steel[2],-15,3,4,14,2);
-      rect(steel[3],-17,-7,4,7);
-      if(detail==='jets') {
-        poly(aqua[3],-18,17,-13,17,-14,32+v);
-        rect(ice,-17,17,3,5);
-      } else if(detail==='quiver') {
-        for(let i=0;i<3;i++) {
-          line(h[4],-13-2*i,-9,-17-4*i,-18);
-          tile(h[2],-17-4*i,-18,2);
-        }
-      } else if(detail==='smoke') {
-        for(let i=0;i<4;i++) tile(steel[4-i],-17-i-w,-12-i*5+v,3-i);
-      } else for(let i=0;i<5;i++) rect(gold[3],-19+2*i,-4,1,6);
-    }
-    if(['royal','mantle','bishop','lab','coat','gown'].includes(dress)) {
-      const p=dress==='royal'?red:s;
-      const length=dress==='royal'||dress==='mantle'||dress==='gown'?29:18;
-      const x=-29-w, y=min(-hy-2,length+v);
-      at(hx,hy);
-      poly(ink,4,-13,-9,-17,x,3+v,x-8,y,x+8,y-2,-4,y+1,10,12);
-      poly(p[1],3,-11,-9,-15,x,5+v,x-6,y-1,x+8,y-3,-4,y,9,12);
-      poly(p[2],-2,-11,-9,-15,x,5+v,x-6,y-1,x+8,y-3,-8,7);
-      poly(p[3],-9,-12,x+6,8+v,x-5,y-1,x+2,y-5);
-      path(dress==='royal'?gold[4]:p[4],-10,-13,x+3,6+v,x-5,y-1);
-      if(dress==='royal') {
-        at(cx,cy);
-        const tip=min(-cy-2,29+v);
-        poly(red[2],-8,-5,-20,5,-30-w,tip-1,-14,20);
-        path(gold[3],-7,-5,-21,5,-30-w,tip);
-      }
-    }
-    if(detail==='tail'||detail==='stripe'||detail==='fins') {
-      at(hx,hy);
-      let x=0,y=0;
-      for(let i=0;i<14;i++) {
-        const u=round(-4-i*3+max(0,i-10)*4), z=round(10*sin(.37*i)+v*i/12);
-        span(ink,x,y,u,z,3);
-        span(detail==='stripe'?(i%2?coral[3]:black[1]):s[2],x,y,u,z,2);
-        line(s[4],x,y-1,u,z-1);
-        x=u;y=z;
-      }
-      if(detail==='tail') blaze(x,y,4,t);
-      else if(detail==='fins') poly(aqua[3],x,y,x-10,y-9,x-6,y,x-13,y+5);
-    }
-  }
-
-  function costume(c,rig,cx,cy,hx,hy,t,flow) {
-    const {id,suit:s,trim:h,dress,detail,glow:g}=c;
-    const w=rig[1], v=round(sin(t)*2-7*flow);
-    trunk(id,rig,hx,hy,cx,cy);
-    at(hx,hy);
-    if(['gown','robe','bishop','royal','lab','coat','military'].includes(dress)) {
-      const len=dress==='gown'?-hy-3:['royal','robe','bishop'].includes(dress)?23:16;
-      const x=-21-round(flow*8),y=min(-hy-3,len+v);
-      poly(s[0],-9,-6,x-6,y,-4,len,10,len-3,6,-5);
-      poly(s[2],-8,-6,x-5,y-1,-4,len-2,3,3);
-      poly(s[3],-8,-5,x-4,y-1,x+6,y-6,3,-3);
-      poly(s[4],-4,-4,x+9,y-2,-4,len-6,7,0);
-      path(h[3],6,-6,10,len-3,3,len-2);
-      if(dress==='gown') {
-        poly(silver[4],-5,-9,x-12,y-1,-5,len,11,0);
-        path(white,7,-3,-4,12,x-8,y-2);
-        path(silver[2],-5,5,x+7,18,-13,17);
-      }
-      rect(ink,-8,-6,16,4);
-      rect(h[3],-7,-6,15,2);
-      rect(h[5],4,-6,3,3);
-    }
-    if(dress==='sash'||detail==='wrap'||detail==='sheriff') {
-      poly(h[1],-7,-6,-24,4+v,-37,2+v,-19,10+v,5,-4);
-      path(h[4],-7,-6,-21,4+v,-35,3+v);
-      rect(h[2],-8,-5,17,4);
-      line(h[4],-8,-3,7,-5);
-    }
-    if(c.body==='round') {
-      at(hx,hy-7);
-      tile(ink,5,0,13,10,5);
-      tile(s[2],5,0,12,9,5);
-      tile(s[3],9,-3,8,4);
-      path(h[3],-7,4,5,7,17,4);
-      rect(h[5],10,4,2,3);
-    }
-    at(cx,cy);
-    if(['armor','machine','pilot','uniform','military'].includes(dress)) {
-      poly(s[0],-w,-3,6,-5,w+2,3,w,11,4,14,-w,8);
-      poly(s[2],-w,-2,5,-4,w+2,4,w,8,4,12,-w,7);
-      poly(s[3],-w,0,5,-4,w+1,3,4,6);
-      path(h[4],-w,-2,6,-3,w+2,3);
-      path(s[1],-8,4,3,8,w+1,5);
-      rect(g[3],0,7,6,2);rect(g[5],2,7,4,1);
-      if(dress==='machine') {
-        for(let i=0;i<3;i++) rect(steel[2],-4,12+3*i,12,1);
-        tile(ink,4,2,5);tile(g[2],4,2,3);tile(g[5],4,2,2);
-      }
-      if(dress==='uniform'||dress==='military') {
-        line(h[4],2,0,4,14);
-        for(let i=0;i<3;i++) rect(gold[3],6,4+4*i,2,2);
-      }
-      if(detail==='veteran') {
-        poly(silver[3],-6,0,10,-1,9,13,-4,14);
-        span(black[0],-8,-4,9,15,2);
-        span(black[1],-6,15,9,-2,1);
-        poly(steel[1],-11,-10,-1,-5,3,1,-10,-1);
-      }
-    }
-    if(dress==='poncho'||dress==='royal'||dress==='bishop') {
-      poly(h[1],-14,-2,-3,-6,9,-3,13,6,6,12,-6,8,-22,13+v);
-      poly(h[2],-14,-2,1,-5,10,-1,11,4,6,9,-4,5,-20,10+v);
-      path(h[4],-17,6+v,-4,2,6,6,11,2);
-      tile(gold[1],5,6,3);tile(g[4],5,6,2);
-    }
-    if(detail==='officer'||detail==='spectacles') {
-      poly(black[1],-7,-5,7,-6,10,7,5,16);
-      poly(silver[4],-12,-12,-2,-5,5,14,-8,8);
-      poly(silver[4],9,-6,14,-9,7,10);
-      path(white,-11,-11,-5,-7,5,14);
-      if(detail==='spectacles') {
-        poly(white,-9,-3,10,-1,7,15,-7,13);
-        path(lavender[2],-11,-6,1,2,4,13);
-      }
-    }
-    if(dress==='gown') {
-      poly(pale[4],-5,-4,9,-4,10,6,-6,5);
-      poly(white,-8,4,10,3,8,8,5,15,-5,12);
-      path(gold[2],-6,-1,3,3,10,-2);
-      dot(gold[4],3,4);
-    }
-    if(detail==='paint') {
-      for(let i=0;i<5;i++) tile([red,teal,gold,plum,jade][i][4],3+i%3*2,i*3,1);
-    }
-  }
-
-  // Weapon shapes are local to the hand. Ranged recoil pivots around the wrist.
-  const itemLength={gun:23,cannon:26,bow:15,saber:35,spear:47,cane:32,
-    staff:40,axe:35,hammer:38,dagger:16,fan:18,claw:14,harp:15,
-    book:11,orb:10,chain:45,fist:6,drone:8};
-  function equipment(c,x,y,angle,t,draw,fire,rest) {
-    const {gear:k,item,suit:s,trim:h,glow:g}=c;
-    const co=cos(angle),si=sin(angle);
+  function firearm(id,x,y,angle,t,fire,ammo,capacity,reload) {
     at(x,y);
-    const a=axis(0,0,co,si);
-    const ring=(d,u,r,pal)=>{
-      const xx=round(d*co-u*si),yy=round(d*si+u*co);
-      tile(ink,xx,yy,r);tile(pal[2],xx,yy,r-1);
-      tile(pal[4],xx,yy,r-2);dot(white,xx,yy-1);
-    };
-    const d=itemLength[item]||10;
-    if(item==='gun'||item==='cannon') {
-      const big=item==='cannon', short=['revolver','pistol'].includes(k);
-      const v=big?9:short?4:6;
-      const butt=short?-4:big?-14:-11;
-      const muzzle=short?16:d;
-      a(ink,butt,-v,muzzle,-v+1,muzzle,v-1,5,v-1,2,v+5,-3,v+5,-2,v,butt,v);
-      a(steel[1],butt+1,-v+1,muzzle-1,-v+2,muzzle-1,v-2,butt+1,v-1);
-      if(!short) {
-        a(s[2],butt+1,-v+1,10,-v+1,6,v-2,butt+1,v-2);
-        a(h[3],butt+1,-v+1,9,-v+1,6,-2,butt+1,-2);
-        for(let i=0;i<3;i++) a(ink,-6+i*4,-v+2,-4+i*4,-v+2,-5+i*4,-2,-7+i*4,-2);
-      }
-      a(steel[3],6,-v+2,muzzle-2,-v+2,muzzle-2,-1,6,-1);
-      a(g[3],2,0,muzzle-2,0,muzzle-2,2,2,2);
-      a(ice,4,0,11,0,11,1,4,1);
-      a(ink,muzzle-4,-v,muzzle+1,-v,muzzle+1,v,muzzle-4,v);
-      a(h[3],muzzle-3,-v+1,muzzle-1,-v+1,muzzle-1,v-1,muzzle-3,v-1);
-      if(['laser','carbine','musket'].includes(k)) {
-        a(ink,-1,-10,10,-10,10,-5,-1,-5);
-        a(h[3],0,-9,9,-9,9,-7,0,-7);
-        a(g[4],8,-9,10,-9,10,-6,8,-6);
-      }
-      if(['smg','blaster','shotgun'].includes(k)) {
-        a(black[0],6,4,12,4,15,12,9,12);
-        a(h[3],8,4,10,4,13,9,10,9);
-      }
-      if(k==='revolver') ring(5,-1,5,gold);
-      if(!big) {
-        a(steel[3],-1,4,3,4,1,v+4,-2,v+4);
-        a(ink,muzzle-3,-2,muzzle+5,-2,muzzle+5,2,muzzle-3,2);
-        a(steel[3],muzzle-3,-2,muzzle+4,-2,muzzle+4,-1,muzzle-3,-1);
-        a(g[4],muzzle+2,-2,muzzle+3,-2,muzzle+3,1,muzzle+2,1);
-      }
-      if(k==='rocket'||k==='plasma') {
-        a(black[0],-15,-11,16,-11,17,-6,-15,-6);
-        a(h[3],-14,-10,15,-10,14,-8,-14,-7);
-        ring(3,0,6,g);
-      }
-      if(k==='howitzer'||k==='gatling') {
-        for(let j=-1;j<=1;j++) {
-          a(black[1],12,j*5-1,27,j*5-1,27,j*5+2,12,j*5+2);
-          a(g[3],22,j*5,28,j*5,28,j*5+1,22,j*5+1);
-        }
-        ring(-7,-1,6,s);
-      }
-      if(fire) {
-        const n=round(9+4*cos(t*3));
-        a(g[3],muzzle,-3,muzzle+6,-n,muzzle+6,-4,muzzle+n+11,0,muzzle+5,4,muzzle+9,n,muzzle,3);
-        a(white,muzzle,-2,muzzle+12,0,muzzle,2);
-      }
-      return;
+    const pan=id==='pan', tb=id==='nikolaos';
+    const p=tb?steel:pan?blue:silver,g=rigs[id].glow;
+    const a=axis(0,0,cos(angle),sin(angle));
+    const l=tb?23:pan?29:26, back=pan?-14:tb?-6:-10;
+    // Barrel, slide, stock, front grip, illuminated remaining-round marks.
+    a(ink,back,-7,l-6,-7,l-6,-4,l,-4,l,4,l-6,4,l-6,6,6,6,3,10,-3,10,-3,4,back,4);
+    a(steel[2],l-9,-3,l-1,-3,l-1,3,l-9,3);
+    a(steel[4],l-8,-3,l-2,-3,l-2,-1,l-8,-1);
+    a(black[0],l-4,-4,l-2,-4,l-2,4,l-4,4);
+    a(g[3],l-3,-3,l-1,-3,l-1,2,l-3,2);
+    a(p[1],back+1,-6,l-7,-6,l-7,5,2,5,back+1,3);
+    a(p[3],back+1,-6,l-7,-6,l-7,-2,0,0,back+1,-1);
+    a(p[5],back+1,-6,l-7,-6,l-8,-5,back+1,-5);
+    a(black[1],-3,-3,l-8,-3,l-8,1,-3,1);
+    const lights=capacity?Math.ceil(ammo*5/capacity):5;
+    for(let j=0;j<5;j++) {
+      const i=j*3;
+      a(j<lights?g[4]:steel[2],i,-2,i+1,-2,i+1,0,i,0);
     }
-    if(item==='bow') {
-      const back=round(6+12*draw);
-      for(const f of [-1,1]) {
-        a(ink,-8,f*25,-6,f*15,3,f*7,3,0,8,0,7,f*13);
-        a(h[3],-8,f*24,-4,f*15,5,f*8,4,0,7,0,6,f*12);
-        a(g[4],-6,f*20,5,f*9,3,f*8);
-        a(g[3],-8,f*25,-back-1,0,-back,0);
-        if(k==='coral') a(purple[3],3,f*11,11,f*19,1,f*14);
-      }
+    if(tb) {
+      a(silver[3],-3,-9,8,-9,11,-6,0,-6);
+      a(willow[3],2,-8,6,-8,6,-7,2,-7);
+      a(willow[4],3,-10,5,-10,5,-6,3,-6);
+    } else {
+      a(ink,-2,-10,10,-10,10,-6,-2,-6);
+      a(steel[2],-1,-9,9,-9,9,-7,-1,-7);
+      a(g[4],6,-9,9,-9,9,-7,6,-7);
+      a(g[3],12,2,l-7,2,l-7,3,12,3);
+    }
+    const shift=reload?round(8*abs(sin(reload*.09))):0;
+    a(ink,5,4+shift,11,4+shift,14,12+shift,7,12+shift);
+    a(steel[2],6,4+shift,10,4+shift,13,11+shift,8,11+shift);
+    a(g[3],9,6+shift,10,6+shift,11,10+shift,10,10+shift);
+    if(fire) {
+      const n=round(9+4*cos(t*3));
+      a(g[3],l,-3,l+6,-n,l+6,-4,l+n+11,0,l+5,4,l+9,n,l,3);
+      a(white,l,-2,l+12,0,l,2);
+      a(lemon,0,-14,4,-15,5,-13,2,-12);
+    }
+  }
+  function energyBow(x,y,angle,t,pull,released) {
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle));
+    const back=round(6+21*pull);
+    for(const f of [-1,1]) {
+      a(ink,-8,f*27,-6,f*16,3,f*8,3,0,9,0,9,f*12);
+      a(steel[2],-8,f*26,-4,f*16,4,f*8,4,0,8,0,8,f*12);
+      a(ghost[3],-8,f*26,-3,f*15,8,f*6,8,f*13,1,f*18);
+      a(ghost[5],-7,f*25,7,f*10,7,f*13);
+      a(ghost[3],-8,f*27,-back-1,0,-back,0);
+      line(pull>.45?ice:ghost[3],-8*cos(angle)-f*26*sin(angle),-8*sin(angle)+f*26*cos(angle),-back*cos(angle),-back*sin(angle));
+      a(ghost[1],3,f*11,12,f*18,6,f*17);
+      a(ghost[4],4,f*13,10,f*17,6,f*16);
+      const d=round(13+sin(t*3+f)*2);
+      a(ghost[4],-5,f*26,-4,f*28,-7,f*28);
+      if(pull>.3)a(ice,-back+1,f,1,f*d*.15,1,f);
+    }
+    if(!released) {
       a(ice,-back,-1,17,-1,17,0,-back,0);
-      a(g[4],12,-3,21,0,12,3);
-      if(fire) ring(20,0,4,g);
-      return;
+      a(ghost[3],10,-4,21,0,10,4,13,0);
+      a(white,13,-2,20,0,13,1);
+      for(const f of [-1,1])a(ghost[3],-back,f*4,5-back,f,1-back,0);
+    } else {
+      a(ghost[4],-1,-20,2,-15,5,-1,0,18,-1,19,1,0);
     }
-    if(['saber','dagger','claw'].includes(item)) {
-      if(item==='claw') {
-        for(let i=-1;i<=1;i++) {
-          a(ink,0,i*4-2,9,i*5-2,17,i*6-4,12,i*5+1,0,i*4+2);
-          a(h[3],1,i*4-1,9,i*5-1,16,i*6-3,11,i*5+1,0,i*4+1);
-          a(g[5],3,i*4,16,i*6-3,9,i*5);
-        }
-        if(k==='talon'&&fire) blaze(13,-4,4,t);
-      } else {
-        const w=k==='rapier'||k==='stiletto'?2:k==='pulse'?5:3;
-        const bend=k==='crescent'||k==='cutlass'?7:0;
-        a(black[0],-8,-2,8,-2,8,2,-8,2);
-        a(h[3],3,-7,8,-6,6,6,3,8);
-        a(g[1],6,-w-1,d-6,-w-1,d,-bend-w,d-2,2-bend,6,w+1);
-        a(g[3],6,-w,d-6,-w,d,-bend-w,d-4,1-bend,6,w);
-        a(g[5],7,1-w,d-5,1-w,d-2,-bend-w,d-6,0,7,w-1);
-        if(k==='regalia') ring(5,0,4,gold);
-        if(k==='katana') a(black[0],7,-3,d-5,-3,d,-4,d-4,-2,7,-2);
-      }
-      return;
-    }
-    if(item==='chain') {
-      const n=round(13+draw*30),a0=sin(t*2);
-      let u=0,v=0;
-      for(let i=1;i<=9;i++) {
-        const dx=round(n*i/9),dy=min(-y-8,round((1-draw)*(i*2+a0*i)+sin(t+i*.6)*4));
-        span(ink,u,v,dx,dy,2);span(i%2?silver[3]:g[3],u,v,dx,dy,1);
-        u=dx;v=dy;
-      }
-      tile(ink,u,v,7);tile(steel[3],u,v,6);tile(g[3],u,v,4);tile(black[1],u,v,2);
-      return;
-    }
-    if(['spear','staff','hammer','axe','cane'].includes(item)) {
-      const head=d-8;
-      const p=['brush','lion','merchant','mallet'].includes(k)?wood:steel;
-      const end=item==='spear'||item==='staff'?-21:-11;
-      a(ink,end,-2,d,-2,d,2,end,2);
-      a(p[2],end+1,-1,d,-1,d,1,end+1,1);
-      a(p[4],end+1,-1,d,-1,d,0,end+1,0);
-      a(gold[3],head-6,-3,head,-3,head,3,head-6,3);
-      if(item==='spear'||k==='trident') {
-        a(ink,head-4,-5,d+2,0,head-4,5);
-        a(h[3],head-2,-4,d,0,head-2,4);
-        a(g[4],head-1,-3,d,0,head-1,0);
-        if(k!=='pike') for(const v of [1,-1]) a(g[3],head-7,0,head-3,v*7,d-1,v*8,head-2,v*4);
-      } else if(item==='axe'||item==='hammer') {
-        if(item==='axe') {
-          for(let i=-1;i<=1;i+=2) {
-            if(k==='greatAxe'&&i<0) continue;
-            a(ink,head-8,i*4,head-2,0,d-1,i*2,d+3,i*12,head,i*14,head-11,i*11);
-            a(h[3],head-7,i*4,head,0,d-2,i*3,d+2,i*11,head,i*13,head-10,i*10);
-            a(g[5],head-10,i*10,head,i*11,d+2,i*10,head,i*13);
-          }
-        } else {
-          a(ink,head-8,-12,d,-12,d,12,head-8,12);
-          a(h[2],head-7,-11,d-1,-11,d-1,11,head-7,11);
-          for(const v of [-1,1]) {
-            a(s[3],head-9,v*8,d+1,v*8,d+1,v*13,head-9,v*13);
-            a(h[4],head-8,v*9,d,v*9,d,v*10,head-8,v*10);
-          }
-        }
-        ring(head,0,5,g);
-      } else if(k==='brush') {
-        a(silver[3],head-4,-5,d,-2,d+5,0,d,3,head-4,5);
-        a(g[3],head+1,-3,d+6,0,head,4); ring(head-2,0,3,gold);
-      } else if(item==='staff') {
-        ring(head+2,0,8,gold);ring(head+2,0,5,g);
-        a(gold[4],head,-5,d,-12,head+5,0,d,12,head,5);
-      } else {
-        ring(-10,0,4,gold);ring(d-1,0,3,g);
-      }
-      return;
-    }
-    if(item==='fan') {
-      const p=k==='silk'?plum:coral;
-      for(let i=-3;i<=3;i++) {
-        const ang=i*(.27+draw*.11);
-        const u=round(19*cos(ang)),v=round(19*sin(ang));
-        a(p[3-(i&1)],0,0,u,v-4,u,v+4);
-        a(gold[4],0,0,u,v,u,v+1);ring(u,v,2,g);
-      }
-    } else if(item==='book') {
-      a(h[2],-8,-12,1,-9,10,-12,12,-2,1,1,-9,-1);
-      a(silver[4],-8,-13,1,-10,10,-13,10,-5,1,-3,-8,-5);
-      a(gold[3],-8,-6,1,-3,11,-6,11,-4,1,-1,-8,-4);
-      for(let i=0;i<3;i++) a(s[2],-6,-11+2*i,-1,-9+2*i,-1,-8+2*i,-6,-10+2*i);
-      ring(2,-18+round(sin(t)*2),4,g);
-    } else if(item==='harp') {
-      a(gold[2],-1,0,1,-21,16,-17,8,0);
-      a(s[1],2,-3,3,-18,13,-16,7,-3);
-      for(let i=0;i<4;i++) a(g[4],2+i*3,-17,3+i*3,-17,4+i,-4,3+i,-4);
-      ring(14,-17,3,gold);
-    } else if(item==='orb'||item==='drone'&&draw>.4) {
-      const y=-12+round(sin(t*2)*2);
-      ring(3,y,7,g);
-      if(k==='prism') poly(g[4],-4,y,3,y-10,11,y,3,y+8);
-      if(k==='void') tile(ink,3,y,4);
-      for(let i=0;i<4;i++) {
-        const x=round(3+10*cos(t*2+i*PI*.5));
-        const z=round(y+7*sin(t*2+i*PI*.5));
-        tile(g[4],x,z,1);
-      }
-    }
+    tile(ghost[3],4,0,4);tile(white,5,0,2);
   }
 
-  function drone(c,cx,cy,t,amount,fire) {
-    const {gear,suit:s,trim:h,glow:g}=c;
-    at(round(mix(cx-26+sin(t)*5,34,amount)),round(mix(cy-10+4*cos(t),-42,amount)));
-    if(gear==='satellite') {
-      for(let i=0;i<3;i++) {
-        const a=i*2*PI/3+t;
-        const x=round(14*cos(a)),y=round(11*sin(a));
-        tile(ink,x,y,5);
-        tile(h[3],x,y,4);tile(g[4],x,y,2);
-      }
-    }
-    if(gear==='beetle'||gear==='probe') {
-      const y=round(-9+sin(t*3)*4);
-      poly(h[2],-8,-3,-14,y,-4,-7,5,-8,9,y+3,6,-2);
-      path(h[5],-12,y+1,-4,-6,5,-7);
-    }
-    tile(ink,0,0,10,7,4);
-    tile(h[1],0,0,9,6,4);
-    rect(s[3],-7,-4,11,5);
-    tile(steel[1],4,0,6);
-    tile(g[3],5,0,4);
-    tile(white,5,0,2);
-    if(gear==='sensor') {
-      line(silver[4],-5,-3,-8,-12);
-      tile(red[3],-8,-13,1);
-    }
-    if(fire) poly(g[4],9,-2,23,-7,17,0,23,7,9,3);
-    else poly(g[3],-6,6,-1,6,-4,11+round(sin(t*3)*2));
-  }
-
-  const itemRange={
-    spear:[64,78],staff:[54,69],saber:[53,65],cane:[48,58],
-    chain:[58,80],hammer:[51,66],axe:[51,66],dagger:[46,56],
-    claw:[45,53],fan:[45,53],gun:[45,0],cannon:[45,0],bow:[45,0]
+  const strikes=['light','heavy','special','ultimate'];
+  const controls={
+    pan:['drive','shot'],zoe:['cast','cast'],river:['drive','rising'],x:['sweep','cast'],
+    lee:['drive','drive'],sample:['shot','cast'],jessie:['shot','cast'],
+    scarlett7:['cast','rising'],nikolaos:['shot','cast']
   };
-  function castFighter(c,pose,tick,p) {
-    const {id,item,special,ultimate,detail,glow:g,suit:s,trim:h,body}=c;
-    const rig=rigs[id], [height,w,arm,,,neck]=rig;
-    const [ax,ay,restAngle,swing,tilt,wx,wy,wa,rate,spread,lean,offset]=score[id];
-    const deg=PI/180;
-    const t=2*PI*floor(tick/4)*4/rate;
-    const stage=poses.indexOf(pose), active=stage>=0, light=stage===0, heavy=stage===1;
-    const power=stage>=2, ultra=stage===3;
-    const walk=pose==='walk', jump=pose==='jump', guard=pose==='guard';
-    const down=pose==='ko', hurt=pose==='hurt', fallen=down?ease(p/.65):0;
-    const win=pose==='win'?ease(p/.62):0;
-    const code=ultra?ultimate:special;
-    const ranged=['gun','bow','cannon'].includes(item);
-    const shots=heavy&&ranged||power&&(ultra?['pan','zoe','evan','xuan','x']:['zoe','evan','james','xuan']).includes(code);
-    const spin=power&&code==='lily';
-    const salvo=power&&shots&&(code==='evan'||ultra&&code==='pan');
-    const start=spin||salvo ? .25:light ? .30:power ? .37:.34;
-    const end=salvo ? .72:spin ? .65:power ? .58:.50;
-    const prep=active?ease(p/(start*.51))*(1-ease((p-start*.51)/(start*.49))):0;
-    const strike=active?ease((p-start*.5)/(start*.5))*(1-ease((p-end)/(1-end))):0;
-    const follow=active?ease((p-start)/.38)*(1-ease((p-.68)/.32)):0;
-    const hit=hurt?1-ease(p):down?1-fallen:0;
-    const beat=sin(t),bob=cos(t+offset*.31), twist=sin(t*.5+offset);
-    const phase=floor(tick/3)*(1.06-rate*.006);
-    const step=walk?sin(phase):0, wave=walk?cos(phase):0;
-    const flow=min(1,(walk ? .68:jump ? .56:0)+strike+fallen);
-    const sway=round(beat*min(2,offset*.5));
-    const reachShift=shots?2:light?4:power?10:7;
-    const hx=round(reachShift*strike-prep*(3+offset*.6)-hit*5+sway);
-    const crouch=shots?(ultra?7:heavy?1:4):light?1:3;
-    const hy=round(-height+(guard?7:jump?-1:walk?abs(step)*3:bob*1.35)+prep*(3+abs(tilt)*.12)+strike*crouch-win*3);
-    const leanStrike=shots?(ultra?-6:heavy?1:4):light?4:7;
-    const cx=hx+round(lean+(walk?5:jump?3:guard?-3:0)-prep*(4+offset)+leanStrike*strike-hit*11-fallen*2-win*4);
-    const cy=hy-(body==='wide'||body==='tall'||body==='mech'?24:21)+round(bob+strike*(light?1:2)+prep*2+hit*4);
-    const headX=cx+round(neck+strike*2-hit*5-win*2);
-    const headY=cy-1+round((guard?4:0)+hit*3-win*2);
-    const attackHeight=light?-46:-42;
-    const fire=shots&&p>=start-.04&&p<(salvo ? .73:start+.17)&&(!salvo||tick%4<2);
-    const roll=spin?sin((p-.29)*PI*(ultra?18:9)):0;
-    const aim=ultra&&['xuan','zoe'].includes(code)&&!ranged;
-    let fx=walk?round(spread*step):spread-3, fy=walk?round(-5-(5+offset)*max(0,wave)):-5;
-    let bx=walk?round(-spread*step):-spread, by=walk?round(-5-(7+offset)*max(0,-wave)):-5;
-    let kx=round((walk?10+10*step:spread)+hx*.7+(guard?2:0));
+  function timing(id,stage,p,variant,def) {
+    // Anticipation and follow-through have separate envelopes. Strikes
+    // arrive at the relevant combat window, then recover on a longer curve.
+    if(stage<0) return [0,0,0];
+    const heavy=stage===1, superMove=stage===3;
+    const fallback=variant==='rapid' ? .23:stage===0 ? .29:heavy ? .35:
+      superMove?({pan:.22,river:.28,scarlett7:.26,lee:.37}[id]||.31):
+      ({sample:.26,nikolaos:.27,lee:.37}[id]||.34);
+    const salvo=(id==='sample'||id==='nikolaos'||id==='pan')&&variant==='shot';
+    const cues=def?[...def.hits,...def.shots].map(move=>move.start/(def.length-1)):[];
+    const start=cues.length?max(.10,min(...cues)):fallback;
+    const end=max(variant==='rapid'||salvo ? .70:superMove ? .61:stage===2 ? .57:.5,...cues);
+    const coil=ease(p/(start*.56))*(1-ease((p-.54*start)/(.46*start)));
+    const extend=ease((p-start*.53)/(start*.47))*(1-ease((p-end)/(1-end)));
+    const release=ease((p-start)/.32)*(1-ease((p-.67)/.33));
+    return [coil,extend,release];
+  }
+  function drawRig(id,pose,tick,p,f) {
+    const rig=rigs[id], {hips,width,lean,stride,breath,pace,ready,win,glow}=rig;
+    const stage=strikes.indexOf(pose), active=stage>=0, light=stage===0, heavy=stage===1;
+    const special=stage===2, ultimate=stage===3;
+    const zoe=id==='zoe',scar=id==='scarlett7',lee=id==='lee',river=id==='river';
+    const pan=id==='pan',x=id==='x',bow=id==='jessie',sample=id==='sample',medic=id==='nikolaos';
+    const gun=sample||medic||pan&&ultimate;
+    const walk=pose==='walk',jump=pose==='jump',hurt=pose==='hurt',down=pose==='ko';
+    const guard=pose==='guard',fall=down?ease(p/.65):0, triumph=pose==='win'?ease(p/.5):0;
+    const variant=f.variant||(stage>=2?controls[id][stage-2]:light?'jab':heavy&&(bow||gun)?'shot':'');
+    const parry=guard&&variant==='parry', rising=active&&variant==='rising';
+    const sweep=active&&variant==='sweep',drive=active&&variant==='drive';
+    const cross=active&&variant==='cross', jab=active&&variant==='jab';
+    const air=active&&variant==='air', rapid=active&&variant==='rapid';
+    const shot=active&&variant==='shot', cast=active&&variant==='cast';
+    const def=f.action?.def, elapsed=f.action?.time||0;
+    const shots=def?.shots||[],hits=def?.hits||[];
+    const nextShot=shots.find(s=>s.start>=elapsed);
+    const lastShot=shots.filter(s=>s.start<=elapsed).pop();
+    const firstHit=hits[0];
+    const nextHit=hits.find(h=>h.start>elapsed);
+    const prevHit=hits.filter(h=>h.start<=elapsed).pop();
+    const beatIndex=max(0,hits.indexOf(prevHit));
+    const gap=prevHit&&nextHit?(elapsed-prevHit.start)/(nextHit.start-prevHit.start):0;
+    const withdraw=sin(PI*gap);
+    const reload=(sample||medic)&&!active&&!guard&&!hurt&&!down&&!triumph?f.reload||0:0;
+    const finisher=active&&f.route&&f.route.length>=3;
+    const holding=bow&&heavy&&variant==='draw';
+    const release=bow&&shot;
+    const pull=holding?clamp(f.charge||0):0;
+    let [prep,strike,follow]=timing(id,stage,p,variant,bow&&f.route==='K'?null:def);
+    if(holding){prep=0;strike=1;follow=0;}
+    if(release&&f.route==='K') {prep=0;strike=1-ease((p-.64)/.36);}
+    const blade=(pan&&!ultimate)||(x&&(light||heavy||special));
+    const double=ultimate&&(scar||river);
+    const swing2=double?ease((p-.35)/.14):0;
+    const retract=double?sin(PI*ease((p-.31)/.19)):withdraw;
+    const hookKick=river&&f.route==='JKL'&&p>.31;
+    const kick=active&&(river&&(ultimate||sweep||air||hookKick)||lee&&air);
+    const salvo=shot&&((special&&gun)||ultimate||shots.length>1);
+    const muzzle=salvo?(pan ? .22:sample ? .26:.27):.35;
+    const fire=def?lastShot&&elapsed-lastShot.start<3:
+      shot&&p>=muzzle-.026&&p<(salvo ? .72:muzzle+.12)&&(!salvo||cos(p*PI*(pan?36:14))>.02);
+    const returnFire=salvo?sin(p*PI*(pan?36:14)):fire?1:0;
+    const hit=hurt?1-ease(p):down?1-fall:0;
+    const t=tick*PI*2/breath, walkPhase=tick*PI*2/pace;
+    const stridePhase=walk?sin(walkPhase):0, up=walk?cos(walkPhase):0;
+    const bob=sin(t),sway=cos(t+.3),beat=sin(t*2);
+    const run=walk?abs(stridePhase):0;
+    const wind=min(1,walk ? .63:jump ? .58:.05+strike*.9+fall*.9);
+    // Fighters change level before a hit and shift weight through their hips.
+    const driveX=shot?2:cast?1:kick?12:light?5:drive?12:8;
+    const low=sweep?8:drive?5:shot?2:cast?-2:light?1:4;
+    const lift=rising?(river&&ultimate?-2:7):0;
+    const dip=guard?(parry?3:8):jump?-1:walk?run*3:bob*(lee?2:1.25);
+    const hx=round((walk?up*1.2:sway)+strike*driveX-prep*(rising?7:4)-hit*5+parry*3);
+    const hy=round(-hips+dip+prep*(rising?11:5)+strike*(low-lift)-triumph*2+retract*3);
+    const leanX=kick?-24:bow&&(shot||holding)?-6:shot?2:cast?ultimate?-6:2:light?5:drive?9:7;
+    const cx=hx+round(lean+(walk?5:jump?3:guard?-4:0)-prep*7+strike*leanX-hit*11-fall*2-triumph*4+parry*8);
+    const cy=hy-(lee||medic||pan?23:21)+round(bob+strike*(kick?10:air?6:light?1:2)+prep*3+hit*5);
+    const headX=cx+round((pan||river?6:4)+strike*2-hit*5-triumph*2);
+    const headY=cy-1+round((guard?3:0)+hit*3-triumph*2+prep*2);
+    const extension=finisher?7:0;
+    const target=(prevHit||firstHit)?.reach||rig.reach[min(2,max(0,stage))]+extension;
+    let fx=walk?round(stride*stridePhase):stride-4, fy=walk?round(-5-10*max(0,up)):-5;
+    let bx=walk?round(-stride*stridePhase):-stride, by=walk?round(-5-10*max(0,-up)):-5;
+    let kx=round((walk?10+11*stridePhase:stride)+hx*.85+(guard?2:0));
     let ky=round((hy+fy)*.5-3-abs(fx-13)*.16);
-    let rx=round((walk?9-10*step:-spread*.6)+hx*.65),ry=round((hy+by)*.5+1-abs(step));
-    if(jump) {
-      fx=4+lean;fy=-14-offset;kx=spread+5;ky=-height+3;
-      bx=-spread-2;by=-9-offset;rx=lean-4;ry=-17;
+    let rx=round((walk?9-11*stridePhase:-stride*.54)+hx*.65), ry=round((hy+by)*.5+1-run);
+    if(jump||air) {
+      fx=5+lean; fy=-16-round(beat*2); kx=stride+6; ky=-hips+2;
+      bx=-stride;by=-10;rx=lean-4;ry=-17;
     }
     if(active) {
-      fx+=round(strike*(3+offset)-prep*3);
-      bx-=round(prep*3);
-      ky-=round(roll*6*strike);
+      fx+=round(strike*(drive?10:6)-prep*2);
+      bx-=round(prep*4);
+      if(kick) {
+        const legReach=ultimate?55+6*swing2:target-6;
+        const arc=ultimate?-35-26*swing2:sweep?-13:air?-22:-42;
+        fx=round(mix(fx,legReach-retract*24,strike));
+        fy=round(mix(fy,arc+retract*10,strike));
+        if(strike>.45)fy=min(-11,fy);
+        kx=round(mix(kx,34-retract*6,strike));
+        ky=round(mix(ky,(arc-43)*.5-retract*6,strike));
+        bx+=round(strike*19);rx+=round(strike*5);
+      }
     }
-    if(down) { bx=round(mix(-12,2,fallen));by=-5;rx=1;ry=-20;fx=6;fy=-7;kx=10;ky=-24; }
-    trailing(c,cx,cy,hx,hy,t,flow);
-    if(item==='drone'&&!down) drone(c,cx,cy,t,power?strike:0,fire);
-    if(!walk||step>0) {
+    if(down){bx=round(mix(-12,2,fall));by=-5;rx=1;ry=-20;fx=6;fy=-7;kx=10;ky=-24;}
+    tails(id,rig,hx,hy,cx,cy,t,wind,false);
+    if(!walk||stridePhase>0) {
       leg(id,rig,true,hx,hy,rx,ry,bx,by);
-      leg(id,rig,false,hx,hy,kx,ky,fx,fy);
+      leg(id,rig,false,hx,hy,kx,ky,fx,fy,kick&&strike>.45);
     } else {
       leg(id,rig,true,hx,hy,kx,ky,fx,fy);
       leg(id,rig,false,hx,hy,rx,ry,bx,by);
     }
-    function swingArm(far) {
+    tails(id,rig,hx,hy,cx,cy,t,wind,true);
+
+    // A single articulated chain per arm. The off hand carries the bow
+    // while the leading hand travels along the nock during the draw.
+    const bowPull=holding?pull:release?
+      (nextShot?(.45+.55*(nextShot.charge||0))*clamp(1-(nextShot.start-elapsed)/8):
+      def?0:1-ease((p-.34)/.08)):0;
+    const bowOut=holding||release;
+    const rapidFist=rapid&&(lee||river);
+    const farJab=rapidFist?(beatIndex+(gap>.5?1:0))%2===0:jab&&!blade&&!scar&&!bow&&!gun&&!zoe;
+    const aimX=29+round(bowPull*4),aimY=-42;
+    let bowPose;
+    function arm(far) {
       const side=far?1:-1;
-      const sx=cx+round(side*(w-1)+(far||itemLength[item]>30?0:8)*strike),sy=cy+2;
-      const both=item==='claw'||item==='dagger'&&id==='gong';
-      let x=cx+round((far?18+offset:ax)-step*side*8+side*bob*(offset*.45));
-      let y=cy+round((far?6+offset:ay)+beat*(1+offset*.5)+(walk?4:0));
-      let angle=far?-37+tilt:restAngle+twist*(4+abs(tilt)*.31)+step*12;
+      const roll=farJab||blade||kick||gun||bow?0:9;
+      const sx=cx+round((width-1)*side+strike*(far?0:roll)),sy=cy+2;
+      const index=far?2:0;
+      const idleSwing=sin(t+side*.9);
+      let u=cx+ready[index]+round(side*(1.6*sway+beat*.6)-stridePhase*side*(gun?4:9));
+      let v=cy+ready[index+1]+round(idleSwing*(lee?3:2)+run*3);
+      let angle=ready[4]+sway*4+stridePhase*9;
+      const swings=far?farJab:!farJab;
       if(guard) {
-        x=cx+(far?15:12)+round(offset*.7);y=cy+(far?0:-6);
-        angle=item==='cane'||item==='bow'?-4:-72+tilt;
+        u=cx+(far?17:13)+(parry?11:0);
+        v=cy+(far?2:-7)+(parry?4:0);
+        angle=gun?-48:bow?0:parry?-38:-77;
+      } else if(jump) {
+        u=cx+(far?19:-12);v=cy+(far?-4:18);
+        angle=gun?30:bow?12:58;
       }
-      if(jump) {x=cx+(far?19:-10); y=cy+(far?-7:18); angle=far?-61:28+tilt;}
       if(hurt||down) {
-        x=cx+round(mix(far?17:-13,far?10:1,fallen));
-        y=cy+round(mix(far?12:24,far?24:32,fallen));
-        angle=restAngle*.55;
+        u=cx+round(mix(far?17:-13,far?10:1,fall));
+        v=cy+round(mix(far?13:23,far?25:30,fall));
+        angle=gun?17:bow?21:35;
       }
-      if(win) {
-        x=round(mix(x,cx+(far?16:wx),win));
-        y=round(mix(y,cy+(far?17+offset:wy),win));
-        angle=mix(angle,wa,win);
+      if(triumph) {
+        const flourish=sin(PI*ease(p/.62));
+        u=mix(u,cx+win[index]+idleSwing*2,triumph);
+        v=mix(v,cy+win[index+1]+beat,triumph)-flourish*(far?3:6);
+        angle=mix(angle,win[4]+sway*4,triumph)-flourish*(blade?42:13);
+      }
+      if(reload) {
+        const motion=sin(reload*.18);
+        u=cx+(far?12:6); v=cy+(far?22+motion*5:11);
+        angle=-38+8*motion;
       }
       if(active) {
-        const windHigh=!far&&swing<-75&&!light;
-        x=mix(x,cx+(far?16:windHigh?-13:-14-offset),prep);
-        y=mix(y,cy+(far?6:windHigh?-13:16),prep);
-        angle=mix(angle,light?swing*.55:swing,prep);
-        let tx,ty,endAngle;
-        if(far&&!both) {
-          tx=cx+(light?13:10);
-          ty=cy+(light?9:17);
-          if(shots&&ranged){tx=item==='bow'?10:26;ty=-42;}
-        } else if(shots&&ranged) {
-          tx=item==='bow'?25:item==='cannon'?15:18;
-          if(c.gear==='pistol'||c.gear==='revolver')tx=23;
-          const kickback=item==='bow'?0:item==='cannon'?6:3;
-          ty=-42+(salvo?round(sin(tick*.9)*3):0);
-          endAngle=(fire?-kickback:0)+(salvo?sin(tick*.9)*5:0);
-          tx-=fire?kickback:0;
+        const windUp=blade&&!light&&!sweep&&!rising;
+        const back=far?16:windUp?-14:-18;
+        u=mix(u,cx+back,prep);
+        v=mix(v,cy+(far?4:windUp?-16:rising?25:16),prep);
+        angle=mix(angle,gun?-40:bow?12:windUp?-118:49,prep);
+        let tx,ty,endAngle=0;
+        if(kick) {
+          tx=cx+(far?23:-18);ty=cy+(far?7:25);
+        } else if(gun&&shot) {
+          const barrel=pan?29:medic?23:26;
+          tx=41-barrel+2-(fire?2:0)+(far?15:0);
+          ty=-42+(far?3:0)+returnFire*1.3;
+          endAngle=(fire?-6:0)+(salvo?returnFire*5:0);
+        } else if(bowOut) {
+          tx=far?aimX:aimX-6-bowPull*21;
+          ty=aimY+(far?0:1);
+          endAngle=release&&p>.35?-6:0;
+        } else if(cast&&(!heavy||shots.length)) {
+          const high=ultimate;
+          if(gun||bow) {
+            tx=far?34:cx-8;ty=far?-64:-31;
+            endAngle=bow?28:37;
+          } else {
+            tx=far?cx+(high?22:11):high?31:39;
+            ty=far?cy+(high?-9:18):high?(x?-41:-67):-42;
+          }
+        } else if(!swings) {
+          tx=cx+(far?(cross?5:13):1);
+          ty=cy+(far?11:9);
+          if(gun||bow)endAngle=21;
         } else {
-          const ranges=itemRange[item]||[42,50];
-          const hitReach=power?({pan:69,lily:61,river:ultra?68:57,james:90,x:59}[code]||51):ranges[stage];
-          const length=itemLength[item]||8;
-          tx=min(50,max(12,hitReach-length));
-          if(c.gear==='pistol'||c.gear==='revolver')tx+=6;
-          if(shots)tx=length>30?22:35;
-          ty=attackHeight-tilt*.36;
-          if(aim) ty=-62;
-          if(spin){ty+=roll*side*15;tx-=far?4:0;}
-          if(ultra&&code==='james')ty=-35;
-          endAngle=tilt*(light?-.34:.57)+roll*side*26;
-          if(shots&&item==='staff')endAngle=-25;
-          if(aim) endAngle=-34;
-          if(far&&!spin){tx-=18;ty+=9;}
-        }
-        x=round(mix(x,tx,strike)); y=round(mix(y,ty,strike));
-        angle=mix(angle,endAngle||0,strike);
-        if(!shots&&!ranged) angle+=max(0,follow-.33)*(swing<0?45:-38);
-      }
-      const dx=x-sx,dy=y-sy,len=hypot(dx,dy)||1;
-      const radius=body==='small'||body==='youth'?12:15;
-      const arc=sqrtSafe(radius*radius-len*len*.25);
-      const dir=win>.5&&!far&&wx<0?-1:1;
-      const ex=round((sx+x)*.5-dir*dy*arc/len),ey=round((sy+y)*.5+dir*dx*arc/len);
-      at(0,0);
-      const sleeve=c.dress==='gown'?pale:s;
-      limb(sx,sy,ex,ey,arm+1,arm-1,sleeve,far,c.dress==='machine');
-      if(!far) {
-        shoulder(id,rig,sx,sy);
-        at(sx,sy);
-        if(detail==='officer'||c.dress==='royal'||c.dress==='uniform'){
-          rect(gold[2],-7,-5,12,4);rect(gold[5],-6,-5,10,2);
-          for(let i=0;i<5;i++)rect(gold[4],-7+i*2,-3,1,5);
-        }
-        if(detail==='spectacles'){rect(steel[2],-4,-2,6,5);rect(red[3],-3,-1,4,3);}
-        if(c.dress==='gown'){tile(pale[4],0,0,5);line(gold[3],-4,1,4,1);}
-      }
-      gauntlet(id,rig,ex,ey,x,y,far,false,t,hurt||down);
-      if(!down&&(!far||both)) {
-        const weight=item==='axe'||item==='hammer'?14:item==='bow'?25:5;
-        if(item==='bow') y=min(-25,y);
-        const limit=Math.asin(clamp((-y-weight)/(itemLength[item]+3)));
-        equipment(c,x,y,min(angle*deg,limit),t,strike,fire,hurt);
-        if(item==='fist') {
-          at(x,y);
-          tile(h[2],0,0,arm);
-          tile(h[4],1,-1,arm-2);
-          for(let i=0;i<3;i++) line(h[1],1,2*i-1,arm,2*i-1);
-          if(strike>.4) {
-            tile(g[3],arm,0,4);tile(white,arm,0,2);
+          const tip=blade?(pan?35:26):gun?(medic?21:25):bow?8:rig.arm;
+          tx=target-tip;
+          ty=light?-46:-41;
+          if(jab)ty=-50;
+          if(cross)ty=-38;
+          if(drive)ty=lee?-37:-43;
+          if(air)ty=-25;
+          if(rising) {
+            ty=-32-32*ease((p-.20)/.29);
+            tx-=8*ease((p-.35)/.3);
+          }
+          if(sweep)ty=-34;
+          if(sweep&&scar)ty=-63+follow*38;
+          if(lee&&sweep)ty=-36+follow*15;
+          if(rapidFist)ty=far?-49:-38;
+          if(lee&&f.route==='JJK') {tx-=8;ty=-41;}
+          if(!kick&&!double)tx-=withdraw*13;
+          if(ultimate&&lee) {
+            tx=54;ty=-31+follow*6;
+          }
+          if(ultimate&&scar) {
+            tx=43-22*retract+8*swing2;
+            ty=-34-30*swing2;
+          }
+          if(blade) {
+            // Different cuts cross the attack line in different directions.
+            const spin=ease((p-.24)/.39);
+            endAngle=sweep?24-spin*38:rising?15-spin*76:light?18-spin*43:-23+spin*66;
+            if(drive)endAngle=-5+spin*12+(f.route==='JKL'?sin((p-.2)*PI*6)*27:0);
+            if(rapid)endAngle=35*sin((p-.15)*PI*7);
+            if(air)endAngle=36;
           }
         }
+        u=mix(u,tx,strike);v=mix(v,ty,strike);
+        angle=mix(angle,endAngle,strike);
+        if(blade&&!shot&&!cast)angle+=max(0,follow-.45)*(light?-39:32);
+      }
+      u=round(u);v=round(v);
+      if(bow&&far)v=min(-29,v);
+      const dx=u-sx,dy=v-sy,len=hypot(dx,dy)||1;
+      const radius=bow?13:15;
+      const arc=Math.sqrt(max(0,radius*radius-len*len*.25));
+      const dir=triumph>.5&&!far&&win[0]<0?-1:1;
+      const ex=round((sx+u)*.5-dir*dy*arc/len),ey=round((sy+v)*.5+dir*dx*arc/len);
+      const showPower=active&&swings&&!kick&&!shot&&!holding&&!cast;
+      const flash=showPower&&(river||lee)?strike:parry ? .6:0;
+      const palm=(zoe||scar||x||cast)&&!hurt&&!down;
+      armSegment(id,rig,sx,sy,ex,ey,u,v,far,palm,flash);
+      if(down)return;
+      const rad=angle*PI/180;
+      if(!far&&blade) saber(id,u,v,min(rad,Math.asin(clamp((-v-4)/38))),strike,t);
+      if(!far&&gun) firearm(id,u,v,min(rad,Math.asin(clamp((-v-6)/31))),t,fire&&!cast,f.ammo,f.mag,reload);
+      if(far&&bow) bowPose=[u,v,rad,t,bowPull,release&&(def?!!lastShot&&!nextShot:p>.35&&p<.76)];
+      if(!hurt&&scar&&(!far||ultimate)) atom(u+5,v-10,t+(far?1:0),strike);
+      if(!hurt&&zoe&&((!active&&!triumph&&far)||((active||triumph)&&!far))) pulse(u+5,v-9,t,strike);
+      if(!hurt&&cast&&(gun||bow)&&far&&strike>.1) {
+        at(u,v);
+        tile(glow[2],4,-6,5);tile(glow[4],4,-6,4);tile(white,4,-6,2);
       }
     }
-    swingArm(true);
-    costume(c,rig,cx,cy,hx,hy,t,flow);
+    arm(true);
+    torso(id,rig,hx,hy,cx,cy);
     at(headX,headY);
-    newHead(c,t,flow,down||hurt);
-    swingArm(false);
+    face(id,t,wind,hurt||down);
+    arm(false);
+    if(bowPose)energyBow(...bowPose);
   }
-
   // Dark one-pixel silhouette is applied after all layers have been composed.
   function expose(fall) {
     const a=cos(fall*PI*.5), b=sin(fall*PI*.5);
@@ -2092,28 +1017,26 @@
       }
     }
   }
-  // Keep the most recent frame for each fighter. Breathing and cloth update
-  // at 15 fps, while active moves advance on every simulation tick.
-  window.drawFighter = function drawFighter(ctx,id,pose='idle',tick=0,progress=0) {
-    if(!Array.isArray(rigs[id]) || !Number.isFinite(tick) || !Number.isFinite(progress)) return;
+  // A cache per character also allows animated menu previews and match
+  // fighters to share the same native pixel renderer without sharing clocks.
+  window.drawFighter = function drawFighter(ctx,id,pose='idle',tick=0,progress=0,f={}) {
+    if(!Object.hasOwn(rigs,id)||!Number.isFinite(tick)||!Number.isFinite(progress))return;
     let cache=surfaces.get(id);
     if(!cache) {
       const layer=document.createElement('canvas');
       layer.width=W;
       layer.height=H;
-      cache={layer, paint:layer.getContext('2d')};
+      cache={layer,paint:layer.getContext('2d')};
       surfaces.set(id,cache);
     }
-    const simple=pose==='idle'||pose==='guard'||pose==='jump';
-    const frame=simple?floor(tick/4):tick;
-    if(cache.frame!==frame || cache.pose!==pose || (!simple&&cache.progress!==progress)) {
+    const frame=pose==='idle'?floor(tick/2)*2:tick;
+    const key=[frame,pose,progress,f.variant,f.route,f.charge,f.ammo,f.mag,f.reload,f.action?.time].join('/');
+    if(cache.key!==key) {
       base.fill(0);
-      fighter(id,pose,tick,progress);
+      drawRig(id,pose,frame,clamp(progress),f);
       expose(pose==='ko'?ease(progress/.68):0);
       cache.paint.putImageData(buffer,0,0);
-      cache.frame=frame;
-      cache.pose=pose;
-      cache.progress=progress;
+      cache.key=key;
     }
     const smoothing=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=false;

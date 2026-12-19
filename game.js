@@ -3,34 +3,30 @@
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const game=$('#game'), menu=$('#menu'), overlay=$('#overlay'), arena=$('#arena'), ctx=arena.getContext('2d');
-const heroes=[
- ['pan','约翰·潘','JOHN PAN','联邦','突进','口口剑','突进等离子斩','R-99 弹幕','高速连射','人马营中士在洛克罗格遭到背叛，负伤后获配第二十一把等离子剑。他签下危险任务书，前往白洞研究所。','#52eaff'],
- ['zoe','佐伊','ZOE','皇朝','控场','引力弹','慢速牵引光球','奇点坍缩','锁定敌方位置爆发','二哥失踪后，许氏重工的继承人发现所有线索都指向白洞。她造出了“重力”量子推进原型机，开始招募队友。','#f367ff'],
- ['evan','王艾文','WONG EVAN','起义军','火力','动能炮','三连发炮击','六管齐射','连续发射六枚炮弹','从家用机器人到电子僧侣，王艾文曾被禁止伤害任何生命。战友牺牲后，它突破了限制，独自踏上朝圣之旅。','#ff654c'],
- ['lily','莉莉·潘恩','LILY PANNJHONE','起义军','敏捷','潮汐突刺','高速突进二连击','海沟逆流','跃起连续斩击','这位来自奇迹海沟的穆洛克侦察兵逃出过皇朝实验室。即使身负重伤，她也总能重返前线。','#39ffcf'],
- ['river','凯恩斯·瑞佛','CAIRNS RIVER','皇朝','强攻','帝王重拳','霸体冲拳','流星倒钩','近身浮空连踢','帝王引擎实验室为凯恩斯装上机械臂和机械腿。这位昔日的守门员，意外成了“边缘计划”的人选。','#ffe14a'],
- ['james','詹姆士·高瑞拉','JAMES GORILLA','兄弟会','重装','船桨震地','贴地冲击波','山崩','近身霸体重击','詹姆士从小在下阿蒙星的教堂长大，是一名出色的赛艇手。离开教区后，他带着心爱的船桨加入太阳兄弟会。','#b98aff'],
- ['xuan','治疗师·轩','THE THERAPIST','异星联盟','续航','净火','投出炽热火球','虚无之火','召唤火柱并治疗自身','踏入治疗师团的那一天，轩失去了名字与犄角。忍受着火焰的灼痛，她决心追查黑火病背后的阴影。','#ff912b'],
- ['x','艾克斯','EIKKS','中立','空间','空间折跃','闪现到敌前斩击','白洞裂隙','多段穿透光波','黑风衣，旧式防毒面具，没有人知道他的来历。这位星际行者总会出现在通往白洞真相的最后一步。','#76afff']
- ,...window.extraHeroes
-].map(([id,name,en,faction,style,skill,skillDesc,ult,ultDesc,bio,color,body,special,ultimate,weapon],i)=>({id,name,en,faction,style,skill,skillDesc,ult,ultDesc,bio,color,i,body,special,ultimate,weapon}));
+const heroes=window.endlessCast;
+const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓矢'};
+const guide=h=>window.FightGuide[h.id];
+const category=h=>classes[guide(h).system];
 const stages=[
- ['废弃方舟',5,'白洞纪 506 年，一道失联已久的方舟信号，唤醒了沉睡的船坞。'],
- ['奇迹海沟',3,'信号折返外域星。海底站的侦察兵守着一份被抹去的航线图。'],
- ['许氏重工',4,'重力引擎点火在即，皇朝的守护者封锁了最后一座发射台。'],
- ['损毁星门',2,'星门断裂，火光穿透残骸。朝圣者在这里听见了第二道回声。'],
- ['马丁幻影',6,'列夫金芯片重现了教授的记忆。黑火正沿着记忆的缝隙蔓延。'],
- ['白洞边缘',7,'戴防毒面具的星际行者拦住了去路。他说，你已经到过这里无数次。']
+ ['废弃方舟',5,'方舟信号唤醒了船坞。人马营封锁出口，托尼率先摆开拳架。'],
+ ['奇迹海沟',4,'海底站里，一支蓝箭从空无一物的墙面射出。小型星门还在运转。'],
+ ['许氏重工',1,'引力引擎点火前，佐伊要亲自试试闯入者的身手。'],
+ ['损毁星门',6,'星门碎片即将坠落，米多士用最后一匣子弹掩护伤员撤离。'],
+ ['马丁幻影',7,'残缺的星图在斯嘉丽指尖重新聚拢。只有一道星轨通向白洞。'],
+ ['白洞边缘',8,'戴防毒面具的星际行者拦住了去路。他说，你已经到过这里无数次。']
 ];
 const get=(key,def)=>{try{return localStorage.getItem('endless.'+key)??def}catch{return def}};
 const put=(key,v)=>{try{localStorage.setItem('endless.'+key,v)}catch{}};
 const num=(key,max,def=0)=>Math.max(0,Math.min(max,parseInt(get(key,def),10)||0));
-let page='home',modal='',versus=false,selected=[num('hero',heroes.length-1),1],active=0,unlocked=num('cleared',6),
+let page='home',modal='',versus=false,selected=[Math.max(0,heroes.findIndex(h=>h.id===get('fighter','pan'))),1],active=0,unlocked=num('cleared',6),
  stage=0,choice=0,muted=get('muted','0')==='1',stageArt=new Image(), clock=0,toastTimer;
 stageArt.src='arenas.webp';
 const digits=n=>String(n).padStart(2,'0');
 const tag=(action,label,classes='')=>'<button class="'+classes+'" data-action="'+action+'">'+label+'</button>';
-const portrait=(i,cls='')=>'<div aria-hidden="true" class="face face'+Math.floor(i/16)+' '+cls+'" style="--col:'+i%4+';--row:'+Math.floor(i%16/4)+'"></div>';
+const portrait=(i,cls='')=>{
+ const tile=heroes[i].tile;
+ return '<div aria-hidden="true" class="face face'+Math.floor(tile/16)+' '+cls+'" style="--col:'+tile%4+';--row:'+Math.floor(tile%16/4)+'"></div>';
+};
 const heroName=i=>heroes[i].name;
 const backBtn=$('.back');
 const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4']];
@@ -57,101 +53,148 @@ document.addEventListener('fullscreenchange',()=>{
 if(!document.fullscreenEnabled)$('[data-action=full]').hidden=true;
 function to(p){
  hideModal();
- opening.stop();game.dataset.page=page=p;
+ clearTimeout(speakerTimer);opening.stop();game.dataset.page=page=p;
  $('#home').hidden=p!=='home';$('#battle').hidden=p!=='battle';
  $('#toolbar').hidden=p==='battle';backBtn.hidden=p==='home'||p==='battle';
  menu.hidden=p==='home'||p==='battle';
  if(p!=='battle')sound.scene('menu');
- if(p==='home') highlight(versus?1:0);
- if(p==='roster'||p==='archive'){bank=Math.floor(selected[active]/16);roster()}
+ if(p==='home'){highlight(versus?1:0);featureHero(selected[0])}
+ if(p==='roster'||p==='archive')roster();
  if(p==='stages')stageMenu();
  clearInputs();
 }
 function highlight(i){
  choice=i;
- $$('#home button').forEach((el,n)=>el.classList.toggle('chosen',i===n));
+ $$('#modes button,#home .links button').forEach((el,n)=>el.classList.toggle('chosen',i===n));
 }
-const gears={gun:'枪械',saber:'光剑',claw:'利爪',dagger:'双刃',drone:'无人机',cannon:'重炮',harp:'星琴',book:'法典',staff:'法杖',spear:'长枪',bow:'弓箭',orb:'能量球',fist:'拳术',axe:'战斧',hammer:'战锤',fan:'折扇',chain:'锁链',cane:'手杖'};
-const firstGear=['光剑 / 枪械','引力手套','六管航炮','鳍刃','机械拳','船桨','圣火','空间刃'];
-const weapon=h=>firstGear[h.i]||(h.id==='painter'?'画笔':gears[h.weapon]);
-const preview=(h,p)=>'<canvas class="demo" data-i="'+h.i+'" data-p="'+p+'" width="176" height="128" aria-hidden="true"></canvas>';
-let bank=0,demos=[];
-// Rehearse the real move against an invisible target, including the projectile and hit FX.
+const preview=(h,p)=>'<canvas class="demo" data-i="'+h.i+'" data-p="'+p+'" width="182" height="130" aria-label="'+h.name+'的技能演示"></canvas>';
+const nameplate=h=>'<h3>'+h.name+'</h3><p>'+category(h)+'　/　'+h.weapon+'</p>';
+const replay=h=>'<button data-action="line'+h.i+'" class="line" title="重播出场语音">'+icon('sound')+h.line+'</button>';
+const guideButton=p=>tag('guide'+p,'连招表 '+icon('book'),'show-guide');
+function portraitCard(h){
+ return '<article class="hero-info" style="--accent:'+h.color+'"><div class="portrait">'+portrait(h.i)+
+ '<small>'+h.en+'</small></div>'+nameplate(h)+replay(h)+'</article>';
+}
+function playerCard(h,p){
+ return '<article class="hero-info fighter-card '+(p?'right ':'')+(active===p?'current':'')+'" style="--accent:'+h.color+'">'+
+ '<small>'+(p+1)+'P　'+h.en+'</small>'+preview(h,p)+nameplate(h)+replay(h)+
+ desc(h,p)+guideButton(p)+'</article>';
+}
+function desc(h,p=0){
+ return '<div class="moves"><div>'+kb(hints[p][6])+'<strong>'+h.skill+'</strong></div>'+
+ '<div>'+kb(hints[p][7])+'<strong>'+h.ult+'</strong></div></div>';
+}
+const playerKeys=(code,p)=>[...code].map(k=>hints[p][4+'JKLU'.indexOf(k)]);
+const keyRow=(code,p)=>playerKeys(code,p).map(kb).join('<i>›</i>');
+function soloDetail(h,book){
+ return '<article class="profile" style="--accent:'+h.color+'">'+preview(h,0)+
+ '<div class="demo-title">'+h.skill+'</div>'+desc(h)+
+ (book?'<p class="bio">'+h.bio+'</p>':'<p class="perk">'+guide(h).tip+'</p>')+
+ '<div class="try">'+tag('preview','演示必杀')+guideButton(0)+'</div></article>';
+}
+let demos=[],lab=null,speakerTimer=0;
 function demo(t){
- for(const d of demos){
-   const {canvas,h,p}=d,c=canvas.getContext('2d');
-   const tick= Math.max(0,Math.floor((t-d.started)*.06))%275;
-   if(!d.match||tick<d.frame||d.reset){
-     d.frame=-1;d.match=new Duel(h.id,'pan',0);
-     d.fx=new BattleFX([h.color,'#ffffff']);d.reset=false;
-     d.match.fighters[0].x=152;d.match.fighters[0].energy=100;
-     d.match.fighters[1].x=230;
-   }
-   const [f,target]=d.match.fighters;
-   while(d.frame<tick){
-     const frame=++d.frame;
-     const events=d.match.step({special:!d.ult&&frame===2,ultimate:d.ult&&frame===1,heavy:frame===155});
-     if(!target.stun){target.x=f.x+65;target.vx=0;target.hp=target.maxHp}
-     d.fx.update(d.match,events);
-   }
-   c.clearRect(0,0,176,128);c.save();
-   c.translate(p?114:62,120);c.scale(p?-1:1,1);
-   c.fillStyle='#060821bb';c.beginPath();c.ellipse(0,0,35,5,0,0,Math.PI*2);c.fill();
-   const x=Math.round(f.x),y=Math.round(f.y);
-   c.translate(-x,-303);d.fx.draw(c,d.match,false);
-   c.save();c.translate(x,y);
-   drawFighter(c,h.id,f.pose,tick,f.progress);c.restore();
-   d.fx.draw(c,d.match,true);c.restore();
- }
-}
-function info(index,p){
- const h=heroes[index],side=p===1;
- const title=versus&&page!=='archive'?'<b class="player">'+(p+1)+'P</b>':'';
- return '<article class="hero-info '+(side?'right ':'')+(active===p?'current':'')+'" style="--accent:'+h.color+'">'+
- '<div class="portrait">'+portrait(index)+title+'<small>'+h.en+'</small></div>'+
- '<h3>'+h.name+'</h3><p>'+h.faction+'　/　'+weapon(h)+'</p>'+(title?preview(h,p)+desc(index,p):'')+
- '</article>';
-}
-function desc(i,p=0){
- const h=heroes[i];
- return '<div class="moves" style="--accent:'+h.color+'">'+
- '<div>'+kb(hints[p][6])+'<strong>'+h.skill+'</strong><span>'+h.skillDesc+'</span></div>'+
- '<div>'+kb(hints[p][7])+'<strong>'+h.ult+'</strong><span>'+h.ultDesc+'</span></div></div>';
+ for(const d of demos)d.display.render((t-d.started)*.06);
 }
 function roster(){
- const book=page==='archive', duo=versus&&!book;
- const h=heroes[selected[0]],title=book?'英雄图鉴':'选择英雄';
- menu.innerHTML='<div class="screen choose"><h2>'+title+'</h2><div class="select-layout '+(duo?'duo':'solo')+'">'+
- info(selected[0],0)+'<div class="pick-center">'+
+ const book=page==='archive',duo=versus&&!book,h=heroes[selected[0]];
+ menu.innerHTML='<div class="screen choose"><h2>'+(book?'英雄图鉴':'选择英雄')+'</h2><div class="select-layout '+(duo?'duo':'solo')+'">'+
+ (duo?playerCard(h,0):portraitCard(h))+'<div class="pick-center">'+
  (duo?'<div class="tabs">'+[0,1].map(p=>tag('player'+p,(p+1)+'P　'+(p?'方向键':'WASD'),p===active?'active':'')).join('')+'</div>':'')+
- '<div class="grid">'+heroes.slice(bank*16,bank*16+16).map(h=>{
- const i=h.i;
- let first=selected[0]===i,second=duo&&selected[1]===i;
- return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+'" aria-label="'+h.name+'" title="'+h.name+' · '+weapon(h)+'">'+portrait(i)+
- (first&&!book?'<b>1P</b>':'')+(second?'<b class="second">2P</b>':'')+'</button>';
- }).join('')+'</div>'+
- '<div class="pages">'+tag('prevPage',icon('back'))+
- [0,1,2,3].map(n=>tag('bank'+n,digits(n*16+1)+'–'+digits(n*16+16),bank===n?'on':'')).join('')+
- tag('nextPage',icon('back'))+'</div></div>'+
- (duo?info(selected[1],1):
- '<div class="profile" style="--accent:'+h.color+'">'+preview(h,0)+
- '<div class="kit"><strong>'+h.style+'</strong><span>'+weapon(h)+'</span></div>'+desc(h.i)+
- (book?'<p class="bio">'+h.bio+'</p>':'<div class="try">'+tag('preview','演示必杀 '+icon('next'))+'</div>')+'</div>')+
+ '<div class="grid">'+heroes.map(({i,name,id,color})=>{
+  const first=selected[0]===i,second=duo&&selected[1]===i;
+  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+'" aria-label="'+name+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+'">'+portrait(i)+
+  (first&&!book?'<b>1P</b>':'')+(second?'<b class="second">2P</b>':'')+'</button>';
+ }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,label,guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
+ (duo?playerCard(heroes[selected[1]],1):soloDetail(h,book))+
  '</div><div class="foot">'+(book?tag('playHero','使用该英雄闯关','primary'):tag('pick','选择'+(duo?'场地':'关卡')+' '+icon('next'),'primary'))+'</div></div>';
- $('#menu [data-action=prevPage]').ariaLabel='上一页';
- $('#menu [data-action=nextPage]').ariaLabel='下一页';
- demos=$$('.demo').map(canvas=>({canvas,h:heroes[+canvas.dataset.i],p:+canvas.dataset.p,started:performance.now(),ult:false}));
+ const now=performance.now();
+ demos=$$('.demo').map(canvas=>{
+  const hero=heroes[+canvas.dataset.i],p=+canvas.dataset.p;
+  return {canvas,h:hero,p,started:now,display:new Exhibition(canvas,hero,{flip:!!p,at:p?51:23,follow:true})};
+ });
+ demo(now);
 }
 function pickHero(i,p=active){
- selected[p]=i;bank=Math.floor(i/16);
- active=p;
- if(!p)put('hero',i);
+ selected[p]=i;active=p;
+ if(!p)put('fighter',heroes[i].id);
  sound.play('move');roster();
+ clearTimeout(speakerTimer);opening.stop();
+ if(!muted)speakerTimer=setTimeout(()=>opening.speak(heroes[i].id,muted),150);
 }
 function opponent(s){
  const foe=stages[s][1];
- if(foe!==selected[0]||s===5)return foe;
- return s%2?0:1;
+ return foe===selected[0]?[2,3,0,3,2,0][s]:foe;
+}
+function openGuide(p,fromPause=false){
+ const h=fromPause?team[p]:heroes[selected[p]],g=guide(h);
+ clearTimeout(speakerTimer);opening.stop();
+ showModal('lab','<h2>'+h.name+'</h2><div class="lesson" style="--accent:'+h.color+'"><div class="training">'+
+ '<canvas width="292" height="151"></canvas><div class="sequence"></div><div class="tech"></div><div class="try-input">试招 '+[...'JKL'].map((k,n)=>tag('try'+k,labels[n+4]+' '+hints[p][n+4])).join('')+'</div></div>'+
+ '<div class="routes-list"><strong>'+category(h)+'　·　'+h.weapon+'</strong><p>'+g.tip+'</p>'+
+ g.combos.map((q,i)=>tag('route'+i,'<span>'+q.name+'</span><span>'+keyRow(q.keys,p)+'</span><small>'+q.desc+'</small>')).join('')+
+ '</div></div>'+tag('close',fromPause?'返回暂停菜单':'返回选角','primary'));
+ lab={p,h,fromPause,canvas:$('.training canvas'),keys:$('.sequence'),tech:$('.tech'),idx:-1};
+ playRoute(0);
+}
+function playRoute(idx){
+ const q=guide(lab.h).combos[idx];
+ lab.manual=false;lab.idx=idx;lab.started=performance.now();
+ lab.display=new Exhibition(lab.canvas,lab.h,{combo:q.keys,period:155});
+ lab.keys.innerHTML=keyRow(q.keys,lab.p);
+ lab.steps=$$('.sequence kbd');
+ lab.tech.textContent=q.name;
+ $$('.routes-list button').forEach((el,n)=>el.classList.toggle('active',idx===n));
+}
+function tryStrike(k){
+ const t=performance.now();
+ if(!lab.manual||t-lab.lastTap>710||lab.complete||lab.typed.length>=3){
+   lab.manual=true;lab.hits=0;lab.typed='';lab.complete='';lab.started=t;
+   lab.commands=new Map();
+   lab.display=new Exhibition(lab.canvas,lab.h,{combo:'manual',commands:lab.commands,period:999});
+ }
+ const pos=Math.max(Math.round((t-lab.started)*.06),lab.display.t+1,lab.typed.length?lab.lastFrame+3:0);
+ lab.lastFrame=pos;lab.commands.set(pos,k);
+ lab.typed+=k;lab.lastTap=t;
+ sound.play(k==='J'?'light':k==='K'?'heavy':'special');
+}
+function labFrame(t){
+ const manual=lab.manual;
+ const tick=Math.max(0,Math.floor((t-lab.started)*.06))%(manual?999:155);
+ lab.display.render(tick);
+ const f=lab.display.duel.fighters[0],route=guide(lab.h).combos[lab.idx];
+ const name=route.name;
+ if(!manual){
+  lab.steps.forEach((el,n)=>el.classList.toggle('lit',tick>=17+n*10));
+  setText(lab.tech,name+(f.combo>1&&f.comboTimer>0?'　'+f.combo+' HIT':''));
+  return;
+ }
+ lab.steps.forEach((el,n)=>{
+  el.classList.toggle('lit',lab.typed[n]===route.keys[n]);
+  el.classList.toggle('miss',!!lab.typed[n]&&lab.typed[n]!==route.keys[n]);
+ });
+ if(f.chainName&&!lab.complete){lab.complete=f.chainName;sound.play('chain')}
+ if(f.combo>0)lab.hits=f.combo;
+ const message=lab.complete?lab.complete+'　'+lab.hits+' HIT':
+   t-lab.lastTap>680?'再试一次！':'练习　'+playerKeys(lab.typed,lab.p).join(' › ');
+ setText(lab.tech,message);
+ if(t-lab.lastTap>1900)playRoute(lab.idx);
+}
+// The title screen rotates through the cast without playing unsolicited audio.
+const feature=$('#featured'),heroStage=feature.querySelector('canvas');
+let lead=selected[0],leadAt=0,attract=null;
+function featureHero(i,audible=false){
+ lead=(i+heroes.length)%heroes.length;
+ const h=heroes[lead];
+ leadAt=performance.now();
+ feature.style.setProperty('--accent',h.color);
+ feature.querySelector('.lead-copy').innerHTML='<strong>'+h.name+'<small>'+h.skill+'</small></strong><span>'+icon('sound')+h.line+'</span>';
+ attract=new Exhibition(heroStage,h,{period:300,at:38,follow:true,center:.39});
+ if(audible)opening.speak(h.id,muted);
+}
+function homeFrame(t){
+ if(!attract||(!reduceMotion&&t-leadAt>=4750))featureHero(attract?lead+1:lead);
+ attract.render(reduceMotion?0:(t-leadAt)*.06);
 }
 function stageMenu(){
  menu.innerHTML='<div class="screen routes"><h2>'+(versus?'选择场地':'关卡模式')+'</h2>'+
@@ -162,7 +205,7 @@ function stageMenu(){
  '<b>'+digits(i+1)+'</b><div class="caption">'+name+(locked?icon('lock'):(!versus&&i<unlocked?icon('tick'):''))+'</div></button>';
  }).join('')+'</div><div class="details">'+(versus?
  '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　2P</span><p>同机对战　·　三局两胜</p>':
- '<strong>'+(stage===5?'最终对手':'对手')+'　'+heroName(opponent(stage))+'</strong><p>'+stages[stage][2]+'</p>')+
+ '<strong>'+(stage===5?'最终对手':'对手')+'　'+heroName(opponent(stage))+'</strong><p>'+(selected[0]===stages[stage][1]?'信号发生偏移。'+heroName(opponent(stage))+'正守在另一条航线上。':stages[stage][2])+'</p>')+
  '</div><div class="foot">'+tag('start','开始战斗 '+icon('next'),'primary')+'</div></div>';
 }
 function showModal(type,content){
@@ -177,20 +220,21 @@ function hideModal(){
 function help(){
  showModal('help','<h2>操作说明</h2><div class="bindings"><div class="head"><span>动作</span><span class="cyan">1P</span><span class="pink">2P</span></div>'+
  ['移动','跳跃','防御','轻击','重击','技能','必杀'].map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>'<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('')+
- '</div><p>长按轻击打出连段，重击可击飞。技能冷却 3 秒，能量满格可释放必杀。</p><p>2P 也可用小键盘 1–4。按 Esc 或 P 暂停。</p>'+
+ '</div><p>靠近对手，依次按下连招表中的按键。长按轻击可自动连打。技能冷却 3 秒，能量满格可释放必杀。</p><p>2P 也可用小键盘 1–4。按 Esc 或 P 暂停并查看连招表。</p>'+
  tag('close','返回','primary'));
 }
 function pause(){
  if(modal||page!=='battle'||phase==='end')return;
  clearInputs();opening.pause();sound.scene('pause');
- showModal('pause','<h2>已暂停</h2>'+tag('resume','继续战斗','primary')+tag('help','操作说明')+
+ showModal('pause','<h2>已暂停</h2>'+tag('resume','继续战斗','primary')+tag('guide0','1P 连招表')+(versus?tag('guide1','2P 连招表'):'')+tag('help','操作说明')+
  tag('restart',versus?'重开本场':'重试本关')+tag('roster','重选英雄')+tag('home','返回主菜单'));
 }
 function resume(){
  hideModal();clearInputs();opening.resume();sound.scene('battle');last=performance.now();acc=0;
 }
 function back(){
- if(modal==='help'){
+ if(modal==='help'||modal==='lab'){
+   lab=null;
    hideModal();if(page==='battle')pause();
  }else if(modal==='pause')resume();
  else if(modal==='result')to('stages');
@@ -206,14 +250,32 @@ function action(a){
   req.catch(()=>toast('当前浏览器不支持全屏'));return;
  }
  if(a.startsWith('hero')){pickHero(+a.slice(4));return}
- if(a.startsWith('player')){active=+a[6];bank=Math.floor(selected[active]/16);sound.play('move');roster();return}
- if(a==='prevPage'||a==='nextPage'||a.startsWith('bank')){
-   bank=a.startsWith('bank')?+a[4]:(bank+(a==='prevPage'?3:1))%4;
-   sound.play('move');roster();return;
+ if(a.startsWith('player')){active=+a[6];sound.play('move');roster();return}
+ if(a.startsWith('try')&&modal==='lab'){tryStrike(a.slice(-1));return}
+ if(a.startsWith('arm')){
+   const target=a.slice(3);
+   const order=heroes.slice(selected[active]+1).concat(heroes.slice(0,selected[active]+1));
+   const next=order.find(h=>guide(h).system===target);
+   if(next)pickHero(next.i);return;
+ }
+ if(a.startsWith('guide')){openGuide(+a[5],page==='battle');return}
+ if(a.startsWith('route')){sound.play('move');playRoute(+a[5]);return}
+ if(a.startsWith('line')){
+   clearTimeout(speakerTimer);
+   if(muted){toast('当前已静音');return}
+   opening.speak(heroes[+a.slice(4)].id,muted);return;
+ }
+ if(a.startsWith('lead')){
+   if(a==='leadSpeak'&&muted)toast('当前已静音');
+   featureHero(lead+(a==='leadPrev'?-1:a==='leadNext'?1:0),true);return;
  }
  if(a==='preview'){
-   demos.forEach(d=>{d.ult=true;d.reset=true;d.started=performance.now()});
-   sound.play('ultimate');return;
+   const d=demos[0],ult=!d.ult;
+   d.ult=ult;d.started=performance.now();
+   d.display=new Exhibition(d.canvas,d.h,{move:ult?'ultimate':'special',at:8});
+   $('.demo-title').textContent=ult?d.h.ult:d.h.skill;
+   $('[data-action=preview]').textContent=ult?'演示技能':'演示必杀';
+   sound.play(ult?'ultimate':'special');return;
  }
  if(/^stage\d$/.test(a)){stage=+a[5];sound.play('move');stageMenu();return}
  sound.play(['close','home','back'].includes(a)?'back':'select');
@@ -241,7 +303,7 @@ document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-action]');
  if(btn&&!btn.disabled)action(btn.dataset.action);
 });
-$$('#home button').forEach((el,i)=>{
+$$('#modes button,#home .links button').forEach((el,i)=>{
  const update=()=>{if(choice!==i){sound.play('move');highlight(i)}};
  el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')update()});
  el.addEventListener('focus',update);
@@ -270,6 +332,10 @@ document.addEventListener('keydown',e=>{
  }
  const focus=document.activeElement;
  if(modal){
+  if(modal==='lab'){
+   const i=keys[lab.p].indexOf(code)-4;
+   if(i>=0&&i<3){e.preventDefault();tryStrike('JKL'[i]);return}
+  }
   const btns=$$('#overlay button');
   if(['ArrowUp','ArrowDown','KeyW','KeyS'].includes(code)){
    const next=['ArrowUp','KeyW'].includes(code)?-1:1;
@@ -277,7 +343,7 @@ document.addEventListener('keydown',e=>{
   }else if(isEnter&&!btns.includes(focus))btns[0]?.click();
   return;
  }
- if(isEnter&&focus?.matches('button:focus-visible')&&(focus.closest('#toolbar')||focus===backBtn||focus.closest('#menu')||focus.closest('#hud')))return;
+ if(isEnter&&focus?.matches('button:focus-visible')&&(focus.closest('#featured')||focus.closest('#toolbar')||focus===backBtn||focus.closest('#menu')||focus.closest('#hud')))return;
  if(page==='battle'){
   if(isEnter&&phase==='intro'){e.preventDefault();skipIntro();return}
   if(keys.some(k=>k.includes(code))){
@@ -285,19 +351,17 @@ document.addEventListener('keydown',e=>{
   }
   return;
  }
- if((page==='roster'||page==='archive')&&['KeyQ','KeyE','PageDown','PageUp'].includes(code)){
-   e.preventDefault();
-   pickHero((selected[active]+(['KeyQ','PageUp'].includes(code)?48:16))%heroes.length);return;
- }
+ if(page==='home'&&['KeyQ','KeyE'].includes(code)){featureHero(lead+(code==='KeyQ'?-1:1),true);return}
+ if((page==='roster'||page==='archive')&&code==='KeyC'){openGuide(active);return}
  const a=keys[0].indexOf(code),b=keys[1].indexOf(code),dir=a>=0?a:b;
  if(dir>=0&&dir<4){
    e.preventDefault();
    if(page==='home'){
     const num=(choice+([0,2].includes(dir)?3:1))%4;
-    highlight(num);$$('#home button')[num].focus();sound.play('move');
+    highlight(num);$$('#modes button,#home .links button')[num].focus();sound.play('move');
    }else if(page==='roster'||page==='archive'){
     const p=versus&&page==='roster'&&b!==-1?1:0;
-    pickHero((selected[p]+[-1,1,-4,4][dir]+heroes.length)%heroes.length,p);
+    pickHero((selected[p]+[-1,1,-3,3][dir]+heroes.length)%heroes.length,p);
    }else if(page==='stages'){
     const cols=matchMedia('(max-aspect-ratio:11/10)').matches?2:3;
     const count=versus?6:Math.min(6,unlocked+1);
@@ -307,7 +371,7 @@ document.addEventListener('keydown',e=>{
    }
  }else if(isEnter){
   e.preventDefault();
-  if(page==='home')$$('#home button')[choice].click();
+  if(page==='home')$$('#modes button,#home .links button')[choice].click();
   else action(page==='roster'?'pick':page==='archive'?'playHero':'start');
  }
 });
@@ -347,10 +411,29 @@ function startMatch(){
  kb(row[0])+kb(row[1])+' 移动 '+row.slice(2).map((v,i)=>kb(v)+' '+labels[i+2]).join(' ')+'</div>').join('');
  beginRound();
 }
+ let showcases=[];
+ const faceOff=238;
+ function versusIntro(){
+   announce.innerHTML='<div class="versus-banner" data-action="skip">'+team.map((h,i)=>
+    '<div class="contestant c'+i+'" style="--accent:'+h.color+'">'+portrait(h.i)+
+    '<div class="signature"><small>'+category(h)+'　/　'+h.skill+'</small><b>'+h.name+'</b></div>'+
+    '<canvas class="intro-demo" width="194" height="138"></canvas></div>'+
+    '<div class="intro-quote q'+i+'">'+icon('sound')+h.line+'</div>').join('')+
+    '<strong>VS</strong><button class="skip-intro" data-action="skip">跳过 '+icon('next')+'</button></div>';
+   showcases=$$('.intro-demo').map((canvas,p)=>new Exhibition(canvas,team[p],{period:250,at:36+p*115,center:.39}));
+   team.forEach(h=>opening.load(h.id));opening.load(0);opening.load(3);
+   opening.speak(team[0].id,muted);
+   announce.dataset.speaker='0';
+ }
+ function drawOpening(){
+   const t=faceOff+118-delay;
+   showcases.forEach(s=>s.render(t));
+ }
 function beginRound(){
  clearInputs();duel=new Duel(team[0].id,team[1].id,versus?0:stage+1);
  fx=new BattleFX(team.map(h=>h.color));
- clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion?194:118);shake=flash=slow=0;
+ duel.fighters[1].mirror=team[0]===team[1];
+ clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion?118+faceOff:118);shake=flash=slow=0;
  callout=[0,0];shout=['',''];trail=[1,1];
  last=performance.now();acc=0;
  sound.scene('battle');
@@ -358,18 +441,17 @@ function beginRound(){
  '<div class="meters"><div class="name"><b>'+(p&&!versus?'CPU':(p+1)+'P')+'</b> '+h.name+
  (versus?'<span class="wins">'+[0,1].map(n=>'<s class="'+(score[p]>n?'lit':'')+'"></s>').join('')+'</span>':'')+'</div>'+
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
- '<div class="gauge"><div></div></div><div class="skills"><span></span><strong></strong></div></div>'+
+ '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
  '<div class="combo"></div><div class="move"></div></div>').join('')+
  '<div id="timer">60</div><div class="location">'+(versus?'第 '+round+' 局':'第 '+(stage+1)+' 关')+'　'+stages[stage][0]+'</div>'+
  '<button class="pause-btn" data-action="pause" aria-label="暂停">'+icon('pause')+'</button>';
- huds=$$('.status').map(el=>['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move'].map(s=>el.querySelector(s)));
+ huds=$$('.status').map(el=>['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve'].map(s=>el.querySelector(s)));
  announce.className='';
- if(delay>118){
-   announce.innerHTML='<div class="versus-banner" data-action="skip">'+team.map((h,i)=>'<div class="contestant c'+i+'">'+portrait(h.i)+'<div class="signature"><small>'+h.en+'</small><b>'+h.name+'</b></div></div>').join('')+'<strong>VS</strong><button class="skip-intro" data-action="skip">跳过 '+icon('next')+'</button></div>';
- }else showRound();
+ if(delay>118)versusIntro();else showRound();
  drawBattle();
 }
 function showRound(){
+ showcases=[];delete announce.dataset.speaker;
  announce.className='intro-text';
  announce.innerHTML='<b>'+['ROUND ONE','ROUND TWO','FINAL ROUND'][round-1]+'</b>';
  sound.play('round');opening.speak(round-1,muted);
@@ -380,13 +462,13 @@ function fightCue(){
 }
 function skipIntro(){
  if(phase!=='intro'||delay<=41)return;
- delay=41;fightCue();
+ delay=41;showcases=[];delete announce.dataset.speaker;fightCue();
 }
 function eventFX(e){
  const p=e.owner;
  switch(e.type){
  case 'attack':
-  sound.play(e.move);
+  sound.play(e.move==='heavy'&&duel.fighters[p].system==='blade'?'blade':e.move);
   if(e.move==='special'||e.move==='ultimate'){
     const ult=e.move==='ultimate';
     if(ult){flash=7;slow=13}
@@ -396,13 +478,17 @@ function eventFX(e){
  case 'hit':
   shake=Math.max(shake,e.damage>=12?6:3);
   sound.play(e.damage>=12?'smash':'hit');break;
- case 'jump':case 'land':case 'block':case 'fire':case 'ko':sound.play(e.type);break;
+ case 'parry':case 'chain':case 'charge':case 'reload':case 'orbit':sound.play(e.type);break;
+ case 'fire':
+  sound.play(e.kind==='arrow'?'arrow':e.kind==='star'||e.kind==='orb'||e.kind==='singularity'?'star':'fire');break;
+ case 'jump':case 'land':case 'block':case 'ko':sound.play(e.type);break;
  }
 }
 function simulate(){
  clock++;
  if(phase==='intro'){
    delay--;
+   if(delay===118+faceOff-116){announce.dataset.speaker='1';opening.speak(team[1].id,muted)}
    if(delay===118)showRound();
    if(delay===41)fightCue();
    if(!delay){phase='play';announce.className='';announce.textContent='';taps.clear()}
@@ -453,7 +539,7 @@ function updateHUD(){
  const timer=$('#timer');setText(timer,digits(Math.ceil(timeLeft/60)));
  timer.classList.toggle('warn',timeLeft<=600);
  duel.fighters.forEach((f,p)=>{
-  const [lost,life,meter,skill,ult,combo,move]=huds[p];
+  const [lost,life,meter,skill,ult,combo,move,reserve]=huds[p];
   const hp=f.hp/f.maxHp;
   trail[p]=Math.max(hp,trail[p]-.004);
   lost.style.width=100*trail[p]+'%';life.style.width=100*hp+'%';
@@ -465,7 +551,12 @@ function updateHUD(){
   setText(ult,f.energy>=100?(cpu?'必杀就绪':hints[p][7]+' 必杀!'):Math.floor(f.energy)+'%');
   ult.classList.toggle('ready',f.energy>=100);
   setText(combo,f.comboTimer>0&&f.combo>=2?f.combo+' HIT':'');
-  setText(move,callout[p]?shout[p]:'');
+  setText(move,f.chainName||(callout[p]?shout[p]:''));
+  if(f.mechanic){
+   setText(reserve,f.mechanic.label);
+   reserve.style.setProperty('--charge',Math.round(f.mechanic.ratio*100)+'%');
+   reserve.classList.toggle('full',f.mechanic.ratio>=1);
+  }
  });
 }
 function setText(el,s){if(el.textContent!==s)el.textContent=s}
@@ -490,33 +581,36 @@ function backdrop(){
  ctx.globalAlpha=1;
 }
 function drawBattle(){
+ if(phase==='intro'&&delay>118){drawOpening();return}
+ const entering=phase==='intro'&&!reduceMotion&&delay>42;
  ctx.save();ctx.imageSmoothingEnabled=false;
  if(shake&&!reduceMotion)ctx.translate(Math.round((Math.random()-.5)*shake),Math.round((Math.random()-.5)*shake));
  backdrop();
  if(slow){ctx.fillStyle='#06002199';ctx.fillRect(0,0,640,360)}
- for(const f of duel.fighters){
+ if(!entering)for(const f of duel.fighters){
   ctx.fillStyle='#06051b99';ctx.beginPath();ctx.ellipse(Math.round(f.x),304,28-(303-f.y)*.10,5,0,0,Math.PI*2);ctx.fill();
  }
- fx.draw(ctx,duel,false);
+ if(!entering)fx.draw(ctx,duel,false);
  duel.fighters.forEach((f,p)=>{
-  if(phase==='intro'&&!reduceMotion&&delay>42){
-    if(delay>118)return;
+  if(entering){
     opening.entry(ctx,team[p],f,118-delay);return;
   }
   const x=Math.round(f.x),y=Math.round(f.y);
   ctx.save();ctx.translate(x,y);ctx.scale(f.face,1);
   if(p===1&&team[0]===team[1])ctx.filter='hue-rotate(140deg)';
-  drawFighter(ctx,f.id,f.pose,clock,f.progress);ctx.restore();
+  drawFighter(ctx,f.id,f.pose,clock,f.progress,f);ctx.restore();
   if(f.pose==='ko'||f.pose==='win')return;
   ctx.fillStyle=p?'#ff6cb0':'#65efff';
   ctx.fillRect(x-5,y-102,10,2);ctx.fillRect(x-3,y-100,6,2);ctx.fillRect(x-1,y-98,2,2);
  });
- fx.draw(ctx,duel,true);
+ if(!entering)fx.draw(ctx,duel,true);
  if(flash&&!reduceMotion){ctx.fillStyle='rgba(255,245,222,'+flash*.05+')';ctx.fillRect(0,0,640,360)}
  ctx.restore();updateHUD();
 }
 function frame(t){
  requestAnimationFrame(frame);
+ if(modal==='lab'&&lab)labFrame(t);
+ if(page==='home'&&!modal)homeFrame(t);
  if((page==='roster'||page==='archive')&&!modal)demo(t);
  if(page==='battle'&&!modal){
    acc+=Math.max(0,Math.min(125,t-last));

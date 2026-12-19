@@ -269,6 +269,36 @@
         riff([50,57,62,65,69,74,77,81], 0.045, 0.22, 0.16);
         tone(velvet, 235, 39, 0.65, 0.56, 0.32);
         break;
+      case 'chain':
+        riff([74,81,86],0.04,.135,.11);
+        tone(velvet,168,72,.18,.21);
+        break;
+      case 'charge': riff([72,79,84],.06,.19,.11);break;
+      case 'orbit': tone('sine',880,1320,.17,.055);break;
+      case 'star':
+        tone('sine',884,340,.31,.17);
+        tone(velvet,420,110,.31,.14);
+        rush(700,2700,.19,.12,.016);
+        break;
+      case 'arrow':
+        tone('triangle',680,114,.155,.23);
+        tone('sine',1020,412,.29,.08);
+        rush(6700,1450,.27,.32,.004);
+        break;
+      case 'reload':
+        rush(2350,760,.06,.36);
+        rush(3600,670,.08,.31,.004,.15);
+        tone('triangle',646,152,.076,.21,.16);
+        break;
+      case 'parry':
+        tone('sine',1410,1318,.38,.21);
+        tone('sine',2120,1975,.29,.13);
+        rush(4600,3620,.1,.4);
+        break;
+      case 'blade':
+        tone(velvet,550,83,.29,.22);
+        rush(920,4700,.24,.38,.05);
+        break;
       case 'fire':
         tone(pulse, 596, 84, 0.33, 0.24);
         rush(2800, 690, 0.39, 0.45, 0.033);

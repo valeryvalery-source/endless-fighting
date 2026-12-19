@@ -286,69 +286,129 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 @media(max-aspect-ratio:11/10){.skills{width:82%}}
 
 
-/* Four selectable sheets, sixteen fighters per sheet. */
+/* Nine fighters on one page. Atlas positions are stable across save versions. */
 .face{background-size:400% 400%;background-position:calc(var(--col)*33.33333%) calc(var(--row)*33.33333%)}
 .face0{background-image:url(roster0.webp)}
 .face1{background-image:url(roster1.webp)}
-.face2{background-image:url(roster2.webp)}
-.face3{background-image:url(roster3.webp)}
-.choose .select-layout{grid-template-columns:17em 20em 17em;gap:2.5em}
-.choose .hero-info h3{font-size:1.57em;white-space:nowrap}
-.choose .hero-info p{font-size:.93em}
-.choose .duo .pick-center{align-self:center;margin-top:0}
-.choose .duo .portrait{width:11em;margin:0 auto .9em}
-.choose .duo .moves{margin-top:.3em}
-.choose .duo .moves div{justify-content:center}
-.choose .duo .moves span{display:none}
-.choose .grid{gap:.45em}
-.pages{display:flex;justify-content:space-between;gap:.22em;margin-top:1.1em}
-.pages button{background:#292452;color:#ccccff;border:.095em solid #6d669b;min-width:1.75em;padding:.44em .19em;flex:auto;font-size:.94em;white-space:nowrap}
-.pages button:last-child svg{transform:rotate(180deg)}
-.pages button:hover,.pages .on{background:var(--gold);color:#151129;border-color:#fff2a3}
-.pages button:focus-visible,.tabs button:focus-visible{outline-offset:1px}
-.demo{display:block;width:16em;margin:0 auto;background:radial-gradient(ellipse 45% 55% at 50% 65%,color-mix(in srgb,var(--accent) 24%,transparent),transparent)}
-.duo .demo{width:9em}
-.kit{display:flex;justify-content:center;gap:.85em;align-items:center;line-height:1.5}
-.kit strong{color:var(--accent);font-weight:400}
-.profile .moves{display:grid;grid-template-columns:1fr 1fr;gap:.25em;font-size:.9em}
-.profile .moves>div{flex-wrap:wrap;justify-content:center;align-content:start;line-height:1.25}
-.profile .moves span{width:100%;text-align:center}
-.profile .bio{font-size:.86em;line-height:1.45;min-height:5.6em}
-.try{margin-top:1.5em}
-.try button{padding:.47em 1em;border:2px solid #8177bd;background:#21194c}
-.try button:hover{color:var(--gold)}
-.try svg{width:.75em}
+.choose .select-layout{grid-template-columns:18em 20.5em 18em;gap:2em}
+.choose h3{font-size:1.53em;white-space:nowrap}
+.choose .hero-info p{font-size:.95em}
+.choose .grid{grid-template-columns:repeat(3,1fr);gap:.61em}
+.choose .portrait{width:15.7em;margin:0 auto 1em}
+.choose .slot{aspect-ratio:1}
+.slot.p1:after,.slot.p2:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 .1em var(--deep)}
+.slot.p1 b,.slot.p2 b{z-index:2}
+.weapon-key{display:flex;gap:.42em;justify-content:space-between;margin-top:1.25em;color:#b8b4dd;font-size:.91em;letter-spacing:.07em}
+.weapon-key button:hover{color:white}
+.weapon-key button{flex:auto;border-top:.14em solid #726898;padding:.38em 0 .04em}
+.weapon-key .active{color:var(--gold);border-color:var(--gold)}
+button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:center;margin-top:.63em;color:#f2eeff;padding:.16em .3em;font-size:.93em;white-space:nowrap}
+.line svg{color:var(--accent);width:1.15em}
+.line:hover{color:var(--accent)}
+.demo{display:block;width:17em;margin:0 auto;background:radial-gradient(ellipse 53% 60% at 47% 57%,color-mix(in srgb,var(--accent) 22%,transparent),transparent)}
+.demo-title{font-size:1.12em;color:var(--accent);letter-spacing:.09em;margin-top:.34em;text-shadow:0 .13em #30124e}
+.choose .moves{display:flex;justify-content:center;align-items:center;gap:1.1em;margin:1em 0;white-space:nowrap;font-size:.91em}
+.moves>div{gap:.4em}
+.choose .perk,.choose .bio{font-size:.88em;color:#dadaf5;line-height:1.55;min-height:3.25em;text-align:left;border-top:.1em solid #7871ac9c;padding-top:.7em}
+.choose .bio{min-height:6.7em;font-size:.85em}
+.try{display:flex;gap:.65em;margin-top:1em;justify-content:center}
+.try button,.fighter-card .show-guide{background:#292356;border:.1em solid #8d89c6;padding:.45em .88em .55em;box-shadow:0 .17em #0b0622;font-size:.93em}
+.try button:hover,.fighter-card .show-guide:hover{color:var(--gold);border-color:var(--gold)}
+.show-guide svg{height:.9em;width:.9em}
+.fighter-card small{color:var(--accent);letter-spacing:.07em;font-size:.84em}
+.fighter-card.current small{color:var(--gold)}
+.duo .pick-center{align-self:center}
+.duo .tabs{margin-bottom:1em}
+.fighter-card .demo{width:15.4em}
+.fighter-card .moves{font-size:.86em}
 .one .pad button:nth-child(6){grid-area:1/5}
 .one .pad button:nth-child(8){grid-area:2/5}
+.panel.lab{width:52em;gap:.94em;padding:1.4em 1.55em}
+.lesson{display:grid;width:100%;grid-template-columns:1.24fr 1fr;gap:1.45em;align-items:center}
+.training{position:relative;background:radial-gradient(ellipse 68% 80% at 50% 72%,#38387c,#141237 93%);box-shadow:inset 0 0 0 .12em #7368a2}
+.training:before{pointer-events:none;position:absolute;content:'';inset:0;background:linear-gradient(90deg,#aaa8ee10 1px,transparent 1px),linear-gradient(#aaa8ee10 1px,transparent 1px);background-size:1.5em 1.5em}
+.training canvas{position:relative;display:block;width:100%;border-bottom:2px solid #7771ac}
+.sequence,.routes-list button span+span{display:flex;align-items:center;gap:.28em}
+.sequence{padding:.8em .65em;justify-content:center}
+.sequence .lit{background:var(--gold);border-color:#fff;color:#100f32;box-shadow:0 .13em #db6c32}
+.tech{color:var(--accent);margin-bottom:.85em;min-height:1.1em}
+.routes-list{text-align:left;display:grid;gap:.5em}
+.routes-list strong{font-weight:400;color:var(--accent);letter-spacing:.06em}
+.routes-list p{font-size:.88em}
+.routes-list button{display:grid;grid-template-columns:1fr auto;text-align:left;font-size:.95em;align-items:center;background:#151238;border:.1em solid #7065ad;padding:.6em .76em;gap:.36em}
+.routes-list button small{color:#dedbff;grid-column:1/-1;line-height:1.38}
+.routes-list button.active,.routes-list button:hover{border-color:var(--gold);background:#36265a}
+.routes-list button.active span:first-child{color:var(--gold)}
+.routes-list kbd{font-size:.85em}
+.sequence i,.routes-list i{height:auto;line-height:1;color:#b2acdf;width:auto}
+#featured{position:absolute;display:flex;align-items:center;justify-content:center;bottom:8.6%;font-size:calc(1.35 * var(--sz));background:linear-gradient(90deg,transparent,#080733e8 17% 83%,transparent);height:4.55em;width:25em;filter:drop-shadow(0 2px 0 #03052255)}
+#featured button{display:flex;align-items:center;height:100%;justify-content:center}
+#featured button>i{width:2.25em;display:grid;place-content:center;color:#dbd7ff}
+#featured button>i svg{width:.92em;height:.92em}
+#featured button:hover i{color:var(--gold)}
+#featured canvas{width:9.2em;height:auto;pointer-events:none;margin-left:-.3em;margin-right:-1.15em;align-self:flex-end}
+.lead-copy{display:grid;gap:.5em;text-align:left;min-width:11.36em;position:relative}
+.lead-copy strong{font-weight:400;font-size:1.09em}
+.lead-copy small{font-size:.78em;color:var(--accent);margin-left:.7em}
+.lead-copy>span{display:flex;align-items:center;gap:.38em;font-size:.92em;color:#e8e4ff}
+.lead-copy svg{color:var(--accent)}
+#home .links{bottom:1.5%}
+#home #modes{top:48.5%}
+#home h1{top:17%}
+.skills .reserve{font-style:normal;display:inline-block;letter-spacing:.025em;padding:0 .28em .19em;color:#fbfaff;background:linear-gradient(to right,var(--player) var(--charge),#71699777 var(--charge)) bottom left/100% .135em no-repeat}
+.skills .reserve.full{color:var(--player)}
+.skills{width:97%;font-size:1.16em}
+.side1 .skills{margin-left:auto}
+.combo{top:3.54em}
+.move{top:8.22em}
 @media(max-aspect-ratio:11/10){
- .screen.choose{font-size:min(3.56vw,1.86dvh);padding-top:6dvh;justify-content:space-evenly}
- .choose .solo{gap:.9em}
- .choose .solo .portrait{width:6em;margin:auto}
- .choose .hero-info h3{font-size:1.26em}
- .choose .hero-info p{font-size:.8em;letter-spacing:0}
- .choose .hero-info small{font-size:.62em}
- .choose .pick-center,.choose .solo .pick-center{width:21em}
- .choose .profile{width:25em;display:grid;grid-template-columns:7em 1fr;align-items:center}
- .profile .demo{grid-row:1 / span 2;width:8em}
- .profile .moves{margin-top:.3em;font-size:.88em}
- .profile .kit{display:none}
- .profile .bio{grid-column:1/-1;font-size:.84em;min-height:0;margin:.45em 0 0;padding-top:.45em}
- .try{margin-top:.55em;font-size:.85em}
- .choose .duo{width:25em;grid-template-columns:1fr 1fr;gap:.8em .25em}
- .choose .duo .portrait{width:6em;margin:0 auto .5em}
- .choose .duo .demo{display:none}
- .choose .duo .moves{font-size:.76em;gap:.25em}
+ #home h1{top:min(30dvh,44vw)}
+ #home #modes{top:min(55dvh,84vw)}
+ #featured{bottom:12%;font-size:min(3.93vw,2.43dvh);width:100%;height:5.2em}
+ #home .links{bottom:3.5%}
+ .screen.choose{font-size:min(3.8vw,1.78dvh);padding-top:6dvh;justify-content:space-evenly}
+ .choose .solo{gap:.82em}
+ .choose .solo .portrait{width:6.8em;margin:0 auto;grid-row:span 3}
+ .choose .hero-info h3{font-size:1.28em}
+ .choose .hero-info p{font-size:.88em;letter-spacing:0}
+ .choose .hero-info small{font-size:.64em}
+ .choose .pick-center,.choose .solo .pick-center{width:19em}
+ .choose .profile{width:24.5em;display:grid;grid-template-columns:9em 1fr;align-items:center}
+ .profile .demo{grid-row:1/span 2;width:10.5em;margin-left:-.45em}
+ .profile .demo-title{display:none}
+ .profile .moves,.profile .try{margin:.4em auto;font-size:.8em}
+ .profile .try{grid-column:2;grid-row:2;align-self:start}
+ .profile .moves{align-self:end}
+ .profile .try button{font-size:1em;padding:.55em;white-space:nowrap}
+ .profile .perk,.profile .bio{grid-column:1/-1;grid-row:3;font-size:.84em;min-height:0;margin:.35em 0 0;padding-top:.45em}
+ .choose .duo{width:25em;grid-template-columns:1fr 1fr;gap:1.1em .35em}
+ .choose .duo .demo{width:11em}
+ .choose .duo .moves{font-size:.68em;gap:.5em}
+ .duo button.line{font-size:.79em}
+ .duo .show-guide{font-size:.84em}
  .choose .duo .pick-center{justify-self:center}
- .choose .duo .player{font-size:1em}
- .choose .duo .tabs{margin-bottom:.8em}
- .choose .duo .tabs button{padding:.3em}
- .pages{margin-top:.85em}
+ .choose .duo .tabs{margin-bottom:.7em}
+ .choose .duo .tabs button{padding:.35em}
+ .weapon-key{margin-top:.7em}
+ .panel.lab{font-size:min(3.88vw,1.87dvh);width:min(95vw,26em);padding:1.2em;gap:.7em}
+ .lab .lesson{grid-template-columns:1fr;gap:.75em}
+ .lesson .training{width:100%;max-width:36dvh;margin:auto}
+ .tech{margin-bottom:.55em}
+ .sequence{padding:.55em}
+ .lesson .routes-list{font-size:.95em}
+ .reserve{white-space:nowrap}
+ .skills{font-size:1.33em;white-space:nowrap}
+ .combo{top:3.96em}
 }
 @media(max-aspect-ratio:2/3){
- .screen.choose{font-size:min(3.7vw,1.84dvh);padding-top:5dvh}
+ #home h1{top:30%}
+ #home #modes{top:51.5%}
+ .screen.choose{font-size:min(3.86vw,1.78dvh);padding-top:5dvh}
 }
-
-
+@media(max-height:480px) and (orientation:landscape){
+ #home .links{font-size:3.08dvh}
+ .panel.lab{font-size:3.25dvh}
+}
 /* Match introduction */
 #announce{z-index:2}
 #announce:has(.versus-banner){transform:none;pointer-events:auto}
@@ -375,3 +435,48 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 
 #game:has(#overlay:not([hidden])) #announce *{animation-play-state:paused}
 
+/* The VS portraits flank live skill demonstrations. */
+.versus-banner .contestant{height:73%;top:-4%;clip-path:polygon(0 0,100% 0,87% 100%,0 100%)}
+.versus-banner .contestant .face{width:75%;top:0;bottom:auto}
+.contestant:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 32%,#110d3585 57%,#151137a1 79%,transparent);pointer-events:none}
+.contestant .signature{z-index:1;width:100%;padding:3em 1em 1.9em 2.6em}
+.contestant.c1 .signature{padding:3em 2.6em 1.9em 1em}
+.signature b{font-size:3.18em}
+#announce .signature small{font-size:1.7em;white-space:nowrap}
+.intro-demo{position:absolute;z-index:2;width:33.6em;bottom:5.1em;right:-4.8em;filter:drop-shadow(.24em .2em 0 #06041d99) drop-shadow(0 0 .64em #8bd6ff55)}
+.versus-banner>strong{top:40%;font-size:10.6em}
+.intro-quote{position:absolute;bottom:9.55%;font-size:2.04em;color:#c4b8e8;display:flex;gap:.48em;align-items:center;opacity:.66;transition:opacity .15s ease-out}
+.intro-quote.q0{left:4.25%;--speak:var(--blue)}
+.intro-quote.q1{right:4.25%;--speak:var(--pink);flex-direction:row-reverse}
+#announce[data-speaker="0"] .q0,#announce[data-speaker="1"] .q1{opacity:1;color:#fff;text-shadow:0 .09em #372167}
+.intro-quote svg{color:var(--speak)}
+.skip-intro{bottom:1%;right:2%;font-size:1.76em}
+
+.sequence .miss{background:#b32f5b;border-color:#ff7bb7}
+.try-input{display:flex;align-items:center;justify-content:center;gap:.5em;margin:.47em auto 1em;font-size:.88em;color:#c7c9ed}
+.try-input button{padding:.54em .65em;border:.1em solid #948ad2;background:#2b2759;color:white;white-space:nowrap}
+.try-input button:active,.try-input button:hover{border-color:var(--accent);color:var(--accent)}
+#featured button:focus-visible{outline-offset:0}
+@media(max-aspect-ratio:11/10){
+ .screen.choose{padding-top:5.5dvh}
+ .select-layout.solo .hero-info{align-items:center}
+ .select-layout.solo .hero-info p{align-self:auto}
+ .choose .solo button.line{margin-top:0}
+ .choose .solo .profile{grid-template-rows:auto auto auto}
+ #hud .location{font-size:1.5em;top:7.15em}
+ #hud .skills{width:91%}
+}
+@media(max-width:480px) and (orientation:portrait){
+ .panel.lab{font-size:min(3.87vw,1.9dvh)}
+}
+
+@media(max-aspect-ratio:11/10){
+ .panel.lab{font-size:min(3.88vw,1.8dvh);padding:1.2em}
+ .skip-intro{font-size:2.65em;bottom:0;padding:.5em}
+ .intro-quote{font-size:2.53em}
+ .try-input button{min-height:2.6em}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .panel.lab{font-size:3dvh;gap:.65em;padding:1em 1.25em}
+ .try-input button{min-height:2.4em}
+}
