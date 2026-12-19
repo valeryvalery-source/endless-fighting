@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0827">
+  <meta name="description" content="《无垠》像素格斗挑战。选择64 位英雄之一，追寻失落方舟，或与好友同机一决高下。">
+  <title>ENDLESS 格斗挑战 · 无垠</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23130e39' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ff6626' d='M4 4h10v3H7v1h5v3H6v1h6v3H2z'/%3E%3Cpath fill='%23ffed9e' d='M5 2h10v3H8L7 7h6v2H4z'/%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="cover.webp">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="art.js"></script>
+  <script defer src="roster.js"></script>
+  <script defer src="intro.js"></script>
+  <script defer src="sprites.js"></script>
+  <script defer src="combat.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="fx.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="game" data-page="home">
+    <div id="backdrop"></div>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <section id="home" aria-label="主菜单">
+      <h1 aria-label="ENDLESS 格斗挑战">
+        <canvas id="title" width="202" height="42" aria-hidden="true"></canvas>
+        <span class="subtitle"><i></i><span>格斗挑战</span><i></i></span>
+      </h1>
+      <nav id="modes" aria-label="选择模式">
+        <button class="mode chosen" data-action="story"><span><i data-icon="flag"></i>关卡模式<i data-icon="next"></i></span></button>
+        <button class="mode" data-action="versus"><span><i data-icon="duel"></i>双人对战<i data-icon="next"></i></span></button>
+      </nav>
+      <div class="links">
+        <button data-action="archive"><i data-icon="book"></i>英雄图鉴</button>
+        <em></em>
+        <button data-action="help"><i data-icon="pad"></i>操作说明</button>
+      </div>
+    </section>
+    <section id="menu" hidden></section>
+    <section id="battle" hidden>
+      <div id="view">
+        <canvas id="arena" width="640" height="360" aria-label="格斗场"></canvas>
+        <div id="hud"></div>
+        <div id="announce" aria-live="polite"></div>
+        <div id="keys"></div>
+      </div>
+      <div id="touch"></div>
+    </section>
+    <div id="toolbar">
+      <button data-action="sound" title="静音" aria-label="静音"><i data-icon="sound"></i></button>
+      <button data-action="full" title="全屏" aria-label="全屏"><i data-icon="full"></i></button>
+    </div>
+    <button class="back" data-action="back" hidden><i data-icon="back"></i>返回</button>
+    <section id="overlay" hidden></section>
+    <div id="toast" role="status"></div>
+  </main>
+  <noscript>请启用 JavaScript 后进入格斗挑战。</noscript>
+</body>
+</html>
+
