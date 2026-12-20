@@ -5,6 +5,7 @@
  try{en=localStorage.getItem('endless.lang')==='en'}catch{}
  const pick=(zh,english)=>en?english:zh;
  const ui={
+  '飞船远征':'Star Voyage',
   '战斗曲库':'Jukebox',
   '格斗挑战':'FIGHTING ARENA','主菜单':'Main menu','选择模式':'Select mode','ENDLESS 格斗挑战':'ENDLESS Fighting Arena',
   '关卡模式':'Arcade','自由对战':'Versus','修炼空间站':'Training','同机双人或挑战电脑':'Local two-player or CPU match',

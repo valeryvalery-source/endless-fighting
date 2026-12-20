@@ -1,0 +1,134 @@
+/* The fourth arcade cabinet entry shares the existing home screen. */
+#home #modes{top:41.5%;gap:.72dvh}
+#home .mode{height:min(8dvh,5.2vw)}
+@media(aspect-ratio <= 11/10){
+ #home #modes{top:45.6%;gap:.84dvh}
+ #home .mode{height:min(13vw,7.14dvh)}
+}
+@media(11/10 < aspect-ratio <= 13/10){
+ #home #modes{top:43%}
+ #home .mode{height:6.1vw}
+}
+#voyage{position:absolute;inset:0;--font:clamp(13px,min(1.55vw,2.8dvh),34px);font-size:var(--font);background:#0a1026;isolation:isolate}
+#voyage .sector,.v-landing,.v-hud,.v-chooser{position:absolute;inset:0;width:100%;height:100%}
+#voyage .sector{touch-action:none;cursor:crosshair}
+#voyage .v-landing{z-index:3;pointer-events:auto}
+#game:has(.docking:not([hidden])) :is(.back,#toolbar){visibility:hidden}
+.v-hud{pointer-events:none;text-shadow:0 2px #070719}
+.v-hud button{pointer-events:auto}
+.v-switch{display:flex;justify-content:center;align-items:center;gap:1.4em;margin:2.35dvh auto 0}
+.v-arrow{color:var(--tint);font-size:1em;width:2.5em;height:2.5em;line-height:1;background:#0e1338a8;box-shadow:inset 0 0 0 2px #43538d}
+.v-title{min-width:15em;text-shadow:0 3px #150f35}
+.v-title strong,.v-title small,.v-report strong,.v-report small{display:block;font-weight:400}
+.v-title strong{font-size:1.48em;line-height:1.28;color:#fff8df}
+.v-title small{color:var(--tint);font-size:.9em;line-height:1.55;letter-spacing:.05em}
+.v-line,.v-bottom{position:absolute;left:max(3vw,env(safe-area-inset-left));right:max(3vw,env(safe-area-inset-right))}
+.v-line,.v-tip,.v-squad button,.v-chapters,.v-mission,.v-window header,.v-routes button,.v-edit-actions{display:flex;align-items:center}
+.v-line,.v-tip,.v-window header,.v-edit-actions{justify-content:space-between}
+.v-line{top:14.5dvh}
+.v-squad button{height:2.75em;padding:0 .72em 0 .26em;background:#0a0f2ccc;border-bottom:2px solid var(--tint)}
+.v-squad b{font-weight:400;color:var(--tint);font-size:.95em;padding-left:.64em}
+.v-squad .face{width:2.4em;margin-left:-.23em;filter:drop-shadow(-2px 0 0 #10102b)}
+.v-squad .face:first-child{margin-left:0}
+.v-chapters{gap:.28em}
+.v-chapters button{height:1.95em;width:2.32em;background:#111737c9;color:#c1d5fb;border-bottom:2px solid #6d8ac6;font-size:.85em}
+.v-chapters button:disabled{color:#8189ac;border-color:#3a4164}
+.v-chapters .v-won{color:#67ebd6;border-color:#67ebd6}
+.v-chapters [aria-pressed=true]{background:#ffda67;color:#1e1731;border-color:#fc8e3e}
+.v-bottom{bottom:max(3.3dvh,env(safe-area-inset-bottom))}
+.v-tip{font-size:.87em;margin:0 .45em .64em;line-height:1.25;color:#d1dafa}
+.v-tip span:last-child{color:#86f8ff}
+.v-mission,.v-window{background:#101431f5;border:2px solid #6976b5;box-shadow:0 0 0 3px #0a0a24,inset 0 0 0 3px #222957,0 6px 0 3px #070720}
+.v-mission{gap:1.12em;padding:.68em 1em .68em .72em;position:relative;min-height:6.8em}
+.v-mission:before,.v-window:before{content:'';background:var(--tint);height:3px;width:6%;position:absolute;top:-2px;left:-2px}
+.v-scene{width:18%;max-width:12em;box-shadow:0 0 0 2px #060922;flex-shrink:0}
+.v-report{flex:1;line-height:1.25;min-width:0}
+.v-report small{color:var(--tint);font-size:.89em;line-height:1.2}
+.v-report strong{color:#fff3d5;font-size:1.54em;margin:.08em 0 .12em}
+.v-report div{font-size:.94em;color:#c9cbe7}
+.v-go,.v-edit-actions button{color:#1f1632;background:linear-gradient(#fff4a1 0 9%,#ffdd62 9% 48%,#ffc43b 48% 92%,#ec883a 92%);padding:.76em 1em;min-width:8.1em;font-size:1.14em;clip-path:var(--cut);box-shadow:inset 0 0 0 2px #ffed9f;text-shadow:none}
+.near .v-mission{border-color:#69f6d3}
+.near .v-hud .v-go{background:linear-gradient(#defff2 0 9%,#7dffdc 9% 48%,#58e7d5 48% 92%,#32b7c4 92%);box-shadow:inset 0 0 0 2px #b0ffe8}
+.v-chooser{display:grid;place-items:center;background:#03051bdc;z-index:2;overflow-y:auto;padding:3dvh 0;overscroll-behavior:contain}
+.v-window{position:relative;width:min(41em,92vw);padding:1.15em 1.55em 1.32em;max-height:93dvh;overflow:auto}
+.v-window header{font-size:1.4em;color:#ffe383}
+.v-window strong{font-weight:400}
+.v-window header button{width:1.45em;height:1.45em;border:1px solid #988dc4;color:white}
+.v-window p{font-size:.96em;line-height:1.5;color:#c4c6e5;margin:.5em 0}
+.v-routes{margin-top:.75em;display:grid;gap:.4em}
+.v-routes button{gap:1em;background:#1c2045;border:2px solid #39406b;text-align:left;padding:.2em .8em;line-height:1.2}
+.v-routes canvas{width:5.25em}
+.v-routes em{margin-left:auto;font-style:normal;color:#b7c7ed}
+.v-routes small{display:block;color:#a2b8eb;margin-top:.3em}
+.v-routes .current{background:#252b56;border-color:var(--tint);color:var(--tint)}
+.v-roster{display:grid;grid-template-columns:repeat(8,1fr);gap:.25em;margin:.75em 0}
+.v-roster button{background:#181b3b;position:relative;border:2px solid #404976}
+.v-roster [aria-pressed=true]{background:#303062;border-color:var(--tint)}
+.v-roster button:disabled,.v-go:disabled{opacity:.55}
+.v-roster b{position:absolute;right:0;bottom:0;background:var(--tint);color:#191231;font-weight:400;line-height:1.2;padding:0 .25em}
+.v-order{font-size:1.05em;color:var(--tint);text-align:center;margin:1em 0}
+.v-edit-actions button{font-size:1em}
+.v-edit-actions button:first-child{color:#ebecff;background:#282856;box-shadow:inset 0 0 0 2px #6866a7}
+#voyage button:enabled:hover{filter:brightness(1.24)}
+#voyage button:enabled:active{transform:translateY(2px)}
+#voyage button:focus-visible{outline-offset:1px}
+#voyage .v-go:focus-visible{filter:brightness(1.2);box-shadow:inset 0 0 0 3px #68e8ff}
+@media(max-aspect-ratio:11/10){
+ #voyage{--font:clamp(13px,min(3.8vw,2.25dvh),24px)}
+ /* Keep the full Dynasty and ship names clear of the crew bar. */
+ .v-switch{gap:.55em;margin-top:max(9dvh,calc(env(safe-area-inset-top) + 40px))}
+ .v-title{min-width:12em}
+ .v-title strong{font-size:min(1.09em,4.3vw)}
+ .v-line{top:max(18dvh,calc(env(safe-area-inset-top) + 92px))}
+ .v-squad .face{width:2em}
+ .v-squad button{height:2.46em;padding-right:.3em}
+ .v-squad b{font-size:.85em;padding-left:.3em}
+ .v-chapters{gap:.17em}
+ .v-chapters button{font-size:.8em;width:2.15em;height:2.3em}
+ .v-mission{display:grid;grid-template-columns:32% 1fr;gap:.84em .9em;padding:.95em}
+ .v-report{min-height:6.9em}
+ .v-report strong{font-size:1.3em}
+ .v-scene{max-width:none;width:100%}
+ .v-go{grid-column:1/-1}
+ .v-edit-actions .v-go{grid-column:auto}
+ .v-tip{font-size:.84em}
+ .v-window{width:min(31em,93vw);padding:1em}
+ .v-roster{grid-template-columns:repeat(4,1fr)}
+ .v-window header{font-size:1.35em}
+ .v-order{font-size:1em}
+ .v-routes button{padding:.4em;gap:.6em}
+ .v-routes canvas{width:4.15em}
+ html[lang=en] .v-chapters button{width:2em}
+ html[lang=en] .v-report{min-height:7.52em}
+}
+@media(max-aspect-ratio:11/10) and (max-height:700px){
+ .v-mission{gap:.48em .75em;padding:.6em .75em}
+ .v-bottom{bottom:2.5dvh}
+ .v-go{padding:.55em 1em}
+ .v-switch{margin-top:8.6dvh}
+ .v-line{top:18dvh}
+ .v-window{width:min(26em,93vw)}
+}
+@media(min-aspect-ratio:11/10) and (max-height:510px){
+ .v-switch{margin-top:1.5dvh}
+ .v-window{font-size:2.88dvh}
+ .v-line{top:13.8dvh}
+ .v-squad button{height:2.25em}
+ .v-squad .face{width:2em}
+ .v-mission{min-height:5.6em;padding:.45em .8em}
+ .v-scene{max-width:8em}
+ .v-report strong{font-size:1.25em}
+ .v-tip{margin-bottom:.25em}
+ .v-bottom{bottom:max(2.8dvh,env(safe-area-inset-bottom))}
+}
+@media(pointer:fine) and (aspect-ratio>11/10){
+ #battle.expedition #hud .pause-btn{left:auto;right:1.1em;transform:none}
+}
+#game[data-page=voyage]:has(.v-chooser:not([hidden])) :is(.back,#toolbar){visibility:hidden}
+@media(max-aspect-ratio:11/10){
+ #game[data-page=voyage] :is(.back,#toolbar){top:max(1.8dvh,env(safe-area-inset-top))}
+}
+@media(max-height:340px) and (min-aspect-ratio:11/10){
+ .v-switch{gap:.6em}
+ .v-title strong{font-size:min(1.28em,2.6vw)}
+}

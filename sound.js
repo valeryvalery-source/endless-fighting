@@ -770,13 +770,15 @@
   }
 
   const last = {};
+  // A held thruster or a noisy distance threshold must not stack voices.
+  const cueGap = {move:.052,flightLaunch:.35,flightThrust:.24,beacon:.42,dock:1.2};
   function play(event, fighter) {
     if (!ctx || !enabled || ctx.state === 'closed') return;
     const t = ctx.currentTime;
     // A spread fires five projectiles at once. Play one report per gun,
     // while letting both players fire independently on the same tick.
     const key=event+':'+(fighter?.side??'');
-    if (t - last[key] < (event === 'move' ? 0.052 : 0.025)) return;
+    if (t - last[key] < (cueGap[event] ?? .025)) return;
     last[key] = t;
     const dest=Number.isFinite(fighter?.x) ? pan(fx,Math.max(-.42,Math.min(.42,(fighter.x-320)/740))) : fx;
     const tone = (wave, f, end, dur, level, delay = 0) => note(dest, t + delay, wave, f, dur, level, end);
@@ -791,6 +793,34 @@
       case 'select': riff([74,81], 0.053, 0.145, 0.20); break;
       case 'back': riff([69,62], 0.055, 0.12, 0.17); break;
       case 'start': riff([62,69,74,77,81], 0.069, 0.28, 0.18); break;
+      case 'flightLaunch':
+        // Two turbine harmonics spin up together above a soft ignition puff.
+        rush(340,870,.32,.23,.045);
+        note(dest,t,velvet,48,.45,.17,116,.083,.66);
+        note(dest,t+.024,'triangle',96,.403,.067,234,.106,.57);
+        rush(670,260,.216,.17,.048,.225);
+        break;
+      case 'flightThrust':
+        note(dest,t,velvet,84,.35,.108,127,.052,.59);
+        rush(315,1040,.35,.17,.095);
+        for(const delay of [0,.071,.149])rush(1160*random(),440,.149,.088,.02,delay);
+        break;
+      case 'beacon':
+        note(dest,t,'sine',587,.143,.133,587,.009,.32);
+        note(dest,t+.182,velvet,880,.192,.112,880,.009,.27);
+        break;
+      case 'dock':
+        // Answer the beacon, pass through the gate, then close both latches.
+        riff([69,74,78],.064,.193,.091);
+        note(dest,t+.14,'sine',125,.85,.103,553,.28,.54);
+        rush(240,2400,.79,.229,.36,.148);
+        rush(1670,170,.46,.25,.127,.606);
+        tone(velvet,143,45,.238,.247,1.017);
+        for(const delay of [1.017,1.085]){
+          rush(3180,810,.076,.23,.002,delay);
+          tone('sine',913,856,.134,.077,delay);
+        }
+        break;
       case 'grab':
         rush(1850,410,.08,.28);
         tone('triangle',245,91,.1,.36);

@@ -28,7 +28,8 @@ const campusArt=new Image();
 campusArt.src='campus.webp?v=ac2de';
 // Custom matches keep the same stages and scoring with either kind of opponent.
 let cpuOpponent=false;
-let station=null;
+let station=null,voyage=null;
+const flightRoot=$('#voyage');
 const training=()=>!!station&&!theater;
 const localDuel=()=>versus&&!cpuOpponent;
 const sideName=p=>p&&!localDuel()?'CPU':(p+1)+'P';
@@ -67,12 +68,18 @@ updateFullscreen();
 if(!document.fullscreenEnabled)$('[data-action=full]').hidden=true;
 function to(p){
  hideModal();
+ if(page==='voyage')voyage.leave();
+ flightRoot.hidden=p!=='voyage';
  clearTimeout(speakerTimer);opening.stop();game.dataset.page=page=p;
  $('#home').hidden=p!=='home';$('#battle').hidden=p!=='battle';
  $('#toolbar').hidden=p==='battle';backBtn.hidden=p==='home'||p==='battle';
- menu.hidden=p==='home'||p==='battle';
+ menu.hidden=p==='home'||p==='battle'||p==='voyage';
  if(p!=='battle')sound.scene('menu');
- if(p==='home'){highlight(station?2:versus?1:0);station=null;featureHero(selected[0])}
+ if(p==='home'){
+  highlight(voyage?0:station?3:versus?2:1);
+  station=null;voyage=null;featureHero(selected[0]);
+ }
+ if(p==='voyage')voyage.mount();
  if(p!=='battle')$('#station-tools').hidden=true;
  if(p==='roster'||p==='archive')roster();
  if(p==='stages')stageMenu();
@@ -472,7 +479,7 @@ function pause(){
  if(modal||theater||page!=='battle'||phase==='end')return;
  clearInputs();opening.stop();sound.scene('pause');
  showModal('pause','<h2>'+(station?tr('修炼空间站'):tr('已暂停'))+'</h2>'+tag('resume',station?tr('继续修炼'):tr('继续战斗'),'primary')+tag('guide0',tr('1P 连招表'))+(versus?tag('guide1',sideName(1)+' '+tr('连招表')):'')+tag('help',tr('操作说明'))+
- (station?tag('fresh',tr('清空记录并复位')):tag('restart',versus?tr('重开本场'):tr('重试本关')))+tag('roster',tr('重选英雄'))+tag('home',tr('返回主菜单')));
+ (station?tag('fresh',tr('清空记录并复位')):tag('restart',versus?tr('重开本场'):tr('重试本关')))+(voyage?tag('chart',pick('返回星图','Star chart')):tag('roster',tr('重选英雄')))+tag('home',tr('返回主菜单')));
 }
 function resume(){
  hideModal();clearInputs();sound.scene('battle');last=performance.now();acc=0;
@@ -492,7 +499,8 @@ function back(){
     else pause();
    }
  }else if(modal==='pause')resume();
- else if(modal==='result')to('stages');
+ else if(modal==='result')to(voyage?'voyage':'stages');
+ else if(page==='voyage'&&voyage.editing)voyage.action('cancel');
  else if(page==='battle')pause();
  else if(page==='stages')to('roster');
  else if(page!=='home')to('home');
@@ -566,6 +574,12 @@ function action(a){
  sound.play(['close','home','back'].includes(a)?'back':'select');
  switch(a){
  case 'readBio':case 'bioPrev':case 'bioNext':readBio(a==='readBio'?0:a==='bioNext'?1:-1);break;
+ case 'voyage':
+  station=null;versus=false;cpuOpponent=false;active=0;
+  voyage=new Voyage({root:flightRoot,cast:heroes,get,put,portrait,toast,reduce:reduceMotion,onDock:()=>startMatch()});
+  to('voyage');break;
+ case 'chart':to('voyage');break;
+ case 'sail':voyage.advance();to('voyage');break;
  case 'story':case 'versus':case 'station':
   station=a==='station'?{}:null;
   versus=a==='versus';cpuOpponent=false;active=0;
@@ -612,6 +626,7 @@ $$('#modes button,#home .links button').forEach((el,i)=>{
 // Input is sampled at a fixed 60 Hz. Preserve brief taps between two frames.
 const held=new Set(),taps=new Set(),pointers=new Map(),aimDrags=new Map(),releaseAngles=new Map();
 function clearInputs(){
+ voyage?.release();
  held.clear();taps.clear();pointers.clear();aimDrags.clear();releaseAngles.clear();
  $$('.pad button.down').forEach(b=>b.classList.remove('down'));
 }
@@ -641,6 +656,10 @@ document.addEventListener('keydown',e=>{
  sound.unlock();
  if(code==='Escape'||(code==='KeyP'&&page==='battle')){
   e.preventDefault();back();return;
+ }
+ if(page==='voyage'){
+  if(voyage.key(e))e.preventDefault();
+  return;
  }
  const focus=document.activeElement;
  if(theater){
@@ -712,7 +731,10 @@ document.addEventListener('keydown',e=>{
   else action(page==='roster'?'pick':page==='archive'?'playHero':'start');
  }
 });
-document.addEventListener('keyup',e=>held.delete(gameCode(e.code)));
+document.addEventListener('keyup',e=>{
+ held.delete(gameCode(e.code));
+ voyage?.inputs.delete(e.code);
+});
 window.addEventListener('blur',()=>{clearInputs();pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();pause()}});
 const touch=$('#touch');
@@ -851,11 +873,17 @@ function leaveTheater(){
  $('#battle').classList.remove('theater');
  to(returnPage);
 }
-function startMatch(){
+function startMatch(relayHP=0){
  score=[0,0];round=1;
- team=[heroes[selected[0]]];
- if(station)station={far:false,guard:false,route:0};
- else team.push(heroes[versus?selected[1]:opponent(stage)]);
+ if(voyage){
+  if(!relayHP)voyage.pilot=0;
+  stage=voyage.port.terrain;
+  team=[voyage.hero(voyage.active),voyage.hero(voyage.port.foe)];
+ }else{
+  team=[heroes[selected[0]]];
+  if(station)station={far:false,guard:false,route:0};
+  else team.push(heroes[versus?selected[1]:opponent(stage)]);
+ }
  to('battle');sound.play('start');
  touch.className=localDuel()?'two':'one';touch.innerHTML=makePad(0)+(localDuel()?makePad(1):'');
  $('#keys').innerHTML=hints.slice(0,localDuel()?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
@@ -863,7 +891,7 @@ function startMatch(){
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
  (hasSwap(team[p])?kb(row[9])+' <span data-swap="'+p+'">'+swapLabel(team[p])+'</span>':'')+(guide(team[p]).system==='bow'?kb(row[10])+pick(' 瞄准',' Aim'):'')+
  kb(row[11])+' <span data-interact="'+p+'">'+tr('抓/拿')+'</span></div>').join('');
- beginRound();
+ beginRound(relayHP);
 }
 // Keep records for this visit to the station, independent of campaign saves.
 function resetPost(fresh){
@@ -939,9 +967,10 @@ function updateStation(){
    const t=faceOff+118-delay;
    showcases.forEach(s=>s.render(t));
  }
-function beginRound(){
+function beginRound(relayHP=0){
  const practice=training();
  $('#battle').classList.toggle('station',practice);
+ $('#battle').classList.toggle('expedition',!!voyage);
  $('#station-tools').hidden=!practice;
  clearInputs();
  if(practice){
@@ -957,13 +986,17 @@ function beginRound(){
    duel.blocking=station.guard;
    fx=new BattleFX([team[0].color,'#ffb951']);
  }else{
-   const aiLevel=theater||localDuel()?0:versus||stage===campusStage?3:stage+1;
+   const aiLevel=voyage?Math.min(6,1+voyage.target):theater||localDuel()?0:versus||stage===campusStage?3:stage+1;
    duel=new Duel(team[0].id,team[1].id,aiLevel,theater?-1:stage);
    if(!theater)duel.enablePlatforms();
+   if(voyage){
+    if(relayHP)duel.fighters[1].hp=relayHP;
+    else if(voyage.bonus)duel.fighters[0].energy+=15;
+   }
    fx=new BattleFX(team.map(h=>h.color));
    duel.fighters[1].mirror=team[0]===team[1];
  }
- clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion?118+faceOff:118);shake=flash=zoom=panOffset=0;takes=[];
+ clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion&&!voyage?118+faceOff:118);shake=flash=zoom=panOffset=0;takes=[];
  callout=[0,0];shout=['',''];trail=[1,1];
  last=performance.now();acc=0;
  impacts=[];cameraScale=1;
@@ -975,7 +1008,7 @@ function beginRound(){
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
  '<div class="combo"></div><div class="move"></div></div>').join('')+
- (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(versus?pick('第 '+round+' 局','Round '+round):stage===campusStage?tr('支线'):pick('第 '+(stage+1)+' 关','Stage '+(stage+1)))+'　'+stages[stage][0]+'</div>'+
+ (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(voyage?digits(voyage.target+1)+' / 07　'+voyage.port.name+'　'+pick('队员 ','Crew ')+(voyage.pilot+1)+'/'+voyage.save.crew.length:(versus?pick('第 '+round+' 局','Round '+round):stage===campusStage?tr('支线'):pick('第 '+(stage+1)+' 关','Stage '+(stage+1)))+'　'+stages[stage][0])+'</div>'+
  '<button class="pause-btn" data-action="pause" aria-label="'+tr('暂停')+'">'+icon('pause')+'</button>');
  huds=$$('.status').map((el,p)=>{
    if(team[p].id==='sample'){
@@ -1170,7 +1203,26 @@ function simulate(){
    (versus&&duel.winner!==-1?'<small>'+sideName(duel.winner)+pick(' 胜　 ',' wins  ')+score.join('  :  ')+'</small>':'');
  }
 }
+function finishVoyage(){
+ const win=duel.winner===0;
+ if(duel.winner===1&&voyage.pilot+1<voyage.save.crew.length){
+  voyage.pilot++;
+  startMatch(Math.max(1,duel.fighters[1].hp));
+  return;
+ }
+ const completed=win&&voyage.target===voyage.route.stops.length-1;
+ if(win)voyage.finish();
+ sound.play(win?'win':'lose');
+ const title=completed?pick('远征完成','Voyage complete'):win?tr('关卡胜利'):duel.winner<0?tr('平局'):tr('挑战失败');
+ const report=completed?voyage.route.end:win?voyage.route.notes[voyage.target]:voyage.port.name+' · '+team[1].name;
+ const onward=win&&!completed?tag('sail',pick('继续航行 ','Set course ')+icon('next'),'primary'):'';
+ showModal('result','<h2>'+title+'</h2>'+portrait(team[0].i,'medal')+'<p>'+report+'</p>'+onward+
+  tag('chart',pick('返回星图','Star chart'),completed?'primary':'')+
+  tag('restart',win?tr('再战一场'):tr('再试一次'),!win?'primary':'')+tag('home',tr('返回主菜单')));
+ if(!win)overlay.querySelector('[data-action=restart]').focus({preventScroll:true});
+}
 function finishRound(){
+ if(voyage){finishVoyage();return}
  if(versus&&Math.max(...score)<2){if(duel.winner!==-1)round++;beginRound();return}
  const win=duel.winner===0, draw=duel.winner===-1, clear=!versus&&win&&stage===5;
  const campus=!versus&&stage===campusStage;
@@ -1315,6 +1367,7 @@ function setText(el,s){if(el.textContent!==s)el.textContent=s}
 let impacts=[],cameraScale=1,panOffset=0;
 const externalHUD=matchMedia('(max-aspect-ratio:2/3)');
 function backdrop(){
+ if(voyage){voyage.backdrop(ctx,reduceMotion?0:Math.round(panOffset*.5));return}
  const campus=stage===campusStage,art=campus?campusArt:stageArt;
  ctx.fillStyle='#13152a';ctx.fillRect(-10,-10,660,380);
  if(!art.naturalWidth)return;
@@ -1384,7 +1437,7 @@ function drawBattle(){
  const order=training()||(duel.fighters[0].carry?.kind==='fighter'||duel.fighters[1].hauled)?[1,0]:[0,1];
  order.forEach(p=>{
   const f=duel.fighters[p];
-  if(entering){
+  if(entering&&(!voyage||p!==0)){
     opening.entry(ctx,team[p],f,118-delay);return;
   }
   const x=Math.round(f.x),y=Math.round(f.y);
@@ -1395,7 +1448,7 @@ function drawBattle(){
   }
   if(p===1&&team[0]===team[1])ctx.filter='hue-rotate(140deg)';
   drawFighter(ctx,f.id,f.pose,clock,f.progress,f);ctx.restore();
-  if(theater||f.haulFrame||f.pose==='ko'||f.pose==='win')return;
+  if(entering||theater||f.haulFrame||f.pose==='ko'||f.pose==='win')return;
   ctx.fillStyle=p?'#ff6cb0':'#65efff';
   const marker=y-(f.beast?130:f.id==='x'&&!f.gunMode&&f.action?164:102);
   ctx.fillRect(x-5,marker,10,2);ctx.fillRect(x-3,marker+2,6,2);ctx.fillRect(x-1,marker+4,2,2);
@@ -1420,6 +1473,7 @@ function frame(t){
  if(modal==='dojo'&&dojo){dojo.frame(t,input,taps);}
  if(modal==='faction')drawSeals(t);
  if(page==='home'&&!modal)homeFrame(t);
+ if(page==='voyage')voyage.tick(t,Math.max(0,t-last));
  if((page==='roster'||page==='archive')&&!modal)demo(t);
  if(page==='battle'&&!modal){
    acc+=Math.max(0,Math.min(125,t-last));
