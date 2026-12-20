@@ -20,17 +20,18 @@ function match(id,side=0,foe='pan') {
   return {a,b,d,step,attack};
 }
 
-const blades=['pan','yang','x','leoni'];
+const blades=['pan','yang','x','leoni','fei','zenith'];
 const guard={guard:true};
 const random=Math.random;
 try {
   Math.random=()=>.99;
   // Check the real recovery window, including hitstop, on both sides.
   for(const id of blades)for(const side of [0,1]) {
+    const heavyStun=({x:27,fei:23,zenith:24})[id]??25;
     for(const [key,held,base,extra] of [
       ['light',1,id==='x'?25:22,4],
-      ['heavy',1,id==='x'?27:25,6],
-      ['heavy',43,id==='x'?27:25,6]
+      ['heavy',1,heavyStun,6],
+      ['heavy',43,heavyStun,6]
     ]) {
       const {b,d,attack,step}=match(id,side);
       const e=attack(key,held);

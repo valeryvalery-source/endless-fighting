@@ -80,4 +80,4 @@ try {
   assert(a.cd>=209&&a.cd<=210,id);
  }
 } finally { Math.random=random }
-console.log('Element rolls, poison stacking and expiry, guarded arrows, damage over time, KOs and 16 cooldowns passed.');
+console.log('Element rolls, poison stacking and expiry, guarded arrows, damage over time, KOs and '+Object.keys(FightGuide).length+' cooldowns passed.');

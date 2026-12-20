@@ -11,6 +11,8 @@ require('../voyage/log.js');
 require('../voyage/manifest.js');
 
 const captains=['pan','zoe','lily','leoni','seer'];
+const recruitCount=I18n.cast.length-captains.length;
+assert.equal(recruitCount,14);
 function storage(old){
  let data=JSON.stringify(old);
  const get=(key,def)=>key==='voyage'?data??def:def;
@@ -22,6 +24,8 @@ function campaign(){
  const v=storage()();
  assert.deepEqual(v.routes.map(r=>r.captain),captains);
  assert.deepEqual(v.routes.flatMap(r=>r.members).sort(),v.cast.map(h=>h.id).sort());
+ assert.deepEqual(v.routes.find(r=>r.captain==='leoni').members,['leoni','james','fei']);
+ assert.deepEqual(v.routes.find(r=>r.captain==='lily').members,['nikolaos','lily','zenith','steve']);
  assert.equal(v.collectionSize,5);
  assert.equal(v.packs,0);
  assert.equal(v.openPack(),undefined);
@@ -56,7 +60,7 @@ I18n.toggle();
 assert.deepEqual(campaign(),zh);
 I18n.toggle();
 
-// Probe the same evenly spaced rolls on every route. Eleven possible first
+// Probe the same evenly spaced rolls on every route. All possible first
 // draws must each land on one distinct fighter regardless of the current ship.
 const random=Math.random;
 try{
@@ -85,12 +89,12 @@ for(let start=0;start<5;start++){
  for(let win=0;win<35;win++){
   v.routeIndex=(start+Math.floor(win/7))%5;
   v.target=win%7;
-  assert.equal(v.finish(),win<11);
+  assert.equal(v.finish(),win<recruitCount);
   assert.equal(v.finish(),false,'a replay gave a pack');
   assert.equal(v.save.wins,v.target+1);
-  assert.equal(v.packs,win<11?1:0);
+  assert.equal(v.packs,win<recruitCount?1:0);
   v=load();
-  if(win>=11){
+  if(win>=recruitCount){
    assert.equal(v.openPack(),undefined);
    continue;
   }
@@ -109,7 +113,7 @@ for(let start=0;start<5;start++){
   assert.equal(v.packs,0);
   assert.equal(v.collectionSize,seen.size);
  }
- assert.equal(seen.size,16);
+ assert.equal(seen.size,v.cast.length);
  assert.deepEqual(v.records.map(r=>r.wins),[7,7,7,7,7]);
  assert.deepEqual(v.pool,[]);
 }
@@ -130,8 +134,47 @@ v=migrate();
 assert(v.records[legacyDraw.index].owned.includes(legacyDraw.hero.id));
 assert.equal(v.packs,4);
 const full=storage({records:captains.map(()=>({wins:99}))})();
-assert.equal(full.packs,11);
+assert.equal(full.packs,recruitCount);
 assert(full.records.every(r=>r.wins===7));
+
+// The new slots belong to two separate crews. Existing first clears
+// count once, even if the old version already displayed a full collection.
+{
+ const route=full.routes.findIndex(r=>r.captain==='leoni');
+ const records=full.routes.map(r=>{
+  const owned=[r.captain,...r.members.filter(id=>id!==r.captain&&full.hero(id).i<16)];
+  return {wins:7,owned,crew:owned.slice(0,3)};
+ });
+ const reload=storage({version:2,route,records});
+ const older=reload();
+ assert.equal(older.collectionSize,16);
+ assert.deepEqual(older.pool,['fei','zenith','steve']);
+ assert.equal(older.packs,3);
+ assert.deepEqual(older.crew,['leoni','james']);
+ older.toggleFree();
+ older.crew=['fei','leoni','james'];
+ older.persist();
+ const practice=reload();
+ assert.deepEqual(practice.crew,['fei','leoni','james']);
+ practice.toggleFree();
+ assert.deepEqual(reload().records,records);
+ const recruits=reload().pool.map(()=>reload().openPack());
+ assert.deepEqual(recruits.map(r=>r.hero.id).sort(),['fei','steve','zenith']);
+ const [first,reserve]=recruits.filter(r=>r.hero.faction==='起义军');
+ assert(first.joined&&!reserve.joined);
+ const updated=reload();
+ assert.deepEqual(updated.crew,['leoni','james','fei']);
+ assert.deepEqual(updated.records.map(r=>r.wins),records.map(r=>r.wins));
+ updated.routeIndex=reserve.index;
+ assert.deepEqual(updated.crew,['lily','nikolaos',first.hero.id]);
+ assert(updated.owned.includes(reserve.hero.id));
+ assert.equal(updated.collectionSize,19);
+ updated.crew=['steve','zenith','fei','lily'];
+ updated.persist();
+ assert.deepEqual(reload().crew,['steve','zenith','lily']);
+ assert.equal(updated.packs,0);
+ assert.equal(updated.openPack(),undefined);
+}
 const mixed=storage({version:2,route:42,records:[
  {wins:1,owned:['x','lee','lee','unknown'],crew:['x','lee','sample','lee']}
 ]})();
@@ -164,7 +207,7 @@ assert.deepEqual(v.records,saved);
 assert.deepEqual(v.crew,saved[1].crew);
 assert.equal(v.packs,4);
 assert.equal(v.limit,2);
-console.log('Five starting captains, 11 recruits, save migration, free mode and 35 bilingual encounters passed');
+console.log('Five starting captains, '+recruitCount+' recruits, save migration, free mode and 35 bilingual encounters passed');
 
 // A first clear in Arcade contributes to the very same pool. Switching
 // language or launching again cannot double-count either kind of clear.

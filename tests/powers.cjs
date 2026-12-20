@@ -14,7 +14,7 @@ function run(d,frames,first={},defense={}) {
   return events;
 }
 
-for(const id of ['zoe','scarlett7','tony','seer']){
+for(const id of ['zoe','scarlett7','tony','seer','steve']){
   const {d,a,b}=fight(id);
   const {cd}=FightGuide[id].power;
   a.hp-=20;

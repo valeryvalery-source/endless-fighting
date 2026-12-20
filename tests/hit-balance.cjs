@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 global.window=global;
 require('../combat.js');
-const psyche=['seer','scarlett7','zoe','tony'], guns=['sample','leo','nikolaos'];
+const psyche=['seer','scarlett7','zoe','tony','steve'], guns=['sample','leo','nikolaos'];
 const attack=(key,frames=1)=>t=>({[key]:t<frames});
 const charge=attack('heavy',100);
 const idle=()=>({});

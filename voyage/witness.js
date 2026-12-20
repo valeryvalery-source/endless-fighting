@@ -10,6 +10,8 @@ window.VoyageChapters.lily=()=>{
       retry:pick('莉莉，天线我拆了。你回去告诉你们司令，这道线还算数。','I took the antenna down, Lily. Tell your commander the line still stands.'),
       before:[
         ['lily',pick('逆潮号，听清楚。起义军派咱们来，就为弄明白一件事。皇朝和联合体，往白洞调那么多兵干什么？','Listen up, Riptide. The Rebellion needs one answer. Why are the Dynasty and the Federation sending so many troops to the White Hole?')],
+        ['scene',pick('独立军领袖泽妮丝接入了逆潮号的内线。白面具映在屏幕上。她敲了敲话筒，两短，一长。','Zenith, leader of the Independent Army, comes on Riptide’s private line. Her white mask fills the screen. She taps her mic. Two short, one long.')],
+        ['zenith',pick('莉莉，米多士，凡是跟 X 失踪有关的线索，一定给我追查到底。哪怕只听见这三声，也要记下方位。','Lily, Mitos, follow every lead on X’s disappearance to the end. Even if all you hear is those three taps, take a bearing.')],
         ['nikolaos',pick('世纪战争刚停火七天，你又把窃听器架回了老地方。','Seven days since the ceasefire ended the Century War and you’re back at the same old listening post.')],
         ['lily',pick('老地方有老地方的好处。皇朝的军台在左耳，联合体在右耳。给，你听听。','It has its charms. Dynasty military traffic in my left ear, Federation in my right. Here, listen.')],
         ['nikolaos',pick('一个在找人，一个在找东西……奇怪，怎么两头都有人吹口哨？','One wants a man, the other wants an object… Who’s whistling on both channels?')],
@@ -104,7 +106,15 @@ window.VoyageChapters.lily=()=>{
         ['scene',pick('米多士带着医护兵赶到。他肩上多了一道剑伤，手里拎着只滴水的皮包。','Mitos arrives with the medics. There’s a fresh sword cut on his shoulder and a dripping leather bag in his hand.')],
         ['nikolaos',pick('西岸的人把博士接走了。落下的皮包里有份合同，委托人盖的是皇朝军械署的印。','A launch picked the doctor up on the west bank. There’s a contract in the bag he left. The seal is Dynasty Ordnance.')],
         ['lily',pick('皇朝要活捉 X！他做的方舟意识芯片能学人的动作。他们还想用上列夫金……底下那行怎么糊了？','The Dynasty wants X alive! His Ark Consciousness Chip can mimic movement. They want to add Levkin… What happened to the last line?')],
-        ['nikolaos',pick('水泡的。合同上写了，副本存放在山脉重工调度车间。','Water damage. Says here there’s a second copy at Mountain Works, in Dispatch.')],
+        ['nikolaos',pick('泽妮丝司令，您教我们听的三声，是教授的求救暗号吗？','Commander Zenith, those taps you told us to listen for. Was that his distress call?')],
+        ['zenith',pick('我跟他是老朋友。在大学那会儿，我俩隔着一堵墙。谁先熬不住了，就敲三声，叫对方出去吃夜宵。','We’re old friends. Our rooms at the university shared a wall. Whoever got hungry first would tap three times. That meant a midnight snack.')],
+        ['zenith',pick('那天他的船失联前，我听见他敲了两声。米多士，最后那行字还能认出来吗？','The day we lost his ship, I heard him tap twice. Mitos, can you make out that last line?')],
+        ['nikolaos',pick('两页纸泡在一块儿了，扯开怕连字一起扯掉。','Two sheets stuck together. If I pull them apart I’ll take the ink with them.')],
+        ['steve',pick('别扯。米多士，把你腰上那个杯子借我一下。','Don’t pull. Mitos, lend me that cup on your belt.')],
+        ['scene',pick('调酒壶轻轻一响。水珠从纸缝里一颗颗升起来，排着队落进了杯子。','A cocktail shaker rattles. Beads of water rise from between the sheets and file into the cup.')],
+        ['lily',pick('史蒂夫？老朋友，谁把咱们的调酒师也派上前线了？','Steve? Old friend, who sent our bartender to the front?')],
+        ['steve',pick('你们走那晚，吧台上摆了十二杯酒。停火那天，回来喝的只有四个人。','The night you left, I set twelve drinks on the bar. On ceasefire day only four of you came back for them.')],
+        ['steve',pick('这回我跟你们一块儿去。……看，下面是张收条。合同副本交给了山脉重工调度车间。','This time I’m coming with you. …Look, a receipt. A copy of the contract went to Dispatch at Mountain Works.')],
         ['lily',pick('把活下来的鱼放回上游。米多士，调度台那边有公用天线吗？我想让两军的士兵都听听。','Release the survivors upstream. Mitos, does Dispatch have a public antenna? I want soldiers on both sides to hear this.')]
       ]
     },
@@ -168,6 +178,9 @@ window.VoyageChapters.lily=()=>{
         ['he',pick('拿弓的姑娘，这边！别越过那道白石头，碑林里时辰乱得很。上回我进去一顿饭的工夫，家里找了我三年。','You with the bow! Stay short of the white stones! Time slips in there. I went in for an hour once. My family spent three years looking.')],
         ['lily',pick('禾婶？您是河民推出来守碑的吧？您身后那位……是阿特拉斯大学失踪的 X 教授？','Aunt He? The Riverfolk chose you to guard the stones, didn’t they? Behind you… Is that Professor X? The one who vanished from Atlas?')],
         ['x',pick('三年前我来找列夫金芯片，在碑林里丢了些记忆。这条胳膊也是禾婶他们帮我接回来的。','I came looking for the Levkin chip three years ago. I lost some memories among those stones. Her people put this arm back together.')],
+        ['scene',pick('莉莉把话筒递了过去。两声短响从听筒里传来。X 抬起左手，在船舷上拖出长长的第三声。','Lily holds out the handset. Two quick taps come through. X lifts his left hand and draws a long third note along the gunwale.')],
+        ['x',pick('……我想不起你叫什么了。可我知道，你一会儿该问我吃什么了。','…I can’t remember your name. But I know you’re about to ask me what I want to eat.')],
+        ['zenith',pick('我叫泽妮丝。你先把眼前这仗打完。这顿我请。','My name’s Zenith. Win this fight first. Dinner’s on me.')],
         ['he',pick('这孩子跟着我们撑过两季船了。起雾的时候，大伙儿握住银丝，一个人瞧见暗礁，整船人就都瞧见了。','He’s worked two seasons on our boats. In fog we hold the silver threads. One of us spots a reef and we can all see it.'),'signal'],
         ['lily',pick('要是有个人不想看了呢？','What if one of you wants out?')],
         ['he',pick('松手呗。','Let go.')],
@@ -213,9 +226,10 @@ window.VoyageChapters.leoni=()=>{
       after:[
         ['scene',pick('第二把短刀从锅柄里滑出，压住枪膛。长钢尺劈开案板，热汤溅了两人一身。','A second blade slips out of the pan handle and pins the pistol slide. Steel splits the chopping block. Broth splashes over them both.')],
         ['james',pick('人上齐了！师兄，抱住烟囱！','All aboard! Brother, grab the chimney!')],
-        ['scene',pick('引灯号拔地而起，把半个灶台一并吊上了天。','Lamplighter lifts off, taking half the stove with it.')],
+        ['scene',pick('引灯号的航海家飞哥一钩套住烟囱。周姐一扳绞盘，半个灶台跟着列欧尼飞上了天。','Fei, Lamplighter’s navigator, hooks the chimney. Zhou throws the winch lever and Leoni goes airborne, half the stove in tow.')],
+        ['fei',pick('周姐，下回等我喊完三二一！……老板，抓牢了，前面还有一排电线！','Zhou, next time let me finish the countdown! …Hang on, chef! Power lines ahead!')],
         ['sample',pick('列欧尼同志！你那笔欠款，等我回来，一块儿算！','Comrade Leoni! When I get back, we’re settling that tab of yours!')],
-        ['leoni',pick('你欠我的，丫头！……高瑞拉，慢点儿，咱们得从洛克洛格西转车盘靠岸。','You owe me, kid! …Easy, Gorilla. We need to dock at the west turntable on Locklog.')],
+        ['leoni',pick('你欠我的，丫头！……飞哥，慢点儿，咱们得从洛克洛格西转车盘靠岸。','You owe me, kid! …Easy, Fei. We need to dock at the west turntable on Locklog.')],
         ['james',pick('皇朝的冠旗升起来了。海堤那条路，摄政王亲自在守。','The Dynasty’s flag just went up. The regent himself is guarding the road to the seawall.')]
       ]
     },
@@ -266,7 +280,8 @@ window.VoyageChapters.leoni=()=>{
         ['pan',pick('喂，同志！你连引擎也关了，打算拿什么飞梭？','Hey, comrade! You’ve killed your engines. What’s going to launch you now?')],
         ['leoni',pick('当年你给我改的那副弹射架，还记得吗？','Remember that launcher you rigged for me?')],
         ['james',pick('师兄，你说这玩意儿是拿来弹救生艇的！','Brother, you said that thing was for launching lifeboats!')],
-        ['leoni',pick('咱俩今天坐的就是救生艇。抱紧喽！','What do you think we’re flying today? Hang on!')],
+        ['leoni',pick('咱们今天坐的就是救生艇。抱紧喽！','What do you think we’re flying today? Hang on!')],
+        ['fei',pick('外环转到九点钟，船头就对准航道了。周姐，听我数。三、二……哎！','At nine o’clock we’ll be lined up with the lane. Zhou, on my count. Three, two… HEY!')],
         ['scene',pick('引灯号借外环的转速，弹进了飞梭航道。再亮起灯时，船头下方已是边陲星的河面。','Gravity’s spinning ring slings Lamplighter into the jump lane. When her lamp comes on again, a river on Frontier glitters below.')],
         ['james',pick('我看见人了！船骨街那头，老人孩子都举着黄灯。再往上游，森林的栈桥还挤着一大群！','There! Families waving yellow lamps on Keel Street. And another crowd upstream on the forest bridge!')]
       ]
@@ -339,7 +354,9 @@ window.VoyageChapters.leoni=()=>{
         ['leoni',pick('找着了。船底下有条弧线能钻过去。老师，今天我得把您这块黑板，整个儿翻过来！','There. A curve under the hull we can slip through. Sorry, teacher. I’ll have to turn your whole blackboard upside down!')]
       ],
       after:[
-        ['scene',pick('货船在原地翻了半圈，炮口朝天。两条渡船贴着倒转的弧线，冲进了避风湾。','The freighter rolls in place, guns pointing skyward. Both ferries skim the inverted curve into the shelter of the cove.')],
+        ['scene',pick('货船在原地翻了半圈，炮口朝天。第一条渡船冲进了避风湾。第二条船的舵断了。','The freighter rolls in place, guns pointing skyward. The first ferry slips into the cove. The second loses its rudder.')],
+        ['fei',pick('周姐，钩住了！等我数到一，船尾就得撞上礁石。三、二！','Zhou, the hook’s on! If I get to one, we’ll put her stern on the rocks. Three, TWO!')],
+        ['scene',pick('绞盘猛地一响。船尾擦过礁石，稳稳滑进湾里。周姐隔着舷窗，冲飞哥竖起两根手指。','The winch kicks. The stern clears the rocks and glides into the cove. Through the porthole, Zhou holds up two fingers for Fei.')],
         ['scarlett7',pick('怪不得你最后那一下用肩膀撞我。你把自己的分量也算进去了。','So that’s why you hit me with your shoulder. You factored in your own weight.')],
         ['leoni',pick('您给我判个及格就成。喂，船舱里那位，礼拜天的面粉多谢了。怎么今天改送枪了？','A passing grade will do. You in the hold! Thanks for the Sunday flour. Since when do you deliver guns?')],
         ['wang',pick('列欧尼修士，我是王汝。上回你在上城讲道，说咱们做善事，左手不必知道右手做了什么。','Brother Leoni, this is Wang Ru. You preached in Uptown that the left hand needn’t know what the right hand does for charity.')],

@@ -190,6 +190,47 @@ window.moveEnglish = {
   "追至对手身前，释放心火与星轨": "Chase and unleash Mind Flame with your Stars",
   "破妄": "Disillusion",
   "接连两掌后引爆一团心火": "Follow two palm strikes with a burst of fire",
+  // steve
+  "引杯": "Bar Magnet",
+  "吸引前方的对手，使其短暂失衡。": "Pull a foe in front of you off balance.",
+  "起泡": "Fizz",
+  "弓步上挑，借壶盖把对手挑空": "Lunge and launch with the shaker cap",
+  "开瓶": "Pop the Cork",
+  "用壶盖挑飞对手": "Flick the cap up to launch",
+  "回甘": "Aftertaste",
+  "甩出摇酒壶，回程将对手带近": "Throw the shaker and pull the foe in on its return",
+  "满杯": "Full House",
+  "踏步突进，泼出一扇酒液": "Dash forward and splash a fan of liquor",
+  "碰杯": "Cheers",
+  "追身抡壶，击飞对手": "Chase with a swinging shaker to launch",
+  "打烊": "Last Call",
+  "连击后弹出带电的壶盖": "Finish with an electrified cap",
+  // zenith
+  "破晓棍": "Daybreak",
+  "用长棍从下向上挑飞对手": "Launch with a rising staff strike",
+  "挑灯": "Lantern Lift",
+  "棍尾翻起，挑飞对手": "Flip the staff up to launch",
+  "逆水": "Against the Tide",
+  "回身接两记拦腰扫棍": "Turn into two waist-high sweeps",
+  "卷帘": "Whirlwind",
+  "舞出三重棍花，逼退对手": "Drive the foe back with three whirling strikes",
+  "压顶": "Downpour",
+  "跳起追击，抡棍下劈": "Leap after the foe and slam the staff down",
+  "穿阵": "Break Ranks",
+  "拉开长棍，直击浮空对手": "Extend the staff to catch an airborne foe",
+  // fei
+  "升帆钩": "Hoist",
+  "滑步向上甩钩，将对手挑空": "Step in and swing the hook upward to launch",
+  "起锚": "Weigh Anchor",
+  "钩住腰带，向上挑飞对手": "Hook the belt and toss the foe skyward",
+  "双套结": "Clove Hitch",
+  "钩回对手，再转身横扫": "Reel them in and pivot into a sweep",
+  "抢舷": "Boarding Party",
+  "踏步抢进，左右各钩一次": "Step in and hook from both sides",
+  "破浪": "Breakwater",
+  "追上浮空对手，挥钩砸落": "Catch an airborne foe with a downward hook",
+  "满帆": "Full Sail",
+  "沉肩突进，反手甩钩击退对手": "Rush forward and knock them back with a reverse swing",
   // leoni
   "潜锋": "Hidden Edge",
   "潜行近身，匕首上挑": "Sneak in for a rising dagger strike",
@@ -282,6 +323,12 @@ window.moveEnglish = {
     "Build Stars for extra electric needles. Life Circuit restores 5 HP and Cardiac Storm restores 9 HP.", orbit);
   tip("持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。",
     "With at least one Star, see your foe's opening move below the HP bar. Mind Flame releases all stored Stars.", orbit);
+  tip("J 弹出半截壶身，K 蓄力泼洒。L 消耗星轨强化去程，回程带回对手。U 酒幕移动 10 秒，进入时打断技能和必杀，离开即解除封锁。",
+    "J flicks out the cap. Charge K for a splash. L spends Stars and pulls foes back on return. U moves for 10s, interrupting and blocking Skills and Supers until foes exit.");
+  tip("连按 J 旋出棍花，K 蓄力伸长突刺。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。",
+    "Tap J to spin. Charge K for reach. U drags them in, pummels and launches them. For 6s afterward J and K both spin twin staves for longer hitstun.", blade);
+  tip("L 钩中拉自己近身，三招命中甩钩一圈。连段打完有 25% 概率召来周姐，命中眩晕 0.5 秒，冷却 8 秒。",
+    "Land L to reel yourself in. Every third hook move spins the chain. Finish a combo for a 25% chance to call Zhou. Her punch stuns for 0.5s. Cooldown 8s.", blade);
   tip("先抛烧鸡拦截起跳，再掷出娃娃鱼，命中后禁言 1.5 秒。近身用「穿影」绕后，受击前可弹反。",
     "Throw the roast chicken to catch jumps, then the salamander to silence for 1.5s. Blink behind with Shadow Pierce or parry just before impact.", blade);
   tip("铁肩冲撞有霸体并能击晕。超级猩猩释放震波后，近战伤害提高35%，移速提高25%，拳程更远。每秒消耗6点生命，剩1点时解除。再按必杀可提前解除。",

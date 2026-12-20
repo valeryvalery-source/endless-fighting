@@ -33,7 +33,8 @@ function strike(id,side,pistol,frames){
   for(let t=0;t<75;t++)events.push(...step({}));
   assert.equal(events.filter(e=>e.type==='attack').length,1);
   const hits=events.filter(e=>e.type==='hit');
-  assert.equal(hits.length,pistol?5:1);
+  assert.equal(hits.length,pistol?5:id==='steve'?7:1);
+  if(id==='steve')assert(hits.every(e=>e.kind==='splash'&&!e.stun));
   assert(hits.every(e=>e.owner===side&&e.route==='K'&&e.charge===strength));
   assert(events.filter(e=>e.type==='fire').every(e=>e.charge===strength));
   assert.equal(a.mag-a.ammo,id==='sample'||pistol?1:0);

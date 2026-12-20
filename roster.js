@@ -48,7 +48,16 @@ window.endlessCast = [
    '莉莉·潘恩来自奇迹海沟，平日在上城博物馆养护珊瑚，战时为起义军传递情报。停火令生效后，她听出皇朝和联合体的舰队都在向白洞发报。两支死敌偏偏挑中了同一片空域。她奉命驾驶逆潮号，查清双方各自在找什么。','#67ffcd'],
   ['james','高瑞拉','GORILLA','兄弟会','重装拳术','铁肩冲撞','超级猩猩',
    '愿阳光普照汝。',
-   '高瑞拉是太阳兄弟会的修士，在航道灯塔旁经营一间免费的船员客舍。战争中，他曾化身超级猩猩，独自撑住坍塌的栈桥，直到客船上的人全部撤离。维持这种形态每秒都要消耗生命。引灯号要去白洞接人，他还是第一个报了名。','#ffb55c']
+   '高瑞拉是太阳兄弟会的修士，在航道灯塔旁经营一间免费的船员客舍。战争中，他曾化身超级猩猩，独自撑住坍塌的栈桥，直到客船上的人全部撤离。维持这种形态每秒都要消耗生命。引灯号要去白洞接人，他还是第一个报了名。','#ffb55c'],
+  ['fei','飞哥','FEI','兄弟会','登船钩 / 双枪','飞索登船','回旋扫射',
+   '想走？早就来不及。',
+   '飞哥是太阳兄弟会的航海家，给引灯号领航。世纪战争末期，他和轮机长周姐靠一根拖缆，把一艘失去动力的客轮拖出了交火区。停火后，客轮上的一名孩子寄来一枚手绣的太阳徽章，飞哥一直缝在大衣上。最近他在白洞外收到同一艘船的求救信号。周姐查过港口记录，那艘船上个月就拆了。','#ffb547'],
+  ['zenith','泽妮丝','ZENITH','起义军','伸缩长棍','三叠浪','双棍破阵',
+   '别跟丢了，一个也别放过。',
+   '泽妮丝是起义军中独立军的领袖。皇朝曾凭一段新闻画面逮捕了她的联络员，从那以后，她在公开场合总戴着白色面具。老友 X 失踪前，曾请她给方舟上的幸存者安排一条撤离路线。如今皇朝正沿这条路线搜捕他。她命令部下一定要追查到底，自己则登上逆潮号，去找最后一个见过 X 的人。','#ff626a'],
+  ['steve','史蒂夫','STEVE','起义军','尖顶摇酒壶','磁力回收','空中酒廊',
+   '你的头顶怎么是！尖尖的！',
+   '史蒂夫在洛克洛格的中立环线开酒吧。换防时，两边的士兵都来他这里喝一杯。战事爆发的晚上，他用能隔空取物的本事，把压在吧台下的伤员一个个拉了出来。后来他跟着起义军上了前线，在逆潮号上兼管配给。最近，有人拿一张当晚的酒单来找他，想知道皇朝观测舰上的军官和谁坐过同一桌。','#6bf5e1']
 ].map(([id,name,en,faction,weapon,skill,ult,line,bio,color],i)=>
   ({id,tile:i,name,en,faction,weapon,skill,ult,line,bio,color,i,
     recruitTile:({leo:0,tony:1,seer:2,leoni:3,lily:4,james:5})[id]}));
@@ -87,7 +96,13 @@ window.endlessCast = [
     lily:["Lily Payne","Coral Bow / Tide Blade","Venom Tide","Coral Rain","Ha ha.",
       "Lily Payne of Miracle Trench tends coral at the Uptown Museum and served as a Rebel courier during the war. After the ceasefire she picked up transmissions from both the Dynasty and the Federation aimed at the same patch of sky. Her orders are to take Riptide to the White Hole and find out what each side is looking for."],
     james:["Gorilla","Heavy Boxing","Shoulder Rush","Super Gorilla","May the sun shine upon you.",
-      "Gorilla is a Sun Brotherhood monk who keeps a free guesthouse by a navigation beacon. As Super Gorilla he once held up a collapsing trestle until every passenger escaped a ferry. Each second in that form costs him health. When Lamplighter needed volunteers to evacuate civilians near the White Hole, he signed up first."]
+      "Gorilla is a Sun Brotherhood monk who keeps a free guesthouse by a navigation beacon. As Super Gorilla he once held up a collapsing trestle until every passenger escaped a ferry. Each second in that form costs him health. When Lamplighter needed volunteers to evacuate civilians near the White Hole, he signed up first."],
+    fei:["Fei","Boarding Hook / Twin Pistols","Grapple In","Spinning Broadside","Going somewhere? Too late.",
+      "Fei navigates the Lamplighter for the Sun Brotherhood. Near the end of the war, he and Chief Engineer Zhou towed a stranded ferry out of the crossfire. A child on board sent him a hand-stitched sun patch. He still wears it on his coat. A distress call from that same ferry just reached him near the White Hole. Zhou checked the port records. The ship was scrapped last month."],
+    zenith:["Zenith","Telescoping Staff","Triple Sweep","Twin Staff Barrage","Stay on them. No one gets away.",
+      "Zenith commands the Independent Army within the Rebellion. After the Dynasty used a news reel to identify and arrest her courier, she took to wearing a white mask in public. Before her old friend X vanished, he asked her to plan an evacuation route for Ark survivors. Now the Dynasty is using it to hunt him. She ordered her troops to keep digging and boarded Riptide to find the last person who saw him."],
+    steve:["Steve","Pointed Shaker","Magnetic Recall","Sky Lounge","Why is the top of your head... so pointy!",
+      "Steve tended bar on the neutral strip at Locklog. Soldiers from both sides came in after their shifts. When the fighting broke out, he used telekinesis to pull survivors from under the bar. He joined the Rebels at the front and now hands out rations on Riptide. Someone just brought him a receipt from that night. Who shared a table with the officers from the Dynasty observation ship?"]
   };
   window.endlessCastEN=window.endlessCast.map(hero=>{
     const [name,weapon,skill,ult,line,bio]=english[hero.id];

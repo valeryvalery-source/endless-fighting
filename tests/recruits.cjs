@@ -2,10 +2,10 @@
 const assert=require('node:assert/strict');
 global.window=global;
 require('../combat.js');
-const recruits=['leo','tony','seer','leoni','lily','james'];
+const recruits=['leo','tony','seer','leoni','lily','james','fei','zenith','steve'];
 const buttons={J:'light',K:'heavy',L:'special',U:'ultimate'};
 
-function play(id,side,foe,moves,gap=44) {
+function play(id,side,foe,moves,gap=44,log=[]) {
   const d=side?new Duel(foe,id):new Duel(id,foe);
   const a=d.fighters[side], b=d.fighters[1-side];
   a.energy=100;
@@ -13,9 +13,12 @@ function play(id,side,foe,moves,gap=44) {
   const hits=[];
   // Leoni's aerial follow-up now includes six floor passes before the slam.
   const duration=id==='leoni'?215:165;
+  // Isolate Fei’s own combo endings from Zhou’s separate assist hit.
+  if(id==='fei')a.zhouCD=duration;
   for(let t=0;t<duration;t++){
     const keys=moves.get(t)||{};
     const events=side?d.step({},{...keys,left:keys.right,right:keys.left}):d.step(keys);
+    log.push(...events);
     for(const e of events)if(e.type==='hit')hits.push(e);
   }
   assert(Number.isFinite(a.x+a.y+b.x+b.y+b.hp));
@@ -32,12 +35,24 @@ for(const id of recruits)for(const side of [0,1])for(const foe of Object.keys(Fi
     assert.equal(hits.at(-1)?.route,keys,label);
     assert.equal(hits.at(-1).combo,hits.length,label);
   }
-  const air=play(id,side,foe,motionDemo(id));
+  const airEvents=[];
+  const air=play(id,side,foe,motionDemo(id),44,airEvents);
   assert.deepEqual(air.slice(0,3).map(h=>h.route),['M','AJ','AK']);
-  assert(air.at(-1).finisher&&air.at(-1).airSuper,id+' '+foe);
+  if(id==='steve'){
+    // Sky Lounge locks skills without adding a damaging fourth hit.
+    assert.equal(air.length,3);
+    assert(airEvents.some(e=>e.type==='attack'&&e.airSuper));
+    assert(airEvents.some(e=>e.type==='barReady'&&e.owner===side));
+  }else assert(air.at(-1).finisher&&air.at(-1).airSuper,id+' '+foe);
   assert.equal(air.at(-1).combo,air.length,id+' '+foe);
   for(const key of ['special','ultimate']){
-    const hits=play(id,side,foe,new Map([[0,{[key]:true}]]),91);
+    const log=[];
+    const hits=play(id,side,foe,new Map([[0,{[key]:true}]]),91,log);
+    if(id==='steve'&&key==='ultimate'){
+      assert.equal(hits.length,0);
+      assert.equal(log.filter(e=>e.type==='barReady'&&e.owner===side).length,1);
+      continue;
+    }
     assert(hits.length&&hits.at(-1).move===key,id+' '+foe+' '+key);
     if(key==='ultimate')assert(hits.at(-1).finisher);
   }

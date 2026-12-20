@@ -3,12 +3,18 @@
 'use strict';
 const atlas=new Image();
 atlas.src='portraits.webp';
+const portraits={fei:new Image(),zenith:new Image(),steve:new Image()};
+portraits.fei.src='fei.webp?v=fei1';
+portraits.zenith.src='zenith.webp?v=fei1';
+portraits.steve.src='steve.webp?v=fei1';
 const lines={
+ fei:'飞吧！飞吧！飞吧',zenith:'我亲自来问！',
  leo:'谈判结束。全队，开火！', tony:'把水槽的电压调到最高。',
  seer:'你心里的火，借我一用！', james:'愿阳光普照汝。'
 };
 for(const h of window.endlessCast)lines[h.id]??=h.line;
 const english={
+ fei:'Fly! Fly! Fly!',zenith:"I'll ask them myself!",
  leo:'Talks are over. Open fire!',tony:'Max out the tank voltage.',
  seer:'Lend me the fire in your heart!'
 };
@@ -75,6 +81,52 @@ function draw(c,{h,p,t},still){
  }
  if(h.escort){
    c.drawImage(h.portrait,15-drift,45,270,270);
+ }else if(portraits[h.id]){
+   const art=portraits[h.id],sailor=h.id==='fei';
+   const slide=ease((tick-2)/16),pulse=Math.max(0,1-((tick+1)%14)/7);
+   // Backlight the navigator with his sun crest. Zenith's two iron
+   // staves snap into a cross behind the mask, clear of both eyes.
+   c.save();c.translate(156,174);
+   if(sailor){
+     c.rotate(tick*.014);
+     for(let j=0;j<16;j++){
+       const length=(j%2?155:207)+pulse*24;
+       shape('#d17129',68,-25,length,0,68,25);
+       shape('#ffe689',87,-14,length-7,0,87,6);
+       c.rotate(Math.PI/8);
+     }
+     c.fillStyle='#fff7c8';c.beginPath();c.arc(0,0,93,0,Math.PI*2);c.fill();
+   }else if(h.id==='steve'){
+     // Counter-rotating neon rings, framed by the same glasses as
+     // his full-screen pour. Keep the centre clear of effects.
+     for(const side of [-1,1]){
+       c.save();c.rotate(.47*side);
+       for(let i=0;i<92;i++){
+         const a=(i+tick*.6*side)*Math.PI/46;
+         rect(178*Math.cos(a),69*Math.sin(a),i%3?4:7,4,i%3?'#409dbc':accent);
+       }
+       c.restore();
+     }
+   }else{
+     for(const side of [-1,1]){
+       c.save();c.rotate(side*(.46+1.78*(1-slide)+.001*tick));
+       rect(-220,-15,440,30,'#771826');
+       rect(-220,-11,440,22,'#ff405a');
+       rect(-220,-7,440,11,'#30112e');
+       rect(-220,-7,440,3,'#fff1d0');
+       for(let i=0;i<6;i++)rect(149+8*i,-9,4,17,'#ffca68');
+       c.restore();
+     }
+   }
+   c.restore();
+   // These portraits face left in the source. Show the whole solar
+   // shoulder patch so the mark remains legible from either side.
+   if(art.naturalWidth){
+     const size=(h.id==='steve'?220:246)+(still?5:Math.floor(tick/6));
+     c.save();c.translate(158-drift,177);c.scale(-1,1);
+     c.drawImage(art,-Math.floor(size/2),-Math.floor(size*.53),size,size);
+     c.restore();
+   }
  }else if(atlas.naturalWidth){
    const w=atlas.naturalWidth/4,H=atlas.naturalHeight/4,x=h.i%4*w,y=Math.floor(h.i/4)*H;
    const size=still?307:305+Math.floor(tick/5);
@@ -84,6 +136,11 @@ function draw(c,{h,p,t},still){
  fade.addColorStop(0,'#030218');fade.addColorStop(1,'#08052300');
  rect(0,75,84,212,fade);
  for(let k=0;k<5;k++)rect((k*71+tick*6)%410-91,89+k*43,78,1,accent+'44');
+ if(h.id==='steve'){
+   c.save();c.translate(156,257);c.scale(2,2);
+   for(let i=0;i<5;i++)drawCocktail(c,(i-2)*24,3*Math.sin(i+tick*.09),i*3%8,ease((tick-6-4*i)/12));
+   c.restore();
+ }
  if(h.id==='yang'&&window.RapierFX){
    const slide=ease((tick-4)/15);
    const x=209+96*(1-slide),y=258+18*(1-slide);

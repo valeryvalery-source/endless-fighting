@@ -71,6 +71,25 @@ function entranceTrail(c,id,col,t,u,v){
  }
  c.restore();
 }
+// The cable stays anchored above the stage. Retract its last links as
+// the sailor lands and reclaims his hook.
+function rappel(c,k,x,y,tilt){
+ const {x:h,y:v}=feiHook(k,true);
+ const handX=h*cos(tilt)-v*sin(tilt),handY=h*sin(tilt)+v*cos(tilt);
+ const dx=72-x-handX,dy=-318-y-handY;
+ const length=Math.hypot(dx,dy)*(1-clamp((k-16)/4));
+ c.save();c.translate(handX,handY);c.rotate(Math.atan2(dy,dx));
+ for(let j=0;j<length;j+=7){
+  speck(c,j,-2,8,4,'#131636');
+  speck(c,j,-1,7,2,'#7896b9');
+  speck(c,j,-1,4,1,'#d6faff');
+ }
+ for(let i=0;i<5;i++){
+  const r=9+i*3;
+  speck(c,r,-3,2,6,i%2?'#764021':'#ffc943');
+ }
+ c.restore();
+}
 // Stunts are in local space, so a mirrored match still enters toward center.
 function entry(c,h,f,t) {
  const u=clamp((t-3*f.side)/38),a=1-u,b=sin(u*PI),v=clamp((t-38-3*f.side)/33);
@@ -93,13 +112,60 @@ function entry(c,h,f,t) {
  case 'leoni': x=-229*a*a;pose='walk';ghost=true;landing='light';tilt=.2*b;break;
  case 'lily': x=-157*a;y=-89*b;pose='jump';tilt=-.26*b;landing='heavy';break;
  case 'james': x=-69*a;y=-224*(1-u*u);pose='jump';landing='guard';tilt=.19*b;break;
+ case 'fei':
+   x=-211*cos(u*PI*.5);y=Math.sqrt(276**2-(45-x)**2)-Math.sqrt(276**2-45**2);
+   pose='special';tilt=.48*a;break;
+ case 'zenith':x=-182*a;y=-78*b;pose='jump';tilt=.28*b;landing='light';ghost=true;break;
+ case 'steve':x=-198*a*a;y=-9*b;pose=landing='ultimate';break;
  }
  if(u===1){pose=v<1?landing:'idle';p=v}
  const burst=sin(v*PI);
  c.save();c.translate(round(f.x+f.face*x),round(f.y+y));c.scale(f.face,1);
  if(f.side&&f.mirror)c.filter='hue-rotate(140deg)';
  if(h.recruitTile!=null)entranceTrail(c,id,color,t,u,v);
- if(id==='scarlett7'||id==='zoe'){
+ let state;
+ if(id==='fei'&&v<1){
+  const time=round(9+6*u+18*v);
+  state={route:'L',variant:'hook',action:{time,tether:true}};
+  if(time<20)rappel(c,time,x,y,tilt);
+  if(v>0){
+   c.globalAlpha=1-v;ring(c,83*Math.sqrt(v),-2,t*.04,0,color,54);c.globalAlpha=1;
+  }
+ }else if(id==='zenith'&&u===1&&v<1){
+  const time=round(32*v);
+  state={pose,route:'J',variant:'twirl',action:{time,def:{length:33,hits:[{start:11,reach:76}]}}};
+  // The afterimage follows the hand-drawn weapon tip, including its
+  // change in radius as the staff is drawn back.
+  let prev;
+  for(let i=Math.min(time,6);i>=0;i--){
+   const [tip]=staffTips(state,time-i);
+   if(!tip)continue;
+   if(prev){
+    const n=13-2*i;
+    c.globalAlpha=1-i*.15;
+    c.beginPath();c.moveTo(prev.x,prev.y);c.lineTo(tip.x,tip.y);
+    c.strokeStyle='#8c143f';c.lineWidth=n*.6;c.stroke();
+    c.strokeStyle=i?'#ff626a':'#fff6c4';c.lineWidth=n*.32;c.stroke();
+   }
+   prev=tip;
+  }
+  c.globalAlpha=1;
+ }else if(id==='steve'&&v<1){
+  // Let the shaker coast free between his throw and catch. The
+  // turquoise drops follow in an arc and fall back into the pour.
+  const time=round((u*38+v*33)*99/71);
+  state={pose,route:'U',variant:'cocktails',action:{time}};
+  if(time>=24&&time<83){
+   const k=(time-24)/59;
+   for(let i=0;i<9;i++){
+    const q=k-.018*i;
+    if(q<=0)continue;
+    const spray=(i%3-1)*sin(PI*q)*7;
+    speck(c,24-2*q+165*q*(1-q)+spray,-87+27*q-238*q*(1-q)-spray,3,3,i%2?color:'#fff');
+   }
+   drawShaker(c,24-2*k+165*k*(1-k),-87+27*k-238*k*(1-k),TAU*3*k-PI/2,t);
+  }
+ }else if(id==='scarlett7'||id==='zoe'){
   for(const n of [-1,1])ring(c,48+burst*21,-49,t*.046*n,(id==='zoe'?0.25:1.04)*n,color);
  }else if(id==='jessie'||id==='x'){
   c.globalAlpha=clamp((1-v)*1.6);
@@ -124,7 +190,7 @@ function entry(c,h,f,t) {
  }
  if((id==='x'||id==='leoni')&&u<.69)c.globalAlpha=clamp(Math.abs(u-.46)*4);
  c.save();c.rotate(tilt);
- drawFighter(c,id,pose,t,p);c.restore();
+ drawFighter(c,id,pose,t,p,state);c.restore();
  if(burst>0){
   const count=id==='nikolaos'||id==='james'?38:18;
   for(let i=0;i<count;i++){

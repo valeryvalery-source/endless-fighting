@@ -20,6 +20,8 @@ function tick(d,keys) {
 for(const [id,guide] of Object.entries(FightGuide)){
   for(const {keys} of guide.combos){
     const d=new TrainingDuel(id),hits=[];
+    // Measure the base string while Zhou is cooling down.
+    if(id==='fei')d.fighters[0].zhouCD=180;
     for(let t=0;t<180;t++){
       const key=keys[t/10];
       hits.push(...tick(d,key?{[buttons[key]]:true}:{}).filter(e=>e.type==='hit'));
@@ -40,14 +42,25 @@ for(const [id,guide] of Object.entries(FightGuide)){
       bestHits:chain.length,bestDamage:chain.reduce((sum,e)=>sum+e.damage,0),total:damage});
   }
   const d=new TrainingDuel(id),moves=motionDemo(id),hits=[];
-  for(let i=0;i<200;i++)hits.push(...tick(d,moves.get(i)).filter(e=>e.type==='hit'));
-  assert(hits.at(-1).airSuper&&hits.at(-1).finisher,id);
+  const air=[];
+  for(let i=0;i<200;i++)air.push(...tick(d,moves.get(i)));
+  hits.push(...air.filter(e=>e.type==='hit'));
+  if(id==='steve'){
+    assert.deepEqual(hits.map(e=>e.route),['M','AJ','AK']);
+    assert(air.some(e=>e.type==='attack'&&e.airSuper));
+    assert(air.some(e=>e.type==='barReady'));
+  }else assert(hits.at(-1).airSuper&&hits.at(-1).finisher,id);
   assert.equal(d.stats.hits,hits.length);
   const prior=d.stats.total;
   // Super Gorilla toggles on button edges. Alternate activation and
   // release while the other fighters repeat their held supers.
-  for(let t=0;t<1200;t++)tick(d,{ultimate:id!=='james'||t%54===0});
-  assert(d.stats.total>prior+d.fighters[1].maxHp,id);
+  let fields=0;
+  const frames=id==='steve'?1400:1200;// Two full pours, including the ten-second locks.
+  for(let t=0;t<frames;t++)fields+=tick(d,{ultimate:id!=='james'||t%54===0}).filter(e=>e.type==='barReady').length;
+  if(id==='steve'){
+    assert.equal(fields,2);
+    assert.equal(d.stats.total,prior);
+  }else assert(d.stats.total>prior+d.fighters[1].maxHp,id);
 }
 
 // Current numbers survive idle frames, reset on the next clean hit, and

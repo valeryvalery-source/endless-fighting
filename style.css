@@ -100,11 +100,16 @@ h2::before,h2::after{content:'';display:inline-block;vertical-align:.22em;margin
 .hero-info{position:relative;text-align:center}
 .portrait{position:relative;border:.15em solid var(--accent);box-shadow:0 0 0 .19em #070520,0 .45em #06061a;margin-bottom:1.05em}
 .face{width:100%;aspect-ratio:1;background:transparent url(portraits.webp) no-repeat;background-size:400% 400%;background-position:calc(var(--col)*33.33333%) calc(var(--row)*33.33333%);image-rendering:pixelated}
+.face.fei,.face.zenith,.face.steve{background-size:100% 100%;background-position:center}
+.face.steve{background-image:url("steve.webp?v=fei1")}
+.face.fei{background-image:url("fei.webp?v=fei1")}
+.face.zenith{background-image:url("zenith.webp?v=fei1")}
 .right .face{transform:scaleX(-1)}
 .portrait small{position:absolute;inset:auto 0 0;color:var(--accent);letter-spacing:.08em;padding:1.15em 0 .32em;background:linear-gradient(transparent,#040418)}
 h3{font-size:1.67em;font-weight:400;text-shadow:0 .08em #68358c;-webkit-text-stroke:.025em}
 .hero-info p{margin-top:.36em;color:var(--accent);letter-spacing:.12em}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.55em}
+.grid,.track-grid{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:.52em}
+.grid>.slot,.track-grid>button{grid-column:var(--slot)/span 2}
 .slot{position:relative;outline:.1em solid #7776ae;outline-offset:0;box-shadow:0 0 0 .22em var(--deep);background:transparent}
 .slot:hover,.slot:focus-visible{outline:.16em solid #fff;filter:brightness(1.25)}
 .slot.p1,.slot.p2{outline:.17em solid var(--blue);filter:brightness(1.14)}
@@ -349,10 +354,9 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 
 .screen.choose{overflow-y:auto;padding-bottom:.55em}
 .screen.choose>*{flex-shrink:0}
-.choose .select-layout{grid-template-columns:18em 21em 18em;gap:2em}
+.choose .select-layout{grid-template-columns:18em 24em 18em;gap:1.6em}
 .choose h3{font-size:1.53em;white-space:nowrap}
 .choose .hero-info p{font-size:.95em}
-.choose .grid{grid-template-columns:repeat(var(--columns),1fr);gap:.61em}
 .choose .portrait{width:15.7em;margin:0 auto 1em}
 .choose .slot{aspect-ratio:1}
 .slot.p1:after,.slot.p2:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 .1em var(--deep)}
@@ -366,6 +370,7 @@ button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:cen
 .line:hover{color:var(--accent)}
 .demo{display:block;width:17em;margin:0 auto;background:radial-gradient(ellipse 53% 60% at 47% 57%,color-mix(in srgb,var(--accent) 22%,transparent),transparent)}
 .demo-title{font-size:1.12em;color:var(--accent);letter-spacing:.09em;margin-top:.34em;text-shadow:0 .13em #30124e}
+.choose .profile:has(.extra-power) .demo-title{display:none}
 .choose .moves{display:flex;justify-content:center;align-items:center;gap:1.1em;margin:1em 0;white-space:nowrap;font-size:.91em}
 .moves>div{gap:.4em}
 .choose .perk,.choose .bio{font-size:.88em;color:#dadaf5;line-height:1.55;min-height:3.25em;text-align:left;border-top:.1em solid #7871ac9c;padding-top:.7em}
@@ -429,7 +434,7 @@ button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:cen
  .choose .hero-info h3{font-size:1.28em}
  .choose .hero-info p{font-size:.88em;letter-spacing:0}
  .choose .hero-info small{font-size:.64em}
- .choose .pick-center,.choose .solo .pick-center{width:min(22em,36dvh)}
+ .choose .pick-center,.choose .solo .pick-center{width:min(24.5em,40dvh)}
  .choose .profile{width:24.5em;display:grid;grid-template-columns:9em 1fr;align-items:center}
  .profile .demo{grid-row:1/span 2;width:10.5em;margin-left:-.45em}
  .profile .demo-title{display:none}
@@ -675,7 +680,7 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 }
 @media(max-aspect-ratio:11/10){
  #game[data-page=archive] .choose .solo{gap:.7em}
- #game[data-page=archive] .solo .pick-center{width:min(21em,33dvh)}
+ #game[data-page=archive] .solo .pick-center{width:min(24em,39dvh)}
  #game[data-page=archive] .profile .bio{font-size:max(11px,.87em);line-height:1.48}
  #game[data-page=archive] .choose .foot{margin-top:.6em}
 }
@@ -951,7 +956,7 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 .liner>strong{display:inline-block;margin:.26em .47em .45em 0;font-size:1.34em;font-weight:400}
 .liner>span{font-size:.86em;color:#d3c9fc}
 .liner .link-notes{font-size:.84em;min-height:6em}
-.track-grid{width:50%;display:grid;grid-template-columns:repeat(4,1fr);gap:.52em}
+.track-grid{width:50%}
 .track-grid button{position:relative;background:#0b0a23;border:.14em solid #686290;color:white;font-size:1em}
 .track-grid small{position:absolute;bottom:0;left:0;font-size:.68em;background:#080820d9;line-height:1.36;padding:0 .29em}
 .track-grid button[aria-pressed=true]{border-color:var(--accent);outline:.1em solid var(--accent);box-shadow:0 0 .69em color-mix(in srgb,var(--accent) 45%,transparent)}
@@ -1008,7 +1013,7 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 @media(max-aspect-ratio:11/10) and (max-height:735px){
  .screen.choose{padding-top:calc(35px + 2.85dvh)}
  .choose .profile{width:min(92vw,28em)}
- #game[data-page=archive] .solo .pick-center{width:min(21em,31dvh)}
+ #game[data-page=archive] .solo .pick-center{width:min(24em,35dvh)}
  #game[data-page=archive] .profile .bio{line-height:1.35}
  #game[data-page=archive] .profile .demo{width:8em;margin:auto}
 }

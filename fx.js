@@ -474,9 +474,9 @@
     c.translate(round(f.x)+x,round(f.y)-(f.beast?111:78));
     box(c,-10,-8,21,16,ink);
     box(c,-8,-9,17,18,ink);
-    if(f.mute) {
+    if(f.mute||f.barLocked&&!f.silence) {
       quiet(c,0,-1);
-      durationBar(c,7,f.mute/(span.mute||120),crimson);
+      if(f.mute)durationBar(c,7,f.mute/(span.mute||120),crimson);
       c.restore();
       return;
     }
@@ -617,7 +617,7 @@
   const colors={
     pan:cyan,zoe:'#ff5dff',river:'#ffba26',sample:'#ef87ff',lee:aqua,
     nikolaos:mint,scarlett7:'#fff244',jessie:'#57efff',x:'#828bff',yang:'#9bbdff',
-    leo:'#ffcf58',tony:'#ff6479',seer:'#ff914c',leoni:'#73bbff',lily:'#67ffcd',james:'#ffb55c'
+    leo:'#ffcf58',tony:'#ff6479',seer:'#ff914c',leoni:'#73bbff',lily:'#67ffcd',james:'#ffb55c',fei:'#ffb547',zenith:'#ff626a',steve:'#6bf5e1'
   };
   function pulse(t,start,end,edge=5) {
     return clamp(min(t-start,end-t)/edge);
@@ -1173,7 +1173,15 @@
     c.save();
     c.translate(round(f.x),round(f.y)-42);
     c.scale(face,1);
-    if(id==='zoe') {
+    if(id==='steve'){
+      c.globalAlpha*=pulse(t,0,20,5);
+      for(let i=0;i<4;i++){
+        const k=((t+3*i)%12)/12,x=150-112*k;
+        arc(c,x,0,5,7+18*(1-k),i%2?aqua:white,1.75,2.78,2);
+        if(!reduced)shard(c,x,0,22,0,3,blue);
+      }
+      star(c,29,0,8,10,white);
+    }else if(id==='zoe') {
       c.globalAlpha*=pulse(t+1,0,24,5);
       if(t<12){
         c.save();
@@ -1985,12 +1993,580 @@
       if(d[j]&(4>>i))box(c,5+2*i-offset,2*j-5-offset,2+2*offset,2+2*offset,offset?ink:'#ff8b90');
     }
   }
+  // Fei's rope is sampled in screen pixels. Side-on links alternate with
+  // open ones, so shortening the chain doesn't stretch the metal parts.
+  const ocean='#145393',brass='#be5a16';
+  function grapnel(c,hand,x,y,t,sag=0) {
+    const dx=x-hand.x,dy=y-hand.y,d=Math.hypot(dx,dy);
+    if(d<2)return;
+    const u=dx/d,v=dy/d;
+    const n=max(0,round((d-10)/5));
+    for(let i=0;i<n;i++){
+      const k=i/n,h=(i+1)/n;
+      const a=hand.x+(dx-10*u)*k,b=hand.y+(dy-10*v)*k+sag*4*k*(1-k);
+      const ex=hand.x+(dx-10*u)*h,ey=hand.y+(dy-10*v)*h+sag*4*h*(1-h);
+      const shine=(t+i)%9<2,wide=i%2===0;
+      line(c,a,b,ex,ey,ink,wide?5:3);
+      line(c,a,b,ex,ey,shine?gold:blue,wide?3:1);
+      if(wide){
+        line(c,a+u,b+v,ex-u,ey-v,ocean);
+        line(c,a+u,b+v-1,ex-u,ey-v-1,shine?white:ice);
+      }
+    }
+    // Twin barbs point back down the shank, away from the nose.
+    const stroke=(a,b,h,k,col,w)=>line(c,x+u*a-v*b,y+v*a+u*b,x+u*h-v*k,y+v*h+u*k,col,w);
+    for(let pass=0;pass<2;pass++){
+      const edge=pass?ocean:ink,steel=pass?ice:ink,r=pass?3:5;
+      stroke(-11,0,4,0,edge,r+1);
+      for(const s of [-1,1]){
+        stroke(4,0,1,6*s,edge,r);
+        stroke(1,6*s,-5,8*s,steel,r);
+        stroke(-5,8*s,-11,6*s,steel,r-1);
+        stroke(-7,7*s,-6,4*s,edge,r-1);
+      }
+    }
+    stroke(-10,-1,4,-1,white,1);
+    for(const s of [-1,1])stroke(3,0,1,5*s,ice,1);
+    stroke(1,0,6,0,gold,2);
+    stroke(-10,-2,-10,2,brass,3);
+    stroke(-10,-2,-10,1,gold,2);
+    star(c,x+4*u,y+4*v,2,2,white);
+  }
+
+  function hookFlight(c,f,foe) {
+    const t=f.action.time,tether=f.action.tether,end=tether?20:18;
+    if(t<4||t>=end||!window.feiHook)return;
+    const grip=window.feiHook(t,!!tether);
+    const reach=f.action.def.hits[0].reach;
+    const gap=(foe.x-f.x)*f.face;
+    const inLane=foe.y-f.y>=-54&&foe.y-f.y<=48&&gap>=0;
+    const dx=tether?(tether.x-f.x)*f.face:inLane?min(gap,reach):reach;
+    const dy=tether?tether.y-f.y:-42;
+    const k=tether?clamp((end-t)/3):t<9?(t-3)/6:1-smooth((t-9)/(end-9));
+    const x=mix(grip.x,dx,k),y=mix(grip.y,dy,k);
+    c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
+    if(t<=9&&x>grip.x+8){
+      const w=min(55,max(0,x-grip.x));
+      shard(c,x-5,y-6,-w,2,3,ocean);
+      shard(c,x-5,y-6,-w,1,1,ice);
+      shard(c,x-6,y+7,-w*.68,-2,2,gold);
+      if(!reduced&&w>32)arc(c,x-25,y,6,15,blue,-1.42,2.84);
+    }else if(t>9&&tether&&!reduced){
+      for(let i=0;i<4;i++){
+        const j=(t*7+19*i)%41;
+        shard(c,-8-j,-64+i*17,-(42-j),2,2,i%2?ice:gold);
+      }
+    }
+    grapnel(c,grip,x,y,t,tether?0:12*k*sin(PI*(t-4)/14));
+    c.restore();
+  }
+
+  // Cut the sweep at the horizontal axis: near and far halves pass on
+  // opposite sides of the coat, including when the fighter turns left.
+  function wakeRing(c,a,span,r,h,tilt,front,col,width) {
+    for(let j=0;j<=2;j++){
+      const start=PI*(front?0:1)+TAU*j;
+      const lo=max(start,a-span),hi=min(start+PI,a);
+      if(hi<=lo)continue;
+      const d=hi-lo;
+      arc(c,0,0,r,h,col,lo,d,width,tilt);
+      if(width>1)arc(c,0,0,r,h,white,lo,d,1,tilt);
+    }
+  }
+  function hookOrbit(c,f,front) {
+    const t=24-f.hookSpin;
+    const a=TAU*(1+t/24),r=26+68*pulse(t+2,0,26,5),tilt=-.078;
+    const hand={x:8,y:0},x=r*cos(a),y=17*sin(a)+x*tilt;
+    c.save();c.translate(round(f.x),round(f.y)-43);c.scale(f.face,1);
+    c.globalAlpha*=clamp(f.hookSpin/4);
+    const span=min(2.91,(t+1)*TAU/24);
+    wakeRing(c,a,span,r,17,tilt,front,gold,3);
+    if(!reduced){
+      wakeRing(c,a-.12,span*.76,r+6,22,tilt,front,blue,2);
+      wakeRing(c,a-.25,span*.45,r-6,13,tilt,front,flame,1);
+    }
+    if((t<12)===front){
+      grapnel(c,hand,x,y,t);
+      star(c,x,y,6,8,white);
+    }
+    c.restore();
+  }
+
+  // Three callouts share the same baseline, never the player's facing.
+  // Tiny mirrored roster canvases keep their transparent margins.
+  function flyBy(c,t,beats,end,assist) {
+    if(c.canvas.width!==640||c.canvas.height!==360)return;
+    const baseline=!assist?141:assist.y<245?164:101;
+    c.save();c.setTransform(1,0,0,1,0,0);
+    for(let i=0;i<3;i++){
+      const a=t-beats[i];
+      if(a<0||t>=end)continue;
+      const pop=reduced?0:sin(PI*clamp(a/9));
+      const k=1+.27*pop+.09*i;
+      const col=i===1?blue:gold,edge=i===1?ocean:flame;
+      const x=320+(i-1)*88,y=baseline-4*i-round(pop*8);
+      c.save();c.translate(x,y);c.scale(k,k);
+      c.globalAlpha*=clamp((end-t)/9);
+      c.font='24px Pixel, sans-serif';
+      c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+      const word=window.I18n?.en?'FLY!':i===2?'飞吧':'飞吧！';
+      for(const s of [-1,1]){
+        shard(c,0,8,41*s,-s*7,6,ink);
+        shard(c,0,9,38*s,-s*7,3,col);
+        if(pop>0){
+          shard(c,20*s,-5,17*s*pop,-17*pop,4,edge);
+          star(c,round((30+4*pop)*s),s*8,round(5*pop),round(8*pop),white);
+        }
+      }
+      c.transform(1,-.11,-.19,1,0,0);
+      c.strokeStyle=ink;c.lineWidth=6;c.strokeText(word,0,1);
+      c.strokeStyle=edge;c.lineWidth=2;c.strokeText(word,0,1);
+      c.fillStyle=col;c.fillText(word,0,0);
+      c.beginPath();c.rect(-40,-20,80,18);c.clip();
+      c.fillStyle=white;c.fillText(word,0,0);
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function broadside(c,gun,t,power) {
+    const {x,y,dx,dy}=gun;
+    const size=power*(reduced?.6:1);
+    const length=(31+7*sin(2*t))*size;
+    glow(c,x,y,22*size,18*size,gold);
+    // The spray follows the rotating muzzles, while the actual bullets
+    // remain on their simulation lanes. Short cross jets mark each shot.
+    for(const side of [-1,1]){
+      const u=(dx*.42-side*dy*.58)*length,v=(dy*.42+side*dx*.58)*length;
+      shard(c,x,y,u,v,6*size,flame);
+      shard(c,x,y,u*.83,v*.83,3*size,gold);
+      if(!reduced)box(c,x+u*1.2,y+v*1.2,2,2,white);
+    }
+    shard(c,x,y,length*dx,length*dy,11*size,ember);
+    shard(c,x,y,length*dx*.93,length*dy*.93,8*size,gold);
+    shard(c,x,y,length*dx*.8,length*dy*.8,5*size,white);
+    star(c,x,y,6*size,8*size,white);
+  }
+
+  function gunWhirl(c,f,foe,front) {
+    const t=f.action.time,k=pulse(t,0,67,9);
+    if(!k)return;
+    if(!front)flyBy(c,t,[8,26,44],67,f.zhou||foe.zhou);
+    c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
+    c.globalAlpha*=k;
+    const phase=(t-8)*PI/9,angle=TAU+(phase+TAU)%TAU;
+    const burst=t>=8&&t<=61?clamp(1-((t-8)%6)/5):0;
+    if(!front){
+      const r=reduced?50:41+28*(t<8?1-k:burst);
+      glow(c,0,-42,78,67,flame);
+      for(let i=0;i<12;i++){
+        const p=PI*i/6+(reduced?0:phase*.16),d=r*(i%2?.14:.44);
+        const x=cos(p),y=sin(p);
+        shard(c,x*r,-42+y*r,d*x,d*y,3,gold);
+      }
+    }
+    if(t>=6){
+      c.save();c.translate(0,-39);
+      for(let i=0;i<2;i++){
+        const a=angle+i*PI,tilt=i?.13:-.13,edge=i?blue:gold;
+        const radius=(reduced?70:64+18*burst)*k;
+        wakeRing(c,a,2.76,radius,18,tilt,front,edge,3);
+        if(!reduced){
+          wakeRing(c,a-.11,2.17,radius+8,21,tilt,front,edge,1);
+          wakeRing(c,a-.65,1.4,radius+17,15,tilt,front,i?ice:flame,1);
+        }
+      }
+      c.restore();
+    }
+    if(burst&&window.feiGuns){
+      for(const gun of window.feiGuns(t)){
+        if((gun.z>=0)===front)broadside(c,gun,t,burst);
+      }
+    }
+    c.restore();
+  }
+
+  // Zenith. The rear hand writes an amber trail, the lead a red one.
+  // Both sample the actual staff tips, including the extended thrust.
+  const carmine='#960d42',peach='#ffb598';
+  function butterfly(c,x,y,t,col=crimson) {
+    const w=reduced?5:round(4+2*sin(t*.71));
+    for(const s of [-1,1]){
+      shard(c,x+s*w,y-4,-s*w,4,4,carmine);
+      shard(c,x+s*w,y-4,-s*w,4,3,col);
+      shard(c,x+s*(w-1),y+3,-s*(w-1),-3,3,col);
+      box(c,x+s*w,y-5,1,2,white);
+    }
+    line(c,x,y-1,x,y+2,gold);
+  }
+
+  function staffRibbon(c,path,index,wide,reverse) {
+    const points=path.map(pair=>pair[index]).filter(Boolean);
+    if(points.length<2)return;
+    const layers=reduced?2:3,amber=!!index!==reverse;
+    if(wide&&!reduced){
+      const p=points[2];
+      if(p){
+        c.save();c.globalAlpha*=.38;
+        line(c,p.x0,p.y0,p.x,p.y,amber?gold:crimson,3);
+        line(c,p.x-6*cos(p.angle),p.y-6*sin(p.angle),p.x,p.y,white,3);
+        c.restore();
+      }
+    }
+    for(let band=0;band<layers;band++){
+      const color=band===0?carmine:band===1?(amber?gold:crimson):white;
+      for(let i=1;i<points.length;i++){
+        const p=points[i-1],q=points[i],u=i/points.length;
+        const width=1+round(u*(wide?8:5)*[1,.63,.17][band]);
+        line(c,p.x,p.y,q.x,q.y,color,width);
+        if(!reduced&&!band){
+          const d=wide?12:8;
+          line(c,p.x-d*cos(p.angle),p.y-d*sin(p.angle),
+            q.x-d*cos(q.angle),q.y-d*sin(q.angle),amber?peach:gold);
+        }
+      }
+    }
+  }
+
+  function thrustWake(c,p,t,power) {
+    const reach=Math.hypot(p.x-p.x0,p.y-p.y0);
+    if(reach<20)return;
+    c.save();c.translate(round(p.x),round(p.y));c.rotate(p.angle);
+    for(const s of [-1,1]){
+      const d=min(reach,48+power*49),h=5+power*4;
+      shard(c,0,s*3,-d,s*h,5,carmine);
+      shard(c,0,s*3,-d*.9,s*h,3,crimson);
+      shard(c,0,s*3,-d*.72,s*h,1,white);
+    }
+    if(!reduced)for(let i=0;i<2;i++){
+      const x=-reach*(.1+.8*((t*.12+i*.5)%1)),r=13+power*7;
+      arc(c,x,0,6,r,i?gold:peach,-1.48,2.96,2,-.26);
+    }
+    c.restore();
+  }
+  function staffSwing(c,f,front) {
+    if(!window.staffTips||!f.action?.def?.hits?.length)return;
+    const a=f.action,t=a.time,ultra=f.route==='U';
+    const catching=ultra&&a.staffCatch,twins=f.variant==='twinSpin';
+    const thrust=f.variant==='poleThrust'||ultra&&t<=24;
+    const first=a.def.hits[0].start,last=catching?95:a.def.hits.at(-1).start;
+    const strength=pulse(t,first-6,last+8,4);
+    if(!strength||ultra&&!catching&&t>15)return;
+    const tips=window.staffTips(f,t);
+    if(!tips?.length)return;
+    const flourish=twins||f.route==='JJ'||f.route==='JJJ'||f.variant==='rapid';
+    c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
+    c.globalAlpha*=strength;
+    if(front){
+      for(const [i,p] of tips.entries()){
+        const r=thrust?7:flourish?5:4;
+        glow(c,p.x,p.y,r*2,r*2,i?gold:crimson);
+        star(c,p.x,p.y,r,r+2,white);
+      }
+    }else if(thrust){
+      thrustWake(c,tips[0],t,ultra||a.linked?1:f.charge||0);
+    }else{
+      const steps=reduced?4:10,span=ultra?2.6:flourish?4.3:3.6;
+      const path=[];
+      for(let j=0;j<steps;j++){
+        const at=max(ultra?24:0,t-span*(1-j/steps));
+        path.push(window.staffTips(f,at)||[]);
+      }
+      path.push(tips);
+      const reverse=f.route==='JJ'||f.variant==='tripleSweep'&&t>=12&&t<21;
+      for(let i=tips.length-1;i>=0;i--)staffRibbon(c,path,i,flourish||ultra,reverse);
+      if(flourish&&!reduced)for(let i=0;i<tips.length;i++){
+        const p=path[1][i];
+        if(p)butterfly(c,p.x,p.y,t+i*5,i?gold:crimson);
+      }
+    }
+    c.restore();
+  }
+
+  function staffStorm(c,f,foe,front) {
+    const a=f.action,t=a.time;
+    staffSwing(c,f,front);
+    if(front||!a.staffCatch||t>=102)return;
+    const x=(foe.x-f.x)*f.face,y=foe.y-f.y;
+    c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
+    if(t<25){
+      // Close a pair of brackets around the captive as the staff retracts.
+      const d=17+(24-t)*.8;
+      for(const s of [-1,1]){
+        arc(c,x,y-41,d,25,crimson,s>0?-.9:PI-.9,1.8,4);
+        arc(c,x,y-41,d,25,white,s>0?-.9:PI-.9,1.8);
+        diamond(c,x+s*d,y-41,4,carmine,gold);
+      }
+      if(!reduced)for(let i=0;i<4;i++)
+        shard(c,x+17+i*7,y-67+i*18,36+(i%2)*19,0,2,i%2?gold:peach);
+    }else if(t<33){
+      const d=60-5*(t-25);
+      for(const s of [-1,1]){
+        arc(c,0,-45,d,d*.9,s>0?gold:crimson,s>0?t*.21:t*.21+PI,2.3,3);
+        butterfly(c,d*s,-66,t,s>0?gold:crimson);
+      }
+    }else if(t<84){
+      glow(c,56,-6,64,29,crimson);
+      const k=clamp((t-33)/40);
+      for(let i=0;i<6;i++){
+        if(t<33+8*i)break;
+        const dx=(i%2?-1:1)*(32+7*i),dy=3+i*4%11;
+        line(c,56,0,56+dx*.5,dy,ink,3);
+        line(c,56+dx*.5,dy,56+dx,dy-4,ink,2);
+        line(c,56,0,56+dx*.5,dy,k>.6?gold:crimson);
+      }
+    }else{
+      const k=clamp((t-83)/12);
+      c.globalAlpha*=clamp((102-t)/8);
+      for(const s of [-1,1]){
+        const h=32+k*108;
+        shard(c,56+s*14,-h,s*17,h,8,carmine);
+        shard(c,56+s*14,-h,s*17,h,4,s>0?gold:crimson);
+        shard(c,56+s*14,-h,s*17,h,1,white);
+        butterfly(c,56+s*(27+k*13),-h,t,s>0?gold:crimson);
+      }
+    }
+    c.restore();
+  }
+  function staffBlow(c,e,k) {
+    const u=ease(k),v=1-k,r=6+(e.final?68:28)*u;
+    if(k<.38){
+      const h=(1-k/.38)*(e.final?23:13);
+      star(c,0,0,round(h*1.5),h,gold);
+      star(c,0,0,h,h*.8,white);
+    }
+    if(!e.final){
+      arc(c,0,0,r+6,r*.27,crimson,0,TAU,3);
+      arc(c,0,-1,r+6,r*.27,gold,0,TAU);
+    }
+    for(let i=0;i<(reduced?4:8);i++){
+      const a=e.final?i*PI/4+.17:-PI+(i+.5)*PI/8;
+      const x=r*cos(a),y=r*sin(a);
+      if(!e.final)box(c,x,y*(1-k)*.8,3,2,ink);
+      shard(c,x,y,-x*v,-y*v,6*v,i%2?gold:crimson);
+      shard(c,x,y,-x*v,-y*v,2*v,white);
+      if(e.final&&i%2)butterfly(c,x,y,e.age+i,i%3?crimson:gold);
+    }
+  }
+
+  // Eight glasses share a silhouette and palette with Steve's hand-held
+  // rack and his cut-in. Coordinates are the middle of an upright glass.
+  const spirits=['#ff4375','#ff8b31','#ffde39','#a8f348','#40efb0','#51deff','#9684ff','#f566ea'];
+  const lagoon='#126181';
+  function cocktail(c,x,y,i=0,fill=1) {
+    const tone=spirits[i%8],wide=i%2===0;
+    const w=wide?7:5;
+    c.save();c.translate(round(x),round(y));
+    box(c,-1,-1,3,10,ink);box(c,-4,7,9,3,ink);
+    box(c,0,0,1,9,ice);box(c,-3,8,7,1,blue);box(c,-2,8,4,1,white);
+    for(let j=0;j<9;j++){
+      const h=wide?max(1,7-round(j*.83)):5-max(0,j-5);
+      const y=j-8;
+      box(c,-h-1,y,2*h+3,1,ink);
+      box(c,-h,y,2*h+1,1,blue);
+      box(c,1-h,y,2*h-1,1,j>=9-round(8*fill)?tone:lagoon);
+      if(j>1&&j<6)box(c,1-h,y,1,1,white);
+    }
+    box(c,-w-1,-9,2*w+3,1,ink);
+    box(c,-w,-8,w*2+1,1,ice);
+    if(fill>0){
+      const h=max(1,round(w*fill)-1),y=1-round(8*fill);
+      box(c,-h,y,2*h+1,1,white);
+      if(fill>.67){
+        if(wide){
+          oval(c,w-1,-8,3,3,brass);oval(c,w-1,-8,2,2,gold);
+          star(c,w-1,-8,1,1,white);
+        }else{
+          line(c,3,-6,6,-12,mint);
+          oval(c,4,-8,2,2,crimson);box(c,4,-9,1,1,white);
+        }
+      }
+    }
+    c.restore();
+  }
+  window.drawCocktail=cocktail;
+
+  function barCurtain(c,b,locked) {
+    const {x,half,top,bottom,age,life}=b;
+    const h=bottom-top,clock=reduced?0:age;
+    const edge=locked?gold:ice;
+    c.save();c.translate(round(x),top);
+    // Every pane, drop and bracket ends at the same bounds as the lock.
+    // The glass rack and its veil of droplets sit behind both fighters.
+    for(let i=0;i<8;i++){
+      const u=-half+i*half/4,w=half/4,col=spirits[i];
+      c.save();
+      c.globalAlpha*=locked?.15:.09;
+      box(c,u,0,w,h,col);
+      box(c,u+3,15,w-6,26,col);
+      c.restore();
+      for(let j=0;j<(reduced?1:3);j++){
+        const k=((i*37+j*47+clock*(2+i%3))%122)/122;
+        const px=u+w/2+5*sin(i*17+k*6+j),y=40+(h-43)*k;
+        c.save();c.globalAlpha*=sin(PI*k)*.83;
+        shard(c,px,y,0,-min(12,7+i%4),1,col);
+        box(c,px,y,1,2,white);
+        c.restore();
+      }
+      box(c,u,h-3,w,3,col);
+      box(c,u+3,h-4,w-6,1,white);
+    }
+    for(const s of [-1,1]){
+      const u=s*half;
+      box(c,u-1,0,3,h,ink);
+      box(c,u,0,1,h,edge);
+      for(const y of [0,h-1]){
+        const v=y?h-16:15;
+        line(c,u,y,u,v,edge,3);
+        line(c,u,y,u-11*s,y,edge,3);
+        diamond(c,u,y,4,ink,locked?gold:aqua);
+      }
+      const d=24+(clock*3)%(h-48);
+      if(!reduced)star(c,u,d,3,6,white);
+    }
+    // One notch per second; keep the hitbox bright down to the last tick.
+    box(c,1-half,-1,half*2-2,5,ink);
+    for(let j=0;j<10;j++){
+      const w=half/5;
+      box(c,1-half+j*w,0,(w-2)*clamp(10*(1-age/life)-j),2,edge);
+    }
+    c.restore();
+  }
+
+  function cocktails(c,f,foe) {
+    const b=f.bar;
+    if(!b)return;
+    const t=b.age+84,active=b.age>=0,face=b.face||f.face;
+    const slot=i=>({
+      x:b.x+face*(i-3.5)*b.half/4,
+      y:b.y+(reduced?0:3*sin(t*.13+i*.92))
+    });
+    if(active)barCurtain(c,b,foe.barLocked);
+    const rack=t<31?window.shakerGlasses?.(10):null;
+    for(let i=0;i<8;i++){
+      const cup=slot(i),q=clamp((t-10)/(15+i*.8)),start=rack?.[i];
+      if(start&&q<1){
+        const h=reduced?0:(42+i%3*9)*4*q*(1-q);
+        cup.x=mix(f.x+face*start.x,cup.x,smooth(q));
+        cup.y=mix(f.y+start.y,cup.y,q)-h;
+      }
+      const fill=clamp((t-30-6*i)/4);
+      c.save();c.translate(round(cup.x),round(cup.y));
+      if(!reduced&&q<1)c.rotate((i%2?1:-1)*q*TAU);
+      if(!active&&fill>0)glow(c,0,0,13,17,spirits[i]);
+      cocktail(c,0,0,i,fill);
+      if(!reduced&&fill>=1&&(t-i*6-34)%49<5)star(c,-6,-8,3,5,white);
+      c.restore();
+    }
+    if(t<24||t>=83||!window.drawShaker)return;
+    // Travel along the rack in six-tick beats. Each glass fills for
+    // four ticks; the stream narrows while the spout crosses to the next.
+    const phase=max(0,t-30),i=min(7,Math.floor(phase/6)),dt=phase-i*6;
+    const cup=slot(i),next=slot(min(7,i+1)),u=smooth((dt-3)/3);
+    const angle=.84+.23*sin(dt*PI/5);
+    let x=mix(cup.x,next.x,u)-face*18,y=mix(cup.y,next.y,u)-49;
+    let rotation=angle;
+    if(t<30||t>=78){
+      const back=t>=78,q=back?(83-t)/5:(t-24)/6;
+      const hand=window.shakerTip(f,back?83:24);
+      x=mix(f.x+hand.cx*face,x,smooth(q));
+      y=mix(f.y+hand.cy,y,q)-sin(q*PI)*(reduced?0:31);
+      rotation=mix(hand.angle,angle,q)+(reduced?0:q*TAU);
+    }else if(dt<=4){
+      const px=x+face*16*cos(angle),py=y+16*sin(angle),col=spirits[i];
+      line(c,px,py,cup.x,cup.y-5,col,dt===4?2:4);
+      line(c,px,py,cup.x,cup.y-5,white);
+      for(let j=-1;j<=1;j++){
+        const z=((dt+2*j+6)%5)/5;
+        box(c,cup.x+10*j*z,cup.y-8-10*sin(PI*z),2,2,col);
+      }
+      star(c,cup.x,cup.y-7,4,3,white);
+    }
+    c.save();c.translate(round(x),round(y));c.scale(face,1);
+    glow(c,0,0,26,16,spirits[i]);
+    window.drawShaker(c,0,0,rotation,t);
+    c.restore();
+  }
+
+  function shakerWake(c,f,front) {
+    const a=f.action,t=a.time,snap=f.variant==='snap',pour=f.variant==='pour';
+    if(!window.shakerTip||!(snap||pour))return;
+    const start=snap?a.def.hits[0].start:10;
+    const q=pulse(t,start-5,start+8,4);
+    if(!q)return;
+    const p=window.shakerTip(f,t);
+    if(!p)return;
+    c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
+    c.globalAlpha*=q;
+    if(front){
+      glow(c,p.x,p.y,14,12,aqua);
+      star(c,p.x,p.y,4+q*3,6+q*4,white);
+    }else if(snap){
+      const back=t>start,w=Math.min(42,Math.hypot(p.x-p.x0,p.y-p.y0));
+      const dx=back?w:-w;
+      for(const s of [-1,1]){
+        shard(c,p.x,p.y+s*4,dx,s*4,5,lagoon);
+        shard(c,p.x,p.y+s*4,dx,s*4,3,back?gold:aqua);
+        shard(c,p.x,p.y+s*4,dx*.7,s*3,1,white);
+      }
+      arc(c,p.x-9,p.y,5,14,back?gold:ice,back?1.86:-1.28,2.56,2);
+    }else if(t>=start){
+      const w=24+5*(t-start);
+      for(let i=-2;i<=2;i++){
+        shard(c,p.x,p.y,w,w*i*.21,3,i%2?aqua:ice);
+      }
+      arc(c,p.x+w,p.y,5,w*.46,aqua,-1.4,2.8,2);
+    }
+    c.restore();
+  }
+  function liquidShot(c,p){
+    const col=p.item.index%2?blue:aqua;
+    const dx=-min(28,max(3,(p.age-2)*9)),dy=dx*p.vy/max(1,abs(p.vx));
+    shard(c,0,0,dx,dy,6,lagoon);
+    shard(c,0,0,dx,dy,4,col);
+    line(c,1,-1,dx*.55,dy*.55-1,white);
+    if(!reduced)box(c,dx-4,dy-1,2,2,ice);
+  }
+  function flyingShaker(c,p){
+    const a=Math.atan2(p.vy||0,abs(p.vx)),col=p.returning?gold:aqua;
+    c.rotate(a);
+    glow(c,0,0,23,14,col);
+    for(const s of [-1,1]){
+      const y=s*(5+sin(.41*p.age));
+      shard(c,-6,y,-26,s*4,4,lagoon);
+      shard(c,-6,y,-26,s*4,2,col);
+      if(!reduced)shard(c,-11,y*1.6,-12,s*2,1,white);
+    }
+    if(p.returning){
+      arc(c,-10,0,6,13,col,1.81,2.68,2);
+      arc(c,-16,0,6,11,white,1.81,2.68);
+    }
+    window.drawShaker?.(c,0,0,p.returning?PI:0,p.age);
+  }
+  function barStrike(c,e,k) {
+    const u=ease(k),v=1-k,r=e.interrupt?46:19;
+    for(let i=0;i<8;i++){
+      const angle=i*PI/4+.29,x=r*u*cos(angle),y=r*u*sin(angle);
+      shard(c,x,y,-x*v,-y*v,5*v,spirits[i]);
+      box(c,x,y,2,2,white);
+    }
+    if(e.interrupt){
+      const d=64*v;
+      shard(c,0,-d,0,2*d,10*v,lagoon);
+      shard(c,0,-d,0,2*d,6*v,aqua);
+      line(c,0,-d,0,d,white,2);
+      star(c,0,0,25*v,6*v,white);
+    }
+  }
+
   const finales={leo:royalSalvo,tony:heartStorm,seer:mindFire,leoni:giantKun,lily:coralRain,james:awakening};
 
   function cinematic(c,f,foe,front) {
     const {id,action,face}=f, t=action.time, k=pulse(t+1,0,action.def.length,7);
     if(!k) return;
     if(id==='yang')return rapierFan(c,f,foe,front);
+    if(id==='fei')return gunWhirl(c,f,foe,front);
+    if(id==='zenith')return staffStorm(c,f,foe,front);
     const color=colors[id]||cyan;
     c.save();
     c.translate(round(f.x),round(f.y)-42);
@@ -2382,6 +2958,19 @@
   }
   function bullet(c,p,pal,t,id) {
     const {color,dim,light}=pal, r=p.r;
+    if(p.effect==='broadside'){
+      // Keep the tracer off his torso during the two ticks inside
+      // the outstretched arms. The white core stays on the real round.
+      const w=min(34,max(0,(p.age-1)*13));
+      if(w){
+        shard(c,1,0,-w,0,5,flame);
+        shard(c,1,0,-w*.86,0,3,gold);
+        if(!reduced&&w>18)box(c,-w,3,11,1,ice);
+      }
+      line(c,-3,0,3,0,white,2);
+      star(c,1,0,4,3,w?white:gold);
+      return;
+    }
     if(p.effect==='scatter'||p.effect==='pistol') {
       const fan=p.effect==='scatter',length=fan?min(42,8+p.age*7):37;
       const slope=p.aim?0:(p.vy||0)/max(1,abs(p.vx)),col=fan?rose:cyan;
@@ -2824,7 +3413,7 @@
     // Face is already mirrored. The arrowhead and feathers follow the
     // instantaneous velocity, including on the descending part of the arc.
     if(kind==='arrow'||p.aim)c.rotate(Math.atan2(p.vy,abs(p.vx)));
-    if(p.route==='K'&&p.charge>.25&&kind!=='arrow'){
+    if(p.route==='K'&&p.charge>.25&&kind!=='arrow'&&kind!=='splash'){
       const q=p.charge,r=p.r+2+q*2;
       for(const s of [-1,1]){
         shard(c,-2,s*r,-17*q,s*2,2,q===1?gold:pal.color);
@@ -2846,7 +3435,11 @@
         }
       }
     }
-    if(kind==='particle'){
+    if(kind==='splash'){
+      liquidShot(c,p);
+    }else if(kind==='shaker'){
+      flyingShaker(c,p);
+    }else if(kind==='particle'){
       particle(c,p,id,t);
     } else if(kind==='chicken'||kind==='salamander') {
       tossed(c,p);
@@ -2973,16 +3566,19 @@
   // tip avoids a circular slash drifting off the sword when the hips move.
   function weaponWake(c,f,front){
     const a=f.action,x=a?.def?.greatsword,ruler=f.id==='sample'&&f.rulerMode;
-    if(!x&&!ruler||!a?.def.hits?.length)return;
-    const tip=x?window.greatswordTip:window.rulerTip;
+    const hook=f.id==='fei'&&f.route!=='U';
+    if(!x&&!ruler&&!hook||!a?.def.hits?.length)return;
+    const tip=x?window.greatswordTip:hook?window.feiTip:window.rulerTip;
     if(!tip)return;
     const t=a.time,thrust=f.variant==='thrust',cleave=f.variant==='cleave';
-    const beat=a.def.hits.find(q=>t>=q.start-5&&t<=q.start+8);
+    const inWindow=q=>t>=q.start-5&&t<=q.start+8;
+    const last=a.def.hits.at(-1);
+    const beat=hook&&inWindow(last)?last:a.def.hits.find(inWindow);
     if(!beat)return;
     const frame=t-beat.start,point=tip(f,t);
     if(!point)return;
     const u=point.x,v=point.y,phase=pulse(frame,-5,8,4);
-    const edge=x?cyan:lilac;
+    const edge=x?cyan:hook?gold:lilac;
     c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
     c.globalAlpha*=phase;
     if(front){
@@ -2999,7 +3595,7 @@
         if(!reduced)shard(c,u-13,v+s*18,-38,s*3,2,blue);
       }
     }else{
-      const depth=x?42:18,span=cleave?6:4.5,steps=reduced?7:18;
+      const depth=x?42:hook&&f.route==='K'?27:18,span=cleave?6:4.5,steps=reduced?7:18;
       const path=[];
       let prev;
       for(let i=0;i<=steps;i++){
@@ -3027,8 +3623,8 @@
         for(const {px,py,u,v} of path)
           line(c,px-u*from,py-v*from,px-u*to,py-v*to,color,width);
       };
-      stripe(0,1,x?'#172863':'#5733a5',3);
-      stripe(0,.68,x?'#247fff':'#e4408f');
+      stripe(0,1,x||hook?'#172863':'#5733a5',3);
+      stripe(0,.68,x?'#247fff':hook?ocean:'#e4408f');
       stripe(0,.32,x?cyan:gold);
       stripe(0,.09,white);
       stripe(.84,.89,x?blue:cyan);
@@ -3749,6 +4345,27 @@
     c.scale(e.face,1);
     const r=16+28*u;
     switch(e.id){
+      case 'steve':
+        for(let j=0;j<5;j++){
+          const a=j*TAU/5+u*.8;
+          diamond(c,19*v*cos(a),19*v*sin(a),4,blue);
+        }
+        break;
+      case 'zenith':
+        for(const s of [-1,1]){
+          const x=20*u,y=s*18*v;
+          shard(c,x,y,-32*v,0,5,s>0?gold:crimson);
+          butterfly(c,x,y,t,s>0?gold:crimson);
+        }
+        break;
+      case 'fei':
+        // The cable spools tight before the linked heavy hook.
+        for(let j=0;j<3;j++){
+          const a=TAU*j/3+u*2.6,d=9+24*v*v;
+          arc(c,0,0,d,d,j===1?blue:gold,a,1.5,2);
+          star(c,d*cos(a),d*sin(a),3,4,white);
+        }
+        break;
       case 'pan':
         // A shield folds into a short-lived fan of sword edges.
         for(let i=-1;i<=1;i++){
@@ -3948,7 +4565,7 @@
       for(const f of duel.fighters) {
         const dash=f.action?.def?.dash,t=f.action?.time;
         const color=this.colors[f.side];
-        if(f.action?.haul&&t>=18&&t<=91&&!duel.freeze){
+        if(f.id==='leoni'&&f.action?.haul&&t>=18&&t<=91&&!duel.freeze){
           const h=f.action.haul,dir=h.travel||h.dir;
           if(!reduced||t%3===0){
             const x=f.x+f.face*68;
@@ -3978,7 +4595,7 @@
       for(const p of duel.projectiles) {
         const {color,light}=this.palettes[p.owner];
         if(p.launched===false) continue;
-        if(p.kind==='chicken'||p.kind==='salamander'||p.kind==='particle')continue;
+        if(p.kind==='chicken'||p.kind==='salamander'||p.kind==='particle'||p.kind==='splash')continue;
         if(p.kind==='beacon' && p.age>=22) {
           this.add('spark',p.x+random()*84-42,p.y+29,20,pick([lilac,white,rose]),{
             dx:random()*2-1,dy:-random()*3-3,gravity:-.09,size:2
@@ -4000,9 +4617,21 @@
         switch(type) {
           case 'link':
             // Leave the defender and the mine warning in front of the crown.
-            this.add('synergy',x,y,21,colors[id]||color,{...pos,front:id!=='leo'});
+            this.add('synergy',x,y,id==='fei'?12:21,colors[id]||color,{...pos,front:id!=='leo'&&id!=='fei'});
+            break;
+          case 'hookLatch':
+            this.add('flash',x,y,8,ice,{radius:12});
+            this.scatter(x,y,7,[gold,ice,blue],5);
+            break;
+          case 'twinStaff':
+            this.scatter(x,y,12,[gold,crimson,peach],5,.08);
+            this.add('staffBlow',x,y,16,crimson,{final:true,front:false});
+            break;
+          case 'barLock':
+            this.add('barStrike',x,y,e.interrupt?17:10,aqua,{...pos,interrupt:e.interrupt});
             break;
           case 'haul':{
+            if(id!=='leoni')break;
             const stage=e.phase,wet=stage==='quake';
             const bx=stage==='fish'?f.x:x+(stage==='scrape'?face*23:0);
             const by=stage==='seize'?y-40:stage==='fish'?f.y-78:stage==='toss'?f.y:y;
@@ -4154,6 +4783,8 @@
             break;
           case 'swing':
             if(ultra&&(id==='leoni'||id==='yang')||kind==='rapier')break;
+            if(id==='fei'||id==='zenith')break;
+            if(id==='steve'&&(e.variant==='snap'||e.route==='P'))break;
             if(e.route==='K'&&f.charge>=.5){
               const reach=e.reach*(f.variant==='knee' ? .82:.9);
               this.add('flash',x+face*reach,y,8,gold,{radius:round(12*f.charge)});
@@ -4172,6 +4803,22 @@
             break;
           case 'fire': {
             if(kind==='gravity'||kind==='beacon'||kind==='ruler'||kind==='trap') break;
+            if(kind==='splash'||kind==='shaker'){
+              if(salvo[owner])break;
+              salvo[owner]=true;
+              this.scatter(x,y,7,[aqua,blue,white],4,.14);
+              break;
+            }
+            if(e.effect==='broadside'){
+              if(salvo[owner])break;
+              salvo[owner]=true;
+              for(const gun of window.feiGuns?.(f.action?.time??8)||[]){
+                const u=f.x+f.face*(gun.x-9*gun.dx),v=f.y+gun.y-9*gun.dy;
+                this.add('case',u,v,25,gold,{dx:f.face*(gun.z*2.8-gun.dx),dy:-3+gun.dy});
+                this.scatter(u,v,3,[gold,flame,ice],3);
+              }
+              break;
+            }
             if(kind==='ball'&&e.route==='K'){
               this.scatter(x,y,6,[gold,white,flame],4);
               break;
@@ -4228,11 +4875,22 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(kind==='splash'&&type!=='ko'){
+              this.add('flash',x,y,5,aqua,{radius:6});
+              this.scatter(x,y,2,[blue,ice,white],4,.26);
+              break;
+            }
             if(e.bladeStagger){
               this.add('flash',x,y,5,ice,{radius:e.bladeStagger+4});
               this.scatter(x,y,e.bladeStagger,[white,ice,cyan],5,.14);
             }
             if(ultra&&id==='leoni'&&type==='hit'&&f.action?.haul)break;
+            if(ultra&&id==='zenith'&&type==='hit'&&f.action?.staffCatch&&f.action.time>=33){
+              const final=!!e.finisher;
+              this.add('staffBlow',x,final?y:floor,final?17:10,crimson,{final});
+              this.scatter(x,y,final?14:6,[gold,crimson,peach,white],final?7:4,.29);
+              break;
+            }
             if(kind==='rapier'){
               const final=e.route==='U'&&e.index===9;
               this.add('rapierImpact',x,y,final?17:7,colors.yang,{
@@ -4326,6 +4984,10 @@
       let shaded=false;
       for(const f of duel.fighters) {
         if(f.rapier)orbitRapier(c,f,duel.fighters[1-f.side],front);
+        if(f.id==='steve'&&f.action)shakerWake(c,f,front);
+        if(f.id==='zenith'&&f.action&&f.route!=='U')staffSwing(c,f,front);
+        if(f.hookSpin)hookOrbit(c,f,front);
+        if(front&&f.id==='fei'&&f.route==='L'&&f.action)hookFlight(c,f,duel.fighters[1-f.side]);
         weaponWake(c,f,front);
         if(f.route==='Q'&&f.action)rush(c,f,f.action.time,front);
         if(!front&&f.route==='P'&&f.action)orbitPower(c,f,duel.fighters[1-f.side]);
@@ -4338,6 +5000,7 @@
         }
         cinematic(c,f,duel.fighters[1-f.side],front);
       }
+      if(!front)for(const f of duel.fighters)if(f.bar)cocktails(c,f,duel.fighters[1-f.side]);
       for(const p of duel.projectiles){
         const caster=p.originalOwner??p.owner;
         projectile(c,p,this.palettes[caster],front,t,duel.fighters[caster].id);
@@ -4352,6 +5015,8 @@
         switch(e.type) {
           case 'frozen':case 'burn':case 'poison':arrowBurst(c,e,k);break;
           case 'synergy':skillLink(c,e,k);break;
+          case 'staffBlow':staffBlow(c,e,k);break;
+          case 'barStrike':barStrike(c,e,k);break;
           case 'rapierImpact':rapierImpact(c,e,k);break;
           case 'haulBeat':haulBeat(c,e,k);break;
           case 'fault':fault(c,e);break;
@@ -4638,11 +5303,12 @@
         c.restore();
       }
       if(front)for(const f of duel.fighters) {
+        if(f.zhou)window.ZhouArt?.draw(c,f.zhou,reduced,!f.side||!duel.fighters[0].zhou);
         if(f.daze)dazed(c,f,t-this.dazeAt[f.side],this.controlSpan[f.side].daze);
         if(f.pose!=='ko'&&f.pose!=='win') {
           if(f.frozen||f.burn||f.poison)arrowsOnTarget(c,f,t,this.controlSpan[f.side]);
           if(f.bind)bound(c,f,this.controlSpan[f.side],t);
-          if(f.mute||f.silence)silence(c,f,this.controlSpan[f.side]);
+          if(f.mute||f.silence||f.barLocked)silence(c,f,this.controlSpan[f.side]);
         }
         if(f.aiming)sight(c,f,t,f.side===1&&duel.fighters[0].aiming,duel.elements);
       }

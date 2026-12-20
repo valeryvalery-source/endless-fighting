@@ -133,6 +133,21 @@ try {
         for(let t=0;t<40;t++)d.step();
         assert.equal(a.hp,a.maxHp-6);
         break;
+      case 'steve':
+        assert.equal(link.name,'加冰');
+        assert.equal(list('hit','L','shaker').length,2);
+        assert.equal(list('fire','K','splash').length,9);
+        assert(list('hit','K','splash').length>1);
+        break;
+      case 'zenith':
+        assert.equal(list('hit','L').length,3);
+        assert.equal(list('hit','K').length,1);
+        break;
+      case 'fei':
+        assert.equal(list('hookLatch').length,1);
+        assert.equal(list('hit','L').length,2);
+        assert.equal(list('hit','K').length,1);
+        break;
     }
 
     // A guarded burst must not arm Leo's mine either.
@@ -158,4 +173,4 @@ try {
 } finally {
   Math.random=random;
 }
-console.log('16 skill links passed on both sides');
+console.log(Object.keys(scripts).length+' skill links passed on both sides');

@@ -50,8 +50,9 @@ function reward(v,card){
  button('join'+index,(v.routeIndex===index?pick('调整编队','Manage crew'):pick('切换至','Go to ')+ship),'v-go')+'</div>';
 }
 function toggle(v){
+ const missions=v.routes.reduce((n,r)=>n+r.chapters.length,0);
  return '<section class="d-free"><h3>'+pick('开启全解锁？','Enable all access?')+'</h3><p>'+
- pick('可体验全部 16 位角色、35 次远征任务和所有单人关卡。编队仍按阵营分开。','Play all 16 fighters, 35 missions and all Arcade stages. Squads stay within their factions.')+
+ pick('可体验全部 '+v.cast.length+' 位角色、'+missions+' 次远征任务和所有单人关卡。编队仍按阵营分开。','Play all '+v.cast.length+' fighters, '+missions+' missions and all Arcade stages. Squads stay within their factions.')+
  '</p><p>'+pick('体验期间不记录通关和招募。随时回到卡包关闭，即可恢复正常队伍、进度和未开卡包。','Clears and recruitment pause. Turn this off in Packs to restore your saved crews, progress and packs.')+
  '</p></section><div class="d-actions">'+button('packs',pick('暂不开启','Cancel'),'d-secondary')+button('unlock',pick('确认开启','Enable'),'v-go')+'</div>';
 }

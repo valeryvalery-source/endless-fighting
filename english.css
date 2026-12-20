@@ -20,7 +20,7 @@ html[lang=en] .roster-head{gap:1.15em}
 html[lang=en] .roster-head h2{font-size:1.48em}
 html[lang=en] .crests{max-width:100%;gap:.38em}
 html[lang=en] .crests button{padding-inline:.25em;min-width:4.25em}
-html[lang=en] .choose .hero-info p{letter-spacing:0;line-height:1.25}
+html[lang=en] .choose .hero-info p{letter-spacing:0;line-height:1.25;text-wrap:balance}
 html[lang=en] .choose .moves{
  display:grid;justify-content:center;white-space:normal;gap:.32em;margin:.65em auto;
 }
@@ -79,8 +79,8 @@ html[lang=en] #touch .pad button.t7.response{font-size:calc(.21 * var(--btn))}
 html[lang=en] .pad.archer button.t6{font-size:calc(.26 * var(--btn))}
 
 @media(min-aspect-ratio:11/10){
- html[lang=en] .choose .select-layout{grid-template-columns:18em 21em 19.5em;column-gap:1.7em}
- html[lang=en] .choose .duo{grid-template-columns:19em 21em 19em}
+ html[lang=en] .choose .select-layout{grid-template-columns:18em 23em 19.5em;column-gap:1.35em}
+ html[lang=en] .choose .duo{grid-template-columns:19em 23em 19em}
  html[lang=en] .profile .demo{width:14em}
  html[lang=en] .fighter-card .demo{width:14.5em}
  html[lang=en] .choose .demo-title{display:none}
@@ -111,7 +111,7 @@ html[lang=en] .pad.archer button.t6{font-size:calc(.26 * var(--btn))}
  html[lang=en] .choose .hero-info p{font-size:.83em}
  html[lang=en] .choose .solo{gap:.6em}
  html[lang=en] .choose .solo .pick-center,
- html[lang=en] .choose .duo .pick-center{width:min(21em,32.5dvh)}
+ html[lang=en] .choose .duo .pick-center{width:min(24.5em,39dvh)}
  html[lang=en] .choose .solo .profile{grid-template-columns:8em minmax(0,1fr)}
  html[lang=en] .choose .solo .demo{width:9.35em}
  html[lang=en] .choose .profile .moves{margin:.2em auto;font-size:.86em}
@@ -158,7 +158,7 @@ html[lang=en] .pad.archer button.t6{font-size:calc(.26 * var(--btn))}
 @media(max-aspect-ratio:11/10) and (max-height:700px){
  html[lang=en] .choose .solo .pick-center,
  html[lang=en] .choose .duo .pick-center,
- html[lang=en] #game[data-page=archive] .solo .pick-center{width:30.4dvh}
+ html[lang=en] #game[data-page=archive] .solo .pick-center{width:36.5dvh}
  html[lang=en] #game[data-page=archive] .profile .bio{-webkit-line-clamp:3}
  html[lang=en] .air-mat{width:min(100%,32dvh)}
  html[lang=en] .panel.dojo{padding-block:.7em}

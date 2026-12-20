@@ -91,7 +91,10 @@
     seer:      {zh:'入梦者',en:'Dreamwalker',bpm:94},
     leoni:     {zh:'暗巷脚步',en:'Alley Steps',bpm:172},
     lily:      {zh:'珊瑚季风',en:'Coral Wind',bpm:108},
-    james:     {zh:'日轮重鼓',en:'Sun Drum',bpm:116}
+    james:     {zh:'日轮重鼓',en:'Sun Drum',bpm:116},
+    fei:       {zh:'迎风起锚',en:'Into the Gale',bpm:138},
+    zenith:    {zh:'白面行军',en:'Masked March',bpm:132},
+    steve:     {zh:'打烊之前',en:'Last Call',bpm:150}
   };
   function theme(first,second) {
     const a=first?.id||first, b=second?.id||second;
@@ -328,6 +331,57 @@
         '0F4 3Ab4 6C5 8Ab4 9F4','0Eb4 3Ab4 6C5 9Eb5',
         '0D5 2C5 3B4 5G4 6D4 9B3','0G3 6- 8D4 9G4 11-'
       ]
+    },
+    // A 6/8 deck dance. The concertina calls out over two strums on
+    // each offbeat, with the last bar answering in harmonic minor.
+    fei: {
+      voices:['concertina','march','steel'],kit:'field',meter:12,
+      changes:'E2m D2 A1 B1m E2m G1 D2 B1 E2m D2 A1 B1m C2 G1 A1 B1',
+      low:'0R 3- 4V 6O 9- 10V|0R 4T 6V 8O 10N',
+      back:'2+ 4+ 5- 8+ 10+ 11-|2+ 4- 6X 8Y 10Z',
+      drums:'0K 4k 6S 8t 10s',hat:3,
+      lines:[
+        '0E4 3B4 4D5 6E5 8D5 10B4','0A4 3F#4 4D4 6A4 9- 10D4',
+        '0E4 3A4 4B4 6C#5 8B4 10A4','0F#4 2D4 4F#4 6B3 9- 10D4',
+        '0E4 2G4 4B4 6E5 10F#5','0G5 3F#5 4E5 6D5 8B4 10G4',
+        '0A4 2D5 4F#5 6E5 8D5 10A4','0B4 4F#4 6D#4 9- 10B3',
+        '0G4 2C5 4E5 6G5 9E5 10C5','0D5 4B4 6G4 8A4 10B4',
+        '0C#5 3B4 4A4 6E5 8C#5 10A4','0B4 3A4 4F#4 6D#4 8B3 10D#4'
+      ]
+    },
+    // A marching snare against a low bowed ostinato. The flute answers
+    // each two-bar call with a descending figure on the offbeats.
+    zenith: {
+      voices:['pipe','bow','zither'],kit:'parade',
+      changes:'A1m A1m F2 E2 D2m G1 C2 E2 A1m A1m F2 E2 F2 G1 A1m E2',
+      low:'0R 3R 4V 7R 8O 11V 12R 14V|0R 2V 4O 8V 11R 12V 14N',
+      back:'0+ 2- 3X 6Y 7Z 8+ 10- 12W 14Z|0Z 2Y 4X 6Z 8+ 10- 11W 14Z',
+      drums:'0K 3s 4S 6t 8K 10k 11s 12S 14t',hat:4,
+      lines:[
+        '0E4 3A4 4B4 6C5 10B4 12A4 14E4','0A4 4- 6E5 9C5 11B4 14A4',
+        '0F4 3A4 4C5 6F5 10E5 12C5 14A4','0G#4 4- 6D5 9B4 11G#4 14E4',
+        '0F4 2A4 4D5 8A4 11F4 14D4','0G4 3B4 4D5 6G5 10F5 12D5 14B4',
+        '0C5 2G4 4E4 8G4 11B4 12C5 14D5','0E5 5- 7B4 10G#4 13E4',
+        '0A4 4C5 6F5 9E5 11C5 14A4','0B4 4D5 6G5 9F5 11D5 14B4',
+        '0A5 4E5 7C5 10B4 11C5 12A4 14E4','0G#4 3B4 4E5 8- 11E4 12G#4 14B4'
+      ]
+    },
+    // A late-shift swing head over a walking bass. Short keyboard stabs
+    // answer a muted horn, with a turnaround into the opening G minor.
+    steve: {
+      voices:['muteHorn','round','keys'],kit:'brush',swing:.31,
+      changes:'G1m7 C2dom7 F2M7 D2dom7 Bb1M7 G1m7 A1dom7 D2dom7 G1m7 C2dom7 F2M7 D2dom7 Bb1M7 C2dom7 F2M7 D2dom7',
+      low:'0R 4T 8V 12N|0R 4O 8V 12T',
+      back:'3+ 5- 8+ 10- 13+ 15-|0+ 2- 6+ 8- 11+ 13-',
+      drums:'0K 3s 4S 7k 10K 12S 15s',hat:2,
+      lines:[
+        '0- 3G4 4Bb4 6D5 9F5 11D5 12- 15Bb4','0C5 3E5 4- 7D5 8C5 11G4 14Bb4',
+        '0A4 4C5 6E5 7F5 10- 13E5 14C5','0D5 3C5 4A4 7F#4 8- 11A4 12C5 15D5',
+        '0F5 4D5 7C5 8Bb4 11A4 12F4 15D4','0G4 3Bb4 4D5 6- 9F5 10D5 13Bb4',
+        '0C#5 4A4 7G4 8E4 11C#4 14E4','0F#4 3A4 4C5 7D5 8- 11A4 14F#4',
+        '0Bb4 3D5 4F5 7A5 8- 11F5 12D5 15C5','0E5 3C5 4Bb4 7G4 8- 11E4 12G4 14Bb4',
+        '0A4 3C5 4E5 7F5 8- 10C5 13A4 14F4','0F#4 3A4 4C5 7D5 8- 12A4 15F#4'
+      ]
     }
   };
 
@@ -338,6 +392,8 @@
     prism:[.17,.018,.58,[1,.09,.2,0,.06,0,0,.03]],
     horn:[.19,.028,.68,[1,.68,.44,.23,.09,.07]],
     reed:[.175,.017,.58,[1,.08,.58,.06,.14,0,.09]],
+    concertina:[.167,.014,.74,[1,.56,.18,.32,.08,-.16,.1,.04]],
+    muteHorn:[.159,.009,.53,[1,.79,.26,-.17,.23,.34,.12,-.07,.04]],
     glass:[.18,.006,.33,[1,.46,.06,0,.08]],
     brass:[.20,.017,.56,[1,.92,.56,.34,.29,.18,.13,.11,.07]],
     pipe:[.15,.025,.8,[1,.12,.065,.02,.05]],
@@ -416,7 +472,7 @@
     const osc=pluck?guitar(pitch):ctx.createOscillator();
     if(!pluck)osc.setPeriodicWave(timbre(name));
     // A plucked string sharpens on attack, then settles. Brass scoops up.
-    const scoop=['horn','regal','brass'].includes(name);
+    const scoop=['horn','regal','brass','muteHorn'].includes(name);
     if(pluck){
       osc.detune.setValueAtTime(11,t);
       osc.detune.exponentialRampToValueAtTime(.2,t+.058);
@@ -448,7 +504,7 @@
 
   const quality={
     '':[0,4,7,12],m:[0,3,7,12],m7:[0,3,7,10],m9:[0,3,7,14],
-    M7:[0,4,7,11],sus:[0,5,7,12]
+    M7:[0,4,7,11],dom7:[0,4,7,10],sus:[0,5,7,12]
   };
   function pitchOf(n){
     const [,key,alter,octave]=/^([A-G])([#b]?)(\d)/.exec(n);
@@ -738,7 +794,8 @@
     [81,77,81,84,79], [60,62,67,69,74], [50,55,57,53,50], [72,76,79,84,88], [57,69,58,70,50],
     [81,84,77,76,69,72],
     [53,60,65,64,60,57], [76,77,71,74,69], [59,66,67,62,59,54],
-    [60,58,53,60,55], [79,83,86,81,76,78], [43,50,55,53,50,43]
+    [60,58,53,60,55], [79,83,86,81,76,78], [43,50,55,53,50,43],
+    [64,71,74,76,74,71], [64,69,71,72,71,69,64], [67,70,74,77,74,70]
   ];
   let caption;
   function hush(){
@@ -757,7 +814,7 @@
     const step=window.I18n?.en ? Math.min(.065,(superMove ? .89 : 1.35)/chars.length)
       : superMove ? 4/60 : chars.length>12 ? .07 : .078;
     const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse,velvet,
-      velvet,'square',pulse,'triangle','sine',velvet][h.i]||pulse;
+      velvet,'square',pulse,'triangle','sine',velvet,pulse,'triangle',velvet][h.i]||pulse;
     chars.forEach((ch,i)=>{
       if(/[，。！、？…：；,.!?\s]/.test(ch))return;
       const t=start+i*step;
@@ -1110,7 +1167,8 @@
           pan:[74,81,86],zoe:[79,74,82],river:[62,69,77],sample:[76,84,88],
           jessie:[81,88,93],lee:[62,65,69],nikolaos:[65,72,77],scarlett7:[89,81,86],
           x:[74,73,81],yang:[86,89,81],leo:[69,73,76],tony:[77,84,89],
-          seer:[81,77,73],leoni:[69,76,74],lily:[79,84,91],james:[50,57,62]
+          seer:[81,77,73],leoni:[69,76,74],lily:[79,84,91],james:[50,57,62],
+          fei:[71,74,76],zenith:[76,81,84],steve:[70,74,77]
         }[fighter?.id];
         if(motif)riff(motif,.046,.13,.087);
         break;
@@ -1228,7 +1286,7 @@
         riff([50,57,62,69],.038,.17,.11);
         break;
       case 'power':
-        riff(({zoe:[67,62,55],scarlett7:[74,78,81],tony:[76,88,76,88],seer:[58,59,46]})[fighter.id],.046,.17,.12);
+        riff(({zoe:[67,62,55],scarlett7:[74,78,81],tony:[76,88,76,88],seer:[58,59,46],steve:[77,74,70,67]})[fighter.id],.046,.17,.12);
         rush(600,3150,.17,.16,.034);
         break;
       case 'knee':
@@ -1267,6 +1325,154 @@
         tone(velvet,176,34,.32,.30);
         tone('sine',88,36,.52,.47);
         rush(1420,115,.44,.40);
+        break;
+      case 'hookSwing':
+      case 'hookHeavy': {
+        const hard=event==='hookHeavy';
+        rush(hard?3900:2800,370,hard?.235:.125,hard?.38:.29,.025);
+        tone('triangle',hard?286:490,86,.123,.176);
+        for(const f of hard?[685,1438]:[984,2080])
+          tone('sine',f*1.1,f,.138,.082);
+        break;
+      }
+      case 'castHook':
+        rush(510,5310,.16,.31,.022);
+        tone(velvet,115,395,.124,.145);
+        for(let i=0;i<4;i++)tone('triangle',1640-i*131,891,.054,.094,i*.032);
+        break;
+      case 'hookLatch':
+        // Only a clean catch engages the reel.
+        tone('sine',1120,972,.22,.125);
+        rush(6700,940,.085,.31);
+        tone(pulse,137,670,.195,.125,.022);
+        for(let i=0;i<5;i++)rush(4420,970,.038,.17,.002,.038*i+.023);
+        break;
+      case 'hookSpin':
+        // A receding and a returning pass across the stereo field.
+        for(const side of [-1,1]){
+          const out=pan(dest,side*.55),at=t+(side<0?0:.176);
+          hiss(out,at,.224,.35,3090,530,.054);
+          note(out,at,'sine',1174,.203,.081,622,.027);
+        }
+        break;
+      case 'broadside':
+        // A single paired report per volley. Accents mark each turn.
+        for(const side of [-1,1]){
+          const out=pan(dest,side*.4),at=t+(side<0?0:.016);
+          hiss(out,at,.061,.29,5780,770);
+          note(out,at,pulse,372+side*59,.082,.127,62);
+        }
+        if(fighter.index%3===0)tone('sine',170,41,.164,.31);
+        break;
+      case 'zhouRun':
+      case 'zhouDrop':
+        riff([76,83],.068,.158,.155);
+        note(dest,t,pulse,51,.322,.203,194,.19,.76);
+        rush(330,2750,.319,.32,.231);
+        if(event==='zhouDrop'){
+          rush(4700,310,.31,.32,.108);
+          tone('triangle',1550,234,.303,.115);
+        }else for(const dt of [.035,.117,.191,.257]){
+          rush(1280,420,.077,.23,.002,dt);
+          tone(velvet,180,69,.084,.197,dt);
+        }
+        break;
+      case 'zhouHit':
+        // A compact crack over a longer descending drum. Delayed side
+        // reflections leave the centre clear for the actual hit and stun.
+        rush(6170,487,.097,.56);
+        tone(velvet,312,68,.124,.265);
+        note(dest,t+.021,'sine',141,.448,.476,38,.006,.21);
+        tone('triangle',447,1736,.16,.096,.025);
+        for(const side of [-1,1]){
+          const out=pan(dest,side*.68),at=t+(side<0?.071:.132);
+          hiss(out,at,.37,.209,1650,145,.015);
+          note(out,at,velvet,98,.34,.131,42);
+        }
+        break;
+      case 'snap':
+        rush(1000,5910,.102,.31,.021);
+        tone('triangle',642,151,.085,.185);
+        tone('sine',1618,1248,.127,.104);
+        rush(4280,730,.095,.205,.011,.072);
+        break;
+      case 'shakeIce':
+        for(const dt of [0,.043,.09]){
+          rush(6150,1230,.077,.22,.007,dt);
+          tone('sine',1970*random(),1660,.073,.087,dt);
+        }
+        break;
+      case 'splash':
+        // One splash per spread, followed by small liquid pops.
+        rush(4700,570,.263,.52,.017);
+        tone(velvet,226,63,.176,.234);
+        for(const [i,pitch] of [326,479,397,615].entries())
+          tone('sine',pitch,pitch*2.1,.066,.102,.029+i*.037);
+        break;
+      case 'shaker':
+      case 'shakerRecall':{
+        const back=event==='shakerRecall';
+        rush(back?4360:476,back?480:5210,.18,.336,.026);
+        tone('triangle',back?965:240,back?192:940,.137,.171);
+        for(const dt of [0,.048])tone('sine',1350,1148,.115,.104,dt);
+        break;
+      }
+      case 'glassToss':
+      case 'shakerToss':
+      case 'barReady': {
+        const pour=event==='shakerToss';
+        const chord=pour?[79,82,86,89,86,82]:event==='glassToss'?[79,86,89]:[81,84,88,89];
+        for(const [i,key] of chord.entries()){
+          const at=t+i*(pour?.149:.038),out=pan(dest,i%2?.34:-.34);
+          voice(out,at,'glass',key,.196,.76);
+          if(pour){
+            hiss(out,at,.133,.21,870,3910,.028);
+            note(out,at,'sine',hz(key-24),.093,.098,hz(key-12));
+          }
+        }
+        if(event==='barReady')tone(velvet,351,88,.321,.226);
+        break;
+      }
+      case 'barLock':
+        rush(3420,326,.117,.306);
+        tone(pulse,264,61,.223,.191);
+        tone('sine',1480,1190,.202,.134,.018);
+        tone('sine',1520,1201,.221,.087,.026);
+        break;
+      case 'poleThrust':
+        rush(425,6200,.144,.41,.024);
+        tone(velvet,189,587,.097,.17);
+        tone('triangle',659,208,.103,.156,.061);
+        break;
+      case 'twirl':
+      case 'twinSpin':
+      case 'tripleSweep':
+        for(const dt of event==='tripleSweep'?[0]:[0,.058]){
+          rush(2600*random(),474,.127,event==='twirl'?.24:.31,.019,dt);
+          tone('triangle',dt?573:433,86,.096,.142,dt);
+          if(event==='twinSpin')tone('sine',1510,870,.088,.066,dt+.04);
+        }
+        break;
+      case 'staffCatch':
+        rush(6320,486,.268,.41,.041);
+        tone('triangle',893,154,.241,.19);
+        for(const dt of [.197,.258]){
+          rush(3280,1100,.078,.28,.002,dt);
+          tone(velvet,690,395,.089,.145,dt);
+        }
+        break;
+      case 'staffBeat':
+        tone(velvet,519*random(),244,.088,.257);
+        tone('sine',155,48,.119,.352);
+        rush(3720,460,.093,.452);
+        break;
+      case 'staffLift':
+        tone('triangle',116,958,.239,.224);
+        rush(420,4130,.206,.51,.037);
+        break;
+      case 'twinStaff':
+        riff([76,81,84,88],.064,.24,.128);
+        for(const dt of [0,.044])rush(6760,2310,.115,.32,.003,dt);
         break;
       case 'fire':
         tone(pulse, 596, 84, 0.33, 0.24);
@@ -1407,13 +1613,24 @@
       charge:e.charge,stage:e.stage,leg:e.leg,index:e.index});
     const payload=kind==='truck'?'wreck':kind==='ball'&&move==='ultimate'?'detonate':null;
     switch(type) {
+      case 'glassToss':case 'shakerToss':case 'barReady':
+      case 'barLock':case 'shakerRecall':return contact(type);
+      case 'hookLatch':case 'hookSpin':case 'zhouHit':
+      case 'staffCatch':case 'twinStaff':return contact(type);
+      case 'zhouCall':return contact(e.mode==='run'?'zhouRun':'zhouDrop');
       case 'reloadCancel':case 'frozen':case 'burn':case 'poison':return cue(type);
-      case 'chargeStart':return cue(f?.drawing?'drawString':'chargeStart');
+      case 'chargeStart':return cue(f?.id==='steve'?'shakeIce':f?.drawing?'drawString':'chargeStart');
       case 'rapierReady':case 'rapierBlock':case 'rapierLaunch':return contact(type);
       case 'haul':return contact(e.phase==='quake'?'fishQuake':e.phase);
       case 'groundSmash':case 'wallCrash':return contact(type);
       case 'link':return contact('skillLink');
       case 'swing':
+        if(e.variant==='snap')return cue('snap');
+        if(f?.id==='fei' && e.variant!=='hook')return cue(e.variant==='hookHeavy'?'hookHeavy':'hookSwing');
+        if(f?.id==='zenith'){
+          if(e.variant==='staffStorm')return cue('poleThrust');
+          if(['twirl','poleThrust','tripleSweep','twinSpin'].includes(e.variant))return cue(e.variant);
+        }
         if(e.variant==='headbutt')return cue('headbutt');
         if(route!=='M'&&route!=='AJ'&&route!=='AK'){
           if(f?.id==='lily')return cue('coralSlash');
@@ -1428,6 +1645,9 @@
         if(move==='ultimate')return cue('ultimate');
         if(e.variant==='particle')return; // One rising note per shot.
         if(route==='K'&&e.charge>=.5)cue('chargedRelease');
+        if(e.variant==='pour'||e.variant==='shaker')return cue('shakeIce');
+        if(e.variant==='hook')return cue('castHook');
+        if(e.variant==='tripleSweep')return; // Time each sweep to its own swing.
         if(e.greatsword)return cue('steelDraw');
         if(f?.rulerMode)return;
         if(route==='P')return cue('power');
@@ -1450,10 +1670,14 @@
         if(kind==='particle')return play(e.throughGuard?'throughGuard':'particleHit',{x:e.x,side:e.owner});
         if(payload)return cue(payload);
         if(e.finisher)return cue('finisher');
+        if(f?.id==='zenith' && move==='ultimate' && f.action?.staffCatch)
+          return contact(f.action.time===83?'staffLift':'staffBeat');
         if(e.motion)return cue('launch');
         if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
         return cue(e.damage>=12?'smash':'hit');
       case 'fire':
+        if(kind==='splash'||kind==='shaker')return contact(kind);
+        if(effect==='broadside')return contact(effect);
         if(kind==='ruler')return contact('fallRuler');
         if(kind==='particle')return cue('particle'+(e.index||0));
         if(kind==='chicken'||kind==='salamander')return cue(kind);

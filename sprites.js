@@ -43,6 +43,9 @@
   // The pivot and cadence are specific to each style of movement.
   // Hands: forward x/y, rear x/y (relative to collar), angle of weapon.
   const rigs={
+    steve:{ hips:38, width:8, stride:16, lean:2, breath:66, glow:ramp('07283a 114661 168786 15cebe 82f7eb edffff') },
+    zenith:{ hips:38, width:7, stride:16, lean:2, breath:68, glow:ramp('350b24 721036 bd1932 ef3549 ff8180 ffffdd') },
+    fei:{ hips:38, width:8, stride:17, lean:2, breath:61, glow:ramp('261128 8e3838 cd692a ffc344 ffe89e fffff2') },
     leo:{ recruit:true,hips:37, width:10, arm:6, thigh:7, shin:6, shirt:black, trim:steel, glow:gold,
       pace:24, breath:67, stride:20, lean:2, ready:[7,16,24,14,-11], win:[23,-4,9,18,-66], reach:[48,55,66] },
     tony:{ recruit:true,hips:36, width:8, arm:5, thigh:5, shin:5, shirt:silver, trim:red, glow:red,
@@ -4316,6 +4319,1125 @@
     silverArm(false,cx,cy,x,min(open?-18:-14,y),open,glint,roll);
   }
 
+  // Fei, navigator of the Brotherhood. The same ink and cloth are used
+  // on the sleeve, on the flaring panels and on the hood seen from behind.
+  const parka=ramp('23192f 544254 957174 d0a88c ffe3bd fff9e0');
+  const rigging=ramp('140f23 321e29 643936 a66841 dc9f62 ffda92');
+  const sea=ramp('08091d 141632 232b50 405481 6295bf 9ae5f3');
+  const hookSteel=ramp('09122e 103373 1766af 33b5e7 8dfaff f9ffff');
+  const feiInk={
+    0:ink,1:headGraphite[1],2:headGraphite[2],3:headGraphite[3],4:steel[4],
+    a:sand[0],b:sand[1],c:sand[2],d:sand[3],e:sand[4],f:sand[5],w:white
+  };
+  const feiFace=[
+    '........0...............',
+    '....0..0110..0110.......',
+    '....1011232122101110....',
+    '..0121233321001232110...',
+    '.012232221000122113210..',
+    '..122111001012110001110.',
+    '.011100010122100000100..',
+    '.010011001210011d000100.',
+    '00111001220c001efc01c00.',
+    '.011002210c001deeec0d00.',
+    '.01001100c0c0deeffeded0.',
+    '.0110000cd0ddee000dee0a.',
+    '.000ccb0bccd000deecde00.',
+    '..0cddbc0cdew00ed0cdfw0.',
+    '..0dbccc0cdeeedddeeeedd.',
+    '...dcccbccddddeeecdefed.',
+    '....bbcccdddeeeeffdcab..',
+    '......acccddcbdeeededd..',
+    '......abbcdeda0000000a..',
+    '......abccdedcbwwwwwa...',
+    '.....abcdbcdedcbabba....',
+    '.....acddcaccdddeeea....',
+    '......abccbaaccdddba....',
+    '........aaa..aaaaaa.....'
+  ].map(row=>Array.from(row,c=>feiInk[c]));
+  function sailorFace(x,y,hurt,side=1,back=false,blink=false) {
+    at(x,y);
+    if(back) {
+      tile(sand[2],0,-9,10,6);
+      tile(ink,0,-12,10,10);
+      tile(headGraphite[1],0,-14,9,8);
+      for(let j=0;j<9;j++)for(let i=0;i<24;i++)
+        if(feiFace[j][i])dot(j<6?feiFace[j][i]:ink,side*(i-12),j-23);
+      poly(ink,-10,-12,9,-15,7,-4,4,-6,4,-3,-2,-5,-4,-3,-8,-5);
+      const h=headGraphite;
+      poly(h[1],-9,-15,3,-18,9,-15,6,-9,3,-10,-3,-8,-1,-10,-7,-8);
+      path(h[2],-8,-9,-5,-13,-3,-13);line(h[2],6,-11,9,-16);
+      tile(sand[2],-9*side,-8,1,2);
+      path(h[2],-9,-15,-3,-18,4,-17,7,-14);
+      return;
+    }
+    for(let j=0;j<feiFace.length;j++)for(let i=0;i<24;i++) {
+      const c=feiFace[j][i];
+      if(c)dot(c,side*(i-12),j-23);
+    }
+    if(hurt||blink) {
+      rect(sand[3],0,-10,6,2);rect(sand[3],9,-10,2,2);
+      line(ink,0,-10,4,-9);line(ink,9,-9,10,-10);
+    }
+    if(hurt) {
+      rect(sand[3],1,-5,7,3);line(sand[0],3,-4,8,-5);line(sand[2],2,-5,3,-5);
+    }
+  }
+
+  // A round gold sun with eight rays on a navy embroidered patch.
+  function sunPatch(x,y) {
+    at(x,y);
+    tile(ink,0,0,6,6,4);tile(sea[3],0,0,5,5,3);tile(sea[1],0,0,4,4,2);
+    for(const i of [-1,1]) {
+      line(gold[3],0,3*i,0,4*i);line(gold[3],3*i,0,4*i,0);
+      for(const j of [-1,1])line(gold[3],i*2,j*2,i*3,j*3);
+    }
+    tile(gold[2],0,0,2,2,2);tile(gold[4],0,0,1,1,0);dot(lemon,0,-1);
+  }
+  function seaBoot(far,hx,hy,fx,fy,kneeX,kneeY,dir=1) {
+    at(0,0);
+    const k=far?0:1,d=hypot(fx-kneeX,fy-kneeY);
+    limb(hx,hy,kneeX,kneeY,8,5,sea,far);
+    limb(kneeX,kneeY,fx,fy,6,5,headGraphite,far);
+    const shin=axis(kneeX,kneeY,fx,fy);
+    shin(rigging[k+1],2,6,2,-6,6,-5,6,6);
+    shin(parka[k+2],2,6,2,-5,3,-5,3,6);
+    for(let i=7;i<d;i+=3)shin(sea[k+2],i,-4,i+1,-4,i+2,1,i+1,1);
+    tile(ink,kneeX+dir*2,kneeY,4,4);tile(sea[k+1],kneeX+dir*2,kneeY,3,3);
+    line(alloy[k+2],kneeX,kneeY-3,kneeX+dir*4,kneeY-3);
+    at(fx,fy);
+    poly(ink,-5*dir,-3,4*dir,-4,6*dir,-1,11*dir,0,12*dir,5,-5*dir,5);
+    poly(headGraphite[k],-4*dir,-1,3*dir,-3,6*dir,0,10*dir,1,11*dir,3,-4*dir,3);
+    path(alloy[k+2],1*dir,-3,6*dir,0,9*dir,0);
+    line(rigging[k+1],-3*dir,3,10*dir,3);
+    line(rigging[k+3],5*dir,3,9*dir,3);
+  }
+
+  // Open coat panels trail the pelvis, with a deep blue quilted lining.
+  // As the body turns the outer panel passes behind the trailing knee.
+  function seaCoat(hx,hy,t,wind,front,turn=0,spin=0) {
+    at(hx,hy);
+    const lag=round(13*wind+sin(2*t)*2),lift=round(7*wind);
+    const reach=min(-hy-4,29-lift);
+    const flare=round(12*spin),side=cos(turn);
+    const left=round(-23-lag-flare+4*side),right=round(15-lag*.46+flare);
+    const y=round(reach-6*spin+sin(t)*1.5),z=y+round(5*spin*sin(turn));
+    if(!front) {
+      poly(ink,-11,-7,10,-6,right,z-4,right-4,z-2,left+8,y+1,left-2,y-3);
+      poly(sea[1],-10,-5,9,-4,right-1,z-5,right-5,z-3,left+9,y,left,y-4);
+      poly(sea[3],-10,-5,3,6,left+5,y-1,left,y-4);
+      line(sea[3],left+10,y-2,right-5,z-5);
+      path(parka[2],7,-5,12-lag*.12,6,right-1,z-5,right-4,z-4);
+      return;
+    }
+    const a=round((1-side)*.5*(right-left-10)),edge=left+10+a;
+    poly(ink,-12,-6,round(-7+8*(1-side)),-6,edge,y-1,left+5,y-1,left-3,y-4,left+1,y-8);
+    poly(parka[2],-11,-5,round(-8+8*(1-side)),-5,edge-2,y-2,left+5,y-2,left-2,y-4,left+2,y-8);
+    poly(parka[4],-10,-3,round(-10+7*(1-side)),-4,edge-3,y-4,left+6,y-3);
+    path(parka[5],-10,2,round((left-3)/2),y*.55,left+6,y-4);
+    if(side<0) {
+      poly(parka[3],-2,-4,8,-5,edge-5,y-8,edge-12,y-4,0,5);
+      const seam=round(8*sin(turn));
+      line(parka[2],0,2,edge-10,y-6);
+      poly(parka[3],0,0,seam-10,y-3,seam-4,y-7,seam,y-4);
+      poly(parka[2],0,0,seam-4,y-3,seam+2,y-1,seam+8,y-3);
+      poly(sea[1],seam-3,y-2,seam,y-10,seam+7,y);
+      path(parka[5],-2,1,seam-6,y-6,left+7,y-5);
+      line(parka[3],edge-13,y-7,edge-6,y-10);
+    }
+    line(parka[1],left+4,y-4,edge-2,y-4);
+    rect(rigging[3],left+6,y-7,2,2);
+  }
+  function seaHarness(hx,hy,cx,cy,back=false,width=10) {
+    const r=width;
+    at(0,0);
+    limb(hx,hy-3,cx,cy+4,10,r+2,back?parka:sea,false);
+    for(const s of [-1,1]) {
+      const x=cx+r*s,y=cy+1,u=hx+s*8;
+      span(ink,x,y,u,hy,4);
+      span(parka[2],x,y,u,hy,3);
+      span(parka[4],x-s,y,u-s,hy-2,2);
+      line(parka[5],x-2*s,y,u-2*s,hy-8);
+      span(ink,x-s*3,y,u-s*4,hy-5,2);
+      span(rigging[2],x-s*3,y,u-s*4,hy-5,1);
+      line(rigging[4],x-s*3,y+3,u-s*4,hy-5);
+      tile(ink,x-s*4,y+9,2,2,0);rect(rigging[4],x-1-s*4,y+8,3,3);rect(ink,x-1-s*4,y+9,3,1);
+    }
+    at(hx,hy);
+    rect(ink,-11,-6,23,6);rect(rigging[2],-10,-5,21,4);
+    for(const i of [-9,-4,5,9])rect(rigging[3],i,-5,2,4);
+    rect(ink,0,-6,6,6);rect(alloy[4],1,-5,4,4);rect(alloy[1],2,-4,2,2);
+    tile(ink,-7,-1,5,5,1);tile(rigging[2],-7,-1,4,4,1);rect(rigging[3],-10,-4,7,3);
+    rect(rigging[4],-10,-4,6,1);rect(sea[0],-8,-3,2,6);rect(alloy[4],-8,-1,2,1);
+    at(cx,cy);
+    if(back) {
+      tile(ink,0,10,8,7,2);tile(rigging[2],0,10,7,6,1);
+      tile(parka[3],0,9,6,6,1);rect(parka[2],-5,8,11,5);rect(parka[4],-5,9,11,4);
+      rect(rigging[1],-2,9,4,5);rect(alloy[4],-1,10,2,1);
+      tile(ink,0,0,13,6,4);tile(parka[3],0,0,12,5,3);
+      poly(parka[5],-10,-4,7,-5,11,-3,6,0,-4,2,-9,-1);
+    } else {
+      tile(ink,0,1,8,5);tile(sea[2],0,1,7,4);
+      path(sea[4],-6,0,0,2,6,1);
+      poly(ink,-15,-6,-11,-8,-7,-5,-3,9,-13,3);
+      poly(parka[4],-14,-5,-11,-7,-8,-5,-4,7,-12,2);
+      poly(sea[3],-12,-6,-9,-5,-6,3,-11,-1);
+      line(parka[5],-14,-5,-11,1);
+      line(rigging[3],-4,11,4,11);rect(alloy[1],-2,8,5,6);rect(alloy[3],-1,9,3,3);
+      dot(ice,0,10);dot(aqua[3],1,10);
+    }
+  }
+
+  function seaArm(sx,sy,x,y,far,open,bend=1,badge=true) {
+    const dx=x-sx,dy=y-sy,d=hypot(dx,dy)||1;
+    const arc=Math.sqrt(max(0,225-.25*d*d))*bend;
+    const ex=round((sx+x)*.5-arc*dy/d),ey=round((sy+y)*.5+arc*dx/d),k=far?0:1;
+    at(0,0);
+    limb(sx,sy,ex,ey,7,5,parka,far);
+    const arm=axis(sx,sy,ex,ey),n=hypot(sx-ex,sy-ey);
+    arm(parka[k+3],-5,-3,1,-6,n-3,-4,n-7,3,0,5,-4,3);
+    arm(parka[k+4],-4,-3,1,-6,n-3,-4,4,-3,-3,3);
+    if(!far&&badge)sunPatch(mix(sx,ex,.24),mix(sy,ey,.24));
+    at(0,0);
+    limb(ex,ey,x,y,5,4,parka,far);
+    const sleeve=axis(ex,ey,x,y),m=hypot(x-ex,y-ey);
+    sleeve(parka[k+3],-3,-3,0,-4,m-4,-3,m-6,3,3,2);
+    sleeve(parka[k+4],-3,-3,0,-4,m-4,-3,m-6,0,2,-1);
+    sleeve(parka[k+1],0,4,3,0,3,3,6,0,5,4);
+    sleeve(ink,m-9,-5,m-4,-5,m-4,5,m-9,5);
+    sleeve(rigging[k+1],m-8,-4,m-5,-4,m-5,4,m-8,4);
+    sleeve(rigging[k+3],m-8,-4,m-7,-4,m-7,3,m-8,3);
+    at(x,y);
+    tile(ink,0,0,5,5,2);tile(sea[k],0,0,4,4,2);
+    tile(sea[k+1],0,-1,3,2,1);line(alloy[k+2],-1,-3,2,-3);
+    for(let i=-1;i<=1;i++) {
+      line(ink,1,i*2,open?8:4,i*(open?4:2));
+      line(sea[k+2],2,i*2-1,open?8:4,i*(open?4:2)-1);
+    }
+  }
+
+  // Double-fluked boarding hook. The ferrule, edge glint and the trailing
+  // streak in fx.js share a single point on the end of the shank.
+  const fluke=26;
+  function handHook(x,y,angle,shine,t) {
+    const u=cos(angle),v=sin(angle);
+    at(0,0);
+    const a=axis(x,y,x+u,y+v);
+    a(ink,-10,-3,-3,-3,-3,3,-10,3);
+    a(rigging[3],-9,-2,-4,-2,-4,2,-9,2);
+    a(gold[4],-9,-2,-7,-2,-7,2,-9,2);
+    a(ink,4,-3,21,-3,27,0,21,3,4,3);
+    a(hookSteel[2],5,-2,21,-2,25,0,21,2,5,2);
+    a(hookSteel[4],5,-2,21,-2,25,0,5,0);
+    for(const s of [-1,1]) {
+      a(ink,18,0,16,s*5,11,s*6,8,s*4,10,s*9,15,s*11,22,s*8,26,0);
+      a(hookSteel[2],19,0,17,s*5,12,s*7,9,s*5,12,s*9,15,s*10,21,s*7,25,0);
+      a(hookSteel[4],22,0,18,s*6,12,s*8,16,s*9,21,s*7,25,0);
+      a(white,21,s*4,21,s*7,14,s*9,19,s*6);
+      a(hookSteel[3],20,s*2,14,s*5,15,s*2);
+    }
+    a(gold[2],6,-4,10,-4,10,4,6,4);
+    a(gold[4],7,-4,9,-4,9,3,7,3);
+    a(gold[4],20,-2,26,0,20,2);
+    line(white,x+10*u,y+10*v,x+25*u,y+25*v);
+    chargeGlint(x+fluke*u,y+fluke*v,t,gold,shine);
+  }
+
+  // Each broadside lasts six ticks. Rotate both wrists in depth and
+  // project the muzzles with the same recoil used to draw the pistols.
+  function broadside(k) {
+    const spin=ease((k-4)/4)*(1-ease((k-61)/6));
+    const beat=max(0,k-8);
+    const turn=min(54,beat)*PI/9;
+    const c=cos(turn),s=sin(turn),back=c<0;
+    const bob=sin(turn*2),kick=k>=8&&k<=58?max(0,1-(beat%6)/3):0;
+    const hx=round(-2+3*spin-2*s),hy=round(-32-spin*(2+2*bob));
+    const cx=round(hx+3*s-4*(1-spin)),cy=round(hy-22-spin*kick);
+    const guns=[1,-1].map(dir=>{
+      const z=dir*s,side=dir*c,sign=side<0?-1:1;
+      const proj=sign*Math.sqrt(abs(side));
+      const sx=cx+round(side*10),sy=cy+2+round(z*2);
+      const x=sx+round(dir*4*(1-spin)+proj*(25-2*kick)*spin);
+      const y=sy+round(16*(1-spin)+(16-11*z+2*dir*bob-2*kick)*spin);
+      const pitch=(1-spin)*.9+spin*(.12-.15*kick+.09*dir*bob);
+      const dx=sign*cos(pitch),dy=sin(pitch),len=round(6+13*abs(proj));
+      return {sx,sy,x,y,z,dx,dy,len,tipX:round(x+dx*len+sign*dy*5),tipY:round(y+dy*len-sign*dx*5)};
+    });
+    return {hx,hy,cx,cy,spin,turn,back,c,s,guns};
+  }
+  window.feiGuns=k=>broadside(k).guns.map(({tipX,tipY,dx,dy,z})=>({x:tipX,y:tipY-1,dx,dy,z}));
+
+  function boardingPistol({x,y,dx,dy,z,len}) {
+    const side=dx<0?-1:1,r=len;
+    at(0,0);
+    const paint=axis(x,y,x+dx,y+dy);
+    const a=(c,...p)=>paint(c,...p.map((n,i)=>i%2?n*side:n));
+    a(ink,-6,-9,r,-9,r+1,-1,7,0,2,8,-5,8,-3,0,-6,-1);
+    a(rigging[2],-2,-1,4,-1,0,7,-4,7);
+    a(sea[2],-5,-8,r-1,-8,r,-2,3,-2,0,-1,-5,-2);
+    a(alloy[3],-5,-8,r-1,-8,r-1,-5,-5,-5);
+    a(white,-4,-8,r-3,-8,r-3,-7,-4,-7);
+    a(rigging[2],r-7,-9,r-3,-9,r-3,-2,r-7,-2);
+    a(gold[3],r-6,-9,r-4,-9,r-4,-4,r-6,-4);
+    a(gold[5],r-6,-9,r-4,-9,r-4,-7,r-6,-7);
+    a(aqua[3],r-3,-4,r,-4,r,-3,r-3,-3);
+    a(sea[3],-5,-1,2,-1,1,2,-3,3,-5,2);
+    if(z>.7) {
+      at(x+dx*len+side*dy*5,y+dy*len-side*dx*5);
+      tile(ink,0,0,3);tile(alloy[3],0,0,2);tile(ink,0,0,1);
+    }
+  }
+  function seaSpin(k,t) {
+    const {hx,hy,cx,cy,spin,turn,back,c,s,guns}=broadside(k);
+    const [far,near]=s<0?guns:[guns[1],guns[0]];
+    const stride=round(14*(1-spin)+spin*(10+4*cos(turn-.4)));
+    const dir=s>0?-1:1;
+    const width=round(7+3*abs(c));
+    seaCoat(hx,hy,t,.22*spin,false,turn,spin);
+    seaBoot(true,hx-4,hy,-stride,-5-6*max(0,s),-stride+4*dir,hy*.55,-1);
+    seaBoot(false,hx+4,hy,stride,-5+6*min(0,s),stride+4*dir,hy*.6,1);
+    seaCoat(hx,hy,t,.22*spin,true,turn,spin);
+    seaArm(far.sx,far.sy,far.x,far.y,true,false,.5*Math.sign(far.dx));
+    boardingPistol(far);
+    seaHarness(hx,hy,cx,cy,back,width);
+    sailorFace(cx+round(-3*s),cy-1,false,dir,back);
+    seaArm(near.sx,near.sy,near.x,near.y,false,false,.45*Math.sign(near.dx),abs(s)<.94);
+    boardingPistol(near);
+  }
+  const deckStance=[0,0,-38,2,-60,-7,-35,25,-50,-28,0,.06];
+  // Tick, hips, collar, hook hand, free hand, hook angle, step and coat lift.
+  const castLine=[
+    [2,-5,-34,-9,-54,-22,-60,15,-44,-95,-1,.2],
+    [4,0,-35,5,-56,21,-54,10,-30,-27,4,.75],
+    [7,7,-34,16,-52,37,-45,4,-30,-2,8,1],
+    [9,8,-35,17,-52,40,-43,-1,-31,0,10,1.08],
+    [12,2,-30,9,-50,28,-41,19,-40,-5,6,1.2],
+    [16,4,-32,16,-52,23,-42,12,-41,-6,9,1.6],
+    [19,6,-32,14,-53,16,-36,8,-36,-10,7,.95],
+    [21,8,-35,17,-54,29,-41,6,-36,-3,11,1.32],
+    [24,7,-38,12,-59,25,-51,3,-36,-42,10,1.15],
+    [29,2,-36,7,-57,9,-40,20,-43,-19,3,.54]
+  ];
+  const slackLine=[
+    [9,8,-35,17,-52,40,-43,-1,-31,0,10,1.08],
+    [13,3,-35,9,-54,28,-39,6,-36,0,7,.86],
+    [18,-4,-34,-5,-55,2,-33,18,-44,-12,-1,.51],
+    [22,-6,-35,-9,-55,-19,-34,16,-46,-32,-2,.29]
+  ];
+  function deckCast(k,miss) {
+    return shearPose(deckStance,miss&&k>9?slackLine:castLine,k,33);
+  }
+  window.feiHook=(k,tether)=>{
+    const [,,,,,x,y]=deckCast(k,tether===false);
+    return {x:round(x),y:round(y)-1};
+  };
+
+  function boardingStrike(f,k,heavy) {
+    if(f.variant==='hook'||f.route==='L')return deckCast(k,!f.action?.tether);
+    const def=f.action?.def,hit=def?.hits?.[0];
+    const d=(def?.length??(heavy?31:18))-1;
+    const air=f.variant==='air'||f.route==='AK'||f.route==='AJ';
+    const rising=f.route==='M'||f.variant==='rising';
+    const sweep=f.variant==='sweep'||f.route==='JK'||f.route==='JJJ';
+    const back=f.variant==='cross'||f.route==='JJ';
+    const strike=hit?.start??(heavy?11:5),reach=(hit?.reach??(heavy?62:51))-fluke;
+    // In the two-hit routes the second hand path has to hit its own
+    // target after the first sweep has already cancelled.
+    const follow=def?.hits?.[1];
+    if(follow) {
+      const second=follow.start,r=follow.reach-fluke;
+      const reverse=f.route==='JKL';
+      const pair=[
+        [strike*.56,-4,-34,-5,-54,-18,reverse?-57:-28,17,-42,reverse?-65:38,-2,.5],
+        [strike,8,-33,17,-51,reach,reverse?-45:-34,3,-34,0,9,1],
+        [(strike+second)*.5,2,-36,4,-56,reverse?0:-9,reverse?-31:-68,16,-36,reverse?49:-109,5,1.25],
+        [second,10,-30,21,-47,r,-41,0,-33,0,13,1.5],
+        [second+4,9,-34,18,-50,r+1,reverse?-51:-32,0,-37,reverse?-44:52,13,1.35],
+        [second+9,3,-36,8,-56,14,-36,18,-37,-10,6,.6]
+      ];
+      return shearPose(deckStance,pair,k,d);
+    }
+    const u=k<strike?10*k/strike:10+(k-strike)*20/(d-strike);
+    const load=5*ease((f.charge||0)*4);
+    const t=f.variant==='charge'?load:max(u,heavy?load:0);
+    const line=air?[
+      [5,-3,-39,-7,-60,-21,-72,15,-42,-134,-3,.7],
+      [8,1,-38,8,-58,11,-75,1,-39,-39,6,1.05],
+      [10,8,-34,17,-51,reach+3,-42,0,-40,25,11,1.35],
+      [15,6,-35,18,-50,reach,-34,2,-30,49,8,1.35],
+      [22,2,-37,11,-56,18,-36,18,-36,23,4,.82]
+    ]:rising||back?[
+      [5,-3,-27,-2,-47,-20,-26,22,-46,47,-2,.75],
+      [8,0,-34,10,-54,13,-26,13,-35,27,5,1],
+      [10,6,-36,15,-55,reach+1,-36,2,-33,-13,9,1.35],
+      [15,8,-43,12,-63,33,-62,0,-38,-51,11,1.45],
+      [20,4,-39,6,-60,29,-60,16,-39,-68,7,.75]
+    ]:f.variant==='drive'?[
+      [5,-3,-31,-9,-50,-30,-34,9,-44,33,-1,.72],
+      [8,5,-28,17,-46,2,-34,15,-32,25,8,1.23],
+      [10,13,-30,25,-48,reach,-42,2,-37,0,13,1.54],
+      [15,13,-34,24,-51,reach,-52,3,-32,-38,12,1.21],
+      [21,7,-35,14,-54,18,-42,17,-34,-17,8,.87]
+    ]:heavy||sweep?[
+      [5,-5,-34,-11,-54,-32,-65,14,-39,-123,-4,.65],
+      [7,-3,-39,-3,-61,-14,-86,13,-36,-88,1,.89],
+      [8,2,-41,8,-63,17,-83,6,-41,-48,6,1.24],
+      [10,9,-31,21,-49,reach,-42,-1,-37,4,13,1.52],
+      [13,11,-27,24,-44,reach,-33,-1,-35,47,14,1.4],
+      [17,8,-29,17,-46,23,-30,3,-31,63,11,1.1],
+      [23,3,-34,9,-54,11,-36,21,-37,9,5,.48]
+    ]:[
+      [5,-4,-35,-5,-56,-21,-36,19,-51,-17,-3,.22],
+      [8,1,-34,7,-54,12,-43,9,-34,-17,5,.82],
+      [10,6,-34,15,-54,reach,-40,1,-37,0,9,1.08],
+      [14,7,-35,15,-55,reach+2,-41,2,-35,3,9,.92],
+      [20,4,-36,9,-57,14,-40,17,-41,-8,5,.45]
+    ];
+    return shearPose(deckStance,line,t,30);
+  }
+  window.feiTip=(f,k)=>{
+    if(f.route==='L'&&(!f.action?.tether||k<20))return null;
+    const [,,,,,x,y,,,deg]=boardingStrike(f,k,f.route?.endsWith('K')||f.variant==='hookHeavy');
+    const a=deg*PI/180;
+    return {x:round(x+fluke*cos(a)),y:round(y+fluke*sin(a))-1,angle:a};
+  };
+
+  function drawFei(pose,tick,p,f,grip) {
+    const active=strikes.includes(pose),air=pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
+    const walk=pose==='walk',guard=pose==='guard',hurt=pose==='hurt',fall=pose==='ko';
+    const daze=pose==='daze'&&dazeMotion(p);
+    const t=tick*2*PI/61,bob=sin(t),sway=cos(t),step=walk?sin(tick*PI/10):0,lift=walk?cos(tick*PI/10):0;
+    const def=f.action?.def,k=f.action?.time??round(p*((def?.length??(pose==='ultimate'?76:pose==='special'?34:pose==='heavy'?31:18))-1));
+    const cast=pose==='special'&&(f.route==='L'||!f.route);
+    const ready=[0,sway,-38+bob+abs(step)*3,2+sway+(walk?6:0),-60+2*bob+abs(step)*3,
+      -7+step*10,-35+2*bob,-9*step+25,-51+2*bob+3*step,-28+5*sway+17*step,0,walk?.78:.06];
+    let frame=ready;
+    if(grip) {
+      const {hx,hy,cx,cy,x,y,u,v,wind}=grip;
+      frame=[0,hx,hy,cx,cy,x,y,u,v,0,0,wind];
+    } else if(pose==='ultimate') {
+      if(k>=4&&k<=67)return seaSpin(k,t);
+      frame=shearPose(deckStance,[[4,-2,-32,-6,-54,-14,-34,12,-36,62,-3,.5],
+        [67,2,-32,6,-54,-10,-36,15,-36,36,6,.68]],k,75);
+    } else if(cast)frame=deckCast(k,f.action&&!f.action.tether);
+    else if(active)frame=boardingStrike(f,k,pose==='heavy');
+    else if(guard) {
+      const lock=f.parry?sin((9-f.parry)*PI/9):0;
+      frame=[0,-3+4*lock,-32,0,-52,19+9*lock,-39,18,-50,-71+19*lock,-3,.45];
+    } else if(daze) {
+      const {sway,drag,sink,weight}=daze;
+      frame=shearTween(ready,[0,sway*3,-38+9*sink,sway*9+3,-60+11*sink,
+        -11+13*drag,-30+7*sink,17+sway*11,-34+8*sink,40+9*sway,0,.16],weight);
+    } else if(hurt||fall) {
+      frame=shearTween([0,-6,-31,-16,-48,-31,-27,11,-33,21,-2,.66],fall?
+        [0,0,-35,-1,-56,-5,-30,10,-29,0,-7,0]:ready,fall?p*2:p);
+    } else if(air)frame=[0,0,-39,9,-60,-17,-42,31,-50,9,0,.98];
+    else if(pose==='win')frame=shearPose(ready,[
+      [7,-4,-35,-6,-55,-21,-42,14,-38,-75,-2,.5],
+      [17,3,-41,3,-63,-20,-81,14,-40,-113,-4,1],
+      [24,1,-39,3,-62,-14,-80,15,-37,-98,-5,.7],
+      [35,0,-39,1,-62,-18,-77,14,-38,-109,-5,.26]
+    ],p*35,35);
+    const [,hx,hy,cx,cy,x,y,u,v,angle,stride]=frame.map(round),wind=frame[11];
+    const reel=cast&&f.action?.tether?ease((k-10)/3)*(1-ease((k-17)/3)):0;
+    const bx=grip?grip.bx:walk?-16*step:air?-19:-17+stride*.15-7*reel;
+    const by=grip?grip.by:air?-18:-5-11*max(0,-lift)-6*reel;
+    const fx=grip?grip.fx:walk?16*step:air?9:13+stride;
+    const fy=grip?grip.fy:air?-17:-5-11*max(0,lift);
+    seaCoat(hx,hy,t,wind,false);
+    seaBoot(true,hx-4,hy,bx,by,(hx+bx)/2+(walk||air?7:0),(hy+by)/2);
+    seaBoot(false,hx+4,hy,fx,fy,(hx+fx)/2+(air?17:10),(hy+fy)/2-(air?14:4));
+    seaCoat(hx,hy,t,wind,true);
+    seaArm(cx+8,cy+2,u,v,true,grip?.open,u<cx?-1:1);
+    seaHarness(hx,hy,cx,cy);
+    sailorFace(cx+(hurt?0:3),cy-1+round(daze?3*daze.drop:guard?2:0),
+      hurt||fall||!!daze||grip?.victim,1,false,sin(t*.5)>.996);
+    const launched=cast&&k>=4&&k<(f.action?.tether?20:18);
+    seaArm(cx-8,cy+2,x,y,false,grip?.open||launched,1);
+    if(!grip&&!launched&&!fall)handHook(x,y,angle*PI/180,pose==='heavy'?heavyCoil(f):0,t);
+  }
+  // Zenith. Straight hair, ivory cloth and a wide satin bow.
+  const raven=ramp('0d091b 1d1127 382039 5d3642 976151 d19568');
+  const armour=ramp('080918 16152d 2c2948 4c486b 9185a2 d0c6d5');
+  const scarlet=ramp('3c1128 771132 ba123d fc344c ff7471 ffe8ba');
+  const cocoa=ramp('260e21 49192a 71332c b15a35 e8915a ffcb87');
+  const ferrule=ramp('301323 883023 c45d22 ffba18 ffd746 fff7a5');
+
+  function zenHair(x,y,t,wind,side) {
+    at(x,y);
+    const g=round(1.5*sin(t)+wind*16),h=round(1.6*cos(t)+wind*11);
+    const a=(color,...pts)=>poly(color,...pts.map((n,i)=>i%2?n:n*side));
+    const p=(color,...pts)=>path(color,...pts.map((n,i)=>i%2?n:n*side));
+    // Long, straight lengths falling down either side of the neck.
+    a(raven[0],-12,-13,12,-13,15-g,18-h,10-g,22-h,8-g,18-h,5-g,23-h,-4-g,20-h,
+      -7-g,26-h,-12-g,24-h,-15-g,28-h,-18-g,23-h,-20-g,25-h,-14,-6);
+    a(raven[1],-13,-11,11,-12,13-g,20-h,6-g,17-h,4-g,21-h,0-g,15-h,
+      -9-g,22-h,-11-g,19-h,-14-g,26-h,-17-g,21-h,-14,-4);
+    a(raven[2],-14,-9,-10,-7,-16-g,23-h,-15-g,8-h,-18-g,16-h);
+    p(raven[3],-12,-9,-15-g,17-h);
+    p(raven[2],-7,-12,-12-g,20-h);
+    p(raven[2],10,-9,12-g,14-h);
+    p(raven[3],12,-10,14-g,16-h);
+  }
+  const faceCloth=ramp('422139 8b605d c88d73 ebd1b6 fff2d8 fffff4');
+  const lips=ramp('883048 c75068 fa8d8e ffc7b6');
+  function zenMask(x,y,hurt,side,back) {
+    at(x,y);
+    const a=(color,...pts)=>poly(color,...pts.map((n,i)=>i%2?n:n*side));
+    const p=(color,...pts)=>path(color,...pts.map((n,i)=>i%2?n:n*side));
+    const m=faceCloth;
+    tile(raven[0],-side,-12,12,13,6);
+    tile(raven[1],-side,-13,11,11,5);
+    a(raven[2],-12,-14,-10,-21,-5,-25,3,-25,8,-21,4,-21,-4,-19);
+    p(raven[3],-9,-21,-5,-24,2,-24,6,-22);
+    if(back) {
+      a(raven[1],-10,-12,9,-13,10,6,4,3,1,6,-6,4,-10,8);
+      p(raven[3],-6,-13,-6,4);p(raven[2],3,-12,5,4);
+    } else {
+      // Soft ivory cloth. Eye openings sit above the yellow nose stud.
+      a(m[0],-7,-15,10,-16,12,-12,12,-6,10,-1,7,2,3,2,-1,0,-5,-5);
+      a(m[3],-6,-15,9,-16,11,-12,11,-6,9,-1,6,1,3,1,-1,-2,-5,-7);
+      a(m[4],-3,-15,9,-15,11,-11,11,-6,9,-2,6,0,2,-1,-2,-5);
+      a(m[5],-2,-14,8,-15,10,-10,9,-6,5,-4,0,-5,-2,-8);
+      for(const [u,w] of [[1,4],[9,2]]) {
+        tile(m[2],u*side,-10,w,2,1);
+        tile(raven[0],u*side,-10,w,1,1);
+        if(!hurt) {
+          p(m[4],u-w+1,-9,u+w-1,-9);
+          tile(raven[1],(u+1)*side,-10,1,1,0);
+          dot(white,u*side,-10);
+        }
+      }
+      tile(gold[3],6*side,-6,1,1,0);
+      dot(gold[4],6*side,-6);dot(lemon,6*side,-7);
+      p(m[3],2,-4,4,-3,9,-3);
+      p(lips[1],3,-2,5,-3,6,-2,7,-3,8,-2);
+      p(lips[0],4,-2,7,-2);p(lips[2],5,-1,7,-1);dot(lips[3],6*side,-1);
+      p(m[5],4,0,7,0);
+      // A smooth curtain of hair frames the nearer edge of the mask.
+      a(raven[1],-13,-17,-6,-17,-5,-6,-4,9,-7,5,-7,12,-11,7);
+      p(raven[3],-9,-11,-9,-2,-8,6);p(raven[2],-7,-7,-6,5);
+    }
+    a(ink,-13,-19,-6,-22,6,-22,10,-20,11,-14,2,-14,-7,-13,-13,-12);
+    p(armour[2],-10,-18,-5,-20,6,-20,9,-19);
+    p(armour[1],-9,-15,1,-16,10,-16);
+    if(back)return;
+    // The satin loops are round and broad, with a pinched centre.
+    for(const s of [-1,1]) {
+      const u=(-9+5*s)*side,v=-18-s;
+      tile(ink,u,v,5,5,3);tile(scarlet[2],u,v,4,4,2);
+      tile(scarlet[3],u,v-1,4,3,2);tile(scarlet[4],u,v-2,2,1,1);
+      p(scarlet[1],-9,-18,-9+6*s,v+2);
+      p(scarlet[4],-9,-19,-9+4*s,v-1);
+    }
+    tile(scarlet[1],-9*side,-18,3,3,2);tile(scarlet[3],-9*side,-18,2);dot(scarlet[5],-10*side,-19);
+  }
+  function zenSuit(hx,hy,cx,cy,side,back) {
+    at(0,0);
+    limb(hx,hy,cx,cy+3,8,9,armour,false);
+    for(const s of [-1,1]) {
+      const x=cx+s*6,u=hx+s*4;
+      span(ink,x,cy+2,u,hy-4,2);
+      span(armour[3],x,cy+3,u,hy-6,1);
+      line(scarlet[3],x+s*2,cy+3,u+s*2,hy-8);
+      line(armour[4],x-s,cy+3,x-s,cy+6);
+    }
+    at(cx,cy);
+    tile(ink,0,1,8,4);
+    tile(ink,0,1,8,5,4);
+    path(armour[2],-7,0,-4,4,-2,5,3,5,6,3,7,0);
+    path(armour[3],-6,0,-3,3,1,4,5,3,6,1);
+    if(back) {
+      tile(ink,0,10,6,6,2);tile(armour[2],0,10,5,5,2);
+      for(let i=-1;i<2;i++)path(scarlet[3],-4,8+i*2,0,10+i*2,4,8+i*2);
+    } else {
+      path(armour[4],-3,7,1,10,4,8);
+      line(scarlet[4],0,6,0,10);dot(white,1,8);
+    }
+    at(hx,hy);
+    tile(ink,0,-2,9,4);rect(armour[2],-8,-4,17,4);
+    line(scarlet[3],-8,-4,8,-4);
+    tile(ink,side*2,-3,3,2,0);rect(alloy[4],side*2-2,-4,5,3);
+    rect(armour[1],side*2-1,-3,3,1);
+    tile(ink,-7*side,0,4,4,1);tile(armour[2],-7*side,0,3,3,1);line(scarlet[3],-9*side,-1,-5*side,-1);
+  }
+  function zenLeg(far,hx,hy,x,y,lift,dir=1) {
+    at(0,0);
+    const k=far?0:1,u=round((hx+x)/2+(far?2:8)*dir+lift*.6),v=round((hy+y)/2-3-lift);
+    limb(hx,hy,u,v,6,4,armour,far);
+    const band=axis(hx,hy,u,v);
+    band(ink,5,-6,9,-6,11,5,7,5);band(scarlet[k+1],6,-5,7,-5,9,5,8,5);
+    limb(u,v,x,y,5,4,armour,far,true);
+    line(scarlet[k+2],u+3*dir,v+2,x+2*dir,y-4);
+    tile(ink,u,v,4,4,2);tile(armour[k+1],u,v,3,3);
+    line(alloy[k+2],u-2,v-2,u+2,v-2);rect(scarlet[k+2],u-2,v,5,1);
+    at(x,y);
+    poly(ink,-4*dir,-4,3*dir,-4,5*dir,-1,10*dir,1,10*dir,5,-4*dir,5);
+    poly(armour[k+1],-3*dir,-3,3*dir,-3,4*dir,0,9*dir,2,8*dir,3,-3*dir,3);
+    line(armour[k+3],2*dir,-2,7*dir,1);line(scarlet[k+2],-2*dir,3,8*dir,3);
+  }
+  function zenArm(far,sx,sy,x,y,side) {
+    at(0,0);
+    const dx=x-sx,dy=y-sy,d=hypot(dx,dy)||1,k=far?0:1;
+    const elbow=side*Math.sqrt(max(0,196-d*d*.25));
+    const ex=round((x+sx)/2-elbow*dy/d),ey=round((y+sy)/2+elbow*dx/d);
+    limb(sx,sy,ex,ey,5,4,armour,far);
+    tile(ink,sx,sy,6,5,2);tile(armour[k+1],sx,sy,5,4,2);
+    path(scarlet[k+2],sx-4,sy-1,sx,sy+1,sx+4,sy-1);
+    line(armour[k+3],sx-3,sy-3,sx+3,sy-3);
+    limb(ex,ey,x,y,4,3,armour,far,true);
+    const a=axis(x,y,ex,ey);
+    a(scarlet[k+1],2,-4,7,-4,8,4,3,4);a(scarlet[k+3],4,-4,6,-4,7,3,5,3);
+  }
+  function zenHand(x,y,open) {
+    at(x,y);
+    tile(ink,0,0,4,4);tile(armour[2],0,0,3,3);line(armour[4],-1,-3,2,-3);
+    for(let i=-1;i<=1;i++)line(armour[3],1,i*2,open?7:3,open?4*i:2*i);
+  }
+
+  // Tick, hips, collar, front wrist / pitch / length, rear wrist / pitch /
+  // length, step and hair lift. A zero rear length means a two-handed grip.
+  const poleReady=[0,0,-38,2,-60,5,-40,-37,52,22,-53,0,0,0,.1];
+  const pairedReady=[0,0,-38,2,-60,8,-37,-23,47,22,-52,-73,44,0,.15];
+  function staffStorm(f,k) {
+    const a=f.action,caught=a?.staffCatch,miss=f.variant==='miss'||(a&&!caught&&k>=14);
+    const start=[
+      [5,-6,-34,-10,-56,-19,-39,-12,49,6,-45,0,0,-3,.6],
+      [9,-3,-31,-3,-53,-9,-40,0,61,14,-40,0,0,3,.76],
+      [12,8,-31,17,-49,17,-42,0,223,37,-42,0,0,11,1.55]
+    ];
+    if(k<12)return shearPose(poleReady,start,k,111);
+    if(miss)return shearPose(poleReady,[...start,
+      [16,5,-32,11,-52,8,-42,0,96,29,-42,0,0,6,1],
+      [20,-1,-34,1,-56,1,-36,-9,48,21,-39,0,0,2,.45]
+    ],k,25);
+    if(k<=24) {
+      const h=a?.haul,u=clamp((k-12)/12),easeOut=u*(2-u);
+      const distance=h?(h.tx-h.fx)*h.face:240;
+      const tip=mix(distance,56,easeOut),x=mix(17,-7,easeOut),y=mix(-42,-30,easeOut);
+      return [k,8-14*easeOut,-31,17-26*easeOut,-49,x,y,0,max(12,tip-x),
+        min(x+20,tip-4),y,0,0,11-8*easeOut,1.55-easeOut];
+    }
+    const beats=[
+      [24,-6,-31,-9,-49,-7,-30,0,63,13,-30,0,0,3,.55],
+      [27,-4,-35,-4,-58,-14,-59,-71,52,13,-36,0,0,1,.7],
+      [30,1,-39,5,-60,-5,-80,-111,46,19,-43,-16,43,5,1]
+    ];
+    // Alternate the driving wrist every eight ticks. The other baton
+    // travels overhead during the rebound, ready for the next downbeat.
+    for(let i=0;i<6;i++) {
+      const far=i%2,at=33+8*i;
+      const down=far?[32,-38,42,32]:[27,-37,36,36];
+      const up=far?[0,-68,-111,46]:[23,-68,-66,45];
+      beats.push([at,10,-26,21,-43,...far?up:down,...far?down:up,12,1.4]);
+      beats.push([at+4,4,-35,10,-56,...far?[-6,-80,-107,42]:[23,-50,-21,39],
+        ...far?[33,-51,-20,39]:[23,-78,-69,42],8,.82]);
+    }
+    beats.push(
+      [81,-2,-25,2,-44,-14,-21,12,46,21,-56,-83,43,4,.62],
+      [83,7,-29,16,-48,23,-24,14,35,30,-53,-64,41,10,1.2],
+      [88,8,-43,11,-63,28,-63,-29,41,21,-62,-110,43,12,1.54],
+      [92,1,-36,1,-58,-14,-70,-117,45,20,-71,-39,45,5,.8],
+      [95,8,-44,17,-64,34,-69,-55,41,40,-71,-43,37,12,1.6],
+      [99,9,-41,17,-61,30,-62,-28,48,35,-57,-20,45,14,1.25],
+      [105,4,-33,11,-54,14,-33,13,42,24,-46,-62,42,8,.6]
+    );
+    return shearPose(pairedReady,beats,k,111);
+  }
+
+  function zenAttack(f,k,pose) {
+    const a=f.action,d=a?.def,v=f.variant||d?.variant;
+    const variant=v||(pose==='heavy'?'poleThrust':pose==='special'?'tripleSweep':'twirl');
+    if(pose==='ultimate'||f.route==='U'||variant==='staffStorm')return staffStorm(f,k);
+    if(variant==='twinSpin')return shearPose(pairedReady,[
+      [2,-4,-34,-5,-55,-13,-54,-114,43,22,-39,-34,46,-2,.72],
+      [4,6,-32,13,-53,26,-43,0,50,16,-37,47,44,8,1.32],
+      [7,5,-34,6,-55,-13,-56,173,47,23,-39,149,40,7,1.3],
+      [10,10,-31,18,-50,26,-40,294,45,36,-45,360,46,13,1.5],
+      [14,6,-35,13,-57,22,-44,378,46,28,-53,446,44,9,1.05],
+      [18,2,-37,4,-59,9,-39,338,47,16,-56,280,45,3,.45],
+      [20,0,-38,2,-60,8,-37,337,47,22,-52,287,44,0,.15]
+    ],k,20);
+    const hits=d?.hits,duration=(d?.length??(pose==='heavy'?32:pose==='special'?44:20))-1;
+    const hit=hits?.[0],contact=hit?.start??6;
+    const reach=hit?.reach??76;
+    if(variant==='poleThrust'||variant==='charge') {
+      const up=f.route==='KJJL'?-56:-42;
+      const limit=hit?.reach??98+38*(f.charge||0);
+      const prep=6*ease((f.charge||0)*4);
+      const time=variant==='charge'?prep:max(k,prep);
+      return shearPose(poleReady,[
+        [6,-6,-31,-9,-53,-23,-40,-8,55,0,-43,0,0,-4,.7],
+        [9,0,-33,6,-54,-9,up,0,65,15,up,0,0,2,.9],
+        [12,9,-31,21,-49,17,up,0,limit-17,38,up,0,0,14,1.6],
+        [16,9,-30,21,-48,16,up,0,limit-16,37,up,0,0,14,1.4],
+        [21,6,-32,10,-53,4,-39,0,63,25,-39,0,0,8,.86],
+        [26,3,-34,6,-56,1,-43,-27,48,23,-54,0,0,4,.37]
+      ],time,duration);
+    }
+    if(variant==='tripleSweep'||hits?.length>1) {
+      const beats=hits||[{start:7,reach:94},{start:16,reach:94},{start:26,reach:94}];
+      const keys=[];
+      for(let i=0;i<beats.length;i++) {
+        const {start,reach:r}=beats[i],reverse=i%2;
+        const before=i?(beats[i-1].start+start)/2:start*.52;
+        keys.push([before,-2,-34,-2,-54,-14,reverse?-33:-53,reverse?145:-132,54,12,-39,0,0,3,.83]);
+        keys.push([start,9,-31,19,-49,31,reverse?-34:-46,0,r-31,10,-37,0,0,12,1.43]);
+      }
+      const last=beats.at(-1).start;
+      keys.push([last+4,8,-31,17,-50,25,-39,beats.length%2?38:-69,51,8,-37,0,0,10,.93]);
+      keys.push([last+8,3,-35,8,-55,14,-40,-17,49,21,-44,0,0,5,.44]);
+      return shearPose(poleReady,keys,k,duration);
+    }
+    const reverse=variant==='rising'||f.route==='JJ'||f.route==='M';
+    const air=variant==='air'||f.route==='AJ'||f.route==='AK';
+    const end=reverse?-360:360;
+    const turn=k<contact?10*k/contact:10+20*(k-contact)/(duration-contact);
+    return shearPose(poleReady,[
+      [4,-4,-34,-6,-55,-17,reverse?-34:-65,reverse?119:-156,46,13,-43,0,0,-2,.52],
+      [7,1,-36,5,-57,5,reverse?-33:-69,reverse?52:-78,50,17,-36,0,0,6,1],
+      [10,8,-33,17,-51,27,reverse?-32:-42,air?15:0,reach-27,3,-37,0,0,10,1.5],
+      [15,8,-37,16,-56,24,reverse?-56:-40,reverse?-71:83,52,6,-36,0,0,11,1.1],
+      [20,5,-35,8,-56,11,-47,reverse?-182:183,49,13,-37,0,0,8,.83],
+      [25,2,-36,6,-58,17,-43,reverse?-275:261,46,20,-42,0,0,5,.49],
+      [30,0,-38,2,-60,5,-40,end-37,52,22,-53,0,0,0,.1]
+    ],turn,30);
+  }
+  function polePosition(frame,i) {
+    const j=5+i*4;
+    const x0=round(frame[j]),y0=round(frame[j+1]),angle=frame[j+2]*PI/180;
+    if(frame[j+3]<2)return null;
+    const l=min(frame[j+3],sin(angle)>.01?(-3-y0)/sin(angle):Infinity);
+    return {x0,y0,angle,l,x:round(x0+l*cos(angle)),y:round(y0+l*sin(angle))};
+  }
+  window.staffTips=(f,k)=>{
+    const frame=zenAttack(f,k,f.pose);
+    return [polePosition(frame,0),polePosition(frame,1)].filter(Boolean);
+  };
+
+  function zenStaff({x0,y0,angle,l},twin) {
+    at(0,0);
+    const tail=twin?-10:-23;
+    const a=axis(x0,y0,x0+cos(angle),y0+sin(angle));
+    const bar=(c,x,u,y,v)=>a(c,x,y,u,y,u,v,x,v);
+    const r=min(l,117-x0);
+    bar(ink,tail,r,-3,3);
+    bar(cocoa[2],tail+1,r,-2,2);
+    bar(cocoa[3],tail+1,r,-2,0);
+    bar(cocoa[4],tail+2,r,-2,-1);
+    bar(ferrule[2],max(tail+2,-12),min(r,15),-2,2);
+    bar(ferrule[3],max(tail+2,-12),min(r,15),-2,1);
+    bar(ferrule[5],max(tail+2,-12),min(r,15),-2,-1);
+    for(const i of [-7,6,10])if(i<r-3)a(ferrule[2],i,-2,i+2,-2,i,2,i-2,2);
+    for(const n of l===r?[tail+1,r-8,r-4]:[tail+1]) {
+      bar(ink,n,n+3,-3,3);bar(ferrule[3],n,n+2,-2,2);bar(ferrule[5],n,n+2,-2,0);
+    }
+  }
+  // Extend only the horizontal thrust on this fighter's own cached
+  // surface. The other fighters can keep their original working buffer.
+  function poleExtension(ctx,tip) {
+    const edge=X+115,end=X+tip.x,h=Y+tip.y;
+    for(const [dy,col] of ['#080a1b','#080a1b','#e8915a','#b15a35','#71332c','#71332c','#080a1b','#080a1b'].entries()){
+      ctx.fillStyle=col;ctx.fillRect(edge,h-4+dy,end-edge+1,1);
+    }
+    for(const x of [end-8,end-4]) {
+      ctx.fillStyle='#080a1b';ctx.fillRect(x,h-3,4,6);
+      ctx.fillStyle='#ffba18';ctx.fillRect(x,h-2,3,4);
+      ctx.fillStyle='#fff7a5';ctx.fillRect(x,h-2,3,2);
+    }
+    ctx.fillStyle='#080a1b';ctx.fillRect(end,h-3,2,6);
+  }
+
+  function drawZenith(pose,tick,p,f,grip) {
+    const t=tick*PI/34,bob=sin(t),walk=pose==='walk',fall=pose==='ko';
+    const hurt=pose==='hurt'||fall||grip?.victim;
+    const stride=walk?sin(tick*PI/11):0,lift=walk?cos(tick*PI/11):0;
+    const active=strikes.includes(pose)||pose==='ultimate';
+    const air=pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
+    const twin=f.twinStaff>0;
+    const end=(f.action?.def?.length??(pose==='ultimate'?112:pose==='special'?44:pose==='heavy'?32:20))-1;
+    const k=f.action?.time??round(p*end);
+    const stance=twin?pairedReady:poleReady;
+    const daze=pose==='daze'&&dazeMotion(p);
+    let frame=[0,cos(t),-38+bob+2*abs(stride),2+cos(t)+(walk?6:0),-60+bob*2+2*abs(stride),
+      stance[5]+stride*4,stance[6]+bob*2,stance[7]+stride*13+cos(t)*3,stance[8],stance[9]+stride*2,
+      stance[10]+bob*2+stride*3,stance[11]-stride*27,stance[12],0,walk?.94:.1];
+    if(grip)frame=[0,grip.hx,grip.hy,grip.cx,grip.cy,grip.x,grip.y,0,0,grip.u,grip.v,0,0,0,grip.wind];
+    else if(active)frame=zenAttack(f,k,pose);
+    else if(hurt)frame=shearTween([0,-5,-31,-16,-49,-21,-30,15,44,9,-40,-31,twin?42:0,-1,.82],
+      fall?[0,1,-37,0,-57,5,-34,0,0,9,-38,0,0,-5,0]:stance,fall?p*2:p);
+    else if(daze) {
+      const {sway,sink,weight}=daze;
+      frame=shearTween(stance,[0,sway*4,-38+9*sink,9*sway,-57+10*sink,
+        7*sway,-31+7*sink,19,49,16+sway*8,-36+7*sink,38,twin?39:0,-2,.24],weight);
+    } else if(pose==='guard') {
+      const push=f.parry?sin(PI*(9-f.parry)/9)*8:0;
+      frame=[0,-2+push*.5,-32,1,-54,17+push,-36,-79+push,46,20+push,-52,-107,twin?44:0,-2,.4];
+    } else if(air)frame=[0,1,-38,8,-58,-10,-39,17,56,26,-47,-62,twin?42:0,0,.8];
+    else if(pose==='win')frame=shearPose(stance,[
+      [6,-2,-33,-6,-54,-17,-42,-143,51,19,-47,0,twin?45:0,2,.3],
+      [15,3,-41,3,-63,17,-68,-348,55,14,-45,113,twin?47:0,4,1],
+      [23,0,-40,1,-63,18,-44,-432,56,12,-39,221,twin?46:0,-3,.76],
+      [32,0,-39,1,-61,20,-39,-451,61,11,-40,231,twin?43:0,-5,.26]
+    ],p*32,32);
+    const [,hx,hy,cx,cy,x,y,,,u,v,,,step]=frame.map(round),wind=frame[14];
+    const turn=f.variant==='twinSpin'?2*PI*clamp((k-4)/10):0,side=sin(turn)>.15?-1:1;
+    const back=cos(turn)<-.35;
+    const bx=grip?grip.bx:walk?-16*stride:air?-15:-16+step*.16;
+    const by=grip?grip.by:air?-14:-5-11*max(0,-lift)-6*max(0,sin(turn));
+    const fx=grip?grip.fx:walk?16*stride:air?10:12+step;
+    const fy=grip?grip.fy:air?-20:-5-11*max(0,lift)+5*min(0,sin(turn));
+    const a=!grip&&!fall&&polePosition(frame,0),b=!grip&&!fall&&polePosition(frame,1);
+    zenHair(cx,cy,t,grip?.victim?min(wind,.35):wind,side);
+    zenLeg(true,hx-4,hy,bx,by,air?4:0,side);
+    zenLeg(false,hx+4,hy,fx,fy,air?10:0,side);
+    zenArm(true,cx+7*side,cy+2,u,v,side);
+    if(b)zenStaff(b,true);
+    zenHand(u,v,grip?.open);
+    zenSuit(hx,hy,cx,cy,side,back);
+    zenMask(cx+2*side,cy-1+(daze?round(3*daze.drop):0),hurt||daze||sin(t*.5)>.995,side,back);
+    zenArm(false,cx-7*side,cy+2,x,y,side);
+    if(a) {
+      zenStaff(a,!!b);
+      if(pose==='heavy'&&a.x<114)chargeGlint(a.x,a.y,t,scarlet,heavyCoil(f));
+      if(!b&&abs((u-x)*sin(a.angle)-(v-y)*cos(a.angle))<4)zenHand(u,v);
+    }
+    zenHand(x,y,grip?.open);
+    if(a&&a.x>117)return {extension:a};
+  }
+  // Steve. His shaker is shared by hand animation, projectile art and
+  // the drinks overhead. Its cap is always 16 px ahead of its centre.
+  const chrome=ramp('0b1730 243765 4a6e98 89a9cf badeee ecfcff');
+  const tonic=ramp('092b36 0e4656 008a91 16d9c6 7cfdeb e1fff1');
+  const canvasVest=ramp('0c1725 1c2926 364832 627743 91a75f d5d985');
+  const parting=ramp('06071a 10132a 222747 364c78 5180ad a3ccff');
+  const steveInk={
+    0:ink,1:parting[1],2:parting[2],3:parting[3],4:parting[4],
+    a:sand[0],b:sand[1],c:sand[2],d:sand[3],e:sand[4],f:sand[5],w:white,l:lips[1]
+  };
+  const steveFace=[
+    '.......0000..00000........',
+    '.....0011110011121100.....',
+    '...0111232110123332210....',
+    '..012343321100123433210...',
+    '..1233221000000112332110..',
+    '.0122110010cdde001123210..',
+    '.012110010cdeeed001122110.',
+    '012210011cdeffeed01012210.',
+    '012100110cdeffed011011210.',
+    '01210110ccdeffeed01101110.',
+    '0101010cbdddeeffed0110100.',
+    '0011010ccabcccdecc0b0c00..',
+    '.00100acdb0000dec00000c0..',
+    '.00100bcceeeeceeeeedec00..',
+    '..0ccb0cdde000defec000c0..',
+    '..0cdc0cdeew00eefedew0c...',
+    '..0bcccdddeeedeefeeddec...',
+    '...bccbcccddeeeefdedecb...',
+    '....bbbccddddefdfedddecb..',
+    '.....abcccdeefedccabddc...',
+    '.....aacddeeeeddddeedb....',
+    '.....abccddddddeeeecdb....',
+    '....acbccdddcbbaabbb......',
+    '....acdbccdeddcllcdc......',
+    '....acdcbcccdddeeedb......',
+    '.....abccbbcccdddcb.......',
+    '......abbbaabbccbb........'
+  ].map(row=>Array.from(row,c=>steveInk[c]));
+  function steveHead(x,y,t,wind,hurt) {
+    at(x,y);
+    for(let j=0;j<steveFace.length;j++)for(let i=0;i<26;i++) {
+      const c=steveFace[j][i];
+      if(c)dot(c,i-13,j-25);
+    }
+    if(hurt||sin(t*.47)>.994) {
+      rect(sand[3],-2,-11,4,2);rect(sand[3],6,-11,3,2);
+      line(ink,-2,-11,2,-10);line(ink,6,-10,8,-11);
+    }
+    if(hurt) {
+      rect(sand[3],-2,-4,8,3);line(sand[0],1,-3,5,-4);
+    }
+    const sweep=round(wind*4+sin(t)*1.2);
+    path(parting[1],-7,-19,-9,-15,-11-sweep,-10);
+    path(parting[3],-6,-21,-9,-18,-9-sweep,-13);
+    path(parting[2],4,-21,8,-17,9,-14);
+    path(parting[1],-3,-21,-6,-17,-7,-11,-6,-8);
+    path(parting[3],-5,-20,-7,-16,-7,-13);
+    path(parting[1],4,-19,7,-16,8,-11);
+    path(parting[3],3,-20,6,-18,8,-14);
+    dot(parting[4],-8,-20);dot(parting[4],5,-22);
+  }
+  function silverShaker(x,y,angle,t,part=0) {
+    at(0,0);
+    const u=cos(angle),v=sin(angle),a=axis(x,y,x+u,y+v);
+    if(part<=0) {
+      a(ink,-13,-5,2,-7,5,-7,5,7,2,7,-13,5);
+      a(chrome[1],-12,-4,3,-6,4,-5,4,5,3,6,-12,4);
+      a(chrome[3],-11,-4,2,-6,5,-5,4,3,-11,2);
+      a(chrome[4],-10,-3,3,-5,3,-2,-10,-1);
+      a(white,-10,-3,3,-5,3,-4,-10,-2);
+      a(chrome[2],-10,1,3,0,3,2,-10,2);
+      a(chrome[4],-11,3,3,4,3,5,-11,4);
+      a(chrome[4],-12,-3,-10,-3,-10,4,-12,4);
+      if(part<0) {
+        a(tonic[4],2,-6,4,-6,4,6,2,6);
+        return;
+      }
+    }
+    a(ink,2,-7,6,-7,8,-5,11,-4,17,0,11,4,8,5,6,7,2,7);
+    a(chrome[1],3,-6,7,-5,15,0,7,5,3,6);
+    a(tonic[1],2,-6,6,-6,6,6,2,6);
+    a(tonic[3],3,-6,5,-6,5,5,3,5);
+    a(white,3,-5,5,-5,5,-2,3,-2);
+    a(chrome[3],6,-5,8,-4,16,0,6,4);
+    a(white,7,-4,15,0,9,-1,7,1);
+    a(ferrule[4],9,-3,11,-3,11,2,9,3);
+    line(white,x+12*u,y+12*v,x+16*u,y+16*v);
+    if(sin(t*2.5)>.52) {
+      at(x+14*u,y+14*v);
+      line(tonic[4],-3,0,3,0);line(white,0,-4,0,4);tile(white,0,0,1);
+    }
+  }
+  let shakerLayer;
+  window.drawShaker=(ctx,x,y,angle=0,t=0)=>{
+    if(!shakerLayer) {
+      base.fill(0);
+      silverShaker(0,0,0,0);
+      expose(0,rigs.steve);
+      shakerLayer=document.createElement('canvas');
+      shakerLayer.width=35;shakerLayer.height=19;
+      shakerLayer.getContext('2d').putImageData(buffer,15-X,9-Y);
+    }
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.translate(round(x),round(y));ctx.rotate(angle);
+    ctx.drawImage(shakerLayer,-15,-9);
+    if(sin(t*.32)>.55) {
+      ctx.fillStyle='#f1ffff';ctx.fillRect(11,0,7,1);ctx.fillRect(14,-4,1,9);
+    }
+    ctx.restore();
+  };
+
+  function fieldVest(hx,hy,cx,cy) {
+    at(0,0);
+    limb(hx,hy-2,cx,cy+3,9,12,armour,false);
+    for(const s of [-1,1]) {
+      const upper=cx+s*8,lower=hx+s*6;
+      span(ink,upper,cy+1,lower,hy-2,5);
+      span(canvasVest[2],upper,cy+2,lower,hy-2,4);
+      span(canvasVest[3],upper-s,cy+2,lower-s,hy-6,3);
+      line(canvasVest[4],upper,cy+1,lower,hy-8);
+      line(rigging[4],upper-3*s,cy+3,lower-3*s,hy-6);
+      tile(ink,upper,cy+11,4,4,1);tile(canvasVest[2],upper,cy+11,3,3,1);
+      rect(canvasVest[3],upper-3,cy+9,7,2);rect(canvasVest[4],upper-2,cy+8,5,1);
+      dot(rigging[5],upper,cy+10);
+    }
+    at(cx,cy);
+    poly(ink,-8,-4,-3,-1,6,-1,10,2,9,9,5,6,3,11,0,6,-5,9);
+    poly(armour[2],-7,-3,-3,-1,2,5,-4,7);
+    poly(armour[2],7,-1,9,3,8,7,5,4);
+    path(armour[4],-6,-3,-5,1,-3,5,0,4);line(armour[3],6,4,7,0);
+    poly(sand[1],-2,-2,7,0,3,6);poly(sand[3],0,0,6,1,3,4);
+    dot(alloy[4],2,10);dot(alloy[4],2,13);
+    at(hx,hy);
+    tile(ink,0,-2,11,4);rect(rigging[2],-10,-4,21,4);
+    line(rigging[4],-10,-4,10,-4);
+    rect(ink,1,-5,6,5);rect(ferrule[3],2,-4,4,3);rect(rigging[1],3,-3,3,1);
+    tile(ink,-6,0,7,6,2);
+    for(const [i,pal] of [[0,tonic],[1,gold],[2,rose]]) {
+      const x=-11+4*i;
+      rect(pal[2],x,-3,3,6);rect(pal[4],x,-3,2,5);
+      rect(chrome[4],x+1,-6,1,4);rect(ferrule[3],x,-7,3,1);dot(white,x,-3);
+    }
+    rect(rigging[2],-12,1,13,4);rect(rigging[4],-11,1,11,1);rect(ferrule[4],-7,2,2,2);
+  }
+  function steveArm(far,sx,sy,x,y,bend=1) {
+    at(0,0);
+    const dx=x-sx,dy=y-sy,d=hypot(dx,dy)||1,arc=Math.sqrt(max(0,240-.25*d*d))*bend;
+    const ex=round((sx+x)/2-arc*dy/d),ey=round((sy+y)/2+arc*dx/d);
+    const sleeve=axis(sx,sy,ex,ey),n=hypot(ex-sx,ey-sy),k=far?0:1;
+    limb(sx,sy,ex,ey,6,5,armour,far);
+    limb(ex,ey,x,y,4,3,sand,far);
+    if(!far) {
+      sleeve(canvasVest[2],-4,-4,-1,-6,4,-5,4,5,-2,6,-5,4);
+      sleeve(canvasVest[3],-4,-4,-1,-6,2,-5,2,5,-1,5);
+      sleeve(canvasVest[4],-3,-4,-2,-5,0,-4,-1,5);
+      line(rigging[4],sx-2,sy-4,sx+1,sy-4);
+    }
+    sleeve(ink,n-7,-6,n-2,-6,n,6,n-5,6);
+    sleeve(armour[k+1],n-6,-5,n-3,-5,n-1,5,n-4,5);
+    sleeve(armour[k+2],n-6,-5,n-5,-5,n-3,5,n-4,5);
+    const band=axis(x,y,ex,ey);
+    band(ink,2,-4,6,-4,6,4,2,4);
+    band(chrome[k+1],3,-4,5,-4,5,3,3,3);
+    band(tonic[k+3],3,-3,5,-3,5,-1,3,-1);
+  }
+  function stevePalm(x,y,open,far=false) {
+    at(x,y);
+    const k=far?0:1;
+    tile(ink,0,0,4,4,2);tile(sand[k+1],0,0,3);
+    tile(sand[k+2],0,-1,3,2,1);
+    for(const i of [-1,0,1])line(sand[k+3],1,i*2,open?7:3,open?4*i:2*i);
+    path(sand[k+3],-2,-2,-1,-3,2,-3);
+  }
+
+  // Tick, hip, collar, shaker wrist, free palm, tilt, projected length,
+  // step and loose fringe. Only the cap and upper cone spring forward.
+  const barReady=[0,0,-38,2,-60,11,-41,24,-37,-60,5,0,.06];
+  const cocktailPose=[
+    [0,0,-38,2,-60,-18,-40,25,-40,-51,4,-2,.17],
+    [3,0,-35,3,-56,-19,-39,25,-39,-50,4,-2,.17],
+    [6,-2,-31,-2,-52,-21,-31,22,-31,-48,4,-1,.4],
+    [10,1,-43,2,-65,-23,-70,28,-70,-61,4,4,.93],
+    [14,0,-40,4,-62,-20,-77,26,-73,-72,4,5,.6],
+    [18,-3,-36,-4,-57,-14,-38,20,-49,-26,6,1,.32],
+    [21,-4,-32,-2,-53,8,-31,15,-38,-28,6,-1,.42],
+    [24,5,-42,8,-63,22,-81,7,-39,-75,6,7,1.2],
+    [27,5,-43,9,-64,18,-87,5,-40,-86,6,8,1],
+    [35,2,-38,3,-60,19,-58,10,-39,-45,6,3,.52],
+    [43,-3,-38,-2,-61,-19,-44,23,-60,-37,6,1,.28],
+    [54,1,-40,2,-64,-24,-67,26,-52,-72,6,2,.7],
+    [64,4,-34,10,-56,21,-48,13,-36,-30,6,6,.5],
+    [74,-2,-37,-2,-61,4,-43,18,-59,-49,6,-1,.25],
+    [81,1,-39,4,-62,19,-65,14,-40,-74,6,3,.39],
+    [83,2,-37,6,-60,20,-54,16,-41,-75,6,4,.5],
+    [87,3,-31,7,-52,18,-35,15,-39,-29,6,6,.68]
+  ];
+  window.shakerGlasses=k=>{
+    const [,,,,,x,y,u]=shearPose(barReady,cocktailPose,min(10,k),94);
+    // A pair of fans above the palms. Leave his face clear at the toss.
+    return Array.from({length:8},(_,i)=>{
+      const n=i%4,side=i<4?-1:1;
+      return {x:round(i<4?x:u)+side*(8*n-6),y:round(y)-(n%2?9:20)};
+    });
+  };
+  function mixPose(f,k,pose=f.pose) {
+    const def=f.action?.def,hit=def?.hits?.[0],route=f.route;
+    const v=f.variant||def?.variant;
+    const cast=route==='U'||pose==='ultimate'||v==='cocktails';
+    const end=(def?.length??(cast?95:pose==='special'?49:pose==='heavy'?30:21))-1;
+    if(cast)return shearPose(barReady,cocktailPose,k,94);
+    if(route==='P'||v==='cast')return shearPose(barReady,[
+      [5,-3,-34,-6,-54,-14,-40,18,-50,-37,5,-2,.4],
+      [10,6,-34,14,-53,34,-44,0,-32,-8,7,12,1.35],
+      [14,-4,-38,-9,-59,17,-53,4,-33,-27,5,9,1],
+      [21,-6,-34,-10,-54,-8,-36,19,-39,-51,5,4,.6]
+    ],k,end);
+    if(v==='pour'||v==='charge'||route==='K'||(pose==='heavy'&&!route)) {
+      // The wrists stay at opposite ends while the drink is shaken.
+      const holding=v==='charge',load=ease((f.charge||0)*4);
+      const shake=holding?sin((f.clock??k)*.96):sin(k*.96)*(1-ease(k/7));
+      const s=5*shake;
+      const time=holding?5*load:max(k,load*5);
+      return shearPose(barReady,[
+        [5,-5,-35,-6,-56,-10+s,-34-s,6+s,-46-s,-37,7,-3,.55],
+        [7,-1,-37,4,-59,5,-39,18,-51,-43,7,3,.65],
+        [10,8,-31,18,-50,31,-43,3,-32,0,6,12,1.3],
+        [13,10,-29,20,-47,31,-37,1,-33,17,6,13,1.36],
+        [17,7,-32,16,-51,23,-42,9,-32,30,6,9,1.03],
+        [23,3,-34,9,-56,11,-35,20,-46,-37,5,5,.46]
+      ],time,end);
+    }
+    if(v==='shaker'||route==='L'||(pose==='special'&&!route))return shearPose(barReady,[
+      [4,-5,-34,-8,-56,-31,-63,14,-40,-112,6,-3,.52],
+      [7,2,-38,7,-60,4,-65,13,-35,-38,6,6,1.08],
+      [9,8,-34,17,-53,31,-43,4,-33,0,6,12,1.33],
+      [12,10,-32,21,-50,42,-41,0,-31,7,6,14,1.47],
+      [18,6,-33,13,-53,29,-38,6,-32,-16,6,11,.79],
+      [25,1,-37,4,-58,15,-34,20,-45,-38,6,4,.45],
+      [end-10,-3,-35,-5,-56,-8,-32,22,-43,-47,6,1,.24],
+      [end-4,2,-36,7,-57,28,-43,16,-38,-27,6,6,.5],
+      [end-1,3,-35,8,-56,21,-40,16,-43,-55,6,6,.63]
+    ],k,end);
+    const up=v==='rising'||route==='M',air=v==='air'||route==='AJ'||route==='AK';
+    const reverse=route==='JJ'||up,finish=route==='JJJ'||route==='JK'||route==='KJJL';
+    const start=hit?.start??(finish?8:6),reach=hit?.reach??77;
+    const time=k<start?10*k/start:10+20*(k-start)/(end-start);
+    return shearPose(barReady,[
+      [5,-4,reverse?-28:-34,-7,reverse?-50:-56,-20,reverse?-26:finish||air?-68:-40,13,-38,reverse?21:finish||air?-97:-25,5,-2,.62],
+      [8,1,-35,7,-55,13,reverse?-32:air?-60:-43,2,-35,reverse?13:-18,11,5,1.04],
+      [10,8,-34,17,-52,34,up?-34:air?-48:-43,4,-35,0,reach-50,11,1.38],
+      [12,8,-34,17,-52,35,up?-44:-42,2,-35,up?-19:air?22:0,reach-51,12,1.16],
+      [15,7,up?-43:-35,15,up?-64:-55,31,up?-63:-42,2,-35,up?-56:air?24:-13,8,10,.93],
+      [20,3,-34,10,-54,19,reverse?-46:-36,15,-34,-35,5,7,.58]
+    ],time,30);
+  }
+  function shakerPoint(frame) {
+    const x0=round(frame[5]),y0=round(frame[6]),angle=frame[9]*PI/180,depth=frame[10];
+    const u=cos(angle),v=sin(angle);
+    const cx=round(x0+depth*u),cy=round(y0+depth*v);
+    return {x0,y0,cx,cy,angle,x:round(cx+16*u),y:round(cy+16*v)};
+  }
+  window.shakerTip=(f,k)=>shakerPoint(mixPose(f,k));
+
+  function drawSteve(pose,tick,p,f,grip) {
+    const active=pose==='ultimate'||strikes.includes(pose);
+    const t=tick*PI/33,bob=sin(t),walk=pose==='walk',step=walk?sin(tick*PI/10):0,lift=walk?cos(tick*PI/10):0;
+    const air=pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
+    const fall=pose==='ko',hurt=pose==='hurt'||fall||grip?.victim,daze=pose==='daze'&&dazeMotion(p);
+    const cast=pose==='ultimate',def=f.action?.def,v=f.variant||def?.variant;
+    const end=(def?.length??(cast?95:pose==='special'?49:pose==='heavy'?30:21))-1;
+    const k=f.action?.time??round(p*end);
+    const toss=active&&(v==='shaker'||f.route==='L'||pose==='special'&&!f.route);
+    const released=toss&&k>=9&&k<end-1||cast&&k>=24&&k<83;
+    const glasses=cast&&k<10;
+    let frame=[0,cos(t),-38+bob+abs(step)*2,2+cos(t)+(walk?5:0),-60+2*bob+abs(step)*2,
+      15+step*5,-44+2*bob,23-7*step,-36+bob-4*step,-54+cos(t)*4+step*8,5,0,walk?.71:.09];
+    if(grip)frame=[0,grip.hx,grip.hy,grip.cx,grip.cy,grip.x,grip.y,grip.u,grip.v,0,0,0,grip.wind];
+    else if(active)frame=mixPose(f,k,pose);
+    else if(daze) {
+      const {weight,sway,sink}=daze;
+      frame=shearTween(frame,[0,sway*4,-38+8*sink,8*sway,-58+10*sink,
+        -7+11*sway,-30+6*sink,19+sway*7,-33+9*sink,24+13*sway,5,-1,.3],weight);
+    } else if(hurt)frame=shearTween([0,-6,-32,-15,-49,-28,-34,9,-39,25,6,-1,.82],
+      fall?[0,0,-38,0,-60,-4,-34,9,-38,0,0,-5,.08]:barReady,fall?p*2:p);
+    else if(pose==='guard') {
+      const push=f.parry?sin(PI*(9-f.parry)/9)*9:0;
+      frame=[0,-2+push,-32,2+push,-53,20+push,-40,21+push,-55,-71,6,-2,.58];
+    } else if(air)frame=[0,2,-38,9,-60,-14,-39,32,-47,7,5,0,.94];
+    else if(pose==='win')frame=shearPose(barReady,[
+      [8,-5,-34,-7,-56,-20,-44,16,-41,-88,5,-1,.42],
+      [16,2,-43,4,-65,-17,-81,13,-41,-113,6,5,1.16],
+      [24,0,-39,3,-61,21,-57,10,-38,-60,5,2,.5],
+      [34,1,-39,3,-62,23,-53,16,-39,-69,5,0,.24]
+    ],p*34,34);
+    const [,hx,hy,cx,cy,x,y,u,w,,,stride,wind]=frame;
+    const bx=grip?grip.bx:walk?-17*step:air?-19:-16+stride*.15;
+    const by=grip?grip.by:air?-17:-5-12*max(0,-lift);
+    const fx=grip?grip.fx:walk?17*step:air?9:12+stride;
+    const fy=grip?grip.fy:air?-18:-5-12*max(0,lift);
+    seaBoot(true,hx-4,hy,bx,by,(hx+bx)/2+(walk||air?7:1),(hy+by)/2);
+    seaBoot(false,hx+4,hy,fx,fy,(hx+fx)/2+(air?17:10),(hy+fy)/2-(air?14:4));
+    steveArm(true,cx+8,cy+2,u,w,u<cx?-1:1);
+    const braced=glasses||pose==='guard'||!grip&&active&&(v==='charge'||v==='pour'&&k<9);
+    if(!braced)stevePalm(u,w,grip?.open||cast,true);
+    fieldVest(round(hx),round(hy),round(cx),round(cy));
+    steveHead(cx+3,cy-1+round(daze?daze.drop*3:0),t,wind,hurt||daze);
+    steveArm(false,cx-10,cy+2,x,y);
+    if(!grip&&!fall&&!released&&!glasses&&(!cast||k>=16)) {
+      const {cx:sx,cy:sy,angle,x:tipX,y:tipY}=shakerPoint(frame);
+      const gap=frame[10]-6;
+      if(gap>2) {
+        const a=round(x+6*cos(angle)),b=round(y+6*sin(angle));
+        for(const sign of [-1,1])line(tonic[3],a,b+sign*2,sx,sy+sign*3);
+        silverShaker(a,b,angle,t,-1);
+      }
+      silverShaker(sx,sy,angle,t,gap>2?1:0);
+      if(pose==='heavy')chargeGlint(tipX,tipY,t,tonic,heavyCoil(f));
+    }
+    if(braced)stevePalm(u,w,glasses,true);
+    stevePalm(x,y,grip?.open||released||glasses||cast&&k<16);
+    if(glasses) {
+      // Gold rails under the two racks, released with the toss.
+      if(k<9)for(const [px,s] of [[x,-1],[u,1]]) {
+        at(px,y);
+        line(ink,-8*s,-3,21*s,-3);
+        line(chrome[4],-8*s,-4,21*s,-4);
+        line(ferrule[3],-7*s,-2,20*s,-2);
+      }
+      return {glasses:window.shakerGlasses(k)};
+    }
+  }
+
   // Empty-hand choreography. Keep the wrist targets in arena coordinates
   // so the same box and collar heights work for the whole cast.
   const tossKeys=[
@@ -4424,6 +5546,9 @@
       open=follow>.4;wind=1.45*push;
     }
 
+    if(id==='steve')return drawSteve(pose,tick,p,f,{hx,hy,cx,cy,bx,by,fx,fy,x,y,u,v,wind,open,victim});
+    if(id==='zenith')return drawZenith(pose,tick,p,f,{hx,hy,cx,cy,bx,by,fx,fy,x,y,u,v,wind,open,victim});
+    if(id==='fei')return drawFei(pose,tick,p,f,{hx,hy,cx,cy,bx,by,fx,fy,x,y,u,v,wind,open,victim});
     if(ape&&f.beast>0)
       return silverback(pose,tick,p,f,{hx,hy,cx,cy,bx,by,fx,fy,x,y,u,v,wind,open});
     // James braces high behind his broad forearms. Keep his visor visible.
@@ -4490,6 +5615,9 @@
       id==='sample'&&f.rulerMode&&pose!=='ultimate'
     ))return steelFighter(id,pose,tick,p,f,rig);
     if(id==='yang')return drawYang(pose,tick,p,f);
+    if(id==='steve')return drawSteve(pose,tick,p,f);
+    if(id==='zenith')return drawZenith(pose,tick,p,f);
+    if(id==='fei')return drawFei(pose,tick,p,f);
     if(pose==='ultimate')return finale(id,p,f,rig);
     if(id==='nikolaos'&&pose==='heavy'&&(f.variant==='knee'||f.variant==='charge')){
       const k=f.variant==='charge'?0:f.action?.time??round(23*p);
@@ -4917,7 +6045,7 @@
     let cache=surfaces.get(rig);
     if(!cache) {
       const layer=document.createElement('canvas');
-      layer.width=W;
+      layer.width=id==='zenith'?W+144:W;
       layer.height=H;
       cache={layer,paint:layer.getContext('2d')};
       surfaces.set(rig,cache);
@@ -4926,14 +6054,19 @@
     const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
       // Linked bow strikes can have the same timing but a longer reach or draw.
       f.y<303&&!f.platform,f.action?.def?.hits?.[0]?.reach,f.action?.def?.shots?.[0]?.charge,
-      f.action?.time,f.haulFrame,f.action?.haul?.travel,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
+      f.action?.time,!!f.action?.tether,f.twinStaff>0,f.action?.staffCatch,f.action?.haul?.tx,f.action?.haul?.fx,f.haulFrame,f.action?.haul?.travel,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
       f.thrownKind,f.throwPitch,f.thrown>0,f.riverbound,f.stillThreads,f.beast==null?'':f.beast>0].join('/');
     if(cache.key!==key) {
       base.fill(0);
       const prop=drawRig(id,pose,frame,clamp(progress),f,rig);
       expose(pose==='ko'?ease(progress/.68):0,rig);
       cache.paint.putImageData(buffer,0,0);
-      if(prop&&window.drawThrownItem)
+      if(id==='zenith') {
+        cache.paint.clearRect(W,0,144,H);
+        if(prop?.extension)poleExtension(cache.paint,prop.extension);
+      } else if(prop?.glasses) {
+        prop.glasses.forEach(({x,y},i)=>window.drawCocktail?.(cache.paint,X+x,Y+y,i,0));
+      } else if(prop&&window.drawThrownItem)
         window.drawThrownItem(cache.paint,prop.kind,X+prop.x,Y+prop.y,prop.age);
       cache.key=key;
     }

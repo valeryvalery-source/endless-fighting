@@ -6,9 +6,26 @@ const game=$('#game'), menu=$('#menu'), overlay=$('#overlay'), arena=$('#arena')
 const {t:tr,pick}=I18n;
 let heroes=I18n.cast;
 let {stages,factionNotes}=campaignText();
-const rosterCols=4;
+// Keep four centred rows. Half-cell tracks let rows of four and five share a centre.
+const castSize=heroes.length, rosterCols=Math.ceil(castSize/4);
+const rowStarts=[0,Math.floor(castSize/4),Math.floor(castSize/2),Math.round(3*castSize/4)];
+const rosterSlots=rowStarts.flatMap((start,r)=>{
+ const count=(rowStarts[r+1]??castSize)-start;
+ return Array.from({length:count},(_,i)=>{
+  const near=row=>{
+   const n=(row+4)%4,first=rowStarts[n],size=(rowStarts[n+1]??castSize)-first;
+   return first+Math.floor((i+.5)*size/count);
+  };
+  return {column:1+rosterCols-count+2*i,up:near(r-1),down:near(r+1)};
+ });
+});
+function adjacentHero(i,dir){
+ if(dir===2)return rosterSlots[i].up;
+ if(dir===3)return rosterSlots[i].down;
+ return (i+(dir?1:-1)+heroes.length)%heroes.length;
+}
 const previewStage={pan:0,zoe:2,river:2,sample:3,jessie:1,lee:0,nikolaos:3,scarlett7:4,x:5,yang:4,
- leo:0,tony:2,seer:5,leoni:3,lily:1,james:4};
+ leo:0,tony:2,seer:5,leoni:3,lily:1,james:4,fei:0,zenith:3,steve:6};
 const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓矢'};
 const guide=h=>window.FightGuide[h.id];
 const weaponGuide=f=>f.rulerMode?guide(f).ruler:guide(f);
@@ -35,7 +52,11 @@ const localDuel=()=>versus&&!cpuOpponent;
 const sideName=p=>p&&!localDuel()?'CPU':(p+1)+'P';
 const digits=n=>String(n).padStart(2,'0');
 const tag=(action,label,classes='')=>'<button class="'+classes+'" data-action="'+action+'">'+label+'</button>';
-const portrait=(i,cls='')=>'<div aria-hidden="true" class="face '+cls+'" style="--col:'+i%4+';--row:'+Math.floor(i/4)+'"></div>';
+const portrait=(i,cls='')=>{
+ const id=heroes[i]?.id;
+ if(id==='fei'||id==='zenith'||id==='steve')return '<div aria-hidden="true" class="face '+id+' '+cls+'"></div>';
+ return '<div aria-hidden="true" class="face '+cls+'" style="--col:'+i%4+';--row:'+Math.floor(i/4)+'"></div>';
+};
 const heroName=i=>heroes[i].name;
 const backBtn=$('.back');
 const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE','KeyI','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit0','Digit7']];
@@ -133,6 +154,18 @@ function desc(h,p=0){
  (power?'<div class="extra-power">'+kb(cpu?tr('异'):hints[p][8])+'<strong>'+tr(power.name)+'</strong></div>':'')+'</div>';
 }
 function abilityNotes(h,details=false){
+ if(h.id==='steve')return pick(
+  'J 弹出壶盖，K 蓄力泼酒，L 飞壶回收。U 酒幕移动 10 秒，打断并封锁敌人 L 和必杀。走出光幕即可解除。',
+  'J snaps the lid. Charge K to spray. L throws and recalls. U moves for 10s, interrupting and locking enemy L and Supers until they leave.'
+ )+(details?pick(' Q 引杯拉近敌人。星轨会强化 L 的去程。',' Q pulls foes closer. Stars power up the outgoing shaker.'):'');
+ if(h.id==='fei')return pick(
+  'J 挥钩，K 蓄力砸钩，L 命中拉自己近身。三招命中甩钩一圈，完整连段有 25% 概率召来周姐。U 旋转扫射。',
+  'J hooks. Hold K to smash. Land L to reel in. Three hits spin the chain. Finish a combo for a 25% chance to call Zhou. U fires both ways.'
+ )+(details?pick(' 周姐命中造成 3 点伤害和 0.5 秒眩晕，支援冷却 8 秒。双枪可被防御或弹反。',' Zhou deals 3 damage and stuns for 0.5s. Her cooldown is 8s. Block or parry the bullets.'):'');
+ if(h.id==='zenith')return pick(
+  '连按 J 舞棍花，K 蓄力伸长突刺。L 横扫三次击退，U 拉近连打再挑飞。收招后 6 秒，J 和 K 都是双棍回旋。',
+  'Chain J to twirl. Charge K for reach. L sweeps three times. U reels in, strikes and launches. For the next 6s, J and K both spin twin staves.'
+ );
  if(h.id==='yang'){
   const rate=Math.round(YangRapier.blockChance*100);
   const text=pick('双剪第二击束缚 1 秒。必杀召出十把刺剑，收招后飞剑护身 10 秒，随机追击，有 '+rate+'% 概率挡下攻击。',
@@ -198,10 +231,10 @@ function roster(){
  (duo?'<div class="tabs">'+tag('player0','1P WASD',active?'':'active')+
  tag('player1',tr('2P 方向键'),active&&!cpuOpponent?'active':'')+
  tag('cpu',tr('电脑 V'),active&&cpuOpponent?'active':'')+'</div>':'')+
- '<div class="grid" style="--columns:'+rosterCols+'">'+heroes.map(({i,name,id,color})=>{
+ '<div class="grid" style="--columns:'+2*rosterCols+'">'+heroes.map(({i,name,id,color})=>{
   const first=selected[0]===i,second=duo&&selected[1]===i;
   const locked=!book&&record&&!record.unlocked(id);
-  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+(locked?' recruit-locked':'')+'" aria-label="'+name+(locked?pick(' 未招募',' Locked'):'')+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+'">'+portrait(i)+
+  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+(locked?' recruit-locked':'')+'" aria-label="'+name+(locked?pick(' 未招募',' Locked'):'')+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+';--slot:'+rosterSlots[i].column+'">'+portrait(i)+
   (locked?'<b>'+icon('lock')+'</b>':first&&!book?'<b>1P</b>':'')+(second?'<b class="second">'+sideName(1)+'</b>':'')+'</button>';
  }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,tr(label),guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
  (duo?playerCard(heroes[selected[1]],1):soloDetail(h,book))+
@@ -376,7 +409,7 @@ function showMusic(){
  clearTimeout(speakerTimer);opening.stop();
  showModal('jukebox','<header><h2>'+tr('战斗曲库')+'</h2>'+tag('close',icon('back')+tr('返回'))+'</header>'+
   '<div class="mix"><div class="album"><div class="sleeve"></div><div class="liner"></div></div>'+
-  '<div class="track-grid">'+heroes.map(h=>'<button data-action="disc'+h.i+'" aria-label="'+h.name+'" title="'+h.name+'">'+
+  '<div class="track-grid" style="--columns:'+2*rosterCols+'">'+heroes.map(h=>'<button data-action="disc'+h.i+'" style="--slot:'+rosterSlots[h.i].column+'" aria-label="'+h.name+'" title="'+h.name+'">'+
    portrait(h.i)+'<small>'+digits(h.i+1)+'</small></button>').join('')+'</div></div>'+
   '<div class="listen">'+tag('rewind',icon('back')+tr('上一位'))+tag('listen','')+tag('forward',tr('下一位')+icon('next'))+'</div>');
  selectDisc(selected[0],!muted);
@@ -413,8 +446,8 @@ function help(){
   ['Move','Jump / Chase','Down / Guard','Light','Charge Heavy','Skill','Super','Weapon','Swap weapon','Bow aim','Grab / Throw']);
  const notes=[
   pick(
-   "<strong>连续弹反</strong>　第一次用刀剑、巨剪或钢尺，受击前按 Q 或 5。成功后对手眩晕 0.5 秒，投掷物沿原路返回。从第二次起，所有人都能在回弹物抵达前按 Q 或 5 再弹回，即使还在弹反眩晕中。每次增加初速的 25% 和基础伤害的 20%，至少多 1 点伤害。",
-   "<strong>Volley</strong> Press Q or 5 with a blade, shears or ruler just before impact. A parry stuns for 0.5s. Returning objects retrace their path. Any fighter can parry one back, even during parry stun. Each return adds 25% of base speed and 20% of base damage, at least 1 HP."),
+   "<strong>连续弹反</strong>　第一次用刀剑、巨剪、钢尺、登船钩或长棍，受击前按 Q 或 5。成功后对手眩晕 0.5 秒，投掷物沿原路返回。从第二次起，所有人都能在回弹物抵达前按 Q 或 5 再弹回，即使还在弹反眩晕中。每次增加初速的 25% 和基础伤害的 20%，至少多 1 点伤害。",
+   "<strong>Volley</strong> Press Q or 5 with a blade, shears, ruler, hook or staff just before impact. A parry stuns for 0.5s. Returning objects retrace their path. Any fighter can parry one back, even during parry stun. Each return adds 25% of base speed and 20% of base damage, at least 1 HP."),
   pick(
    "<strong>场边装置</strong>　重击或把人平抛到墙上，撞碎装置可追加伤害，反弹后能追击。撞墙前 8 帧内重新点防御可以受身，眩晕或束缚时除外。贴墙且抓不到人或箱子时，按 H 或 7 蹬墙。",
    "<strong>Breakaway walls</strong> Smash rivals into a wall with a Heavy or horizontal throw. Chase the bounce. Tap Guard in the last 8 frames before impact to recover unless stunned or bound. Use H or 7 by a wall with nothing to grab to vault off it."),
@@ -723,8 +756,10 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(modal){
-  if(modal==='jukebox'&&(code==='ArrowLeft'||code==='ArrowRight'||code==='Space')){
-   e.preventDefault();action(code==='Space'?'listen':code==='ArrowLeft'?'rewind':'forward');return;
+  if(modal==='jukebox'){
+   const dir=keys[1].indexOf(code);
+   if(dir>=0&&dir<4){e.preventDefault();action('disc'+adjacentHero(disc,dir));return}
+   if(code==='Space'){e.preventDefault();action('listen');return}
   }
   if(modal==='dossier'&&(code==='ArrowRight'||code==='ArrowLeft')){
     e.preventDefault();readBio(code==='ArrowRight'?1:-1);return;
@@ -773,7 +808,7 @@ document.addEventListener('keydown',e=>{
     highlight(num);buttons[num].focus();sound.play('move');
    }else if(page==='roster'||page==='archive'){
     const p=versus&&page==='roster'&&b!==-1?1:0;
-    pickHero((selected[p]+[-1,1,-rosterCols,rosterCols][dir]+heroes.length)%heroes.length,p);
+    pickHero(adjacentHero(selected[p],dir),p);
    }else if(page==='stages'){
     moveStage(dir);
    }
@@ -831,7 +866,7 @@ function updateWeaponPad(d,p){
  }
  const skill=$(root+' .t6');
  if(skill) {
-  const sealed=f.mute||f.silence;
+  const sealed=f.mute||f.silence||f.barLocked;
   skill.classList.toggle('on-cooldown',!!f.cd);
   skill.classList.toggle('cool',!!(sealed||f.cd));
   if(f.cd)skill.style.setProperty('--ready',Math.round(100*(1-f.cd/f.cdMax))+'%');
@@ -1086,7 +1121,7 @@ function beginRound(relayHP=0){
  sound.scene('battle',team[theater?.p||0].id,theater?null:team[1]?.id);
  $('#hud').innerHTML=team.map((h,p)=>'<div class="status side'+p+'">'+(h.escort?'<canvas width="64" height="64" class="face v-unit"></canvas>':portrait(h.i))+
  '<div class="meters"><div class="name"><b>'+sideName(p)+'</b> '+h.name+
- (guide(h).power||h.id==='yang'?'<span class="power-name"></span>':'')+
+ (guide(h).power||['yang','fei','zenith'].includes(h.id)?'<span class="power-name"></span>':'')+
  (versus?'<span class="wins">'+[0,1].map(n=>'<s class="'+(score[p]>n?'lit':'')+'"></s>').join('')+'</span>':'')+'</div>'+
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
@@ -1098,10 +1133,11 @@ function beginRound(relayHP=0){
    RelicArt.machine(team[1].portrait);
  }
  huds=$$('.status').map((el,p)=>{
-   if(team[p].id==='sample'){
+   if(['sample','fei'].includes(team[p].id)){
+     const label=team[p].id==='fei'?pick('回旋钩','Chain spin'):tr('天降钢尺');
      const face=el.querySelector('.face');
      face.removeAttribute('aria-hidden');
-     face.innerHTML='<div class="paint-meter" role="meter" aria-label="'+tr('天降钢尺')+'" aria-valuemin="0" aria-valuemax="3"><i></i><i></i><i></i></div>';
+     face.innerHTML='<div class="paint-meter" role="meter" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="3"><i></i><i></i><i></i></div>';
    }
    return ['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve','.power-name','.paint-meter'].map(s=>el.querySelector(s));
  });
@@ -1114,7 +1150,7 @@ function beginRound(relayHP=0){
  }else if(theater){
    phase='play';delay=0;announce.replaceChildren();
    const id=team[theater.p].id;
-   const spacing=id==='yang'?125:['river','lee'].includes(id)?160:56;
+   const spacing=id==='zenith'?100:id==='fei'?82:id==='yang'?125:['river','lee'].includes(id)?160:56;
    duel.fighters[0].x=320-spacing;duel.fighters[1].x=320+spacing;
    duel.fighters[theater.p].energy=100;
    const user=duel.fighters[theater.p];
@@ -1182,6 +1218,19 @@ function eventFX(e){
    tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
  case 'reloadCancel':banner(pick('装填中断','Reload interrupted'),42);break;
  case 'reload':banner(tr('更换弹匣'),28);break;
+ case 'zhouCall':
+  if(!reduceMotion){zoom=17;focusX=e.x;shake=Math.max(shake,6)}
+  break;
+ case 'zhouHit':
+  if(!reduceMotion){zoom=26;focusX=e.x;shake=16;flash=5}
+  break;
+ case 'barReady':banner(pick('酒幕 · 10 秒','Sky Lounge · 10s'),48);break;
+ case 'barLock':
+  if(e.interrupt){shake=Math.max(shake,6);banner(pick('酒幕打断','Interrupted'),38)}
+  break;
+ case 'twinStaff':banner(pick('双棍 · 6 秒','Twin staves · 6s'),56);break;
+ case 'hookLatch':banner(pick('收钩','Reel in'),18);break;
+ case 'staffCatch':banner(pick('锁定','Caught'),20);break;
  case 'rapierReady':banner(pick('飞剑护身','Rapier guard'),42);break;
  case 'rapierLaunch':banner(pick('飞剑追击','Rapier strike'),22);break;
  case 'rapierBlock':banner(pick('飞剑格挡','Intercepted'),31);break;
@@ -1275,6 +1324,18 @@ function simulate(){
    else if(!f.action&&(!f.charging||f.drawFrames<20))pads[theater.p][frames<103?'light':'heavy']=true;
   }
   if(frames===229&&f.beast)pads[theater.p].ultimate=true;
+ }
+ if(theater&&team[theater.p].id==='steve'){
+  const f=duel.fighters[theater.p],foe=duel.fighters[1-theater.p];
+  if(f.bar?.age>=0 && f.bar.age<540 && !foe.barLocked && f.bar.age%70===45)pads[1-theater.p].special=true;
+ }
+ if(theater&&team[theater.p].id==='zenith'){
+  const f=duel.fighters[theater.p],target=duel.fighters[1-theater.p];
+  if(f.twinStaff>244 && f.twinStaff<345) {
+   const dx=target.x-f.x;
+   if(Math.abs(dx)>68)pads[theater.p][dx>0?'right':'left']=true;
+   else if(!f.action&&!target.starterLock)pads[theater.p].light=true;
+  }
  }
  // Let the opponent return fire in Yang's preview. The sword still uses
  // the same independent block rolls as a match.
@@ -1400,10 +1461,10 @@ function updateHUD(){
   if(station&&p===1)return;
   const [lost,life,meter,skill,ult,combo,move,reserve,powerName,paint]=huds[p];
   if(paint){
-   const marks=f.paint||(duel.projectiles.some(q=>q.kind==='ruler'&&q.owner===p&&!q.reflected)?3:0);
+   const marks=f.id==='fei'?(f.hookSpin?3:f.hookMarks):f.paint||(duel.projectiles.some(q=>q.kind==='ruler'&&q.owner===p&&!q.reflected)?3:0);
    if(paint.ariaValueNow!==String(marks)){
     paint.setAttribute('aria-valuenow',marks);
-    paint.title=tr('天降钢尺')+' '+marks+'/3';
+    paint.title=paint.getAttribute('aria-label')+' '+marks+'/3';
    }
   }
   const hp=f.hp/f.maxHp;
@@ -1414,17 +1475,24 @@ function updateHUD(){
   const cpu=p&&!localDuel();
   if(!cpu)updateInteractPad(duel,p);
   setText(skill,(cpu?'':hints[p][6]+' ')+(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill)+(f.cd?' '+remaining(f.cd):''));
-  const sealed=f.silence>0||f.mute>0;
+  const powerSealed=f.silence>0||f.mute>0,sealed=powerSealed||f.barLocked;
   skill.classList.toggle('cool',f.cd>0||sealed);
   const power=guide(team[p]).power;
   if(power){
    const cd=f.powerCD?Math.ceil(f.powerCD/60)+'s':'';
-   setText(powerName,(cpu?'':hints[p][8]+' ')+tr(power.name)+(sealed?pick(' 封锁',' locked'):cd?' '+cd:''));
-   powerName.classList.toggle('waiting',sealed||!!f.powerCD);
+   setText(powerName,(cpu?'':hints[p][8]+' ')+tr(power.name)+(powerSealed?pick(' 封锁',' locked'):cd?' '+cd:''));
+   powerName.classList.toggle('waiting',powerSealed||!!f.powerCD);
    if(!cpu){
     const key=$('#touch .pad'+p+' .t8');
-    if(key){setText(key,sealed?tr('封锁'):cd||tr('异能'));key.classList.toggle('cool',sealed||!!cd)}
+    if(key){setText(key,powerSealed?tr('封锁'):cd||tr('异能'));key.classList.toggle('cool',powerSealed||!!cd)}
    }
+  }
+  if(f.id==='fei'||f.id==='zenith'){
+   const crew=f.id==='fei';
+   const timer=crew?f.zhouCD:f.twinStaff;
+   powerName.hidden=!timer;
+   setText(powerName,timer?(crew?pick('周姐 ','Zhou '):pick('双棍 ','Twin '))+remaining(timer):'');
+   powerName.classList.toggle('waiting',crew);
   }
   if(f.id==='yang'){
    setText(powerName,rapierStatus(f));
@@ -1433,7 +1501,8 @@ function updateHUD(){
    powerName.classList.toggle('intercept',!!f.rapierBlock);
   }
   const low=f.id==='james'&&f.hp<=1;
-  const ready=f.energy>=100&&!sealed&&!low&&!f.beast;
+  const serving=f.bar?.age>=0;
+  const ready=f.energy>=100&&!sealed&&!low&&!f.beast&&!serving;
   const other=duel.fighters[1-p];
   const incoming=!cpu&&takes[0]?.p===1-p&&ready;
   const counter=incoming&&duel.canCounter(f,other);
@@ -1441,6 +1510,7 @@ function updateHUD(){
   let prompt=Math.floor(f.energy)+'%';
   if(f.beast)prompt=keyHint+tr('还原');
   else if(sealed)prompt=tr('已封锁');
+  else if(serving)prompt=pick('酒幕 ','Bar ')+remaining(f.bar.life-f.bar.age);
   else if(low)prompt=tr('血量不足');
   else if(counter)prompt=keyHint+tr('反制');
   else if(incoming&&other.system==='orbit'&&f.system!=='orbit')prompt=tr('异能优先');
@@ -1450,7 +1520,7 @@ function updateHUD(){
   if(!cpu){
    const button=$('#touch .pad'+p+' .t7');
    if(button){
-    const action=f.beast?tr('还原'):counter?tr('反制'):tr('必');
+    const action=f.barLocked?tr('封锁'):serving?Math.ceil((f.bar.life-f.bar.age)/60)+'s':f.beast?tr('还原'):counter?tr('反制'):tr('必');
     setText(button,action);
     button.classList.toggle('response',!!(counter||f.beast));
     const label=(p+1)+'P '+(f.beast||counter?action:labels[7]);
@@ -1466,7 +1536,7 @@ function updateHUD(){
   const read=f.id==='seer'&&f.orbits&&!cpu&&!f.action?mindRead(other):'';
   const grab=grabHint(f,p);
   const tech=f.wallHit&&!f.daze&&!f.bind;
-  const warning=tech?pick('防御受身','Guard to recover'):duel.canReturn(f)?hints[p][8]+pick(' 回弹',' Return'):'';
+  const warning=f.barLocked?pick('酒幕 · L / 必杀封锁','Bar · L / Super locked'):tech?pick('防御受身','Guard to recover'):duel.canReturn(f)?hints[p][8]+pick(' 回弹',' Return'):'';
   const link=f.linkTime&&SkillLinks[f.id];
   const linkHint=link?pick(...link.name)+' '+remaining(f.linkTime):'';
   setText(move,f.carry?grab:warning|| (f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:'')||linkHint||tr(f.chainName)||padHint(f,p)||grab));
@@ -1521,12 +1591,13 @@ function frameAction(entering){
    (f.x<200||f.x>440)&&(f.stun||f.comboTimer||callout[f.side])?112:78;
   const incoming=duel.fighters[1-f.side];
   const underRapiers=incoming.id==='yang'&&incoming.route==='U'&&incoming.action;
-  const headroom=underRapiers?196:f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.beast||f.carry||haul?148:113;
+  const staff=f.id==='zenith',spin=f.hookSpin||f.variant==='spray';
+  const headroom=underRapiers?196:staff?158:f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.beast||f.carry||haul?148:113;
   fit=Math.min(fit,(303-top)/(Math.max(0,303-f.y)+headroom));
   // Frame the trailing blade, cape and bow as well as the fighter's feet.
   const sword=f.id==='x'&&!f.gunMode;
-  const rear=underRapiers?108:sword?81:f.rapier?78:f.beast||haul?75:f.system==='orbit'?62:50;
-  const front=underRapiers?108:sword?112:f.rapier?78:f.beast||haul?85:72;
+  const rear=underRapiers?108:staff||spin?92:sword?81:f.rapier?78:f.beast||haul?75:f.system==='orbit'?62:50;
+  const front=underRapiers?108:staff?f.variant==='poleThrust'?144:102:spin?94:sword?112:f.rapier?78:f.beast||haul?85:72;
   minX=Math.min(minX,f.x-(f.face===1?rear:front));
   maxX=Math.max(maxX,f.x+(f.face===1?front:rear));
  }
@@ -1587,8 +1658,9 @@ function drawBattle(){
    const damage=foe.maxHp-foe.hp;
    theater.hits=Math.max(theater.hits||0,user.combo);
    const healed=user.hp-theater.initialHP;
-   const detail=user.rapier?'　'+rapierStatus(user):user.id==='yang'?'':healed>0?pick('　回复 ','  +')+healed:healed<0?pick('　消耗 ','  −')+(-healed)+pick(' 生命',' HP'):'';
-   if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+pick(' 伤害',' DMG')+detail);
+   const detail=user.bar?.age>=0?pick('　酒幕 ','  Bar ')+remaining(user.bar.life-user.bar.age):user.twinStaff?pick('　双棍 ','  Twin ')+remaining(user.twinStaff):user.rapier?'　'+rapierStatus(user):user.id==='yang'?'':healed>0?pick('　回复 ','  +')+healed:healed<0?pick('　消耗 ','  −')+(-healed)+pick(' 生命',' HP'):'';
+   if(user.id==='steve')setText($('.art-stats'),foe.barLocked?pick('L / 必杀封锁','L / Super locked')+detail:detail);
+   else if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+pick(' 伤害',' DMG')+detail);
  }
 }
 function frame(t){

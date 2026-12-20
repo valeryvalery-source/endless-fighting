@@ -14,7 +14,7 @@ const foeNames={
 };
 function routes(){
  const heroes=I18n.cast,{stages}=campaignText();
- assert.equal(heroes.length,16);
+ assert.equal(heroes.length,19);
  assert.equal(stages.length,7);
  return heroes.map(hero=>{
   const seen=new Set();
@@ -41,4 +41,4 @@ function routes(){
 const zh=routes();
 I18n.toggle();
 assert.deepEqual(routes(),zh);
-console.log('Arcade opponents and stories passed for 16 fighters × 7 stages × 2 languages');
+console.log('Arcade opponents and stories passed for '+zh.length+' fighters × 7 stages × 2 languages');

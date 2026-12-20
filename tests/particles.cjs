@@ -2,13 +2,29 @@
 const assert=require('node:assert/strict');
 global.window=global;
 require('../combat.js');
-const ids=Object.keys(FightGuide).filter(id=>FightGuide[id].system==='orbit');
+// Steve uses a close snap instead of the three-particle volley.
+const ids=Object.keys(FightGuide).filter(id=>FightGuide[id].system==='orbit'&&id!=='steve');
+assert.deepEqual(ids.sort(),['scarlett7','seer','tony','zoe']);
+assert.equal(FightGuide.steve.system,'orbit');
 function match(id,side=0,gap=145){
   const d=side?new Duel('pan',id):new Duel(id,'pan');
   const a=d.fighters[side],b=d.fighters[1-side];
   b.x=a.x+gap*a.face;
   const step=(keys={},guard={})=>side?d.step(guard,keys):d.step(keys,guard);
   return {d,a,b,step};
+}
+
+for(const side of [0,1])for(const guard of [false,true])for(const gap of [44,145]){
+  const {step}=match('steve',side,gap),events=[];
+  for(let t=0;t<40;t++)events.push(...step({light:t===0},{guard}));
+  assert(!events.some(e=>e.type==='fire'||e.throughGuard));
+  const contacts=events.filter(e=>e.type==='block'||e.type==='hit');
+  assert.equal(contacts.length,Number(gap===44));
+  for(const e of contacts){
+    assert.equal(e.type,guard?'block':'hit');
+    assert.equal(e.variant,'snap');
+    assert(!e.stun);
+  }
 }
 
 for(const id of ids)for(const side of [0,1]){

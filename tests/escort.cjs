@@ -6,6 +6,11 @@ global.document={
     const layer={};
     layer.getContext=()=>({
       createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      // Zenith clears the extended staff area, outside the native frame.
+      clearRect(x,y,w,h){
+        assert.equal(x+w,layer.width);
+        assert.equal(x*h*4,layer.frame.length);
+      },
       putImageData:({data})=>{layer.frame=Buffer.from(data)}
     });
     return layer;

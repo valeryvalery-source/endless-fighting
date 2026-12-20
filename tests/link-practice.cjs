@@ -5,7 +5,7 @@ global.window=global;
 require('../combat.js');
 
 const heroes=Object.keys(FightGuide).sort();
-assert.equal(heroes.length,16);
+assert.equal(heroes.length,19);
 assert.deepEqual(Object.keys(LinkReplays).sort(),heroes);
 assert.deepEqual(Object.keys(SkillLinks).sort(),heroes);
 
@@ -59,4 +59,4 @@ for(const practice of [false,true]) {
     assert(!events.some(e=>e.type==='link'||(e.owner===1 && e.type==='attack')));
   }
 }
-console.log('All 16 training dummy skill links passed');
+console.log('All '+heroes.length+' training dummy skill links passed');
