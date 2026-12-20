@@ -50,81 +50,60 @@
     rect(c,white,x-1,y-1,3,3);
   }
 
-  function head(c,x,y,t,wind,reduced){
+  function head(c,x,y,t,wind,reduced,laughing=false){
     c.save();c.translate(x,y);
     const box=(...a)=>rect(c,...a),p=(...a)=>shape(c,...a),o=(...a)=>oval(c,...a),l=(...a)=>line(c,...a);
-    const d=round(wind), lift=round(2*sin(t*.84));
-    // The tips reverse direction a few frames after her feet.
-    o(ink,-2,-1,14,15);
-    o(ink,-6,3,12,13);
-    p(ink,-12,-8,-16-d,-4+lift,-17-d,2+lift,-21-d,6+lift,-25-d,5+lift,
-      -22-d,9+lift,-18-d,10+lift,-24-d,14+lift,-19-d,15+lift,-16-d,14+lift,
-      -17-d,18+lift,-12,18,-3,15,7,12,13,14,11,4);
-    o(hair[1],-3,-2,13,13);
-    p(hair[1],-10,-8,-17-d,6+lift,-22-d,7+lift,-17-d,9+lift,-22-d,13+lift,-13,14,-5,11);
-    p(hair[2],-8,-9,-16-d,4+lift,-20-d,7+lift,-15-d,6+lift,-12,3,-14-d,9+lift,-9,6);
-    p(hair[0],-8,-4,-10,6,-18-d,12+lift,-14,13,-6,8,-11,16,-3,14,2,10);
+    const d=round(wind),lift=reduced?0:round(2*sin(t*.71));
+    // Broad wavy silhouette first, with three offset locks that trail a turn.
+    o(ink,-2,-2,16,16);
+    o(ink,-5,4,14,15);
+    p(ink,-14,-10,-18-d,-3+lift,-19-d,3+lift,-22-d,6+lift,-25-d,6+lift,
+      -22-d,10+lift,-18-d,10+lift,-22-d,15+lift,-27-d,15+lift,-23-d,19+lift,
+      -17-d,19+lift,-14-d,16+lift,-17-d,23+lift,-10,21,-3,15,7,13,16,16,13,8,13,-7);
+    o(hair[1],-2,-3,15,13);
+    p(hair[1],-12,-9,-17-d,1+lift,-21-d,7+lift,-23-d,7+lift,-19-d,9+lift,
+      -15-d,7+lift,-17-d,12+lift,-22-d,17+lift,-17-d,17+lift,-12,11,-6,13,-2,-4);
+    p(hair[2],-9,-11,-14-d,-3+lift,-15-d,3+lift,-20-d,7+lift,-16-d,6+lift,
+      -12,1,-12,7,-15-d,12+lift,-10,10,-7,2);
+    p(hair[0],-9,-7,-12,3,-10,7,-13,14,-7,10,-12,18,-2,16,3,10);
     l(hair[3],-19-d,5+lift,-16-d,1+lift);
-    l(hair[3],-18-d,10+lift,-20-d,12+lift);
-    l(hair[3],-13,13,-10,11);
-    // Chin, brows and a pair of large round tortoiseshell frames.
-    o(ink,4,2,10,11);
-    o(skin[2],4,2,9,10);
-    o(skin[3],5,2,8,9);
-    p(skin[4],0,1,11,-3,13,3,10,9,5,10,1,7);
-    o(skin[2],-5,4,2,3);
-    box(skin[0],-6,3,2,2);
-    box(white,-6,6,2);
-    l(skin[0],0,-4,5,-3);
-    l(skin[0],10,-3,13,-4);
-    l(ink,-6,0,-2,1,2);
-    o(ink,2,2,5,5);o(ink,12,2,4,5);
-    box(ink,6,0,4,2);
-    for(const u of [2,12]){
-      const r=u===2?4:3;
-      o('#ac739d',u,2,r,4);
-      o('#ffd5be',u,2,r,3);
-      box('#cbaeee',u-r+1,-1,2*r-1);
-      box(white,u-1,1,4,3);
-      box(ink,u-2,0,5,1);
-      box(ink,u-2,-1);
-      if(t>=9&&t<=11)box(ink,u-1,1,4);
-      else{
-        box(ink,u+1,1,2,3);
-        box('#764357',u+1,3);
-        box(white,u+1,1);
-      }
-      box('#d2c8ff',u-r,1,1,3);
-      box(white,u-r+1,0,1,2);
-      box('#fff9ff',u-r+2,-1,2,1);
-      box('#e89eb3',u-2,5,3);
+    l(hair[3],-20-d,15+lift,-17-d,13+lift);
+    l(hair[2],-12,17,-9,14);
+    // A small cheek plane and smoked round lenses beneath the fringe.
+    o(ink,6,3,8,10);
+    o(skin[2],6,3,7,9);
+    o(skin[3],7,4,6,7);
+    l(ink,-5,1,13,2,2);
+    for(const u of [3,11]){
+      const r=u===3?4:3;
+      o(ink,u,3,r,4);
+      o('#927b9b',u,3,r-1,3);
+      o('#ecb3a7',u,4,r-1,2);
+      box('#d7d4ff',u-r+2,1,2);
+      box('#aca8d7',u-r+1,2);
+      if(laughing||t>=9&&t<=11)box(hair[1],u,3,2);
+      else box(hair[1],u+1,3,1,2);
     }
-    box(skin[2],8,5);
-    box(skin[2],0,7,3);
-    box('#ffa194',1,7,2);
-    box(skin[0],7,8,4);
-    if(t>=-2&&t<=4){
-      box(skin[0],7,8,4,3);box(white,8,8,3);box('#ff8685',7,10,3);
-    }
-    // Irregular fringe, layered locks and a cold edge light on the crown.
-    p(hair[1],-15,1,-14,-9,-10,-14,-1,-15,8,-11,12,-6,8,-8,7,-4,3,-8,
-      0,-8,-4,0,-5,-3,-9,2,-9,10,-6,14,-10,12,-13,7);
-    p(hair[2],-15,1,-13,-9,-6,-14,2,-14,8,-10,0,-12,-4,-11,-7,-6,-6,-11,-10,-8);
-    p(hair[2],-1,-10,5,-9,8,-6,11,-5,10,-2,5,-5);
-    p(hair[2],-12,0,-10,-5,-11,4,-9,11,-12,8);
-    p(ink,-8,-5,-7,3,-3,8,-7,6,-8,1);
-    p(ink,-9,2,-4,7,-4,12,0,15,-5,14,-8,12,-6,11,-7,7);
-    l(hair[2],-7,5,-5,9);l(hair[3],-5,12,-3,13);
-    p(hair[1],0,-8,1,-6,-2,-1,-2,2,-4,0,-3,-4);
-    l(hair[3],-14,-6,-9,-12);l(hair[3],-8,-13,-2,-14);
+    if(laughing){
+      box(skin[0],7,8,4,2);box(white,7,8,3);box('#ff8685',8,10,2);
+    }else box(skin[0],8,9,3);
+    // The outside curl turns at the collar. Keep the brightest pixels on hair.
+    p(hair[1],-16,0,-15,-10,-10,-14,-1,-17,9,-12,13,-6,13,0,10,-4,9,0,6,-5,
+      5,-1,4,-4,1,1,-1,-2,-3,5,0,11,-1,15,3,17,-3,17,-7,13,-10,11,-13,6);
+    p(hair[2],-15,0,-13,-9,-6,-14,2,-14,8,-10,0,-12,-4,-11,-7,-6,-6,-11,-10,-8);
+    p(hair[2],-3,-11,5,-10,10,-7,12,-3,7,-7,4,-7,3,-3,1,-6,-2,-5);
+    p(hair[2],-9,-3,-7,-7,-8,2,-4,9,-4,13,-9,8,-10,3);
+    p(ink,-6,-1,-3,-4,-4,4,-1,10,-3,9,-5,5);
+    l(hair[3],-7,5,-5,9);l(hair[3],-4,13,-2,15);
+    p(hair[1],0,-8,2,-6,-1,1,-2,4,-4,0,-3,-4);
+    l(hair[3],-15,-6,-10,-12);l(hair[3],-8,-13,-2,-14);
     l(hair[3],3,-13,8,-10);
-    box(hair[4],-7,-14,6);box(sky,-3,-15,6);box(white,3,-14,3);
-    l(hair[4],-13,-7,-11,-9);box(hair[3],-4,-11,2);
+    box(hair[4],-7,-15,5);box(sky,-3,-16,6);box(hair[4],4,-15,3);
+    l(hair[4],-14,-7,-12,-9);box(hair[3],-4,-11,2);
     l(ink,-17-d,1+lift,-16-d,-4+lift);l(ink,-16-d,-4+lift,-13,-9);
-    l(ink,-4,-14,-8,-17);l(ink,-8,-17,-12,-16);
+    l(ink,-4,-14,-8,-18);l(ink,-8,-18,-12,-17);
     l(hair[3],-7,-16,-5,-14);
     l(hair[3],1,-9,4,-8);l(hair[3],-3,-4,-4,-1);
-    l(hair[3],-12,5,-10,9);
     if(!reduced&&t>=-5&&t<=-1)gleam(c,-1,0,5-abs(t+3)*2);
     c.restore();
   }
@@ -322,6 +301,46 @@
     }
     return frames.get(key);
   }
+  function stand(c,z,dt,reduced){
+    // Hands on hips, then two shoulder lifts in sync with the two syllables.
+    const t=z.age-z.impact,beat=max(0,1-abs(dt-6)/6,1-abs(dt-21)/10);
+    const grin=beat>.23,breathe=round(sin(t*.135));
+    const bob=reduced?0:breathe-round(beat*3),lean=round(beat*(reduced?1:4));
+    const shoulder=-57+bob,x=-2-lean;
+    const phase=reduced?0:floor(t/6)%8;
+    const key=['stand',bob,lean,grin,t%80<3,phase].join('/');
+    if(!frames.has(key)){
+      const art=layer(100,102);
+      art.translate(50,101);
+      leg(art,[3,-35],[11,-21],[13,-6],true);
+      leg(art,[-4,-35],[-7,-21],[-12,-6],false);
+      arm(art,[x+5,shoulder],[19,-42+bob],[10,-34],true);
+      jacket(art,0,-35,x,shoulder,1);
+      head(art,x+3,shoulder-15-lean,t%80<3?10:14+phase,round(sin(phase*PI/4)),reduced,grin);
+      arm(art,[x-5,shoulder+3],[-19,-41+bob],[-8,-32],false);
+      frames.set(key,art.canvas);
+    }
+    c.drawImage(frames.get(key),-50,-101);
+    if(dt<0||dt>=42)return;
+    c.save();
+    c.scale(z.face,1); // Never mirror lettering on the right.
+    c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+    for(const delay of [0,14]){
+      const age=dt-delay;
+      if(age<0||age>=27)continue;
+      c.save();
+      const x=delay?16:-16,y=-101-(delay?10:0)-(reduced?0:round(age*.5));
+      c.translate(x,y);
+      c.globalAlpha*=clamp((27-age)/9);
+      c.font=(delay?'bold 18px':'bold 16px')+' Pixel, sans-serif';
+      c.strokeStyle=ink;c.lineWidth=4;c.strokeText('HA',0,1);
+      c.fillStyle='#be2751';c.fillText('HA',0,2);
+      c.fillStyle=delay?sun:white;c.fillText('HA',0,0);
+      if(!reduced&&age<12)gleam(c,delay?16:-16,-3,3);
+      c.restore();
+    }
+    c.restore();
+  }
   const scarlet='#f32641',navy='#151543',ember='#ff7822',blue='#0571db';
   // A long taper, one column (or row) at a time, even when the camera zooms.
   function spike(c,color,x,y,u,v,r){
@@ -487,7 +506,13 @@
     if(showText&&c.canvas.width===640&&c.canvas.height===360)caption(c,z,t,reduced);
     c.translate(round(z.x),round(z.y));c.scale(z.face,1);
     c.globalAlpha*=min(clamp((z.age+1)/4),clamp((z.length-z.age)/9));
+    if(z.crowded)c.globalAlpha*=.36;
     if(z.y>=301)oval(c,'#0a092955',-2,1,23,3);
+    if(t>=22&&z.age<z.depart){
+      stand(c,z,z.age-z.laugh,reduced);
+      c.restore();
+      return;
+    }
     if(!reduced)trail(c,t,drop);
     whirl(c,t,false,z.hit,reduced);
     if(!reduced&&z.hit)shock(c,t);
@@ -497,7 +522,8 @@
       c.translate(round(42-(42+round(11*power))*(1+.24*power)),0);
       c.scale(1+.24*power,1+.2*power);
     }
-    c.drawImage(sprite(t,drop,reduced),-54,-103);
+    const poseFrame=z.age>=z.depart?8+z.age-z.depart:t;
+    c.drawImage(sprite(poseFrame,drop,reduced),-54,-103);
     c.restore();
     whirl(c,t,true,z.hit,reduced);
     c.restore();

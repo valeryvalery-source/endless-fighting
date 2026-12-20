@@ -159,13 +159,13 @@ function abilityNotes(h,details=false){
   'J snaps the lid. Charge K to spray. L throws and recalls. U moves for 10s, interrupting and locking enemy L and Supers until they leave.'
  )+(details?pick(' Q 引杯拉近敌人。星轨会强化 L 的去程。',' Q pulls foes closer. Stars power up the outgoing shaker.'):'');
  if(h.id==='fei')return pick(
-  'J 挥钩，K 蓄力砸钩，L 命中拉自己近身。三招命中甩钩一圈，完整连段有 25% 概率召来周姐。U 旋转扫射。',
-  'J hooks. Hold K to smash. Land L to reel in. Three hits spin the chain. Finish a combo for a 25% chance to call Zhou. U fires both ways.'
- )+(details?pick(' 周姐命中造成 3 点伤害和 0.5 秒眩晕，支援冷却 8 秒。双枪可被防御或弹反。',' Zhou deals 3 damage and stuns for 0.5s. Her cooldown is 8s. Block or parry the bullets.'):'');
+  'J 挥钩，K 蓄力砸钩，L 拉近。三招命中甩钩，连段打完有 25% 概率召来周姐。U 拔出背上的霰弹枪旋转扫射。',
+  'J hooks. Hold K to smash. L reels in. Three hits spin the chain. Finish a combo for a 25% chance to call Zhou. U spins with a shotgun.'
+ )+(details?pick(' 周姐一拳造成 3 点伤害，眩晕 0.5 秒，冷却 8 秒。落地停留 3 秒，在场时双方都不能再召唤。霰弹可格挡或弹反。',' Zhou punches once for 3 damage and a 0.5s stun. Cooldown 8s. She stays 3s. Neither side can call her while she’s here. Block or parry the pellets.'):'');
  if(h.id==='zenith')return pick(
-  '连按 J 舞棍花，K 蓄力伸长突刺。L 横扫三次击退，U 拉近连打再挑飞。收招后 6 秒，J 和 K 都是双棍回旋。',
-  'Chain J to twirl. Charge K for reach. L sweeps three times. U reels in, strikes and launches. For the next 6s, J and K both spin twin staves.'
- );
+  'J 舞棍，K 蓄力突刺。L 跃进横扫三次，末击命中有 25% 概率召来史蒂夫掷瓶。U 拉近连打挑飞，随后双棍 6 秒。',
+  'J twirls. Hold K to thrust. L leaps in for 3 sweeps. Land the last for a 25% chance of Steve’s bottle assist. U grants twin staves for 6s.'
+ )+(details?pick(' 酒瓶命中造成 4 点伤害，可格挡或弹反，支援冷却 8 秒。双棍状态下 J 和 K 都能转身舞棍。',' The bottle deals 4 damage and can be blocked or parried. Cooldown 8s. J and K both spin the twin staves.'):'');
  if(h.id==='yang'){
   const rate=Math.round(YangRapier.blockChance*100);
   const text=pick('双剪第二击束缚 1 秒。必杀召出十把刺剑，收招后飞剑护身 10 秒，随机追击，有 '+rate+'% 概率挡下攻击。',
@@ -1489,10 +1489,12 @@ function updateHUD(){
   }
   if(f.id==='fei'||f.id==='zenith'){
    const crew=f.id==='fei';
-   const timer=crew?f.zhouCD:f.twinStaff;
+   const twin=!crew&&f.twinStaff>0;
+   const timer=crew?f.zhouCD:twin?f.twinStaff:f.steveCD;
+   const title=crew?pick('周姐 ','Zhou '):twin?pick('双棍 ','Twin '):pick('掷瓶 ','Bottle ');
    powerName.hidden=!timer;
-   setText(powerName,timer?(crew?pick('周姐 ','Zhou '):pick('双棍 ','Twin '))+remaining(timer):'');
-   powerName.classList.toggle('waiting',crew);
+   setText(powerName,timer?title+remaining(timer):'');
+   powerName.classList.toggle('waiting',!twin);
   }
   if(f.id==='yang'){
    setText(powerName,rapierStatus(f));

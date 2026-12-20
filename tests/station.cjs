@@ -43,7 +43,8 @@ for(const [id,guide] of Object.entries(FightGuide)){
   }
   const d=new TrainingDuel(id),moves=motionDemo(id),hits=[];
   const air=[];
-  for(let i=0;i<200;i++)air.push(...tick(d,moves.get(i)));
+  const airFrames=id==='zenith'?230:200;
+  for(let i=0;i<airFrames;i++)air.push(...tick(d,moves.get(i)));
   hits.push(...air.filter(e=>e.type==='hit'));
   if(id==='steve'){
     assert.deepEqual(hits.map(e=>e.route),['M','AJ','AK']);
@@ -55,7 +56,9 @@ for(const [id,guide] of Object.entries(FightGuide)){
   // Super Gorilla toggles on button edges. Alternate activation and
   // release while the other fighters repeat their held supers.
   let fields=0;
-  const frames=id==='steve'?1400:1200;// Two full pours, including the ten-second locks.
+  // Give both slowed supers the same number of cycles. Steve needs two
+  // complete pours, including the ten-second locks.
+  const frames=id==='steve'?1400:['fei','zenith'].includes(id)?1600:1200;
   for(let t=0;t<frames;t++)fields+=tick(d,{ultimate:id!=='james'||t%54===0}).filter(e=>e.type==='barReady').length;
   if(id==='steve'){
     assert.equal(fields,2);

@@ -94,8 +94,8 @@
       flame.shots[0]=shot(12,'orb',7,{limit:2,interval:3,stun:19});
       return flame;
     },
-    zenith: () => move('tripleSweep',44,[hit(7,94,4,.6,0,15),hit(16,94,4,.8,0,15),hit(26,94,6,8,2,24)],
-      {dash:dash(6,26,1.2)}),
+    zenith: () => move('tripleSweep',54,[hit(17,94,4,.6,0,15),hit(26,94,4,.8,0,15),hit(36,94,6,8,2,24)],
+      {dash:dash(16,36,.4)}),
     fei: () => move('hook',34,[hit(9,204,4,0,0,15,1),hit(21,55,3,.5,0,16,3)],{grapple:true}),
     leoni: () => move('toss',47,[],{shots:[
       shot(9,'chicken',6,{vy:-3.8,push:1.1,lift:0,stun:20}),
@@ -158,11 +158,11 @@
       lastShot(35,'meteor',16,{lift:5})
     ],{armorTo:35,phases:{35:'rising'}}),
     zenith: move('staffStorm',112,[hit(12,240,3,0,0,18,1)],{seize:true,armorTo:12}),
-    // One lane per pistol per beat. The reverse muzzle fires away from
-    // the target, so a point-blank broadside never doubles the damage.
-    fei: move('spray',76,[],{armorTo:50,shots:Array.from({length:9},(_,i)=>
-      [-1,1].map(dir=>shot(8+i*6,'bullet',i===8?4:2,{
-        effect:'broadside',dir,index:i,speed:15,life:18,lane:dir*[0,10,-10][i%3],
+    // One shotgun fires once each half-turn. A full spread deals four
+    // damage (eight on the last shot) before the outer pellets fan out.
+    fei: move('spray',76,[],{armorTo:50,gunMode:true,shots:Array.from({length:9},(_,i)=>
+      [0,-4.2,4.2].map(vy=>shot(8+i*6,'shell',(vy?1:2)*(i===8?2:1),{
+        effect:'broadside',dir:i%2?-1:1,index:i,speed:15,life:17,r:4,vy,
         push:i===8?6:.22,lift:i===8?3:0,stun:i===8?17:8,finisher:i===8
       }))).flat()}),
     leoni: move('seize',140,[hit(10,62,3,0,0,18,2)],
@@ -502,8 +502,8 @@
     tony:[68,['Q',0],['L',14]],
     seer:[116,['Q',0],['L',23]],
     steve:[100,['L',0],['K',43,52]],
-    zenith:[78,['L',0],['K',35,39]],
-    fei:[162,['L',0],['K',27,39]],
+    zenith:[172,['L',0],['K',58,65]],
+    fei:[162,['L',0],['K',36,49]],
     leoni:[100,['L',0],['K',39]],
     lily:[86,['L',0],['K',19,36]],
     james:[160,['U',0],['L',36]]
@@ -534,7 +534,7 @@
   window.FightGuide.leo.tip='K 蓄力头槌，L 四连射。射中后接半蓄头槌埋雷。踩雷后生命值仍高于里奥的对手禁攻 2 秒。';
   window.FightGuide.tony.tip='积蓄星轨可追加电针。「生命回路」回复5点生命，必杀「心室风暴」回复9点。';
   window.FightGuide.seer.tip='持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。';
-  window.FightGuide.zenith.tip='连按 J 旋出棍花，K 蓄力伸长突刺。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。';
+  window.FightGuide.zenith.tip='L 跃进横扫三次，末击命中有 25% 概率召来史蒂夫掷瓶，冷却 8 秒。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。';
   window.FightGuide.fei.tip='L 钩中拉自己近身，三招命中甩钩一圈。连段打完有 25% 概率召来周姐，命中眩晕 0.5 秒，冷却 8 秒。';
   window.FightGuide.leoni.tip='先抛烧鸡拦截起跳，再掷出娃娃鱼，命中后禁言 1.5 秒。近身用「穿影」绕后，受击前可弹反。';
   for(const guide of Object.values(window.FightGuide)) {
@@ -662,6 +662,7 @@
       hauled:false,haulFrame:0,
       bar:null, barLocked:false,
       twinStaff:0, hookMarks:0, hookSpin:0, hookWindow:0, zhou:null, zhouCD:0,
+      steveAssist:null, steveCD:0,
       beast:0, beastHeld:false, endBeast:false, beastPause:0, linkTime:0,
       rapier:0, rapierNext:0, rapierStrike:0, rapierBlock:0, rapierCD:0,
       clock:0, dirs:[], lastDir:5, pending:null, pursuit:'', juggle:'', juggleLock:0
@@ -776,6 +777,7 @@
   // impact strength and launch speed. A missed shot flies off the stage.
   const missiles = {
     splash:      {r:4,speed:10,h:46},
+    bottle:      {r:7,speed:11,h:43,gravity:.6},
     shaker:      {r:10,speed:12,h:43,life:60},
     ruler:       {r:9,speed:0,h:0,life:90},
     particle:    {r:4,speed:9,h:42,life:20},
@@ -825,7 +827,7 @@
     // The visible muzzle may be outside the fighter's hurtbox. A return
     // reaching that hand can hit its owner, unless they have moved away.
     // Remote spawns above the target have no such hand at the launch point.
-    const held=p.kind==='truck'||(Math.abs(p.x-f.x)<=48&&Math.abs(p.y-f.y)<=90);
+    const held=p.kind==='truck'||p.effect==='broadside'||(Math.abs(p.x-f.x)<=48&&Math.abs(p.y-f.y)<=90);
     p.origin=held?{x:f.x,y:f.y}:null;
   }
   function remember(p) {
@@ -1221,7 +1223,7 @@
         return choose({special:true,aim:true,aimAngle:this.pitch(me,foe,this.chargeTime/chargeFrames)},1);
       }
       const rush=me.system==='fist'||me.id==='pan'||me.id==='yang';
-      const skillRange=me.id==='steve'?217:me.id==='zenith'?105:me.rulerMode?125:me.id==='fei'?214:rush?201:me.id==='leoni'?265:560;
+      const skillRange=me.id==='steve'?217:me.id==='zenith'?234:me.rulerMode?125:me.id==='fei'?214:rush?201:me.id==='leoni'?265:560;
       if (!bow && skillReady && !(gun&&seekingGuardBreak) && d<skillRange &&
           (sameLane||me.id==='x'||me.id==='scarlett7') && roll((pressure ? .45 : .2)+.33*k))
         return choose({special:true},1);
@@ -1258,7 +1260,7 @@
       f.thrown=0;
       f.vy=f.drift=0;
     } else if(platform && !onGround && previousY<platform.y && f.y>=platform.y && over(f,platform) &&
-        !f.stun && !f.juggleLock && !f.pursuit && !f.action?.airSuper) {
+        !f.stun && !f.juggleLock && !f.pursuit && !f.action?.airSuper && !f.action?.leap?.drop) {
       // One-way deck. Ascending attacks and airborne combos pass through.
       f.platform=platform;
       f.y=platform.y;
@@ -1735,7 +1737,8 @@
 
     available(f,letter,prefix) {
       if (letter==='U' && (!superReady(f) || !grounded(f))) return false;
-      if (letter==='L' && (f.barLocked || f.cd || f.id==='leo'&&f.reload || !grounded(f)&&f.system!=='bow')) return false;
+      if (letter==='L' && (f.barLocked || f.cd || f.id==='leo'&&f.reload ||
+          !grounded(f)&&f.system!=='bow'&&f.id!=='zenith')) return false;
       const meleeHeavy=f.id==='leo'||f.id==='nikolaos'&&grounded(f);
       if (f.reload && !f.rulerMode && !prefix && (!meleeHeavy && letter==='K' && f.system==='gun' ||
           f.gunMode && (letter==='J'||letter==='K'))) return false;
@@ -1913,6 +1916,12 @@
       // from an unrelated attack, a blocked opener or an assist.
       const confirmed=route.length>1 && route.slice(0,-1)===f.route && f.action?.landed && f.action.confirmed;
       f.action={def,name,time:0,confirmed:route.length===1||!!confirmed,connected:false,hitIndex:-1,hitTime:-1,airSuper,charge:f.charge};
+      // Stretch the key poses locally. Other fighters, cooldowns, guests
+      // and the six-second dual wield all keep the regular 60 Hz clock.
+      if((f.id==='fei'||f.id==='zenith') && !['M','AJ','AK'].includes(route)){
+        f.action.cadence=route==='L'||route==='U'?4:6;
+        f.action.elapsed=0;
+      }
       // Sample the footing at startup. Landing during a jump attack cannot
       // turn it into a grounded opener. X's L draws steel even in pistol mode.
       if(f.system==='blade' && grounded(f) && def.hits.length && bladeOpeners[route])
@@ -2120,6 +2129,7 @@
       if(f.hookSpin)f.hookSpin--;
       if(f.hookWindow && !--f.hookWindow)f.hookMarks=0;
       if(f.zhouCD)f.zhouCD--;
+      if(f.steveCD)f.steveCD--;
       if(f.returnTap) {
         f.returnTap=false;
         f.returnWindow=8;
@@ -2147,7 +2157,9 @@
       if (f.flurryTimer>0 && --f.flurryTimer===0) f.flurry=0;
       if (f.reload>0 && --f.reload===0) f.ammo=f.mag;
       if (f.system==='orbit' && f.orbits<3 && ++f.orbitClock>=orbitPeriod) this.orbit(f);
-      if (f.action && ++f.action.time>=f.action.def.length) {
+      const action=f.action;
+      if(action?.cadence)action.repeatFrame=++action.elapsed%action.cadence===0;
+      if (action && !action.repeatFrame && ++action.time>=action.def.length) {
         // An interrupted cast never reaches recovery. Recasting refreshes
         // the same companion rather than leaving a second attack timer.
         if(f.action.def.rapiers)this.setRapier(f,true);
@@ -2437,8 +2449,30 @@
       if(f.wallHit)this.resolveWall(f);
     }
 
+    staffLeap(f,other,time) {
+      // Commit to a landing surface at takeoff. Track only the open space
+      // in front of the target, never a point behind a moving defender.
+      const gap=(other.x-f.x)*f.face;
+      if(time===2) {
+        const deck=other.platform;
+        const room=deck?deck.half-2+(other.x-deck.x)*f.face:0;
+        const onDeck=room>=f.s.width+other.s.width+4 && gap-room<=144;
+        f.action.leap={from:f.y,to:onDeck?deck.y:FLOOR,drop:!onDeck,spacing:onDeck?Math.min(room,58):58};
+        f.vx=f.drift=0;
+        this.emit('jump',f,f.x,f.y);
+      }
+      const leap=f.action.leap;
+      if(!leap)return;
+      // Integrate all twelve flight ticks, including held animation poses.
+      const progress=f.action.elapsed-1,p=progress/12;
+      f.x+=f.face*clamp((gap-leap.spacing)/(13-progress),0,12);
+      f.vy=leap.from+(leap.to-leap.from)*p-144*p*(1-p)-f.y;
+    }
+
     motion(f,other) {
       const {time,def}=f.action;
+      if(!f.bind && def.variant==='tripleSweep' && time>=2 && time<=10)this.staffLeap(f,other,time);
+      if(f.action.repeatFrame)return;
       f.progress=time/(def.length-1);
       if (def.phases?.[time]) f.variant=def.phases[time];
       if (f.system==='bow' && f.variant==='draw') f.charge=clamp((time-32)/14,0,1);
@@ -2630,14 +2664,15 @@
         }
       }
       if(!a.confirmed || route.length<3 || branches.fei.has(route) ||
-          a.hitIndex!==a.def.hits.length-1 || a.called || f.zhouCD || !t.hp)return;
+          a.hitIndex!==a.def.hits.length-1 || a.called || f.zhouCD || f.zhou || t.zhou || !t.hp)return;
       a.called=true;
       if(!roll(.25))return;
       const mode=roll(.5)?'drop':'run';
       const dir=(face>0?t.x<500:t.x>140)?-face:face;
       const dest=t.x-dir*42,ground=t.platform?.y??FLOOR;
       f.zhouCD=480;
-      f.zhou={mode,startX:dest,age:0,impact:20,length:44,face:dir,route,ground,
+      const impact=20,depart=impact+180;
+      f.zhou={mode,startX:dest,age:0,impact,laugh:depart-52,depart,length:depart+16,face:dir,route,ground,
         x:mode==='drop'?dest-dir*38:dir>0?-34:674,y:ground-(mode==='drop'?181:0)};
       this.emit('zhouCall',f,x,y,{mode,face:dir});
     }
@@ -2661,18 +2696,47 @@
         const p={kind:'zhou',x,y,autonomous:true};
         contacts.push({f,target:t,power:{damage:3,push:1,lift:0,stun:30},
           route:'Z',move:'assist',face:z.face,p,x,y});
-      } else if(k>=28) {
-        z.x-=z.face*6;
-        z.y=z.ground-42*Math.sin(Math.PI*(k-28)/(z.length-28));
+      } else if(k>=z.impact+8) {
+        // Clear the fighting lane after the single hit. A platform entry
+        // lands on the floor here, so the guest never hangs in mid-air.
+        if(k<z.depart){
+          const hop=clamp((k-z.impact-8)/14,0,1);
+          const perch=clamp(z.dest-z.face*68,31,609);
+          z.x=z.dest+(perch-z.dest)*hop;
+          z.y=z.ground+(FLOOR-z.ground)*hop*hop-19*Math.sin(Math.PI*hop);
+          if(k===z.laugh)this.emit('zhouLaugh',f,z.x,z.y-61,{face:z.face});
+        } else {
+          z.x-=z.face*6;
+          z.y=FLOOR-42*Math.sin(Math.PI*(k-z.depart)/(z.length-z.depart));
+        }
+        // She has no hurtbox or collision. Fade if either fighter crosses her.
+        z.crowded=this.fighters.some(p=>Math.abs(p.x-z.x)<48&&Math.abs(p.y-z.y)<72);
       }
     }
 
+    callSteve(f,face) {
+      if(f.steveCD || !roll(.25))return;
+      const mark=clamp(f.x-72*face,22,618);
+      f.steveAssist={name:'assist',age:0,length:42,face,mark,x:mark-56*face,y:f.y};
+      f.steveCD=480;
+      this.emit('steveCall',f,mark,f.y,{face});
+    }
+
+    bartender(f,target) {
+      const guest=f.steveAssist,k=++guest.age;
+      if(k>=guest.length) {f.steveAssist=null;return}
+      guest.x=guest.mark-56*guest.face*Math.max(0,(12-k)/12,(k-30)/12);
+      if(k===15)this.fire(f,target,shot(k,'bottle',4,{vy:-3.6,stun:0,push:0,lift:0}),guest);
+    }
+
     attack(f,target,contacts) {
+      if(f.steveAssist)this.bartender(f,target);
       if(f.zhou)this.assist(f,target,contacts);
       if(f.rapierStrike===rapier.impact)
         this.rapierHit(f,target,contacts,{damage:3,push:0,lift:0,stun:7});
       const a=f.action;
-      if(!a) return;
+      // Held poses cannot replay a shot, a sweep, or a capture strike.
+      if(!a || a.repeatFrame) return;
       const {def,time}=a;
       if(def.rapiers) {
         const blade=def.hits.find(h=>h.start===time);
@@ -2752,11 +2816,18 @@
       let x=speed ? f.x+f.face*34:target.x, y=f.y-spec.h+lane;
       let vx=speed*f.face, vy=item.vy||0;
       const aimed=kind==='arrow';
-      if(kind==='shaker'||kind==='splash') {
+      if(kind==='bottle') {
+        x=source.x+35*source.face;
+        y=source.y-spec.h;
+        vx=speed*source.face;
+      } else if(kind==='shaker'||kind==='splash') {
         x=f.x+f.face*22;
       } else if(effect==='broadside') {
-        x=f.x+item.dir*22;
-        vx=speed*item.dir;
+        const dir=f.face*item.dir,gap=(target.x-f.x)*dir;
+        // Include enemies inside the barrel without aiming the spread.
+        x=f.x+dir*(gap>0?clamp(gap,26,54):54);
+        y=f.y-48;
+        vx=speed*dir;
       } else if (kind==='chicken'||kind==='salamander') {
         x=f.x+f.face*28;
       } else if (kind==='trap') {
@@ -2784,12 +2855,17 @@
         vx,vy,aim:aimed?f.aim:undefined,r:item.r||spec.r,face:vx?sign(vx):f.face,age:0,move:source.name,route:kind==='trap'?'K':f.route,
         item,source,hits:0,nextHit:kind==='meteor'?13:0,weapon:kind==='arrow'?'bow':undefined};
       if(kind==='arrow')p.distance=0;
+      if(kind==='bottle') {
+        p.autonomous=true;
+        p.route='S';
+      }
       if(!item.release && (vx||vy))beginFlight(p,f);
       if(kind==='bullet'||kind==='shell'||(kind==='blast'&&f.system==='gun'))p.firearm=true;
       if(kind==='trap' && target.platform)p.platform=target.platform;
       this.projectiles.push(p);
       if (item.release) p.launched=false;
-      else this.emit('fire',f,x,y,{kind,charge,effect,finisher,face:p.face,index:item.index});
+      else if(effect!=='broadside'||!vy)
+        this.emit('fire',f,x,y,{kind,charge,effect,finisher,face:p.face,index:item.index,move:p.move,route:p.route});
     }
 
     // The ball and the truck are stage objects before release. Neither
@@ -2904,8 +2980,7 @@
       const hand=done&&direction<0&&p.origin&&Math.abs(p.origin.x-target.x)<=target.s.width&&
         Math.abs(p.origin.y-target.y)<=30;
       if(vulnerable&&(touch||hand||done&&crossing(p,target,0,0)===0)) {
-        contacts.push({f,target,power:p.item,face:p.face,move:p.move,route:p.route,p,
-          x:clamp(p.x,target.x-13,target.x+13),y:clamp(p.y,target.y-70,target.y-5)});
+        this.projectileContact(contacts,f,target,p,p.item);
         return crate; // A successful crate parry keeps the same arena object.
       }
       if(!crate)p.age++;
@@ -2951,6 +3026,21 @@
       p.vy=dy*15/dist;
       p.face=sign(dx);
       return true;
+    }
+
+    projectileContact(contacts,f,target,p,power) {
+      // One recoil, hitstop and damage readout per simultaneous spread.
+      // Parries still need every individual pellet and its return path.
+      if(p.effect==='broadside' && !target.parry && !(p.reflected&&target.returnWindow)) {
+        const same=contacts.find(c=>c.f===f && c.p?.effect==='broadside' &&
+          c.p.item.index===p.item.index && c.p.returns===p.returns);
+        if(same) {
+          same.power={...same.power,damage:same.power.damage+power.damage};
+          return;
+        }
+      }
+      contacts.push({f,target,power,face:p.face,move:p.move,route:p.route,p,
+        x:clamp(p.x,target.x-13,target.x+13),y:clamp(p.y,target.y-70,target.y-5)});
     }
 
     flight(p,contacts) {
@@ -3004,8 +3094,7 @@
           f.action.connected=true;
           f.action.hitTime=f.action.time;
         }
-        contacts.push({f,target,power,face:p.face,move:p.move,route:p.route,
-          p,x:clamp(p.x,target.x-13,target.x+13),y:clamp(p.y,target.y-70,target.y-5)});
+        this.projectileContact(contacts,f,target,p,power);
         if((last&&p.kind!=='shaker')||target.parry||target.parried)return false;
         p.nextHit=p.kind==='shaker'?Infinity:p.age+(item.interval||spec.interval);
       }
@@ -3022,6 +3111,10 @@
       } else advance(p,spec.gravity||0);
       if(p.kind==='ruler' && p.y>=FLOOR) {
         this.emit('explode',f,p.x,FLOOR,{kind:p.kind,face:p.face,route:p.route,move:p.move});
+        return false;
+      }
+      if(p.kind==='bottle' && (p.y>=FLOOR || p.x<0 || p.x>640)) {
+        this.emit('bottleBreak',f,p.x,Math.min(p.y,FLOOR),{kind:p.kind,face:p.face});
         return false;
       }
       return ++p.age<(item.life||spec.life||158) && p.x> -p.r && p.x<640+p.r && p.y<FLOOR+p.r;
@@ -3096,6 +3189,7 @@
       const cursor=p.path?p.cursor:path.length-1;
       const ratio=speedScale/p.speedScale;
       const item={damage:returnDamage,push:7,lift:3,stun:19,limit:1};
+      if(p.effect==='broadside')item.index=p.item.index;
       if(p.item?.coating)item.coating=p.item.coating;
       if(p.kind==='particle')Object.assign(item,{index:p.item.index,push:.5,lift:0,stun:6});
       const reflected={...p,dead:false,owner:t.side,originalOwner:p.reflected?p.originalOwner:f.side,face:-p.face,
@@ -3121,7 +3215,7 @@
       const round=p?.kind==='bullet'||p?.kind==='shell';
       const ordinaryShot=round && p.effect!=='scatter' && move!=='ultimate';
       const basic=route==='K'||route==='JJJ'||branches[f.id].has(route);
-      const noStagger=p?.kind==='splash' || ordinaryShot || p?.kind==='particle' ||
+      const noStagger=p?.kind==='splash' || p?.kind==='bottle' || ordinaryShot || p?.kind==='particle' ||
         (!p && basic && !rulerMode && (f.system==='gun'||f.system==='orbit'));
       // Scale the accumulated damage, so rounding cannot favor rapid fire.
       const baseScale=detached || rulerMode || source?.def.gunMode || (f.system==='gun' && (route==='K'||route==='L')) ? 1 :
@@ -3338,6 +3432,8 @@
       if(source && !blocked && dealt>0)this.linkHit(f,t,source,route,p,power,x,y,face);
       if(f.id==='fei' && source && !p && !blocked && dealt>0)
         this.hookContact(f,t,source,route,x,y,face);
+      if(f.id==='zenith' && route==='L' && !p && source?.hitIndex===2 && !blocked && dealt>0 && t.hp)
+        this.callSteve(f,face);
       if(f.id==='sample' && source && !blocked && dealt>0)
         this.paint(f,t,source,x,y,face,move,route,rulerMode);
       // 长谈 compares actual health after resolving the trap's damage.
@@ -3381,7 +3477,8 @@
       for (const f of this.fighters) {
         f.hauled=false;
         f.twinStaff=f.hookSpin=f.hookMarks=f.hookWindow=f.zhouCD=0;
-        f.zhou=f.bar=null;
+        f.steveCD=0;
+        f.steveAssist=f.zhou=f.bar=null;
         f.barLocked=false;
         f.haulFrame=0;
         if(f.rapier)this.setRapier(f,false);

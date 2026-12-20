@@ -39,6 +39,25 @@ try{
 for(const side of [0,1]){
   Math.random=()=>.99;
   for(const id of ['fei','zenith']){
+    // Count live simulation ticks independently of the authored pose and
+    // of global hitstop. Held poses must not retrigger the weapon events.
+    const timing=id==='fei'?[22,37,45,101]:[23,38,71,149];
+    for(const [i,key] of ['light','heavy','special','ultimate'].entries()){
+      const {a,d,tick,events}=match(id,44,side);
+      tick({[key]:true});
+      if(key==='heavy')tick();
+      const action=a.action,period=i<2?6:4;
+      let live=0;
+      for(let t=0;t<200&&a.action;t++){
+        if(!d.freeze)live++;
+        const frame=tick();
+        assert.equal(action.time,live-Math.floor(live/period));
+        if(action.repeatFrame)assert(!frame.some(e=>['swing','fire','hookLatch','staffCatch'].includes(e.type)));
+      }
+      assert(!a.action);
+      assert.equal(live,timing[i],id+' '+key);
+      assert.equal(events('attack').length,1);
+    }
     const test=(gap,hold)=>{
       const {a,play,hits}=match(id,gap,side);
       play(96,i=>({heavy:i<hold}));
@@ -57,7 +76,7 @@ for(const side of [0,1]){
   {
     const {a,b,play,events,hits}=match('fei',202,side);
     const mark=b.x;
-    play(22,startL);
+    play(29,startL);
     assert.equal(events('hookLatch').length,1);
     assert.equal(Math.abs(a.x-mark),42);
     assert.equal(b.x,mark);
@@ -69,27 +88,68 @@ for(const side of [0,1]){
   for(const defend of ['miss','guard','parry']){
     const {a,events,play}=match('fei',defend==='miss'?272:172,side);
     const x=a.x;
-    play(42,startL,i=>({guard:defend==='guard',parry:defend==='parry'&&i===5}));
+    play(55,startL,i=>({guard:defend==='guard',parry:defend==='parry'&&i===8}));
     assert.equal(events('hookLatch').length,0);
     assert.equal(a.hookMarks,0);
     if(defend!=='parry')assert.equal(a.x,x);
     else assert.equal(events('parry').length,1);
   }
-  for(const defend of [false,true]){
-    const {a,b,play,events,hits}=match('fei',127,side);
+  // One gun, one report and three distinct pellets on each half-turn.
+  {
+    const {a,d,face,tick}=match('fei',127,side);
+    const frames=[],elapsed=[];
+    for(let i=0;i<125;i++)for(const e of tick(startU(i)))if(e.type==='fire'){
+      frames.push(a.action.time);
+      elapsed.push(a.action.elapsed);
+      assert.equal(e.kind,'shell');
+      assert.equal(e.effect,'broadside');
+      assert.equal(e.index,frames.length-1);
+      assert.equal(e.face,e.index%2?-face:face);
+      assert.equal(e.x,a.x+54*e.face);
+      assert.equal(e.y,a.y-48);
+      const pellets=d.projectiles.filter(p=>p.item.index===e.index);
+      assert.equal(pellets.length,3);
+      assert(pellets.every(p=>p.firearm&&Math.sign(p.vx)===e.face));
+      const [up,center,down]=pellets.map(p=>p.vy).sort((a,b)=>a-b);
+      assert(up<0&&down===-up&&center===0);
+    }
+    assert.deepEqual(frames,[8,14,20,26,32,38,44,50,56]);
+    assert.deepEqual(elapsed,[10,18,26,34,42,50,58,66,74]);
+  }
+  for(const gap of [27,127])for(const defend of [false,true]){
+    const {a,b,play,events,hits}=match('fei',gap,side);
     play(125,startU,defend?guard:undefined);
-    const shots=events('fire').filter(e=>e.effect==='broadside');
-    for(const face of [-1,1])assert.equal(shots.filter(e=>e.face===face).length,9);
     assert.equal(b.maxHp-b.hp,defend?0:24);
-    assert.equal(hits().length,defend?0:9);
+    assert.deepEqual(hits().map(e=>e.damage),defend?[]:[4,4,4,4,8]);
+    assert.equal(events('block').length,defend?5:0);
     assert.equal(events('zhouCall').length,0);
     assert.equal(a.hookSpin,0);
+  }
+  {
+    const {play,hits}=match('fei',269,side);
+    play(125,startU);
+    assert.deepEqual(hits().map(e=>e.damage),[2,2,2,2,4]); // Only the core reaches this far.
+  }
+  for(const gap of [27,127]){
+    const {a,b,d,tick,events,play}=match('fei',gap,side);
+    for(let i=0;i<25;i++){
+      if(tick(startU(i),{parry:i===(gap===27?5:10)}).some(e=>e.type==='parry'))break;
+    }
+    assert.equal(events('parry').length,1);
+    assert.equal(a.daze,30);
+    assert.equal(d.projectiles.length,3);
+    assert(d.projectiles.every(p=>p.reflected&&p.owner===b.side&&p.returns===1));
+    play(100);
+    assert.equal(events('fire').length,1);
+    assert.equal(b.hp,b.maxHp);
+    assert.equal(a.maxHp-a.hp,7);
+    assert.equal(events('hit').length,1);
   }
   for(const mode of ['run','drop','none','block']){
     const {a,b,d,play,events,tick,hits}=match('fei',46,side,'nikolaos');
     let draws=0;
     Math.random=()=>mode==='block'?.99:++draws===1?(mode==='none'?.25:.249):mode==='drop'?.1:.9;
-    play(36,triple,mode==='block'?guard:undefined);
+    play(42,triple,mode==='block'?guard:undefined);
     if(mode==='block'){
       assert.equal(a.hookMarks,0);
       assert.equal(events('hookSpin').length,0);
@@ -114,7 +174,26 @@ for(const side of [0,1]){
     assert.equal(b.daze,1);
     tick();
     assert.equal(b.daze,0);
+    const guest=a.zhou,afterPunch=b.hp;
+    assert.equal(guest.depart-guest.impact,180);
+    assert.equal(guest.age,guest.impact+30);
+    play(guest.laugh-guest.age-1);
+    assert.equal(events('zhouLaugh').length,0);
+    tick();
+    assert.equal(events('zhouLaugh').length,1);
+    assert.equal(events('zhouLaugh')[0].owner,side);
+    assert(guest.depart-guest.age>=45); // 0.75 s sample before departing
+    play(guest.depart-guest.age-1);
+    assert.equal(guest.y,303);
+    tick();
+    assert.equal(guest.age,200);
+    tick();
+    assert(guest.y<303);
+    play(guest.length-guest.age);
     assert(!a.zhou);
+    assert.equal(b.hp,afterPunch);
+    assert.equal(events('zhouHit').length,1);
+    assert.equal(events('zhouLaugh').length,1);
     assert(a.zhouCD>0);
     b.x=a.x+46*a.face;
     play(55,triple);
@@ -122,6 +201,45 @@ for(const side of [0,1]){
     assert.equal(events('zhouCall').length,1);
     play(a.zhouCD+d.freeze);
     assert.equal(a.zhouCD,0);
+  }
+  // Completing a second Fei's combo during the visit cannot spawn a second
+  // Zhou or spend the second Fei's cooldown. The next combo after exit can.
+  {
+    const {a,b,play,events,face}=match('fei',46,side,'fei');
+    Math.random=()=>0;
+    play(102,triple);
+    assert(a.zhou);
+    b.x=a.x+46*face;
+    play(65,undefined,triple);
+    assert.equal(events('hookSpin').filter(e=>e.owner===b.side).length,1);
+    assert(a.zhou&&!b.zhou);
+    assert.equal(b.zhouCD,0);
+    assert.equal(events('zhouCall').length,1);
+    play(116);
+    assert(!a.zhou);
+    b.x=a.x+46*face;
+    play(58,undefined,triple);
+    assert(b.zhou&&!a.zhou);
+    assert.deepEqual(events('zhouCall').map(e=>e.owner),[side,b.side]);
+  }
+  // Evade after Zhou commits, then cross her position. The laugh still
+  // plays once, but her idle and departure have no active hitbox.
+  {
+    const {a,b,d,play,tick,events,face}=match('fei',46,side,'fei');
+    Math.random=()=>.04;
+    play(42,triple);
+    const guest=a.zhou,hp=b.hp;
+    play(guest.impact-5-guest.age+d.freeze);
+    b.x=face>0?605:35;
+    play(40);
+    b.x=guest.x;
+    tick();
+    assert(guest.crowded);
+    play(guest.length-guest.age);
+    assert.equal(events('zhouLaugh').length,1);
+    assert.equal(events('zhouHit').length,0);
+    assert.equal(b.hp,hp);
+    assert(!a.zhou);
   }
   // No assist if the opener was blocked and only the follow-ups landed.
   Math.random=()=>.99;
@@ -136,7 +254,7 @@ for(const side of [0,1]){
   Math.random=()=>.99;
   {
     const {a,b,play,hits}=match('zenith',95,side);
-    play(62,startL);
+    play(82,startL);
     assert.equal(hits().length,3);
     assert(hits().every(e=>e.variant==='tripleSweep'));
     assert(Math.abs(b.x-a.x)>100);
@@ -144,18 +262,19 @@ for(const side of [0,1]){
   for(const defend of ['miss','guard','parry','counter']){
     const {a,b,events,play}=match('zenith',defend==='miss'?266:141,side);
     if(defend==='counter')b.energy=100;
-    play(182,startU,i=>({guard:defend==='guard',parry:defend==='parry'&&i===9,ultimate:defend==='counter'&&i===6}));
+    play(182,startU,i=>({guard:defend==='guard',parry:defend==='parry'&&i===12,ultimate:defend==='counter'&&i===6}));
     assert(!b.hauled && !a.twinStaff);
     assert.equal(events('staffCatch').length,0);
     assert.equal(events('twinStaff').length,0);
   }
   {
     const {a,b,play,events,tick,hits,d}=match('zenith',238,side);
-    play(31,startU);
+    play(41,startU);
     assert(a.action.staffCatch && b.hauled);
+    assert.equal(events('staffCatch').length,1);
     assert.equal(Math.abs(b.x-a.x),56);
     assert.equal(b.y,303);
-    for(let i=0;i<128&&!a.twinStaff;i++)tick();
+    for(let i=0;i<160&&!a.twinStaff;i++)tick();
     assert.equal(events('twinStaff').length,1);
     assert.equal(hits().length,9);
     assert.equal(b.maxHp-b.hp,30);

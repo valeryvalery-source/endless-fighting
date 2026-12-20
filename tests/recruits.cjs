@@ -11,10 +11,11 @@ function play(id,side,foe,moves,gap=44,log=[]) {
   a.energy=100;
   b.x=a.x+a.face*gap;
   const hits=[];
-  // Leoni's aerial follow-up now includes six floor passes before the slam.
-  const duration=id==='leoni'?215:165;
-  // Isolate Fei’s own combo endings from Zhou’s separate assist hit.
+  // Leave room for Zenith's slower aerial capture and Leoni's six passes.
+  const duration=id==='zenith'?230:id==='leoni'?215:165;
+  // Guest strikes are independent from the fighter's last hit.
   if(id==='fei')a.zhouCD=duration;
+  if(id==='zenith')a.steveCD=duration;
   for(let t=0;t<duration;t++){
     const keys=moves.get(t)||{};
     const events=side?d.step({},{...keys,left:keys.right,right:keys.left}):d.step(keys);

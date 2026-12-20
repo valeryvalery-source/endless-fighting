@@ -750,6 +750,23 @@
     track.mix.frequency.setTargetAtTime(paused?720:track.form?9500:6300,now,.076);
   }
 
+  // The two laughs are one locally synthesised performance (Piper, LJ Speech).
+  // Decode before the cue, never start a late clip after a reset or mute.
+  let laughBuffer,laughLoading=false,laughSource;
+  async function loadLaugh() {
+    if(laughBuffer||laughLoading||!ctx?.decodeAudioData||typeof fetch!=='function')return;
+    laughLoading=true;
+    try {
+      const response=await fetch('zhou-haha.wav');
+      if(response.ok)laughBuffer=await ctx.decodeAudioData(await response.arrayBuffer());
+    }catch{/* Retry on Zhou's next entrance if the sound was unavailable. */}
+    finally{laughLoading=false}
+  }
+  function stopLaugh(){
+    if(!laughSource)return;
+    laughSource.stop();
+    laughSource=null;
+  }
   function unlock() {
     if (!enabled) return;
     try {
@@ -759,6 +776,7 @@
         ctx = new Audio();
         waveforms.clear();
         bus = buildMixer();
+        loadLaugh();
         sync();
       }
       if (ctx.state !== 'running') ctx.resume().then(schedule).catch(() => {});
@@ -772,6 +790,7 @@
   function enable(value) {
     const wasMuted = !enabled;
     enabled = !!value;
+    if(!enabled)stopLaugh();
     if (wasMuted && enabled) unlock();
     if (!ctx) return;
     output.gain.setTargetAtTime(enabled ? 0.88 : 0, ctx.currentTime, 0.008);
@@ -780,6 +799,7 @@
 
   let battleTheme='pan';
   function scene(name,first,second) {
+    if(name!=='battle')stopLaugh();
     if(name==='battle'&&first)battleTheme=theme(first,second);
     const next=name==='battle'?battleTheme:name==='preview'?theme(first):name==='menu'?'menu':tune;
     if (name===sceneName&&next===tune)return;
@@ -1355,17 +1375,32 @@
           note(out,at,'sine',1174,.203,.081,622,.027);
         }
         break;
-      case 'broadside':
-        // A single paired report per volley. Accents mark each turn.
-        for(const side of [-1,1]){
-          const out=pan(dest,side*.4),at=t+(side<0?0:.016);
-          hiss(out,at,.061,.29,5780,770);
-          note(out,at,pulse,372+side*59,.082,.127,62);
-        }
-        if(fighter.index%3===0)tone('sine',170,41,.164,.31);
+      case 'broadside': {
+        // One barrel, one pressure wave. The bolt snaps shut just before
+        // the next half-turn, with extra low end on the three callouts.
+        const accent=fighter.index%3===0;
+        rush(6480,770,.074,.61,.001);
+        rush(1810,138,.176,.46,.008);
+        tone(pulse,334,57,.113,.25);
+        tone('sine',accent?174:145,43,.199,accent?.51:.37);
+        rush(3930,890,.047,.23,.002,.057);
+        tone('triangle',707,243,.049,.115,.061);
+        tone('sine',2380,1870,.068,.048,.254);
         break;
+      }
+      case 'zhouLaugh': {
+        if(!laughBuffer)break;
+        stopLaugh();
+        const src=laughSource=ctx.createBufferSource();
+        src.buffer=laughBuffer;
+        src.connect(dest);
+        src.onended=()=>{if(laughSource===src)laughSource=null};
+        src.start(t);
+        break;
+      }
       case 'zhouRun':
       case 'zhouDrop':
+        loadLaugh();
         riff([76,83],.068,.158,.155);
         note(dest,t,pulse,51,.322,.203,194,.19,.76);
         rush(330,2750,.319,.32,.231);
@@ -1408,6 +1443,26 @@
         tone(velvet,226,63,.176,.234);
         for(const [i,pitch] of [326,479,397,615].entries())
           tone('sine',pitch,pitch*2.1,.066,.102,.029+i*.037);
+        break;
+      case 'steveCall':
+        // Three rising glass notes land with the U!C!L! banner.
+        for(const [i,key] of [74,81,86].entries()){
+          voice(dest,t+i*.074,'glass',key,.23,.89);
+          tone('triangle',hz(key-12),hz(key-12),.128,.16,i*.074);
+        }
+        rush(450,3250,.18,.29,.035);
+        break;
+      case 'bottle':
+        rush(4200,470,.178,.35,.011);
+        tone('sine',973,442,.142,.107);
+        break;
+      case 'bottleBreak':
+        tone(pulse,320,56,.12,.24);
+        rush(6960,2470,.157,.52,.001);
+        for(const [i,hz] of [2510,4090,1620,3370,2240,4910].entries()){
+          const out=pan(dest,i%2?.37:-.37);
+          note(out,t+i*.018,'sine',hz,.105+i*.019,.084,hz*.85);
+        }
         break;
       case 'shaker':
       case 'shakerRecall':{
@@ -1613,9 +1668,10 @@
       charge:e.charge,stage:e.stage,leg:e.leg,index:e.index});
     const payload=kind==='truck'?'wreck':kind==='ball'&&move==='ultimate'?'detonate':null;
     switch(type) {
+      case 'steveCall':case 'bottleBreak':return contact(type);
       case 'glassToss':case 'shakerToss':case 'barReady':
       case 'barLock':case 'shakerRecall':return contact(type);
-      case 'hookLatch':case 'hookSpin':case 'zhouHit':
+      case 'hookLatch':case 'hookSpin':case 'zhouHit':case 'zhouLaugh':
       case 'staffCatch':case 'twinStaff':return contact(type);
       case 'zhouCall':return contact(e.mode==='run'?'zhouRun':'zhouDrop');
       case 'reloadCancel':case 'frozen':case 'burn':case 'poison':return cue(type);
@@ -1660,6 +1716,7 @@
             (f?.system==='gun'&&route==='K'))return; // Fire on muzzle flash.
         return cue(move==='heavy'&&f?.system==='blade'?'blade':move);
       case 'hit':
+        if(kind==='bottle')return contact('bottleBreak');
         if(f?.id==='leoni'&&move==='ultimate'&&f.action?.haul)return;
         if(kind==='rapier'){
           contact('rapierPierce');
@@ -1676,6 +1733,7 @@
         if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
         return cue(e.damage>=12?'smash':'hit');
       case 'fire':
+        if(kind==='bottle')return contact(kind);
         if(kind==='splash'||kind==='shaker')return contact(kind);
         if(effect==='broadside')return contact(effect);
         if(kind==='ruler')return contact('fallRuler');
@@ -1704,6 +1762,7 @@
         if(e.reflected)contact('reflect');
         return;
       case 'block':
+        if(kind==='bottle')return contact('bottleBreak');
         if(kind==='ruler')return contact('rulerImpact');
         if(payload)cue(payload);
         return cue(e.bulletGuard?'bulletGuard':'block');

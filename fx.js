@@ -2132,20 +2132,34 @@
   function broadside(c,gun,t,power) {
     const {x,y,dx,dy}=gun;
     const size=power*(reduced?.6:1);
-    const length=(31+7*sin(2*t))*size;
-    glow(c,x,y,22*size,18*size,gold);
-    // The spray follows the rotating muzzles, while the actual bullets
-    // remain on their simulation lanes. Short cross jets mark each shot.
-    for(const side of [-1,1]){
-      const u=(dx*.42-side*dy*.58)*length,v=(dy*.42+side*dx*.58)*length;
-      shard(c,x,y,u,v,6*size,flame);
-      shard(c,x,y,u*.83,v*.83,3*size,gold);
-      if(!reduced)box(c,x+u*1.2,y+v*1.2,2,2,white);
+    const length=(40+4*sin(t))*size;
+    glow(c,x+dx*9,y+dy*9,27*size,20*size,flame);
+    // A short fan blooms beyond the barrel. The outer tongues die
+    // before the gun swings across Fei's silhouette.
+    for(let j=-2;j<=2;j++){
+      const spread=j*.29,r=length*(1-.18*abs(j));
+      const u=r*(dx-dy*spread),v=r*(dy+dx*spread);
+      const w=(j?7:11)*size;
+      shard(c,x+dx*3,y+dy*3,u,v,w,ember);
+      shard(c,x+dx*3,y+dy*3,u*.9,v*.9,w*.72,gold);
+      shard(c,x,y,u*.78,v*.78,w*.4,white);
+      if(!reduced&&j)box(c,x+u*1.26,y+v*1.26,2,2,gold);
     }
-    shard(c,x,y,length*dx,length*dy,11*size,ember);
-    shard(c,x,y,length*dx*.93,length*dy*.93,8*size,gold);
-    shard(c,x,y,length*dx*.8,length*dy*.8,5*size,white);
-    star(c,x,y,6*size,8*size,white);
+    star(c,x+dx*3,y+dy*3,6*size,9*size,white);
+  }
+  function spentShell(c,e){
+    const t=e.age,ground=floor-e.y-2,g=.3;
+    const landing=(Math.sqrt(e.dy*e.dy+4*g*ground)-e.dy)/(2*g);
+    const after=max(0,t-landing),a=t-after;
+    const x=e.dx*(a+.43*after);
+    const y=after?ground+min(0,after*(g*after-2.05)):a*(e.dy+g*a);
+    const angle=(reduced?.6:min(t,landing+9)*.73)*Math.sign(e.dx);
+    const dx=cos(angle),dy=sin(angle);
+    line(c,x-3*dx,y-3*dy,x+3*dx,y+3*dy,ink,5);
+    line(c,x-3*dx,y-3*dy,x+3*dx,y+3*dy,crimson,3);
+    line(c,x-2*dx,y-2*dy-1,x+dx,y+dy-1,peach);
+    box(c,x+3*dx-1,y+3*dy-1,3,3,gold);
+    box(c,x+3*dx-1,y+3*dy-1,2,1,white);
   }
 
   function gunWhirl(c,f,foe,front) {
@@ -2154,8 +2168,8 @@
     if(!front)flyBy(c,t,[8,26,44],67,f.zhou||foe.zhou);
     c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
     c.globalAlpha*=k;
-    const phase=(t-8)*PI/9,angle=TAU+(phase+TAU)%TAU;
-    const burst=t>=8&&t<=61?clamp(1-((t-8)%6)/5):0;
+    const phase=min(48,t-8)*PI/6,angle=TAU+(phase+TAU)%TAU;
+    const burst=t>=8&&t<59?clamp(1-((t-8)%6)/3):0;
     if(!front){
       const r=reduced?50:41+28*(t<8?1-k:burst);
       glow(c,0,-42,78,67,flame);
@@ -2165,23 +2179,17 @@
         shard(c,x*r,-42+y*r,d*x,d*y,3,gold);
       }
     }
-    if(t>=6){
-      c.save();c.translate(0,-39);
-      for(let i=0;i<2;i++){
-        const a=angle+i*PI,tilt=i?.13:-.13,edge=i?blue:gold;
-        const radius=(reduced?70:64+18*burst)*k;
-        wakeRing(c,a,2.76,radius,18,tilt,front,edge,3);
-        if(!reduced){
-          wakeRing(c,a-.11,2.17,radius+8,21,tilt,front,edge,1);
-          wakeRing(c,a-.65,1.4,radius+17,15,tilt,front,i?ice:flame,1);
-        }
-      }
+    if(t>8&&t<61){
+      c.save();c.translate(0,-27);
+      c.globalAlpha*=clamp((61-t)/5);
+      const span=min(phase,2.36),radius=(reduced?68:69+7*burst)*k;
+      wakeRing(c,angle,span,radius,14,-.05,front,gold,2);
+      if(!reduced)wakeRing(c,angle-.22,span*.66,radius+7,17,-.05,front,flame,1);
       c.restore();
     }
-    if(burst&&window.feiGuns){
-      for(const gun of window.feiGuns(t)){
-        if((gun.z>=0)===front)broadside(c,gun,t,burst);
-      }
+    if(burst){
+      const gun=window.feiGuns?.(t)?.[0];
+      if(gun&&(gun.z>=0)===front)broadside(c,gun,t,burst);
     }
     c.restore();
   }
@@ -2248,15 +2256,27 @@
     if(!window.staffTips||!f.action?.def?.hits?.length)return;
     const a=f.action,t=a.time,ultra=f.route==='U';
     const catching=ultra&&a.staffCatch,twins=f.variant==='twinSpin';
+    const sweep=f.variant==='tripleSweep',leap=sweep&&a.leap;
     const thrust=f.variant==='poleThrust'||ultra&&t<=24;
     const first=a.def.hits[0].start,last=catching?95:a.def.hits.at(-1).start;
-    const strength=pulse(t,first-6,last+8,4);
+    const strength=pulse(t,leap?1:first-6,last+8,4);
     if(!strength||ultra&&!catching&&t>15)return;
     const tips=window.staffTips(f,t);
     if(!tips?.length)return;
     const flourish=twins||f.route==='JJ'||f.route==='JJJ'||f.variant==='rapid';
     c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
     c.globalAlpha*=strength;
+    if(!front&&leap&&t>=10&&t<19){
+      const k=(t-10)/9,w=10+44*ease(k);
+      c.save();c.globalAlpha*=1-k;
+      arc(c,0,-2,w,w*.16,crimson,0,TAU,3);
+      arc(c,0,-3,w,w*.16,gold);
+      for(const s of [-1,1]){
+        shard(c,w*s,-3,-s*14,-18*(1-k),5,peach);
+        if(!reduced)butterfly(c,s*(w+6),-24*k,t);
+      }
+      c.restore();
+    }
     if(front){
       for(const [i,p] of tips.entries()){
         const r=thrust?7:flourish?5:4;
@@ -2273,7 +2293,7 @@
         path.push(window.staffTips(f,at)||[]);
       }
       path.push(tips);
-      const reverse=f.route==='JJ'||f.variant==='tripleSweep'&&t>=12&&t<21;
+      const reverse=f.route==='JJ'||sweep&&t>=first+5&&t<last-5;
       for(let i=tips.length-1;i>=0;i--)staffRibbon(c,path,i,flourish||ultra,reverse);
       if(flourish&&!reduced)for(let i=0;i<tips.length;i++){
         const p=path[1][i];
@@ -2557,6 +2577,91 @@
       line(c,0,-d,0,d,white,2);
       star(c,0,0,25*v,6*v,white);
     }
+  }
+
+  // The support bottle has the same neck, label and seal in Steve's
+  // palm and in flight. Its origin is always the centre of the bottle.
+  function greenBottle(c,x,y,a) {
+    c.save();c.translate(round(x),round(y));c.rotate(a);
+    box(c,-12,-5,15,11,ink);box(c,2,-4,3,9,ink);box(c,5,-2,9,5,ink);
+    box(c,-11,-4,13,9,'#09705f');box(c,0,-3,4,7,'#119a72');
+    box(c,-10,-4,12,4,'#26cc83');box(c,3,-1,10,3,aqua);
+    box(c,10,-2,3,5,brass);box(c,10,-2,2,4,gold);
+    box(c,-8,-4,7,9,gold);box(c,-8,-3,7,7,'#fff1a7');
+    diamond(c,-5,0,3,'#8b1640',crimson);
+    box(c,-10,-3,11,1,white);box(c,5,-1,5,1,white);
+    box(c,-11,3,12,1,aqua);
+    c.restore();
+  }
+  function tossedBottle(c,p) {
+    const t=p.age;
+    for(const s of [-1,1]){
+      shard(c,-5,s*4,-22,s*5-2,2,s>0?aqua:gold);
+      if(!reduced)box(c,-25-t%6,s*(7+t%5),2,2,white);
+    }
+    glow(c,0,0,18,15,aqua);
+    greenBottle(c,0,0,reduced?-.23:t*.46-.41);
+  }
+  function glassBreak(c,e,k) {
+    const v=1-k,u=ease(k);
+    for(let i=0;i<(reduced?6:13);i++){
+      const a=i*2.4,r=(19+i*19%33)*u;
+      const x=r*cos(a),y=min(floor-e.y-1,r*sin(a)-k*36+62*k*k);
+      const b=a+e.age*.4,d=3+i%6;
+      const col=i%3?i%2?ice:aqua:gold;
+      shard(c,x,y,d*cos(b),d*sin(b),3*v,col);
+      box(c,x,y,1,1,white);
+      if(!reduced&&i%2)oval(c,x*.74,y*.74,2*v,1,col);
+    }
+    if(k<.35){
+      const d=1-k/.35;
+      star(c,0,0,21*d,13*d,white);
+      arc(c,0,0,9+26*u,7+17*u,aqua,-1.5,2.9,2);
+    }
+  }
+
+  function steveGuest(c,z) {
+    const age=z.age,k=age<=15?round(age*.6):9+age-15;
+    const actor={pose:'special',variant:'shaker',route:'assist',assistBottle:true,
+      y:z.y,face:z.face,action:{time:k,def:{length:42}}};
+    c.save();c.translate(round(z.x),round(z.y));c.scale(z.face,1);
+    c.globalAlpha*=clamp((age+1)/5)*clamp((z.length-age)/8);
+    oval(c,0,1,23,3,'#0b082781');
+    if(age<12||age>=30){
+      const s=age<12?-1:1;
+      for(let i=0;i<5;i++){
+        const w=9+(age*6+i*11)%24;
+        shard(c,s*8,-63+i*12,s*w,1,2,i%2?aqua:gold);
+      }
+    }
+    drawFighter(c,'steve','special',age+1500,k/41,actor);
+    if(age<15&&window.shakerTip){
+      const p=window.shakerTip(actor,k);
+      greenBottle(c,p.cx,p.cy,p.angle);
+    }
+    c.restore();
+  }
+  function guestCall(c,z,high) {
+    if(c.canvas.width!==640||c.canvas.height!==360||z.age>=36)return;
+    const age=z.age,burst=reduced?0:sin(PI*clamp((age-11)/9));
+    c.save();c.setTransform(1,0,0,1,0,0);
+    c.translate(320,high?104:133);
+    c.globalAlpha*=clamp((age+1)/4)*clamp((36-age)/6);
+    c.scale(1+.19*burst,1+.19*burst);
+    for(const s of [-1,1]){
+      shard(c,0,0,s*84,-s*9,13,ink);
+      shard(c,0,1,s*78,-s*9,7,aqua);
+      shard(c,0,0,s*72,-s*9,5,ink);
+      if(!reduced)star(c,s*65,-s*8,4+4*burst,7+5*burst,white);
+    }
+    c.transform(1,-.085,-.16,1,0,0);
+    c.font='32px Pixel, sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.lineJoin='round';c.lineWidth=7;c.strokeStyle=ink;c.strokeText('U!C!L!',0,2);
+    c.lineWidth=3;c.strokeStyle=lagoon;c.strokeText('U!C!L!',0,1);
+    c.fillStyle=gold;c.fillText('U!C!L!',0,0);
+    c.beginPath();c.rect(-74,-20,148,19);c.clip();
+    c.fillStyle=white;c.fillText('U!C!L!',0,0);
+    c.restore();
   }
 
   const finales={leo:royalSalvo,tony:heartStorm,seer:mindFire,leoni:giantKun,lily:coralRain,james:awakening};
@@ -2959,16 +3064,15 @@
   function bullet(c,p,pal,t,id) {
     const {color,dim,light}=pal, r=p.r;
     if(p.effect==='broadside'){
-      // Keep the tracer off his torso during the two ticks inside
-      // the outstretched arms. The white core stays on the real round.
-      const w=min(34,max(0,(p.age-1)*13));
+      // Each pellet keeps its actual slope, including after a parry.
+      const w=min(26,max(0,(p.age-2)*12));
+      const h=w*(p.vy||0)/max(1,abs(p.vx));
       if(w){
-        shard(c,1,0,-w,0,5,flame);
-        shard(c,1,0,-w*.86,0,3,gold);
-        if(!reduced&&w>18)box(c,-w,3,11,1,ice);
+        shard(c,1,0,-w,-h,3,flame);
+        shard(c,1,0,-w*.85,-h*.85,2,gold);
+        line(c,-w*.44,-h*.44,2,0,white);
       }
-      line(c,-3,0,3,0,white,2);
-      star(c,1,0,4,3,w?white:gold);
+      box(c,-1,-1,3,3,w?white:gold);
       return;
     }
     if(p.effect==='scatter'||p.effect==='pistol') {
@@ -3435,7 +3539,9 @@
         }
       }
     }
-    if(kind==='splash'){
+    if(kind==='bottle'){
+      tossedBottle(c,p);
+    }else if(kind==='splash'){
       liquidShot(c,p);
     }else if(kind==='shaker'){
       flyingShaker(c,p);
@@ -4630,6 +4736,9 @@
           case 'barLock':
             this.add('barStrike',x,y,e.interrupt?17:10,aqua,{...pos,interrupt:e.interrupt});
             break;
+          case 'bottleBreak':
+            this.add('glassBreak',x,y,21,aqua);
+            break;
           case 'haul':{
             if(id!=='leoni')break;
             const stage=e.phase,wet=stage==='quake';
@@ -4803,6 +4912,10 @@
             break;
           case 'fire': {
             if(kind==='gravity'||kind==='beacon'||kind==='ruler'||kind==='trap') break;
+            if(kind==='bottle'){
+              this.scatter(x,y,6,[white,aqua,gold],3,.21);
+              break;
+            }
             if(kind==='splash'||kind==='shaker'){
               if(salvo[owner])break;
               salvo[owner]=true;
@@ -4812,10 +4925,13 @@
             if(e.effect==='broadside'){
               if(salvo[owner])break;
               salvo[owner]=true;
-              for(const gun of window.feiGuns?.(f.action?.time??8)||[]){
-                const u=f.x+f.face*(gun.x-9*gun.dx),v=f.y+gun.y-9*gun.dy;
-                this.add('case',u,v,25,gold,{dx:f.face*(gun.z*2.8-gun.dx),dy:-3+gun.dy});
-                this.scatter(u,v,3,[gold,flame,ice],3);
+              const gun=window.feiGuns?.(f.action?.time??8)?.[0];
+              if(Number.isFinite(gun?.portX)){
+                const u=f.x+f.face*gun.portX,v=f.y+gun.portY;
+                this.add('spentShell',u,v,39,gold,{
+                  dx:-f.face*gun.dx*3.8,dy:-6.9+gun.dy,front:false
+                });
+                this.scatter(f.x+f.face*gun.x,f.y+gun.y,3,[gold,flame,ice],3.5);
               }
               break;
             }
@@ -4875,6 +4991,11 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(kind==='bottle'&&type!=='ko'){
+              this.add('glassBreak',x,y,21,aqua);
+              this.scatter(x,y,7,[white,aqua,gold],4,.31);
+              break;
+            }
             if(kind==='splash'&&type!=='ko'){
               this.add('flash',x,y,5,aqua,{radius:6});
               this.scatter(x,y,2,[blue,ice,white],4,.26);
@@ -5001,6 +5122,10 @@
         cinematic(c,f,duel.fighters[1-f.side],front);
       }
       if(!front)for(const f of duel.fighters)if(f.bar)cocktails(c,f,duel.fighters[1-f.side]);
+      if(!front)for(const f of duel.fighters)if(f.steveAssist){
+        steveGuest(c,f.steveAssist);
+        guestCall(c,f.steveAssist,duel.fighters.some(h=>h.zhou||h.bar||h.variant==='spray'));
+      }
       for(const p of duel.projectiles){
         const caster=p.originalOwner??p.owner;
         projectile(c,p,this.palettes[caster],front,t,duel.fighters[caster].id);
@@ -5017,6 +5142,7 @@
           case 'synergy':skillLink(c,e,k);break;
           case 'staffBlow':staffBlow(c,e,k);break;
           case 'barStrike':barStrike(c,e,k);break;
+          case 'glassBreak':glassBreak(c,e,k);break;
           case 'rapierImpact':rapierImpact(c,e,k);break;
           case 'haulBeat':haulBeat(c,e,k);break;
           case 'fault':fault(c,e);break;
@@ -5140,6 +5266,7 @@
             drawFighter(c,e.id,e.pose,t-a,e.progress,e.snapshot);
             for(let i=0;i<4;i++) box(c,-25-i*4,-61+i*12,32,2,color);
             break;
+          case 'spentShell':spentShell(c,e);break;
           case 'case': {
             const u=dx*a,v=min(floor-e.y,a*dy+.22*a*a), len=e.mag?8:3;
             const x=u+len*cos(a*.67),y=v+len*sin(a*.67);

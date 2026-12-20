@@ -14,6 +14,7 @@ assert.equal(zh[16].faction,'兄弟会');
 assert.equal(zh[16].name,'飞哥');
 assert.equal(zh[17].id,'zenith');
 assert.equal(zh[17].name,'泽妮丝');
+assert.equal(zh[17].line,'你就像雪花，我冲你尿尿，就会消失。');
 assert.equal(zh[17].faction,'起义军');
 assert.equal(zh[18].id,'steve');
 assert.equal(zh[18].name,'史蒂夫');

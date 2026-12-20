@@ -101,9 +101,9 @@ h2::before,h2::after{content:'';display:inline-block;vertical-align:.22em;margin
 .portrait{position:relative;border:.15em solid var(--accent);box-shadow:0 0 0 .19em #070520,0 .45em #06061a;margin-bottom:1.05em}
 .face{width:100%;aspect-ratio:1;background:transparent url(portraits.webp) no-repeat;background-size:400% 400%;background-position:calc(var(--col)*33.33333%) calc(var(--row)*33.33333%);image-rendering:pixelated}
 .face.fei,.face.zenith,.face.steve{background-size:100% 100%;background-position:center}
-.face.steve{background-image:url("steve.webp?v=fei1")}
-.face.fei{background-image:url("fei.webp?v=fei1")}
-.face.zenith{background-image:url("zenith.webp?v=fei1")}
+.face.steve{background-image:url("steve.webp?v=deck2")}
+.face.fei{background-image:url("fei.webp?v=deck2")}
+.face.zenith{background-image:url("zenith.webp?v=deck2")}
 .right .face{transform:scaleX(-1)}
 .portrait small{position:absolute;inset:auto 0 0;color:var(--accent);letter-spacing:.08em;padding:1.15em 0 .32em;background:linear-gradient(transparent,#040418)}
 h3{font-size:1.67em;font-weight:400;text-shadow:0 .08em #68358c;-webkit-text-stroke:.025em}
