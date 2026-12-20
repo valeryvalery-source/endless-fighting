@@ -892,3 +892,11 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  .post-stats b{font-size:1.64em}
  .pin-route{font-size:3.18vw;top:2.2vw}
 }
+/* Heavy charge follows release, including a held key through hit stop. */
+.skills .reserve.charging{color:var(--gold);background:linear-gradient(90deg,#ffc037 var(--charge),#735f8a66 var(--charge)) bottom left/100% .2em no-repeat}
+.skills .reserve.charging.full{color:#fff3b4;text-shadow:0 0 .45em #ff9500}
+#touch .pad .t5.charging{
+ background:linear-gradient(to top,#925020 var(--fill),#1a2341eb var(--fill));
+ color:#fff;border-color:var(--gold);
+}
+#touch .pad .t5.charged{color:#24132b;background:var(--gold);border-color:#fff5d6;box-shadow:0 0 .55em #ffc84eb3}

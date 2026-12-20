@@ -248,7 +248,9 @@
     if(!ctx||!enabled||!h||!text)return;
     const mix=caption=gain(fx,superMove?1:.85);
     const chars=[...text],start=ctx.currentTime;
-    const pattern=motifs[h.i]||motifs[0],step=superMove?4/60:chars.length>12?.07:.078;
+    const pattern=motifs[h.i]||motifs[0];
+    const step=window.I18n?.en ? Math.min(.065,(superMove ? .89 : 1.35)/chars.length)
+      : superMove ? 4/60 : chars.length>12 ? .07 : .078;
     const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse,velvet,
       velvet,'square',pulse,'triangle','sine',velvet][h.i]||pulse;
     chars.forEach((ch,i)=>{
@@ -387,7 +389,36 @@
         riff([74,81,86],0.04,.135,.11);
         tone(velvet,168,72,.18,.21);
         break;
+      case 'chargeStart':
+        // A short intake gives feedback while holding, and trails off
+        // quickly if the player releases early or cancels into guard.
+        rush(360,2300,.22,.17,.085);
+        tone('triangle',120,360,.22,.115);
+        tone('sine',240,720,.21,.072);
+        break;
       case 'charge': riff([72,79,84],.06,.19,.11);break;
+      case 'chargedRelease':
+        tone(velvet,205,43,.22,.25);
+        rush(430,3900,.145,.26,.04);
+        tone('sine',996,440,.14,.085);
+        break;
+      case 'particle0':case 'particle1':case 'particle2':{
+        const root={zoe:587,scarlett7:784,tony:659,seer:440}[fighter?.id]||587;
+        const pitch=root*[1,1.25,1.5][Number(event.at(-1))];
+        tone('sine',pitch*1.65,pitch*.68,.095,.12);
+        tone(fighter?.id==='seer'?velvet:'triangle',pitch*.88,pitch*.35,.075,.11);
+        rush(3700,1820,.053,.09);
+        break;
+      }
+      case 'particleHit':
+        tone('triangle',510,85,.085,.19);
+        rush(2400,610,.063,.21);
+        break;
+      case 'throughGuard':
+        tone(velvet,670,165,.095,.14);
+        tone('sine',1046,1590,.125,.13,.012);
+        rush(6600,1270,.1,.16);
+        break;
       case 'orbit': tone('sine',880,1320,.17,.055);break;
       case 'star':
         tone('sine',884,340,.31,.17);
@@ -652,6 +683,8 @@
         return;
       case 'attack':
         if(move==='ultimate')return cue('ultimate');
+        if(e.variant==='particle')return; // One rising note per shot.
+        if(route==='K'&&e.charge>=.5)cue('chargedRelease');
         if(route==='P')return cue('power');
         if(e.variant==='toss')return cue('grab');
         if(e.variant==='knee')return cue('knee');
@@ -661,12 +694,14 @@
             (f?.system==='gun'&&route==='K'))return; // Fire on muzzle flash.
         return cue(move==='heavy'&&f?.system==='blade'?'blade':move);
       case 'hit':
+        if(kind==='particle')return play(e.throughGuard?'throughGuard':'particleHit',{x:e.x,side:e.owner});
         if(payload)return cue(payload);
         if(e.finisher)return cue('finisher');
         if(e.motion)return cue('launch');
         if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
         return cue(e.damage>=12?'smash':'hit');
       case 'fire':
+        if(kind==='particle')return cue('particle'+(e.index||0));
         if(kind==='chicken'||kind==='salamander')return cue(kind);
         if(kind==='trap')return cue('trap');
         if(f?.id==='leo'&&kind==='bullet')return cue('rifle');
@@ -694,7 +729,7 @@
       case 'guardBreak':return cue('guardBreak');
       case 'explode':return cue(payload||'detonate');
       case 'mute':case 'bind':case 'pulse':case 'grab':case 'throw':
-      case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':case 'silence':
+      case 'land':case 'ko':case 'chain':case 'orbit':case 'chargeStart':case 'charge':case 'reload':case 'silence':
       case 'blink':case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':
         return cue(type);
     }

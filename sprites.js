@@ -2892,6 +2892,29 @@
     const release=ease((p-start)/.32)*(1-ease((p-.67)/.33));
     return [coil,extend,release];
   }
+  // Hold the loaded stance into the first frames of the released strike.
+  // Derive the hand-off from the move so short shots never miss their cue.
+  function heavyCoil(f) {
+    if(f.route!=='K'||!f.charge)return 0;
+    const hold=ease(f.charge*4)*(.73+.27*f.charge);
+    if(f.variant==='charge')return hold;
+    if(!f.action?.charge)return 0;
+    const {time,def}=f.action,at=def.hits?.[0]?.start??def.shots?.[0]?.start??7;
+    return hold*(1-ease(time/at));
+  }
+
+  function chargeGlint(x,y,t,pal,amount) {
+    if(amount<.32)return;
+    at(x,y);
+    const a=round(amount*4),r=round(4+amount*4);
+    for(let j=0;j<3;j++){
+      const p=t*2.5+j*PI*2/3;
+      line(pal[3],round(r*cos(p)),round(r*sin(p)),round((r+a)*cos(p)),round((r+a)*sin(p)));
+      dot(white,round(r*cos(p)),round(r*sin(p)));
+    }
+    line(pal[4],-a,0,a,0);line(white,0,-a,0,a);
+    if(amount>.95)tile(white,0,0,1);
+  }
   // Yang Shiyuan. The dress, ribbons and shears share the arena pixel grid.
   const night=ramp('09081d 151235 282058 443487 6857bc 9786f8 c4bbff');
   const silk=ramp('151239 3b3879 6467ac 959ddf bbcaff e2f4ff ffffff');
@@ -3192,7 +3215,9 @@
     const gait=walk?tick*PI/11:0,step=sin(gait),lift=walk?cos(gait):0;
     const ready=[0,cos(t),-39+bob+abs(step)*2,1+step*3,14+step*3,-40+2*bob,-48+3*cos(t)+5*step,12+2*sin(t+.4),0];
     const daze=pose==='daze'&&dazeMotion(p);
-    let frame=yangMove(pose,p,f,ready);
+    const load=pose==='heavy'?heavyCoil(f):0;
+    let frame=f.variant==='charge'?ready:yangMove(pose,p,f,ready);
+    if(load)frame=shearTween(frame,[0,-4,-33,-3,11,-44,-46,31,-3],load);
     if(daze) {
       const {sway,sink,drag,weight}=daze;
       // Keep both hands on the loops and let the closed shears hang low.
@@ -3237,6 +3262,7 @@
       at(u,v);tile(ink,0,0,3);tile(silk[3],0,0,2);
       rect(silk[5],-1,-2,3,3);line(silk[6],-1,-2,1,-2);
     }
+    if(load)chargeGlint(px,py,t,silk,load);
   }
 
   // Brother Gorilla's silverback form. His head, knuckles and chest each
@@ -3511,6 +3537,15 @@
       }
       if(air) {by=-19;fy=-17;fx=14;}
       wind=hit*1.4;roar=power;glint=power;
+      if(stage===1){
+        const load=heavyCoil(f);
+        if(load){
+          const bend=(v,target)=>round(mix(v,target,load));
+          hx=bend(hx,-7);hy=bend(hy,-27+nod);cx=bend(cx,-5);cy=bend(cy,-54+nod);
+          x=bend(x,-46);y=bend(y,-31+nod);u=bend(u,35);v=bend(v,-55+nod);
+          bx=bend(bx,-36);fx=bend(fx,24);roar=glint=load;wind=load;
+        }
+      }
     } else if(walk) {
       const gait=round(27*step);
       bx=-gait;fx=gait;
@@ -3698,8 +3733,10 @@
     }
     if(id==='yang')return drawYang(pose,tick,p,f);
     if(pose==='ultimate')return finale(id,p,f);
-    if(id==='nikolaos'&&pose==='heavy'&&f.variant==='knee')
-      return medicKnee(f.action?.time??round(23*p),Number.isFinite(f.aim)?f.aim:0);
+    if(id==='nikolaos'&&pose==='heavy'&&(f.variant==='knee'||f.variant==='charge')){
+      const k=f.variant==='charge'?0:f.action?.time??round(23*p);
+      return medicKnee(max(k,round(4*heavyCoil(f))),Number.isFinite(f.aim)?f.aim:0);
+    }
     if(pose==='special'&&f.route==='P'&&orbitGestures[id])
       return technique(id,f.action?.time??round(p*(orbitGestures[id][0]-1)),'P',rigs[id],f.action?.def);
     if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='x'||id==='leoni'))
@@ -3725,7 +3762,8 @@
     const sweep=active&&variant==='sweep',drive=active&&variant==='drive';
     const cross=active&&variant==='cross', jab=active&&variant==='jab';
     const air=active&&variant==='air', rapid=active&&variant==='rapid';
-    const shot=active&&variant==='shot', cast=active&&variant==='cast';
+    const particle=light&&variant==='particle';
+    const shot=active&&variant==='shot', cast=active&&(variant==='cast'||particle);
     const def=f.action?.def, elapsed=f.action?.time||0;
     const shots=def?.shots||[],hits=def?.hits||[];
     const nextShot=shots.find(s=>s.start>=elapsed);
@@ -3748,10 +3786,15 @@
     const shove=id==='lily'&&drive&&!release;
     const shoulder=ape&&drive&&special&&(!f.route||f.route==='L');
     const pull=holding?clamp(f.charge||0):0;
+    const blade=pan||spy||(x&&!handgun&&(active||guard||!hurt&&!down));
     let [prep,strike,follow]=timing(id,stage,p,variant,bow&&f.route==='K'?null:def);
+    const load=heavy&&!bow?heavyCoil(f):0;
+    if(variant==='charge')prep=strike=follow=0;
+    if(load)prep=mix(prep,gun ? .08 : blade ? .65 : psy||scar||zoe ? .34 : 1,load);
+    // Three distinct flicks. Only the wrist recoils on consecutive shots.
+    const flick=particle&&lastShot?sin(clamp((elapsed-lastShot.start)/3)*PI):0;
     if(holding){prep=0;strike=1;follow=0;}
     if(release&&f.route==='K') {prep=0;strike=1-ease((p-.64)/.36);}
-    const blade=pan||spy||(x&&!handgun&&(active||guard||!hurt&&!down));
     const hookKick=river&&f.route==='JKL'&&p>.31;
     const kick=active&&(river&&(sweep||air||hookKick)||lee&&air);
     const salvo=shot&&((special&&gun)||shots.length>1);
@@ -3764,7 +3807,7 @@
     const stridePhase=walk?sin(walkPhase):0, up=walk?cos(walkPhase):0;
     const bob=sin(t),sway=cos(t+.3),beat=sin(t*2);
     const run=walk?abs(stridePhase):0;
-    const wind=min(1,walk ? .63:jump ? .58:.05+strike*.9+fall*.9);
+    const wind=min(1,walk ? .63:jump ? .58:.05+strike*.9+fall*.9+load*.65);
     // Fighters change level before a hit and shift weight through their hips.
     const driveX=shot?2:cast?1:kick?12:light?5:drive?12:8;
     const low=sweep?8:drive?5:shot?2:cast?-2:light?1:4;
@@ -3911,7 +3954,13 @@
         v=mix(v,cy+(far?4:windUp?-16:rising?25:16),prep);
         angle=mix(angle,gun?-40:bow?12:windUp?-118:49,prep);
         let tx,ty,endAngle=0;
-        if(kick) {
+        if(particle) {
+          const lane=lastShot&&nextShot?
+            mix(lastShot.lane,nextShot.lane,ease((elapsed-lastShot.start)/3)):
+            nextShot?.lane??lastShot?.lane??0;
+          tx=far?cx-9-7*strike:29-6*flick;
+          ty=far?cy+18-4*strike:-33+lane+2*flick;
+        } else if(kick) {
           tx=cx+(far?23:-18);ty=cy+(far?7:25);
         } else if(gun&&shot) {
           if(rifle) {
@@ -3987,6 +4036,16 @@
         u=mix(u,tx,strike);v=mix(v,ty,strike);
         angle=mix(angle,endAngle,strike);
         if(blade&&!shot&&!cast)angle+=max(0,follow-.45)*(light?-39:32);
+        if(load){
+          // Support long barrels, cradle the focusing orb, lift the sword
+          // behind the shoulder or pull the striking fist down to the hip.
+          const stance=gun?(rifle?[14,-42,32,-39,0]:[25,-37,18,-34,0])
+            :blade?[-20,-53,17,-43,-126]
+            :psy||zoe||scar?[11,-30,22,-46,0]
+            :[cx-16,-26,cx+22,-46,0];
+          u=mix(u,stance[index],load);v=mix(v,stance[index+1]+bob,load);
+          angle=mix(angle,stance[4],load);
+        }
       }
       u=round(u);v=round(v);
       if(bow&&far)v=min(-29,v);
@@ -3996,12 +4055,12 @@
       const dir=triumph>.5&&!far&&win[0]<0?-1:1;
       const ex=round((sx+u)*.5-dir*dy*arc/len),ey=round((sy+v)*.5+dir*dx*arc/len);
       const showPower=active&&swings&&!kick&&!shot&&!holding&&!cast;
-      const flash=showPower&&(river||lee||ape)?strike:parry ? .6:0;
+      const flash=showPower&&(river||lee||ape)?max(strike,load):parry ? .6:0;
       const palm=(zoe||scar||x||psy||cast)&&!hurt&&!down&&!daze;
       armSegment(id,rig,sx,sy,ex,ey,u,v,far,palm,flash);
       if(down)return;
       const rad=angle*PI/180;
-      if(!far&&blade) saber(id,u,v,min(rad,Math.asin(clamp((-v-4)/38))),strike,t);
+      if(!far&&blade) saber(id,u,v,min(rad,Math.asin(clamp((-v-4)/38))),max(load,strike),t);
       if(!far&&switching) {
         at(u,v);
         for(let n=0;n<6;n++) {
@@ -4012,10 +4071,15 @@
       if(!far&&handgun)sidearm(u,v,rad,t,fire,f.ammo,f.mag,reload,true,heavy);
       else if(!far&&gun) firearm(id,u,v,min(rad,Math.asin(clamp((-v-6)/31))),t,fire&&!cast,f.ammo,f.mag,reload);
       if(far&&bow) bowPose=[u,v,rad,t,loose?0:bowPull,loose];
+      const focus=particle?strike*.45:max(load,strike);
       if(psy&&!hurt&&!daze&&(far?!active||guard:active||triumph))
-        focusPalm(id,u+4,v-8,t,strike);
-      if(!hurt&&!daze&&scar&&!far) atom(u+5,v-10,t,strike);
-      if(!hurt&&!daze&&zoe&&((!active&&!triumph&&far)||((active||triumph)&&!far))) pulse(u+5,v-9,t,strike);
+        focusPalm(id,u+4,v-8,t,focus);
+      if(!hurt&&!daze&&scar&&!far) atom(u+5,v-10,t,focus);
+      if(!hurt&&!daze&&zoe&&((!active&&!triumph&&far)||((active||triumph)&&!far))) pulse(u+5,v-9,t,focus);
+      if(!far&&load&&(gun||blade||lee||river||ape)){
+        const tip=blade?(pan?35:24):gun?(rifle?39:17):0;
+        chargeGlint(u+tip*cos(rad),v+tip*sin(rad),t,glow,load);
+      }
       if(!hurt&&cast&&(gun||bow)&&far&&strike>.1) {
         at(u,v);
         if(rifle) {

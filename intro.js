@@ -3,7 +3,7 @@
 'use strict';
 function stop(){sound.hush()}
 function speak(id,muted){
- if(!muted)sound.phrase(window.endlessCast.find(h=>h.id===id));
+ if(!muted)sound.phrase(I18n.cast.find(h=>h.id===id));
 }
 const clamp=u=>Math.max(0,Math.min(1,u));
 const {sin,cos,PI,round}=Math,TAU=2*PI;

@@ -16,7 +16,8 @@ function defend(side,id,key,{gap=44,roll=0,pistol=false,parry=false}={}){
   try {
     Math.random=()=>{rolls++;return roll};
     for(let t=0;t<110;t++){
-      const frame=step({[key]:t===0},{guard:true,parry:parry&&t===3});
+      // A tap releases at t=1. Catch the hit on the last parry frame.
+      const frame=step({[key]:t===0},{guard:true,parry:parry&&t===4});
       if(frame.some(e=>e.type==='guardBreak')){
         assert(b.stun>0&&!b.block&&b.pose==='hurt');
         assert(frame.some(e=>e.type==='hit'&&e.guardBreak&&e.stun===b.stun));

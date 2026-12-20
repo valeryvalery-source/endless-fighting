@@ -3,32 +3,15 @@
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const game=$('#game'), menu=$('#menu'), overlay=$('#overlay'), arena=$('#arena'), ctx=arena.getContext('2d');
-const heroes=window.endlessCast;
+const {t:tr,pick}=I18n;
+let heroes=I18n.cast;
+let {stages,alternateStories,factionNotes}=campaignText();
 const rosterCols=4;
 const previewStage={pan:0,zoe:2,river:2,sample:3,jessie:1,lee:0,nikolaos:3,scarlett7:4,x:5,yang:4,
  leo:0,tony:2,seer:5,leoni:3,lily:1,james:4};
 const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓矢'};
 const guide=h=>window.FightGuide[h.id];
-const category=h=>classes[guide(h).system];
-const stages=[
- ['废弃方舟',5,'「方舟」失联三年后，白洞研究所收到了救生舱的信号。两支搜救队争抢最后一个泊位，托尼·李带人封锁了船坞。'],
- ['奇迹海沟',4,'中继站的时钟快了两秒。杰西卡请你在海底站与她对练，用高速摄影记录箭矢穿过星门的时间。'],
- ['许氏重工',1,'「重力」号即将试航。佐伊和志愿船员逐一对练，考核他们在失重时能否拦住惊慌中冲向气闸的乘客。'],
- ['损毁星门',6,'受损的星门每次只能放行一艘船。搜救队想抢在窗口关闭前通过，米多士坚持让伤员先走。'],
- ['星轨幻境',7,'两条可能的航迹都经过强引力区。斯佳丽在模拟舱里重建了当地的引力场。你得在她的干扰下守住对接口。'],
- ['白洞边缘',8,'救生舱近在眼前，防卫机器人却把搜救队当成了劫匪。它用的那套格斗动作，佐伊在表哥艾克斯的大学训练录像里见过。'],
- ['大学城',4,'海沟和大学的时钟相差两秒。杰西卡把两套计时器搬到了同一个靶场，请你配合她重做当年的射箭实验。']
-];
-// A different participant takes the other side when playing the usual opponent.
-const alternateStories=[
- '托尼·李奉命清空船坞，给搜救队腾出泊位。凯恩斯的回收设备还没卸完，他挡在吊车前要求再给五分钟。',
- '杰西卡要校准海底站的时钟。山姆波尔带来了联邦的测速器，两人约好用一场弓与枪的对决同步设备。',
- '「重力」号准备试航。约翰·潘负责登船演练，他要试试船员能否在狭窄的气闸里挡住闯入者。',
- '医疗船正在过门。山姆波尔要求优先放行一船救援物资，米多士没有让开。',
- '斯佳丽发现两条航迹都经过陨石带。凯恩斯在模拟舱里扮演受困的船员，测试遭遇撞击时能否安全脱身。',
- '防卫机器人拒绝让搜救队接近。潘调出艾克斯失踪前的训练录像，与模拟对手交手，寻找这套防卫程序的弱点。',
- '莉莉带来了海沟的观测记录。她和杰西卡约在大学操场对射，让两套计时器同时记录箭矢落地的瞬间。'
-];
+const category=h=>tr(classes[guide(h).system]);
 // Keep the optional campus victory separate from the six-stage campaign save.
 const campusStage=6;
 const get=(key,def)=>{try{return localStorage.getItem('endless.'+key)??def}catch{return def}};
@@ -53,10 +36,11 @@ const heroName=i=>heroes[i].name;
 const backBtn=$('.back');
 const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE','KeyI','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit0','Digit7']];
 const names=['left','right','jump','guard','light','heavy','special','ultimate','parry','switchWeapon','aim','interact'];
-const labels=['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器','上下拖动瞄准','抓人或拿箱'];
+const controlLabels=()=>['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器','上下拖动瞄准','抓人或拿箱'].map(tr);
+let labels=controlLabels();
 const hints=[['A','D','W','S','J','K','L','U','Q','E','I','H'],['←','→','↑','↓','1','2','3','4','5','6','0','7']];
 function weaponAction(h,gun=false){
- return gun?'换弹':({blade:'弹反',fist:'闪步',gun:'换弹',bow:'收弓',orbit:'异能'})[guide(h).system]||'';
+ return gun?tr('换弹'):({blade:tr('弹反'),fist:tr('闪步'),gun:tr('换弹'),bow:tr('收弓'),orbit:tr('异能')})[guide(h).system]||'';
 }
 const kb=x=>'<kbd>'+x+'</kbd>';
 
@@ -68,13 +52,15 @@ function setSound(){
  sound.enable(!muted);
  if(muted)opening.stop();
  const btn=$('[data-action=sound]');
- btn.title=muted?'开启声音':'静音'; btn.ariaLabel=btn.title;btn.innerHTML=icon(muted?'mute':'sound');
+ btn.title=muted?tr('开启声音'):tr('静音'); btn.ariaLabel=btn.title;btn.innerHTML=icon(muted?'mute':'sound');
 }
 setSound();
-document.addEventListener('fullscreenchange',()=>{
+function updateFullscreen(){
  const btn=$('[data-action=full]'),full=!!document.fullscreenElement;
- btn.title=full?'退出全屏':'全屏';btn.ariaLabel=btn.title;btn.innerHTML=icon(full?'exit':'full');
-});
+ btn.title=full?tr('退出全屏'):tr('全屏');btn.ariaLabel=btn.title;btn.innerHTML=icon(full?'exit':'full');
+}
+document.addEventListener('fullscreenchange',updateFullscreen);
+updateFullscreen();
 if(!document.fullscreenEnabled)$('[data-action=full]').hidden=true;
 function to(p){
  hideModal();
@@ -93,19 +79,12 @@ function highlight(i){
  choice=i;
  $$('#modes button,#home .links button').forEach((el,n)=>el.classList.toggle('chosen',i===n));
 }
-const preview=(h,p)=>'<canvas class="demo" data-i="'+h.i+'" data-p="'+p+'" width="182" height="130" aria-label="'+h.name+'的技能演示"></canvas>';
+const preview=(h,p)=>'<canvas class="demo" data-i="'+h.i+'" data-p="'+p+'" width="182" height="130" aria-label="'+h.name+pick('的技能演示',' move demo')+'"></canvas>';
 const sigil=n=>n<0?'':'<canvas class="seal" data-seal="'+n+'" width="64" height="64" aria-hidden="true"></canvas>';
 const faction=h=>Factions.names.indexOf(h.faction);
-const factionNotes=[
- '阿特拉斯联邦的五个星区依靠星门运送人员和物资。大学研究船「方舟」失联后，船员家属每年都向议会申请重启搜救。救生舱的信号传来，议会终于拨款，人马营奉命在白洞附近设立救援基地。',
- '艾克努阿斯皇朝由摄政王里奥主持朝政。王庭希望掌握白洞星门的通行权，许氏重工则出资组建私人搜救队，以“重力”号试航为契机寻找失踪船员。',
- '旧共和国封锁了边境的供氧航线，当地驻军脱离共和国，组建了起义军。如今他们负责维护损毁的星门。搜救船接连抵达，港口仍按战时条例优先放行运送伤员的船只。',
- '太阳兄弟会的修士在白洞沿线经营灯塔和客舍，靠过往船队捐助维持开支。各国对星门通行权争执不下，兄弟会仍接待各方船员，派熟悉支线航道的侦察员运送物资和信件。',
- '异星联盟由月庭、奇迹海沟等地的居民共同组建。根据互助条约，成员可以向各港口借调救援船。得知「方舟」的消息后，联盟要求搜救队公开定位记录，让家属也能查阅搜救进度。'
-];
 function seals(n){
- return '<nav class="crests" aria-label="阵营">'+Factions.names.map((name,i)=>
-  '<button data-action="crest'+i+'" style="--fc:'+Factions.colors[i]+'" class="'+(i===n?'active':'')+'">'+sigil(i)+'<span>'+name+'</span></button>').join('')+'</nav>';
+ return '<nav class="crests" aria-label="'+tr('阵营')+'">'+Factions.names.map((name,i)=>
+  '<button data-action="crest'+i+'" style="--fc:'+Factions.colors[i]+'" class="'+(i===n?'active':'')+'">'+sigil(i)+'<span>'+tr(name)+'</span></button>').join('')+'</nav>';
 }
 function drawSeals(t){
  const list=modal==='faction'?$$('#overlay .seal'):$$('#menu .seal');
@@ -120,40 +99,40 @@ function showFaction(i){
  clearTimeout(speakerTimer);opening.stop();sound.play('move');
  const members=heroes.filter(h=>faction(h)===i);
  showModal('faction','<div class="crest-main" style="--fc:'+Factions.colors[i]+'">'+sigil(i)+
-  '<h2>'+Factions.names[i]+'</h2><p>'+factionNotes[i]+'</p></div>'+
+  '<h2>'+tr(Factions.names[i])+'</h2><p>'+factionNotes[i]+'</p></div>'+
   (members.length?'<div class="members">'+members.map(h=>tag('member'+h.i,portrait(h.i)+'<span>'+h.name+'</span>')).join('')+'</div>':'')+
-  seals(i)+tag('close','返回选角','primary'));
+  seals(i)+tag('close',tr('返回选角'),'primary'));
  drawSeals(performance.now());
 }
-const nameplate=h=>'<h3 title="'+h.faction+'">'+sigil(faction(h))+h.name+'</h3><p>'+category(h)+'　/　'+h.weapon+'</p>';
-const replay=h=>'<button data-action="line'+h.i+'" class="line" title="重播台词像素音">'+icon('sound')+h.line+'</button>';
-const guideButton=p=>tag('guide'+p,'连招表','show-guide')+tag('air'+p,'搓招','air-link');
+const nameplate=h=>'<h3 title="'+tr(h.faction)+'">'+sigil(faction(h))+h.name+'</h3><p>'+category(h)+'　/　'+h.weapon+'</p>';
+const replay=h=>'<button data-action="line'+h.i+'" class="line" title="'+tr('重播台词像素音')+'">'+icon('sound')+h.line+'</button>';
+const guideButton=p=>tag('guide'+p,tr('连招表'),'show-guide')+tag('air'+p,tr('搓招'),'air-link');
 function portraitCard(h){
  return '<article class="hero-info" style="--accent:'+h.color+'"><div class="portrait">'+portrait(h.i)+
- '<small>'+h.en+'</small></div>'+nameplate(h)+replay(h)+'</article>';
+ '<small>' +pick(h.en,tr(h.faction).toUpperCase())+'</small></div>'+nameplate(h)+replay(h)+'</article>';
 }
 function playerCard(h,p){
  return '<article class="hero-info fighter-card '+(p?'right ':'')+(active===p?'current':'')+'" style="--accent:'+h.color+'">'+
- '<small>'+sideName(p)+'　'+h.en+'</small>'+preview(h,p)+nameplate(h)+replay(h)+
- desc(h,p)+'<div class="try">'+tag('preview'+p,'演示必杀')+guideButton(p)+'</div></article>';
+ '<small>'+sideName(p)+'　' +pick(h.en,tr(h.faction).toUpperCase())+'</small>'+preview(h,p)+nameplate(h)+replay(h)+
+ desc(h,p)+'<div class="try">'+tag('preview'+p,tr('演示必杀'))+guideButton(p)+'</div></article>';
 }
 function desc(h,p=0){
  const cpu=p&&!localDuel(),power=guide(h).power;
- return '<div class="moves"><div>'+kb(cpu?'技':hints[p][6])+'<strong>'+h.skill+'</strong></div>'+
- '<div>'+kb(cpu?'必':hints[p][7])+'<strong>'+h.ult+'</strong></div>'+
- (power?'<div class="extra-power">'+kb(cpu?'异':hints[p][8])+'<strong>'+power.name+'</strong></div>':'')+'</div>';
+ return '<div class="moves"><div>'+kb(cpu?tr('技'):hints[p][6])+'<strong>'+h.skill+'</strong></div>'+
+ '<div>'+kb(cpu?tr('必'):hints[p][7])+'<strong>'+h.ult+'</strong></div>'+
+ (power?'<div class="extra-power">'+kb(cpu?tr('异'):hints[p][8])+'<strong>'+tr(power.name)+'</strong></div>':'')+'</div>';
 }
 function abilityNotes(h){
  const {tip,power}=guide(h);
- return tip+(power?'<br><strong>'+power.name+' · '+power.cd/60+' 秒冷却</strong> '+power.desc:'');
+ return tr(tip)+(power?'<br><strong>'+tr(power.name)+' · '+power.cd/60 +pick(' 秒冷却','s cooldown')+'</strong> '+tr(power.desc):'');
 }
 const playerKeys=(code,p)=>[...code].map(k=>hints[p][4+'JKLU'.indexOf(k)]);
 const keyRow=(code,p)=>playerKeys(code,p).map(kb).join('<i>›</i>');
 function soloDetail(h,book){
  return '<article class="profile" style="--accent:'+h.color+'">'+preview(h,0)+
  '<div class="demo-title">'+h.skill+'</div>'+desc(h)+
- (book?'<button class="bio" data-action="readBio" aria-label="展开'+h.name+'的档案">'+icon('full')+h.bio+'</button>':'<p class="perk">'+abilityNotes(h)+'</p>')+
- '<div class="try">'+tag('preview','演示必杀')+guideButton(0)+'</div></article>';
+ (book?'<button class="bio" data-action="readBio" aria-label="'+pick('展开'+h.name+'的档案','Open profile for '+h.name)+'">'+icon('full')+h.bio+'</button>':'<p class="perk">'+abilityNotes(h)+'</p>')+
+ '<div class="try">'+tag('preview',tr('演示必杀'))+guideButton(0)+'</div></article>';
 }
 function readBio(offset=0){
  clearTimeout(speakerTimer);opening.stop();
@@ -164,8 +143,8 @@ function readBio(offset=0){
  }
  const h=heroes[selected[0]];
  showModal('dossier','<article style="--accent:'+h.color+'"><header>'+
-  portrait(h.i)+'<div><small>'+h.en+'</small><h3>'+h.name+'</h3><span>'+h.faction+'　/　'+h.weapon+'</span></div>'+
-  '</header><p>'+h.bio+'</p></article><nav>'+tag('bioPrev','上一位')+tag('close','返回图鉴','primary')+tag('bioNext','下一位')+'</nav>');
+  portrait(h.i)+'<div><small>'+pick(h.en,category(h).toUpperCase())+'</small><h3>'+h.name+'</h3><span>'+tr(h.faction)+'　/　'+h.weapon+'</span></div>'+
+  '</header><p>'+h.bio+'</p></article><nav>'+tag('bioPrev',tr('上一位'))+tag('close',tr('返回图鉴'),'primary')+tag('bioNext',tr('下一位'))+'</nav>');
  if(offset)overlay.querySelector('[data-action='+(offset<0?'bioPrev':'bioNext')+']').focus({preventScroll:true});
 }
 let demos=[],lab=null,dojo=null,speakerTimer=0;
@@ -176,18 +155,18 @@ function demo(t){
 function roster(){
  const book=page==='archive',duo=versus&&!book,h=heroes[selected[0]];
  const current=heroes[selected[duo?active:0]],index=faction(current);
- menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?'英雄图鉴':station?'修炼空间站':'选择英雄')+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
+ menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?tr('英雄图鉴'):station?tr('修炼空间站'):tr('选择英雄'))+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
  (duo?playerCard(h,0):portraitCard(h))+'<div class="pick-center">'+
  (duo?'<div class="tabs">'+tag('player0','1P WASD',active?'':'active')+
- tag('player1','2P 方向键',active&&!cpuOpponent?'active':'')+
- tag('cpu','电脑 V',active&&cpuOpponent?'active':'')+'</div>':'')+
+ tag('player1',tr('2P 方向键'),active&&!cpuOpponent?'active':'')+
+ tag('cpu',tr('电脑 V'),active&&cpuOpponent?'active':'')+'</div>':'')+
  '<div class="grid" style="--columns:'+rosterCols+'">'+heroes.map(({i,name,id,color})=>{
   const first=selected[0]===i,second=duo&&selected[1]===i;
   return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+'" aria-label="'+name+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+'">'+portrait(i)+
   (first&&!book?'<b>1P</b>':'')+(second?'<b class="second">'+sideName(1)+'</b>':'')+'</button>';
- }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,label,guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
+ }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,tr(label),guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
  (duo?playerCard(heroes[selected[1]],1):soloDetail(h,book))+
- '</div><div class="foot">'+(book?tag('playHero','使用该英雄闯关','primary'):tag('pick',(station?'进入木桩修炼':duo?'选择场地':'选择关卡')+' '+icon('next'),'primary'))+'</div></div>';
+ '</div><div class="foot">'+(book?tag('playHero',tr('使用该英雄闯关'),'primary'):tag('pick',(station?tr('进入木桩修炼'):duo?tr('选择场地'):tr('选择关卡'))+' '+icon('next'),'primary'))+'</div></div>';
  const now=performance.now();
  demos=$$('.demo').map(canvas=>{
   const hero=heroes[+canvas.dataset.i],p=+canvas.dataset.p;
@@ -209,11 +188,11 @@ function opponent(s){
 function openGuide(p,fromPause=false){
  const h=fromPause?team[p]:heroes[selected[p]],g=guide(h);
  clearTimeout(speakerTimer);opening.stop();
- showModal('lab','<header class="coach-head"><h2>'+h.name+'</h2>'+tag('air'+p,'搓招与空追 '+icon('next'),'air-link')+'</header><div class="lesson" style="--accent:'+h.color+'"><div class="training">'+
- '<canvas width="292" height="151"></canvas><div class="sequence"></div><div class="tech"></div><div class="effect"></div><div class="try-input">试招 '+[...'JKL'].map((k,n)=>tag('try'+k,labels[n+4]+' '+hints[p][n+4])).join('')+'</div></div>'+
- '<div class="routes-list"><strong>'+category(h)+'　·　'+h.weapon+(g.power?'　'+kb(hints[p][8])+' 异能':'')+'</strong><p>'+abilityNotes(h)+'</p>'+
- g.combos.map((q,i)=>tag('route'+i,'<span>'+q.name+'</span><span>'+keyRow(q.keys,p)+'</span>')).join('')+
- '</div></div>'+(fromPause&&station?'<div class="pin-choice">'+tag('pinCombo','练习这套连招','primary')+tag('close','返回')+'</div>':tag('close',fromPause?'返回暂停菜单':'返回选角','primary')));
+ showModal('lab','<header class="coach-head"><h2>'+h.name+'</h2>'+tag('air'+p,pick('搓招与空追 ','Air combos ')+icon('next'),'air-link')+'</header><div class="lesson" style="--accent:'+h.color+'"><div class="training">'+
+ '<canvas width="292" height="151"></canvas><div class="sequence"></div><div class="tech"></div><div class="effect"></div><div class="try-input">'+pick('试招 ','Try ')+[...'JKL'].map((k,n)=>tag('try'+k,labels[n+4]+' '+hints[p][n+4])).join('')+'</div></div>'+
+ '<div class="routes-list"><strong>'+category(h)+'　·　'+h.weapon+(g.power?'　'+kb(hints[p][8])+' '+tr('异能'):'')+'</strong><p>'+abilityNotes(h)+'</p>'+
+ g.combos.map((q,i)=>tag('route'+i,'<span>'+tr(q.name)+'</span><span>'+keyRow(q.keys,p)+'</span>')).join('')+
+ '</div></div>'+(fromPause&&station?'<div class="pin-choice">'+tag('pinCombo',tr('练习这套连招'),'primary')+tag('close',tr('返回'))+'</div>':tag('close',fromPause?tr('返回暂停菜单'):tr('返回选角'),'primary')));
  lab={p,h,fromPause,maxKeys:Math.max(...g.combos.map(q=>q.keys.length)),canvas:$('.training canvas'),keys:$('.sequence'),tech:$('.tech'),idx:-1};
  playRoute(fromPause&&station?station.route:0);
 }
@@ -228,8 +207,8 @@ function displayKeys(idx){
  const q=guide(lab.h).combos[idx];
  lab.keys.innerHTML=keyRow(q.keys,lab.p);
  lab.steps=$$('.sequence kbd');
- lab.tech.textContent=q.name;
- $('.effect').textContent=q.desc;
+ lab.tech.textContent=tr(q.name);
+ $('.effect').textContent=tr(q.desc);
  $$('.routes-list button').forEach((el,n)=>el.classList.toggle('active',idx===n));
 }
 function tryStrike(k){
@@ -252,20 +231,20 @@ function labFrame(t){
  lab.display.render(tick);
  const [f,target]=lab.display.duel.fighters,route=guide(lab.h).combos[lab.idx];
  const damage=target.maxHp-target.hp;
- const stats=damage?'　'+damage+' 伤害':'';
+ const stats=damage?'　'+damage+pick(' 伤害',' DMG'):'';
  if(!manual){
   lab.steps.forEach((el,n)=>el.classList.toggle('lit',tick>=17+n*10));
-  setText(lab.tech,route.name+(f.combo>0?'　'+f.combo+' HIT':'')+stats);
+  setText(lab.tech,tr(route.name)+(f.combo>0?'　'+f.combo+' HIT':'')+stats);
   return;
  }
  lab.steps.forEach((el,n)=>{
   el.classList.toggle('lit',lab.typed[n]===route.keys[n]);
   el.classList.toggle('miss',!!lab.typed[n]&&lab.typed[n]!==route.keys[n]);
  });
- if(f.chainName&&!lab.complete){lab.complete=f.chainName;sound.play('chain')}
+ if(f.chainName&&!lab.complete){lab.complete=tr(f.chainName);sound.play('chain')}
  if(f.combo>0)lab.hits=f.combo;
  const message=lab.complete?lab.complete+'　'+lab.hits+' HIT'+stats:
-   t-lab.lastTap>680?'再试一次！':'练习　'+playerKeys(lab.typed,lab.p).join(' › ');
+   t-lab.lastTap>680?tr('再试一次！'):pick('练习　','Try ')+playerKeys(lab.typed,lab.p).join(' › ');
  setText(lab.tech,message);
  if(t-lab.lastTap>1900)playRoute(lab.idx);
 }
@@ -306,17 +285,17 @@ function moveStage(dir){
 function stageMenu(){
  const campus=stage===campusStage;
  const story=selected[0]===stages[stage][1]?alternateStories[stage]:stages[stage][2];
- menu.innerHTML='<div class="screen routes"><h2>'+(versus?'选择场地':'关卡模式')+'</h2>'+
+ menu.innerHTML='<div class="screen routes"><h2>'+(versus?tr('选择场地'):tr('关卡模式'))+'</h2>'+
  '<div class="stage-grid">'+stages.map(([name],i)=>{
  const locked=!stageAvailable(i),special=i===campusStage;
  const done=!versus&&(special?campusCleared:i<unlocked);
  return '<button class="stage '+(special?'campus ':'')+(i===stage?'active':'')+'" data-action="stage'+i+'" aria-pressed="'+(i===stage)+'" '+(locked?'disabled':'')+'>'+
  '<div class="landscape" style="--col:'+i%2+';--row:'+Math.floor(i/2)+'"><canvas width="640" height="360" aria-hidden="true"></canvas></div>'+
- '<b>'+(special&&!versus?'支线':digits(i+1))+'</b><div class="caption">'+name+(locked?icon('lock'):done?icon('tick'):'')+'</div></button>';
+ '<b>'+(special&&!versus?tr('支线'):digits(i+1))+'</b><div class="caption">'+name+(locked?icon('lock'):done?icon('tick'):'')+'</div></button>';
  }).join('')+'</div><div class="details">'+(versus?
- '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　'+sideName(1)+'</span><p>'+(cpuOpponent?'挑战电脑':'同机对战')+'　·　三局两胜</p>':
- '<strong>'+(campus?'支线对手':stage===5?'最终对手':'对手')+'　'+heroName(opponent(stage))+'</strong><p>'+story+'</p>')+
- '</div><div class="foot">'+tag('start','开始战斗 '+icon('next'),'primary')+'</div></div>';
+ '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　'+sideName(1)+'</span><p>'+(cpuOpponent?tr('挑战电脑'):tr('同机对战')) +pick('　·　三局两胜',' · Best of three')+'</p>':
+ '<strong>'+(campus?tr('支线对手'):stage===5?tr('最终对手'):tr('对手'))+'　'+heroName(opponent(stage))+'</strong><p>'+story+'</p>')+
+ '</div><div class="foot">'+tag('start',pick('开始战斗 ','Fight ')+icon('next'),'primary')+'</div></div>';
  $$('.landscape canvas').forEach((canvas,i)=>{
   BattleFX.drawElements(canvas.getContext('2d'),i,Duel.stageElements(i,true));
  });
@@ -338,32 +317,80 @@ function openDojo(p){
  dojo=new Dojo(opts);
 }
 function help(){
- showModal('help','<h2>操作说明</h2><div class="help-content"><div class="bindings"><div class="head"><span>动作</span><span class="cyan">1P</span><span class="pink">2P</span></div>'+
- ['移动','跳跃 / 追击','下 / 防御','轻击','重击','技能','必杀','武器动作','艾克斯切换','弓手瞄准','抓 / 拿 / 抛'].map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>'<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('')+
- '</div><div class="instructions"><p><strong>抓投</strong>　靠近对手点「抓」，靠近货箱点「拿」。选好方向后再点「抛」。左右换向，上高抛，下低抛。超时会自动投出。键盘用 H 或 7。</p>'+
- '<p><strong>弓箭</strong>　按住「拉弓」，手指上下滑动调角，松手发箭。单独按住「瞄准」也可调整技能方向。键盘按住重击，用 W / S 或 ↑ / ↓ 调角。</p>'+
- '<p>箭飞得越远，伤害越高，最多增加 60%。上方和两侧的反射板可让箭反弹两次，反弹前后的路程合并计算。</p>'+
- '<p><strong>武器动作</strong>　按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。</p>'+
- '<p>士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。</p>'+
- '<p>攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。艾克斯按当前武器计算。</p>'+
- '<p><strong>防御</strong>　按住防御可完全挡住子弹和炮弹。刀剑和巨剪的近身攻击每次有 25% 的概率破盾，造成完整伤害。</p>'+
- '<p><strong>必杀反制</strong>　异能系必杀优先打断其他系。优先级相同时，后出招的打断先出招的，同帧出招则双方抵消。对手的必杀特写中也可按键反制。</p>'+
- '<p><strong>超级猩猩</strong>　高瑞拉变身后每秒消耗 6 点生命，近战伤害提高 35%，移动加快 25%，攻击距离增加。再按必杀可还原，剩 1 点生命时自动还原。</p>'+
- '<p>禁言会封锁技能、必杀和异能，仍可普攻。束缚时无法走动或跳跃，还可以攻击和防御。眩晕时无法行动。</p>'+
- '<p><strong>场地</strong>　站上地面弹跳板后起跳可跳得更高。弹跳板与移动浮台均不会反射弓箭。</p>'+
- '<p>跳上移动浮台可搭乘，按住防御再跳可下穿。站在浮台或弹跳板上连按两次轻击，释放冲击波并回复 20 点能量。每块板独立冷却 4 秒。</p>'+
- '<p>枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。</p>'+
- '<p>里奥按 L 或 3 放置硫磺陷阱。对手踩中后若生命值仍高于里奥，会触发「长谈」，被感化 2 秒。期间只能移动、跳跃和防御。</p>'+
- '<p>对战选角时按 V 切换电脑和 2P，用方向键选择对手。电脑对战不影响闯关进度。</p>'+
- '<p>修炼空间站不限时，必杀能量常满。R 复位，F 切换远近，G 切换木桩防御，C 选择连招。复位保留最佳成绩和累计伤害，暂停可清空记录或换英雄。</p>'+
- '<p>选角时按 C 查连招，R 练搓招。挑空后起跳，轻击接重击，再接满能量必杀。2P 可用小键盘。Esc 或 P 暂停。</p></div></div>'+
- tag('close','返回','primary'));
+ const controls=pick(
+  ['移动','跳跃 / 追击','下 / 防御','轻击','蓄力重击','技能','必杀','武器动作','艾克斯切换','弓手瞄准','抓 / 拿 / 抛'],
+  ['Move','Jump / Chase','Down / Guard','Light','Charge Heavy','Skill','Super','Weapon','Eikks swap','Bow aim','Grab / Throw']);
+ const notes=[
+  pick(
+   "<strong>蓄力重击</strong>　按住 K、2 或「重」蓄力，松手出招。0.7 秒蓄满。非弓手最高增伤 75%，按防御取消。弓手用武器键收弓。连招、搓招和空中追击中的重击仍可快速接续。",
+   "<strong>Charged Heavy</strong> Hold K, 2 or Heavy, then release. Full charge takes 0.7s. Non-bow fighters gain up to 75% damage. Use Guard to cancel, or Weapon for a bow. Heavy inputs inside combos and air chases stay quick."),
+  pick(
+   "<strong>异能粒子</strong>　轻击连射三枚中近距离粒子。每颗穿透防御造成 1 点伤害，可用弹反反射。每轮首次命中积蓄一枚星轨。",
+   "<strong>Psyche</strong> Light fires three short-range particles. Each deals 1 HP through a guard. A well-timed parry can reflect them. The first hit of each burst builds one Star."),
+  pick(
+   "<strong>抓投</strong>　靠近对手点「抓」，靠近货箱点「拿」。选好方向后再点「抛」。左右换向，上高抛，下低抛。超时会自动投出。键盘用 H 或 7。",
+   "<strong>Throws</strong> Tap Grab near a rival or Lift by a crate. Steer, then tap Throw. Left and right set the direction, up throws high and down throws low. Wait too long and your fighter throws automatically. Use H or 7 on a keyboard."),
+  pick(
+   "<strong>弓箭</strong>　按住「拉弓」，手指上下滑动调角，松手发箭。单独按住「瞄准」也可调整技能方向。键盘按住重击，用 W / S 或 ↑ / ↓ 调角。",
+   "<strong>Bows</strong> Hold Draw, slide up or down, then release. Hold Aim to direct a Skill. On a keyboard, hold Heavy and use W / S or ↑ / ↓."),
+  pick(
+   "箭飞得越远，伤害越高，最多增加 60%。上方和两侧的反射板可让箭反弹两次，反弹前后的路程合并计算。",
+   "Longer flights deal up to 60% extra damage. Arrows can bounce twice off the mirrors above and on either side. The full path counts."),
+  pick(
+   "<strong>武器动作</strong>　按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。",
+   "<strong>Weapon</strong> Q or 5 lowers a bow, parries with blades and shears, dodges with fists or reloads a gun."),
+  pick(
+   "士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。",
+   "Mitos uses a close-range Knee Strike on the ground without spending ammo. Psyche fighters have a unique power on Q or 5. It costs no Stars."),
+  pick(
+   "攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。艾克斯按当前武器计算。",
+   "Dealing or taking damage builds Super meter 25% faster for Psyche fighters and 25% slower for gunners. For Eikks, this depends on his weapon."),
+  pick(
+   "<strong>防御</strong>　按住防御可完全挡住子弹和炮弹。刀剑和巨剪的近身攻击每次有 25% 的概率破盾，造成完整伤害。",
+   "<strong>Guard</strong> Hold Guard to block bullets and shells completely. Each melee strike with a blade or shears has a 25% chance to break guard and deal full damage."),
+  pick(
+   "<strong>必杀反制</strong>　异能系必杀优先打断其他系。优先级相同时，后出招的打断先出招的，同帧出招则双方抵消。对手的必杀特写中也可按键反制。",
+   "<strong>Super counters</strong> Psyche Supers beat other classes. At equal priority, the later Super interrupts the first. Simultaneous Supers of the same priority cancel out. You can tap Super during the other fighter’s cut-in."),
+  pick(
+   "<strong>超级猩猩</strong>　高瑞拉变身后每秒消耗 6 点生命，近战伤害提高 35%，移动加快 25%，攻击距离增加。再按必杀可还原，剩 1 点生命时自动还原。",
+   "<strong>Super Gorilla</strong> The transformation drains 6 HP per second. Gain 35% melee damage, 25% movement speed and extra reach. Press Super again to revert. At 1 HP you automatically revert."),
+  pick(
+   "禁言会封锁技能、必杀和异能，仍可普攻。束缚时无法走动或跳跃，还可以攻击和防御。眩晕时无法行动。",
+   "Silence locks Skills, Supers and Psyche powers. Bind stops movement and jumps but allows attacks and guards. Stun prevents all actions."),
+  pick(
+   "<strong>场地</strong>　站上地面弹跳板后起跳可跳得更高。弹跳板与移动浮台均不会反射弓箭。",
+   "<strong>Arenas</strong> Jump from a spring pad for extra height. Arrows pass through moving platforms and spring pads."),
+  pick(
+   "跳上移动浮台可搭乘，按住防御再跳可下穿。站在浮台或弹跳板上连按两次轻击，释放冲击波并回复 20 点能量。每块板独立冷却 4 秒。",
+   "Ride a moving platform, or hold Guard and jump to drop through. Double-tap Light on a platform or spring pad to trigger a pulse and gain 20 meter. Each pad has its own 4s cooldown."),
+  pick(
+   "枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。",
+   "Gunners take longer to recover from hits. Three quick melee strikes with blades, shears or fists can stun. Fists also have a 25% stun chance on Heavy and 50% on a Super finisher."),
+  pick(
+   "里奥按 L 或 3 放置硫磺陷阱。对手踩中后若生命值仍高于里奥，会触发「长谈」，被感化 2 秒。期间只能移动、跳跃和防御。",
+   "Leo places a Sulfur Trap with L or 3. If the target still has more HP than Leo after the hit, Long Talk pacifies them for 2 seconds. They can only move, jump or guard."),
+  pick(
+   "对战选角时按 V 切换电脑和 2P，用方向键选择对手。电脑对战不影响闯关进度。",
+   "On the Versus select screen, press V to switch between CPU and 2P. Use the arrows to choose a rival. CPU matches leave Arcade progress unchanged."),
+  pick(
+   "修炼空间站不限时，必杀能量常满。R 复位，F 切换远近，G 切换木桩防御，C 选择连招。复位保留最佳成绩和累计伤害，暂停可清空记录或换英雄。",
+   "Training has no time limit and unlimited Supers. R resets, F changes distance, G toggles guard, and C selects a combo. Reset keeps your records and damage total. Pause to clear stats or switch fighters."),
+  pick(
+   "选角时按 C 查连招，R 练搓招。挑空后起跳，轻击接重击，再接满能量必杀。2P 可用小键盘。Esc 或 P 暂停。",
+   "At fighter select, C opens combos and R starts practice. After a launcher, jump and chain Light, Heavy and Super with a full meter. 2P can use the numpad. Escape or P pauses.")
+ ];
+ const bindings=controls.map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>
+  '<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('');
+ showModal('help','<h2>'+tr('操作说明')+'</h2><div class="help-content"><div class="bindings"><div class="head"><span>'+
+  pick('动作','Action')+'</span><span class="cyan">1P</span><span class="pink">2P</span></div>'+bindings+
+  '</div><div class="instructions">'+notes.map(note=>'<p>'+note+'</p>').join('')+'</div></div>'+
+  tag('close',tr('返回'),'primary'));
 }
 function pause(){
  if(modal||theater||page!=='battle'||phase==='end')return;
  clearInputs();opening.stop();sound.scene('pause');
- showModal('pause','<h2>'+(station?'修炼空间站':'已暂停')+'</h2>'+tag('resume',station?'继续修炼':'继续战斗','primary')+tag('guide0','1P 连招表')+(versus?tag('guide1',sideName(1)+' 连招表'):'')+tag('help','操作说明')+
- (station?tag('fresh','清空记录并复位'):tag('restart',versus?'重开本场':'重试本关'))+tag('roster','重选英雄')+tag('home','返回主菜单'));
+ showModal('pause','<h2>'+(station?tr('修炼空间站'):tr('已暂停'))+'</h2>'+tag('resume',station?tr('继续修炼'):tr('继续战斗'),'primary')+tag('guide0',tr('1P 连招表'))+(versus?tag('guide1',sideName(1)+' '+tr('连招表')):'')+tag('help',tr('操作说明'))+
+ (station?tag('fresh',tr('清空记录并复位')):tag('restart',versus?tr('重开本场'):tr('重试本关')))+tag('roster',tr('重选英雄'))+tag('home',tr('返回主菜单')));
 }
 function resume(){
  hideModal();clearInputs();sound.scene('battle');last=performance.now();acc=0;
@@ -387,10 +414,19 @@ function back(){
 }
 function action(a){
  sound.unlock();
+ if(a==='language'&&page==='home'){
+   I18n.toggle();
+   heroes=I18n.cast;
+   ({stages,alternateStories,factionNotes}=campaignText());
+   labels=controlLabels();
+   setSound();updateFullscreen();
+   opening.stop();featureHero(lead);sound.play('select');
+   return;
+ }
  if(a==='sound'){muted=!muted;put('muted',muted?'1':'0');setSound();sound.play('select');return}
  if(a==='full'){
   const req=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-  req.catch(()=>toast('当前浏览器不支持全屏'));return;
+  req.catch(()=>toast(tr('当前浏览器不支持全屏')));return;
  }
  if(a.startsWith('crest')){showFaction(+a[5]);return}
  if(a.startsWith('member')){hideModal();pickHero(+a.slice(6));return}
@@ -413,11 +449,11 @@ function action(a){
  if(a.startsWith('route')){sound.play('move');playRoute(+a[5]);return}
  if(a.startsWith('line')){
    clearTimeout(speakerTimer);
-   if(muted){toast('当前已静音');return}
+   if(muted){toast(tr('当前已静音'));return}
    opening.speak(heroes[+a.slice(4)].id,muted);return;
  }
  if(a.startsWith('lead')){
-   if(a==='leadSpeak'&&muted)toast('当前已静音');
+   if(a==='leadSpeak'&&muted)toast(tr('当前已静音'));
    featureHero(lead+(a==='leadPrev'?-1:a==='leadNext'?1:0),true);return;
  }
  if(a.startsWith('preview')){
@@ -582,16 +618,16 @@ function makePad(p,h=team[p]){
  const role=weaponAction(h),bow=guide(h).system==='bow',extra=role?[8]:[];
  if(h.id==='x')extra.push(9);
  if(bow)extra.push(10);
- const texts=['←','→','跳','防','轻',bow?'拉弓':h.id==='nikolaos'?'膝':'重','技','必',role,'切枪','瞄准','抓'];
+ const texts=['←','→',tr('跳'),tr('防'),tr('轻'),bow?tr('拉弓'):h.id==='nikolaos'?tr('膝'):tr('重'),tr('技'),tr('必'),role,tr('切枪'),tr('瞄准'),tr('抓')];
  return '<div class="pad pad'+p+(bow?' archer':'')+'">'+[0,1,2,3,4,5,6,7,...extra,11].map(i=>{
-   const label=i===8?role:i===5&&bow?'按住拉弓，上下滑动瞄准，松开发箭':labels[i];
+   const label=i===8?role:i===5?tr(bow?'按住拉弓，上下滑动瞄准，松开发箭':'按住蓄力，松手重击'):labels[i];
    return '<button class="pad-key t'+i+'" data-code="'+keys[p][i]+'" aria-label="'+(p+1)+'P '+label+'">'+texts[i]+'</button>';
  }).join('')+'</div>';
 }
 function updateInteractPad(d,p){
  const f=d.fighters[p],target=f.carry?'throw':d.grabTarget?.(f);
- const label=target==='throw'?'抛':target==='crate'?'拿':'抓';
- const prompt=target==='throw'?'投掷':target==='crate'?'拿箱':target==='fighter'?'抓人':'抓/拿';
+ const label=target==='throw'?tr('抛'):target==='crate'?tr('拿'):tr('抓');
+ const prompt=target==='throw'?tr('投掷'):target==='crate'?tr('拿箱'):target==='fighter'?tr('抓人'):tr('抓/拿');
  const field=d===duel,button=$((field?'#touch':'.drill-pad')+' .pad'+p+' .t11');
  if(button){
   setText(button,label);
@@ -650,15 +686,17 @@ function touchUp(e){
  aimDrags.delete(e.pointerId);
  const key=pointers.get(e.pointerId);
  if(key){pointers.delete(e.pointerId);releaseKey(key)}
- if(drag?.heavy&&![...pointers.values()].includes(key)){
-  const fighter=controlledFighter(drag.p);
-  if(e.type==='pointercancel'||e.type==='lostpointercapture'){
-   taps.delete(key);
-   if(fighter.drawing)taps.add(keys[drag.p][8]);
-  }else if(drag.angle!==undefined&&drag.angle!==fighter.aim){
-   // Preserve a final swipe that arrived between simulation ticks.
-   taps.add(key);releaseAngles.set(drag.p,drag.angle);
-  }
+ const p=keys.findIndex(row=>row[5]===key);
+ if(p<0||held.has(key)||[...pointers.values()].includes(key))return;
+ const fighter=controlledFighter(p);
+ if(e.type==='pointercancel'||e.type==='lostpointercapture'){
+  // A system gesture can take the pointer without a deliberate release.
+  taps.delete(key);releaseAngles.delete(p);
+  fighter.queue=fighter.queue.filter(q=>q.letter!=='K');
+  (modal==='dojo'?dojo.d:duel).cancelCharge(fighter);
+ }else if(drag?.heavy&&drag.angle!==undefined&&drag.angle!==fighter.aim){
+  // Preserve a final swipe that arrived between simulation ticks.
+  taps.add(key);releaseAngles.set(p,drag.angle);
  }
 }
 for(const name of ['lostpointercapture','pointerup','pointercancel'])document.addEventListener(name,touchUp);
@@ -681,8 +719,8 @@ function showSuper(direction){
  tools.hidden=false;
  tools.style.setProperty('--accent',h.color);
  tools.innerHTML='<div class="feature-name"><small>'+digits(i+1)+' / '+digits(count)+'</small>'+h.name+'　'+h.ult+'</div>'+
-  tag('back',icon('back')+' 返回')+'<div class="art-stats"></div><div class="art-controls">'+tag('previousArt',icon('back')+' 上一位')+
-  tag('repeat','重播必杀')+tag('nextArt','下一位 '+icon('next'))+'</div>';
+  tag('back',icon('back')+' '+tr('返回'))+'<div class="art-stats"></div><div class="art-controls">'+tag('previousArt',icon('back')+' '+tr('上一位'))+
+  tag('repeat',tr('重播必杀'))+tag('nextArt',tr('下一位')+' '+icon('next'))+'</div>';
  opening.stop();score=[0,0];round=1;theater.pending=true;theater.hits=0;beginRound();
 }
 function leaveTheater(){
@@ -700,10 +738,10 @@ function startMatch(){
  to('battle');sound.play('start');
  touch.className=localDuel()?'two':'one';touch.innerHTML=makePad(0)+(localDuel()?makePad(1):'');
  $('#keys').innerHTML=hints.slice(0,localDuel()?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
- kb(row[0])+kb(row[1])+' 移动 '+row.slice(2,8).map((v,i)=>kb(v)+' '+(i===3&&team[p].id==='nikolaos'?'膝巨':labels[i+2])).join(' ')+
+ kb(row[0])+kb(row[1])+pick(' 移动 ',' Move ')+row.slice(2,8).map((v,i)=>kb(v)+' '+(i===3&&team[p].id==='nikolaos'?tr('膝巨'):labels[i+2])).join(' ')+
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
- (team[p].id==='x'?kb(row[9])+' 切换':'')+(guide(team[p]).system==='bow'?kb(row[10])+' 瞄准':'')+
- kb(row[11])+' <span data-interact="'+p+'">抓/拿</span></div>').join('');
+ (team[p].id==='x'?kb(row[9])+pick(' 切换',' Swap'):'')+(guide(team[p]).system==='bow'?kb(row[10])+pick(' 瞄准',' Aim'):'')+
+ kb(row[11])+' <span data-interact="'+p+'">'+tr('抓/拿')+'</span></div>').join('');
  beginRound();
 }
 // Keep records for this visit to the station, independent of campaign saves.
@@ -716,38 +754,38 @@ function resetPost(fresh){
 function stationPanel(){
  const tool=(action,key,label)=>tag(action,kb(key)+label);
  const row=$('#station-tools');
- row.innerHTML=tool('resetPost','R','复位')+tool('distance','F',station.far?'近身':'拉远')+
-   '<button data-action="guardPost" aria-pressed="'+station.guard+'">'+kb('G')+'木桩防御</button>'+
-   tool('stationGuide','C','连招表')+tag('pause',icon('pause')+' 暂停');
+ row.innerHTML=tool('resetPost','R',tr('复位'))+tool('distance','F',station.far?tr('近身'):tr('拉远'))+
+   '<button data-action="guardPost" aria-pressed="'+station.guard+'">'+kb('G') +tr('木桩防御')+'</button>'+
+   tool('stationGuide','C',tr('连招表'))+tag('pause',icon('pause')+' '+tr('暂停'));
  station.completed=0;station.damage=[];
- return '<div class="station-label">'+icon('target')+' 修炼空间站<small>不限时</small></div>'+
+ return '<div class="station-label">'+icon('target') +' '+tr('修炼空间站')+'<small>'+tr('不限时')+'</small></div>'+
   '<div class="post-stats">'+
-  '<div>连击<b data-stat="hits"></b><span>最高 <strong data-stat="bestHits"></strong></span></div>'+
-  '<div>连段伤害<b data-stat="damage"></b><span>最高 <strong data-stat="bestDamage"></strong></span></div>'+
-  '<div>累计伤害<b data-stat="total"></b><span class="post-state"></span></div></div>'+
+  '<div>' +pick('连击','Hits')+'<b data-stat="hits"></b><span>' +pick('最高 ','Best ')+'<strong data-stat="bestHits"></strong></span></div>'+
+  '<div>' +pick('连段伤害','Damage')+'<b data-stat="damage"></b><span>' +pick('最高 ','Best ')+'<strong data-stat="bestDamage"></strong></span></div>'+
+  '<div>' +pick('累计伤害','Total')+'<b data-stat="total"></b><span class="post-state"></span></div></div>'+
   '<div class="pin-route"></div>';
 }
 function pinRoute(){
  const q=guide(team[0]).combos[station.route];
  const row=$('.pin-route');
  const arrowTip=station.far&&guide(team[0]).system==='bow';
- const sequence=matchMedia('(pointer:coarse)').matches?[...q.keys].map(k=>kb(({J:'轻',K:'重',L:'技'})[k])).join('<i>›</i>'):keyRow(q.keys,0);
- row.innerHTML=arrowTip?'<b>满弓反弹</b> ↑ 33° / ↑ 24°':
-   '<b>'+q.name+'</b>'+sequence+'<span></span>';
+ const sequence=matchMedia('(pointer:coarse)').matches?[...q.keys].map(k=>kb(({J:tr('轻'),K:tr('重'),L:tr('技')})[k])).join('<i>›</i>'):keyRow(q.keys,0);
+ row.innerHTML=arrowTip?'<b>' +pick('满弓反弹','Bank shot')+'</b> ↑ 33° / ↑ 24°':
+   '<b>'+tr(q.name)+'</b>'+sequence+'<span></span>';
  station.pin=arrowTip?null:{row,q,steps:$$('.pin-route kbd'),ok:row.querySelector('span')};
 }
 function updateStation(){
  const [user,post]=duel.fighters;
  for(const [key,el] of station.stats)setText(el,String(duel.stats[key]));
- const status=post.grabbed?'被抓住':post.silence?'感化 '+remaining(post.silence):controlLabel(post)||
-   (post.block?'格挡':post.y<303?'浮空':post.stun?'受击':duel.blocking?'防御中':'木桩');
+ const status=post.grabbed?tr('被抓住'):post.silence?pick('感化 ','Pacified ')+remaining(post.silence):controlLabel(post)||
+   (post.block?tr('格挡'):post.y<303?tr('浮空'):post.stun?tr('受击'):duel.blocking?tr('防御中'):tr('木桩'));
  setText(station.state,status);
  if(station.pin){
   const {q,steps,row,ok}=station.pin,done=clock<station.completed;
   const length=done?q.keys.length:user.route&&q.keys.startsWith(user.route)?user.route.length:0;
   steps.forEach((el,i)=>el.classList.toggle('lit',i<length));
   row.classList.toggle('complete',done);
-  setText(ok,done?'命中！':'');
+  setText(ok,done?tr('命中！'):'');
  }
 }
  let showcases=[];
@@ -758,7 +796,7 @@ function updateStation(){
     '<div class="signature"><small>'+category(h)+'　/　'+h.skill+'</small><b>'+h.name+'</b></div>'+
     '<canvas class="intro-demo" width="194" height="138"></canvas></div>'+
     '<div class="intro-quote q'+i+'">'+icon('sound')+h.line+'</div>').join('')+
-    '<strong>VS</strong><button class="skip-intro" data-action="skip">跳过 '+icon('next')+'</button></div>';
+    '<strong>VS</strong><button class="skip-intro" data-action="skip">' +pick('跳过 ','Skip ')+icon('next')+'</button></div>';
    showcases=$$('.intro-demo').map((canvas,p)=>new Exhibition(canvas,team[p],{period:250,at:36+p*115,center:.39}));
    opening.speak(team[0].id,muted);
    announce.dataset.speaker='0';
@@ -794,8 +832,8 @@ function beginRound(){
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
  '<div class="combo"></div><div class="move"></div></div>').join('')+
- (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(versus?'第 '+round+' 局':stage===campusStage?'支线':'第 '+(stage+1)+' 关')+'　'+stages[stage][0]+'</div>'+
- '<button class="pause-btn" data-action="pause" aria-label="暂停">'+icon('pause')+'</button>');
+ (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(versus?pick('第 '+round+' 局','Round '+round):stage===campusStage?tr('支线'):pick('第 '+(stage+1)+' 关','Stage '+(stage+1)))+'　'+stages[stage][0]+'</div>'+
+ '<button class="pause-btn" data-action="pause" aria-label="'+tr('暂停')+'">'+icon('pause')+'</button>');
  huds=$$('.status').map(el=>['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve','.power-name'].map(s=>el.querySelector(s)));
  announce.className='';
  if(practice){
@@ -844,19 +882,20 @@ function eventFX(e){
  switch(e.type){
  case 'attack':
   if(e.move==='ultimate'){
-   takes.push({h:team[p],p,t:0});banner((e.airSuper?'空追 · ':'')+team[p].ult,90);
-  }else if(e.route==='P')banner(guide(team[p]).power.name);
-  else if(e.variant==='knee')banner('膝巨',28);
-  else if(e.route==='M')banner(guide(team[p]).motion.name);
+   takes.push({h:team[p],p,t:0});banner((e.airSuper?pick('空追 · ','Air · '):'')+team[p].ult,90);
+  }else if(e.route==='P')banner(tr(guide(team[p]).power.name));
+  else if(e.variant==='knee')banner(tr('膝巨'),28);
+  else if(e.route==='M')banner(tr(guide(team[p]).motion.name));
   else if(e.move==='special')banner(team[p].skill);
   break;
  case 'hit':
+  if(e.throughGuard)banner(tr('粒子穿透'),32);
   if(e.bounces||e.rangeBonus){
-   const shot=e.bounces===2?'二次反弹':e.bounces?'反弹命中':'远射';
+   const shot=e.bounces===2?tr('二次反弹'):e.bounces?tr('反弹命中'):tr('远射');
    banner(shot+(e.rangeBonus?' +'+e.rangeBonus+'%':''),38);
   }
-  if(e.motion)banner(e.motion+' · 挑空');
-  if(e.air)banner(e.route==='AJ'?'空中追击':'重击下砸');
+  if(e.motion)banner(tr(e.motion)+pick(' · 挑空',' · Launch'));
+  if(e.air)banner(e.route==='AJ'?tr('空中追击'):tr('重击下砸'));
   shake=Math.max(shake,e.finisher?13:e.damage>=12?7:e.damage>=5?4:2);
   if(e.finisher||e.damage>=12||e.motion){
     flash=Math.max(flash,e.finisher?6:2);
@@ -864,29 +903,29 @@ function eventFX(e){
     focusX=Math.max(120,Math.min(520,e.x));
   }
   break;
- case 'switch':banner(e.gunMode?'手枪 · 轻单发 / 重霰弹':'空间刃 · 可弹反',65);break;
- case 'reload':banner('更换弹匣',28);break;
- case 'slip':banner('闪步',19);break;
- case 'jump':if(e.chase)banner('空中追击');break;
- case 'spring':banner('弹跳板 · 高跳',30);break;
- case 'throw':banner(e.kind==='crate'?'投掷货箱':'抓投',26);break;
+ case 'switch':banner(e.gunMode?tr('手枪 · 轻单发 / 重霰弹'):tr('空间刃 · 可弹反'),65);break;
+ case 'reload':banner(tr('更换弹匣'),28);break;
+ case 'slip':banner(tr('闪步'),19);break;
+ case 'jump':if(e.chase)banner(tr('空中追击'));break;
+ case 'spring':banner(tr('弹跳板 · 高跳'),30);break;
+ case 'throw':banner(e.kind==='crate'?tr('投掷货箱'):tr('抓投'),26);break;
  case 'drop':callout[p]=0;break;
- case 'pulse':banner('冲击波'+(e.energy?' · 能量 +'+Math.round(e.energy):''),58);break;
+ case 'pulse':banner(tr('冲击波')+(e.energy?pick(' · 能量 +',' · Meter +')+Math.round(e.energy):''),58);break;
  case 'parry':
-  banner(e.kind?'弹反 · 反射':'弹反 · 反震');
+  banner(e.kind?tr('弹反 · 反射'):tr('弹反 · 反震'));
   flash=4;zoom=15;shake=6;focusX=f.x;break;
- case 'chain':banner(e.name,55);break;
- case 'guardBreak':banner('破盾',44);shake=Math.max(6,shake);break;
+ case 'chain':banner(tr(e.name),55);break;
+ case 'guardBreak':banner(tr('破盾'),44);shake=Math.max(6,shake);break;
  case 'interrupt':
-  banner(e.tie?'必杀抵消':e.duration?'必杀被打断':'弹幕被打断',55);shake=Math.max(6,shake);break;
+  banner(e.tie?tr('必杀抵消'):e.duration?tr('必杀被打断'):tr('弹幕被打断'),55);shake=Math.max(6,shake);break;
  case 'beast':
-  if(e.reason!=='finish')banner(e.active?'超级猩猩':e.reason==='empty'?'体力耗尽 · 还原':'已还原',48);
+  if(e.reason!=='finish')banner(e.active?tr('超级猩猩'):e.reason==='empty'?tr('体力耗尽 · 还原'):tr('已还原'),48);
   if(e.active){shake=Math.max(8,shake);flash=Math.max(3,flash)}
   break;
  case 'daze':shake=Math.max(7,shake);break;
  case 'silence':
   callout[p]=0;
-  shout[e.attacker]='长谈 · 硫磺早晨';callout[e.attacker]=58;
+  shout[e.attacker]=tr('长谈 · 硫磺早晨');callout[e.attacker]=58;
   break;
  case 'explode':shake=8;flash=3;break;
  }
@@ -931,7 +970,7 @@ function simulate(){
   if(f.beast&&frames>46&&frames<202){
    const dx=duel.fighters[1-theater.p].x-f.x;
    if(Math.abs(dx)>44)pads[theater.p][dx>0?'right':'left']=true;
-   else if(!f.action)pads[theater.p][frames<103?'light':'heavy']=true;
+   else if(!f.action&&(!f.charging||f.drawFrames<20))pads[theater.p][frames<103?'light':'heavy']=true;
   }
   if(frames===229&&f.beast)pads[theater.p].ultimate=true;
  }
@@ -953,7 +992,7 @@ function simulate(){
   sound.scene('off');
   shake=Math.max(shake,9);flash=6;
   announce.innerHTML=(timeLeft===0?'TIME UP':duel.winner===-1?'DRAW':'K.O.')+
-   (versus&&duel.winner!==-1?'<small>'+sideName(duel.winner)+' 胜　 '+score.join('  :  ')+'</small>':'');
+   (versus&&duel.winner!==-1?'<small>'+sideName(duel.winner)+pick(' 胜　 ',' wins  ')+score.join('  :  ')+'</small>':'');
  }
 }
 function finishRound(){
@@ -967,38 +1006,39 @@ function finishRound(){
    unlocked=Math.max(unlocked,stage+1);put('cleared',unlocked);
  }
  sound.play(localDuel()||win?'win':'lose');
- const title=versus?sideName(duel.winner)+' 获胜':clear?'挑战通关':draw?'平局':campus&&win?'支线完成':win?'关卡胜利':'挑战失败';
+ const title=versus?sideName(duel.winner)+pick(' 获胜',' wins'):clear?tr('挑战通关'):draw?tr('平局'):campus&&win?tr('支线完成'):win?tr('关卡胜利'):tr('挑战失败');
  let message=versus?team[0].name+'　'+score.join(' : ')+'　'+team[1].name:
-  clear?'救生舱的外锁卡住了。潘正要动手切割，佐伊叫他等等。她在舱门上敲了两下。几秒后，里面回了一声。':campus&&win?'两台相机拍下了同一支箭，时间相差两秒。杰西卡把两份原始记录都发给了斯佳丽。':
-  win?'已解锁　'+stages[stage+1][0]:stages[stage][0]+'　·　'+team[1].name;
+  clear?pick('救生舱的外锁卡住了。潘正要动手切割，佐伊叫他等等。她在舱门上敲了两下。几秒后，里面回了一声。','The lock has jammed. Zoe stops Pan before he cuts it open. She knocks twice. After a long pause, a single knock comes from inside.'):campus&&win?pick('同一支箭，两台计时器的读数相差两秒。杰西卡把实验记录发给了斯佳丽。','One arrow. Two readings, exactly two seconds apart. Jessica sends the results to Scarlett.'):
+  win?pick('已解锁　','Unlocked  ')+stages[stage+1][0]:stages[stage][0]+'　·　'+team[1].name;
  showModal('result','<h2>'+title+'</h2>'+portrait(star.i,'medal')+'<p>'+message+'</p>'+
- (versus||campus||clear||!win?tag('restart',!versus&&!win?'再试一次':'再战一场','primary'):tag('next','下一关 '+icon('next'),'primary'))+
- tag('stages',versus?'更换场地':'选择关卡')+tag('roster','重选英雄')+tag('home','返回主菜单'));
+ (versus||campus||clear||!win?tag('restart',!versus&&!win?tr('再试一次'):tr('再战一场'),'primary'):tag('next',pick('下一关 ','Next stage ')+icon('next'),'primary'))+
+ tag('stages',versus?tr('更换场地'):tr('选择关卡'))+tag('roster',tr('重选英雄'))+tag('home',tr('返回主菜单')));
 }
 function mindRead(foe){
- if(foe.drawing)return '读心 · 拉弓';
+ if(foe.drawing)return pick('读心 · 拉弓','Read · Draw');
+ if(foe.charging)return pick('读心 · 蓄力','Read · Charge');
  if(!foe.action||foe.action.connected)return '';
- const move=({M:'挑空',Q:'闪步',AJ:'空中轻击',AK:'空中重击'})[foe.route]||
-   ({light:'轻击',heavy:'重击',special:'技能',ultimate:'必杀'})[foe.action.name];
- return move?'读心 · '+move:'';
+ const move=({M:tr('挑空'),Q:tr('闪步'),AJ:tr('空中轻击'),AK:tr('空中重击')})[foe.route]||
+   ({light:tr('轻击'),heavy:tr('重击'),special:tr('技能'),ultimate:tr('必杀')})[foe.action.name];
+ return move?pick('读心 · ','Read · ')+move:'';
 }
 const remaining=t=>(Math.ceil(t/6)/10).toFixed(1)+'s';
 function controlLabel(f){
- if(f.grabbed)return '被抓住';
- return [f.daze?'眩晕 '+remaining(f.daze):'',f.bind?'束缚 '+remaining(f.bind):'',f.mute?'禁言 '+remaining(f.mute):''].filter(Boolean).join(' · ');
+ if(f.grabbed)return tr('被抓住');
+ return [f.daze?pick('眩晕 ','Stun ')+remaining(f.daze):'',f.bind?pick('束缚 ','Bind ')+remaining(f.bind):'',f.mute?pick('禁言 ','Silence ')+remaining(f.mute):''].filter(Boolean).join(' · ');
 }
 function grabHint(f,p) {
  if(p&&!localDuel())return '';
  const key=matchMedia('(pointer:coarse)').matches?'':hints[p][11]+' ';
- if(f.carry)return key+'抛出 '+remaining(f.carry.limit-f.carry.time);
+ if(f.carry)return key+pick('抛出 ','Throw ')+remaining(f.carry.limit-f.carry.time);
  const target=duel.grabTarget?.(f);
- return target?key+(target==='crate'?'拿起货箱':training()?'抓木桩':'抓取对手'):'';
+ return target?key+(target==='crate'?tr('拿起货箱'):training()?tr('抓木桩'):tr('抓取对手')):'';
 }
 function padHint(f,p){
  if(!f.pad||p&&!localDuel())return '';
- if(f.pad.cd)return '冲击波 '+remaining(f.pad.cd);
- const light=matchMedia('(pointer:coarse)').matches?'轻':hints[p][4];
- return f.padTimer?'再按 '+light+' 发动冲击波':light+' + '+light+' 释放冲击波';
+ if(f.pad.cd)return pick('冲击波 ','Pulse ')+remaining(f.pad.cd);
+ const light=matchMedia('(pointer:coarse)').matches?tr('轻'):hints[p][4];
+ return f.padTimer?pick('再按 '+light+' 发动冲击波','Tap '+light+' for Pulse'):light+' + '+light+pick(' 释放冲击波',' · Pulse');
 }
 function updateHUD(){
  $('#battle').classList.toggle('cinematic',!!takes.length);
@@ -1023,11 +1063,11 @@ function updateHUD(){
   const power=guide(team[p]).power;
   if(power){
    const cd=f.powerCD?Math.ceil(f.powerCD/60)+'s':'';
-   setText(powerName,(cpu?'':hints[p][8]+' ')+power.name+(sealed?' 封锁':cd?' '+cd:''));
+   setText(powerName,(cpu?'':hints[p][8]+' ')+tr(power.name)+(sealed?pick(' 封锁',' locked'):cd?' '+cd:''));
    powerName.classList.toggle('waiting',sealed||!!f.powerCD);
    if(!cpu){
     const key=$('#touch .pad'+p+' .t8');
-    if(key){setText(key,sealed?'封锁':cd||'异能');key.classList.toggle('cool',sealed||!!cd)}
+    if(key){setText(key,sealed?tr('封锁'):cd||tr('异能'));key.classList.toggle('cool',sealed||!!cd)}
    }
   }
   const low=f.id==='james'&&f.hp<=1;
@@ -1037,46 +1077,55 @@ function updateHUD(){
   const counter=incoming&&duel.canCounter(f,other);
   const keyHint=cpu?'':hints[p][7]+' ';
   let prompt=Math.floor(f.energy)+'%';
-  if(f.beast)prompt=keyHint+'还原';
-  else if(sealed)prompt='已封锁';
-  else if(low)prompt='血量不足';
-  else if(counter)prompt=keyHint+'反制';
-  else if(incoming&&other.system==='orbit'&&f.system!=='orbit')prompt='异能优先';
-  else if(ready&&!incoming)prompt=cpu?'必杀就绪':keyHint+'必杀!';
+  if(f.beast)prompt=keyHint+tr('还原');
+  else if(sealed)prompt=tr('已封锁');
+  else if(low)prompt=tr('血量不足');
+  else if(counter)prompt=keyHint+tr('反制');
+  else if(incoming&&other.system==='orbit'&&f.system!=='orbit')prompt=tr('异能优先');
+  else if(ready&&!incoming)prompt=cpu?tr('必杀就绪'):keyHint+tr('必杀!');
   setText(ult,prompt);
   ult.classList.toggle('ready',counter||ready&&!incoming||!!f.beast);
   if(!cpu){
+   const heavy=$('#touch .pad'+p+' .t5');
+   if(heavy){
+    heavy.classList.toggle('charging',!!f.charging);
+    heavy.classList.toggle('charged',f.charging&&f.charge>=1);
+    if(f.charging)heavy.style.setProperty('--fill',Math.round(100*f.charge)+'%');
+   }
    const button=$('#touch .pad'+p+' .t7');
    if(button){
-    const action=f.beast?'还原':counter?'反制':'必';
+    const action=f.beast?tr('还原'):counter?tr('反制'):tr('必');
     setText(button,action);
     button.classList.toggle('response',!!(counter||f.beast));
-    const label=(p+1)+'P '+(action==='必'?labels[7]:action);
+    const label=(p+1)+'P '+(f.beast||counter?action:labels[7]);
     if(button.ariaLabel!==label)button.ariaLabel=label;
    }
   }
   setText(combo,f.comboTimer>0&&f.combo>=2?f.combo+' HIT':'');
   const cue=!cpu&&other.stun&&other.juggleLock?
-   f.pursuit==='AJ'?hints[p][4]+' 空中轻击':f.pursuit==='AK'?hints[p][5]+' 空中重击':
-   f.pursuit==='U'&&f.energy>=100?hints[p][7]+' 接必杀':f.route==='M'&&other.juggle==='M'?hints[p][2]+' 跳起追击':'':'';
+   f.pursuit==='AJ'?hints[p][4]+pick(' 空中轻击',' Air light'):f.pursuit==='AK'?hints[p][5]+pick(' 空中重击',' Air heavy'):
+   f.pursuit==='U'&&f.energy>=100?hints[p][7]+pick(' 接必杀',' Super'):f.route==='M'&&other.juggle==='M'?hints[p][2]+pick(' 跳起追击',' Jump'):'':'';
   const control=controlLabel(f);
   move.classList.toggle('silenced',f.silence>0||!!control);
   const read=f.id==='seer'&&f.orbits&&!cpu&&!f.action?mindRead(other):'';
   const grab=grabHint(f,p);
-  setText(move,f.carry?grab:f.silence>0?'感化 · 禁攻 '+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:f.chainName)||padHint(f,p)||grab);
+  setText(move,f.carry?grab:f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:tr(f.chainName))||padHint(f,p)||grab);
   if(f.id==='x'&&!cpu){
     const role=weaponAction(team[p],f.gunMode);
     const q=$('[data-q="'+p+'"]');
     if(q)setText(q,role);
     const tile=$('.pad'+p+' .t8'),toggle=$('.pad'+p+' .t9');
-    if(tile){setText(tile,role);tile.ariaLabel=(p+1)+'P '+role;setText(toggle,f.gunMode?'切剑':'切枪')}
+    if(tile){setText(tile,role);tile.ariaLabel=(p+1)+'P '+role;setText(toggle,f.gunMode?tr('切剑'):tr('切枪'))}
   }
   if(f.mechanic){
-   const role=f.system==='fist'?(f.slipCD?'闪步 '+(f.slipCD/60).toFixed(1)+'s':'闪步就绪'):'';
-   setText(reserve,f.beast?'生命 '+f.hp+'  −6/s':(f.gunMode?'枪 ':'')+f.mechanic.label+(role?' · '+role:''));
+   const role=f.system==='fist'?(f.slipCD?pick('闪步 ','Dodge ')+(f.slipCD/60).toFixed(1)+'s':tr('闪步就绪')):'';
+   const charge=f.charging?f.charge:null;
+   const resource=f.beast?pick('生命 ','HP ')+f.hp+'  −6/s':(f.gunMode?pick('枪 ','Gun '):'')+tr(f.mechanic.label)+(role?' · '+role:'');
+   setText(reserve,charge===null?resource:tr('蓄力')+' '+Math.round(charge*100)+'%');
+   reserve.classList.toggle('charging',charge!==null);
    reserve.classList.toggle('draining',!!f.beast);
-   reserve.style.setProperty('--charge',Math.round(f.mechanic.ratio*100)+'%');
-   reserve.classList.toggle('full',f.mechanic.ratio>=1);
+   reserve.style.setProperty('--charge',Math.round((charge??f.mechanic.ratio)*100)+'%');
+   reserve.classList.toggle('full',(charge??f.mechanic.ratio)>=1);
   }
  });
 }
@@ -1198,7 +1247,7 @@ function drawBattle(){
    const damage=foe.maxHp-foe.hp;
    theater.hits=Math.max(theater.hits||0,user.combo);
    const healed=user.hp-theater.initialHP;
-   if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+' 伤害'+(healed>0?'　回复 '+healed:healed<0?'　消耗 '+(-healed)+' 生命':''));
+   if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+pick(' 伤害',' DMG')+(healed>0?pick('　回复 ','  +')+healed:healed<0?pick('　消耗 ','  −')+(-healed)+pick(' 生命',' HP'):''));
  }
 }
 function frame(t){

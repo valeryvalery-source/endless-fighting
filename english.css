@@ -1,0 +1,188 @@
+/* The language switch shares the toolbar's bevel, focus and pressed states. */
+#toolbar button[data-action=language]{
+ min-width:2.95em;padding-inline:.5em;letter-spacing:.04em;white-space:nowrap;
+}
+#game:not([data-page=home]) #toolbar button[data-action=language]{display:none}
+
+html[lang=en] h2{letter-spacing:.06em;text-indent:.06em}
+html[lang=en] :is(.primary,.links button,.panel>button,.weapon-key,.demo-title,.caption){letter-spacing:.025em}
+html[lang=en] #toast{width:max-content;max-width:92vw;line-height:1.3}
+html[lang=en] .subtitle span{letter-spacing:.15em;text-indent:.15em;white-space:nowrap}
+html[lang=en] #home .mode{letter-spacing:.07em}
+html[lang=en] #home .mode span{white-space:nowrap;padding-inline:.74em}
+html[lang=en] #featured{width:min(34em,100%)}
+html[lang=en] .lead-copy{width:18em;max-width:54vw;min-width:0;gap:.25em}
+html[lang=en] .lead-copy strong{line-height:1.15}
+html[lang=en] .lead-copy>span{line-height:1.17}
+
+/* Reserve a row per ability so keycaps stay attached to their labels. */
+html[lang=en] .roster-head{gap:1.15em}
+html[lang=en] .roster-head h2{font-size:1.48em}
+html[lang=en] .crests{max-width:100%;gap:.38em}
+html[lang=en] .crests button{padding-inline:.25em;min-width:4.25em}
+html[lang=en] .choose .hero-info p{letter-spacing:0;line-height:1.25}
+html[lang=en] .choose .moves{
+ display:grid;justify-content:center;white-space:normal;gap:.32em;margin:.65em auto;
+}
+html[lang=en] .choose .moves>div{justify-content:flex-start;text-align:left}
+html[lang=en] .moves kbd{flex:none}
+html[lang=en] .choose .try button{letter-spacing:0;white-space:normal;text-wrap:balance}
+html[lang=en] .choose :is(.perk,.bio){line-height:1.35}
+html[lang=en] .choose .tabs button{letter-spacing:0}
+html[lang=en] .details p{max-width:min(61em,92%);line-height:1.32;text-wrap:pretty}
+html[lang=en] .routes .caption{padding-inline:1.5em}
+html[lang=en] .routes .stage:not(.campus) .caption{min-height:2em}
+html[lang=en] .panel h2{white-space:normal;text-wrap:balance;line-height:1.23}
+html[lang=en] .panel :is(.coach-head,.air-title){gap:.75em}
+html[lang=en] .panel .coach-head h2::after{display:none}
+html[lang=en] .panel .coach-head button{flex-shrink:0;max-width:45%}
+html[lang=en] .panel.lab{gap:.55em;padding-block:.91em}
+html[lang=en] .panel .lesson>*{min-width:0}
+html[lang=en] .panel .routes-list button{gap:.25em;padding-block:.5em}
+html[lang=en] .panel .routes-list p{line-height:1.36}
+html[lang=en] .lab .routes-list button span:first-child{white-space:normal}
+html[lang=en] .lab .try-input{flex-wrap:wrap;gap:.35em}
+html[lang=en] .lab .try-input button{padding-inline:.52em}
+html[lang=en] .air-title strong{font-size:1.19em;text-align:left}
+html[lang=en] .air-title span{flex:none}
+html[lang=en] .air-commands button{padding-inline:.35em;text-wrap:balance}
+html[lang=en] .air-notes p{line-height:1.35;margin-top:.58em}
+html[lang=en] .panel.faction{gap:.78em}
+html[lang=en] .crest-main .seal{width:7em}
+html[lang=en] .members button{max-width:9.5em}
+html[lang=en] .dossier article p{line-height:1.48}
+html[lang=en] .panel.dossier h3{font-size:1.33em}
+html[lang=en] .dossier nav{gap:.45em}
+html[lang=en] .panel.help .bindings kbd{margin-inline:.1em}
+html[lang=en] .panel.help .bindings>div{grid-template-columns:1.25fr 1fr 1fr}
+html[lang=en] .panel.help .instructions p{line-height:1.4}
+
+/* VS panels and battle readouts share the game's 16:9 canvas. */
+html[lang=en] #announce .signature small{font-size:1.53em;letter-spacing:.02em}
+html[lang=en] .signature b{font-size:2.85em}
+html[lang=en] .intro-demo{bottom:8.3em;width:31em}
+html[lang=en] .intro-quote{bottom:8%;font-size:1.92em}
+html[lang=en] #announce small{letter-spacing:.035em;text-align:center}
+html[lang=en] #hud .name{gap:.34em;letter-spacing:0;white-space:nowrap}
+html[lang=en] #hud .skills{width:100%;white-space:nowrap;gap:.25em}
+html[lang=en] #hud .location{letter-spacing:0}
+html[lang=en] #hud .move:not(:empty){max-width:100%;white-space:normal;line-height:1.12}
+html[lang=en] .station-label{letter-spacing:0}
+html[lang=en] .station-label small{letter-spacing:.06em}
+html[lang=en] .pin-route{max-width:93%;white-space:nowrap}
+html[lang=en] .pin-route b{white-space:normal}
+html[lang=en] #keys kbd{margin-left:.32em}
+html[lang=en] #keys:has(div+div){padding-inline:1em;font-size:.87em}
+html[lang=en] .pad button:not(.t0,.t1){font-size:calc(.275 * var(--btn));letter-spacing:-.02em}
+html[lang=en] .pad :is(button.t8,button.t7){font-size:calc(.235 * var(--btn))}
+html[lang=en] #touch .pad button.t7.response{font-size:calc(.21 * var(--btn))}
+html[lang=en] .pad.archer button.t5{font-size:calc(.26 * var(--btn))}
+
+@media(min-aspect-ratio:11/10){
+ html[lang=en] .choose .select-layout{grid-template-columns:18em 21em 19.5em;column-gap:1.7em}
+ html[lang=en] .choose .duo{grid-template-columns:19em 21em 19em}
+ html[lang=en] .profile .demo{width:14em}
+ html[lang=en] .fighter-card .demo{width:14.5em}
+ html[lang=en] .choose .demo-title{display:none}
+ html[lang=en] .choose .try{margin-top:.65em}
+ html[lang=en] .choose .try button{padding:.56em .46em}
+ html[lang=en] .routes .stage-grid{width:min(59em,92vw)}
+ html[lang=en] .panel.dojo{padding-block:1em}
+ html[lang=en] .air-layout{margin:.68em auto;grid-template-columns:1.44fr 1fr}
+ html[lang=en] .air-step{padding-block:.32em .39em}
+ html[lang=en] .air-short{margin-block:.65em}
+ html[lang=en] .status .name{font-size:1.62em;line-height:1.13}
+ html[lang=en] .name .power-name{font-size:.73em}
+ html[lang=en] .status .skills{font-size:1.13em}
+ html[lang=en] #hud .location{top:9.2em;font-size:1.23em}
+ html[lang=en] .station-label{font-size:1.73em}
+}
+@media(max-aspect-ratio:11/10){
+ html[lang=en] #featured{font-size:min(3.55vw,2.43dvh)}
+ html[lang=en] .lead-copy{max-width:51vw}
+ html[lang=en] .lead-copy strong{font-size:1em}
+ html[lang=en] .screen.choose{padding-top:max(6.8dvh,50px)}
+ html[lang=en] .roster-head{max-width:97vw}
+ html[lang=en] .crests{gap:.25em}
+ html[lang=en] .crests button{min-width:0;padding-inline:.16em}
+ html[lang=en] .roster-head .crests button span{font-size:min(.81em,2.95vw)}
+ html[lang=en] .faction .crests button span{font-size:min(.78em,2.7vw)}
+ html[lang=en] .choose .hero-info h3{font-size:1.18em}
+ html[lang=en] .choose .hero-info p{font-size:.83em}
+ html[lang=en] .choose .solo{gap:.6em}
+ html[lang=en] .choose .solo .pick-center,
+ html[lang=en] .choose .duo .pick-center{width:min(21em,32.5dvh)}
+ html[lang=en] .choose .solo .profile{grid-template-columns:8em minmax(0,1fr)}
+ html[lang=en] .choose .solo .demo{width:9.35em}
+ html[lang=en] .choose .profile .moves{margin:.2em auto;font-size:.86em}
+ html[lang=en] .choose .duo .hero-info{align-self:stretch;display:flex;flex-direction:column;align-items:center}
+ html[lang=en] .choose .duo .hero-info .try{margin-top:auto}
+ html[lang=en] .choose .duo .hero-info h3{font-size:1em}
+ html[lang=en] .choose .duo .hero-info p{font-size:.78em}
+ html[lang=en] .choose .duo .demo{width:8.4em}
+ html[lang=en] .choose .duo .moves{font-size:.79em;margin:.32em auto}
+ html[lang=en] .choose .try{width:100%;gap:.28em}
+ html[lang=en] .choose :is(.profile,.duo) .try button{flex:1;min-width:0;padding:.38em .18em}
+ html[lang=en] .choose .try button{min-height:24px}
+ html[lang=en] .choose .duo .try button{font-size:.74em}
+ /* The full biography opens in a dedicated, scrollable dossier. */
+ html[lang=en] #game[data-page=archive] .profile .bio{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;
+  overflow:hidden;line-height:1.3;min-height:0;text-align:left
+ }
+ html[lang=en] .panel .coach-head h2::before{display:none}
+ html[lang=en] .coach-head h2{font-size:1.15em}
+ html[lang=en] .coach-head button{padding:.52em .45em}
+ html[lang=en] .panel .routes-list button{padding:.4em .58em}
+ html[lang=en] .panel.lab{gap:.49em;padding:.85em .9em}
+ html[lang=en] .lesson .training{max-width:34dvh}
+ html[lang=en] .panel.dojo{padding:.9em}
+ html[lang=en] .air-layout{gap:.52em;margin-block:.58em}
+ html[lang=en] .air-mat{width:min(100%,35dvh);margin-inline:auto}
+ html[lang=en] .air-short{margin-block:.44em}
+ html[lang=en] .panel.faction{padding-inline:.85em}
+ html[lang=en] .panel.dossier nav button{padding-inline:.18em}
+ html[lang=en] .routes .caption{font-size:.91em}
+ html[lang=en] .routes .details{max-width:96%;font-size:.94em}
+ html[lang=en] #station-tools{gap:.36em;font-size:min(3.52vw,3.12dvh)}
+ html[lang=en] #station-tools button{padding-inline:.5em}
+ html[lang=en] #hud .skills{font-size:1.27em}
+ html[lang=en] .station-label{font-size:1.8em}
+ html[lang=en] #hud .name{font-size:1.8em}
+ html[lang=en] #announce .signature small{font-size:1.97em}
+ html[lang=en] .signature b{font-size:3.32em}
+ html[lang=en] .intro-demo{bottom:9.8em}
+ html[lang=en] .intro-quote{font-size:2.2em}
+ html[lang=en] .skip-intro{font-size:2.25em}
+}
+@media(max-aspect-ratio:11/10) and (max-height:700px){
+ html[lang=en] .choose .solo .pick-center,
+ html[lang=en] .choose .duo .pick-center,
+ html[lang=en] #game[data-page=archive] .solo .pick-center{width:30.4dvh}
+ html[lang=en] #game[data-page=archive] .profile .bio{-webkit-line-clamp:3}
+ html[lang=en] .air-mat{width:min(100%,32dvh)}
+ html[lang=en] .panel.dojo{padding-block:.7em}
+ html[lang=en] .air-step{padding-block:.17em .25em}
+ html[lang=en] .panel .air-commands button{padding-block:.45em}
+ html[lang=en] .drill-pad{margin:.4em auto}
+}
+@media(max-aspect-ratio:2/3){
+ html[lang=en] #battle:not(.station) .name{font-size:2.72vw;gap:.22em}
+ html[lang=en] #battle:not(.station) .skills{font-size:2.46vw;letter-spacing:-.02em}
+ html[lang=en] #battle:not(.station) .name .power-name{font-size:2.32vw}
+ html[lang=en] #battle:not(.station) .move{font-size:2.82vw}
+ html[lang=en] #battle.station .name{font-size:1.98em}
+ html[lang=en] .station #hud .skills{display:grid;grid-template-columns:1fr auto;font-size:1.43em}
+ html[lang=en] .station .skills .reserve{grid-row:2;grid-column:1/-1;justify-self:start;padding-left:0}
+ html[lang=en] .station .name .power-name{position:absolute;right:0;bottom:.16em;font-size:.7em}
+ html[lang=en] .station-label{font-size:3.45vw}
+ html[lang=en] .pin-route{font-size:2.98vw}
+}
+@media(max-height:540px) and (orientation:landscape){
+ html[lang=en] .crest-main .seal{width:6em}
+ html[lang=en] .panel.faction{padding-block:.85em}
+ html[lang=en] .panel.dojo .air-layout{grid-template-columns:1.27fr 1fr}
+ html[lang=en] .panel .coach-head h2{font-size:1.3em}
+ html[lang=en] .lab .routes-list button{padding-block:.34em}
+ html[lang=en] .panel .air-commands button{padding:.55em .27em}
+}

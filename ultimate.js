@@ -8,12 +8,18 @@ const lines={
  seer:'你心里的火，借我一用！', james:'愿阳光普照汝。'
 };
 for(const h of window.endlessCast)lines[h.id]??=h.line;
+const english={
+ leo:'Talks are over. Open fire!',tony:'Max out the tank voltage.',
+ seer:'Lend me the fire in your heart!'
+};
+for(const h of window.endlessCastEN)english[h.id]??=h.line;
 const duration=86, cue=13;
+// Keep the counter window identical in either language.
 const lengthFor=h=>Math.max(duration,40+4*lines[h.id].length);
 const clamp=n=>Math.min(1,Math.max(0,n));
 const ease=t=>1-(1-clamp(t))**3;
 function draw(c,{h,p,t},still){
- const accent=h.color,line=lines[h.id];
+ const en=window.I18n.en,accent=h.color,line=(en?english:lines)[h.id];
  const tick=still?35:t;
  const open=still?1:Math.min(ease(t/9),ease((lengthFor(h)-t)/9));
  const half=Math.ceil(105*open), drift=Math.round(55*(1-ease(tick/16))-tick*.075);
@@ -80,29 +86,36 @@ function draw(c,{h,p,t},still){
  for(let j=0;j<3;j++){
    rect(-120+j*7,-57,4,12,accent);rect(103+j*7,-57,4,12,accent);
  }
- lettering(h.name,0,-51,17,accent,3);
+ lettering(h.name,0,-51,en&&h.name.length>14?14:17,accent,3);
  const scale=still?1:1+.13*(1-ease((tick-6)/12));
  c.save();c.scale(scale,scale);
- const size=h.ult.length>5?38:45;
+ const size=en?Math.min(41,Math.floor(445/h.ult.length)):h.ult.length>5?38:45;
  lettering(h.ult,2,4,size,accent,6);
  lettering(h.ult,0,-1,size,'#fffcef',2);c.restore();
  rect(-121,32,242,1,accent);
  c.restore();
  if(t>=cue&&t<lengthFor(h)-5){
-   const n=still?line.length:Math.min(line.length,1+Math.floor((t-cue)/4));
+   const pace=en?Math.min(3,(lengthFor(h)-cue-21)/line.length):4;
+   const n=still?line.length:Math.min(line.length,1+Math.floor((t-cue)/pace));
    c.textBaseline='middle';c.textAlign='left';
-   const rows=line.length>14?[line.slice(0,10),line.slice(10)]:[line];
+   const rows=[line],fontSize=en?15:18;
+   if(en&&line.length>24){
+     const spaces=[...line.matchAll(/ /g)].map(m=>m.index);
+     const middle=spaces.sort((a,b)=>Math.abs(a-line.length/2)-Math.abs(b-line.length/2))[0];
+     if(middle)rows.splice(0,1,line.slice(0,middle+1),line.slice(middle+1));
+   }else if(!en&&line.length>14)rows.splice(0,1,line.slice(0,10),line.slice(10));
+   c.font='bold '+fontSize+'px Pixel, "Microsoft YaHei", sans-serif';
    let printed=0;
    for(let i=0;i<rows.length;i++){
      const str=rows[i],shown=str.slice(0,Math.max(0,n-printed));
      const y=(p?239:230)+(rows.length>1?i*20-4:0);
-     const x=center-9*str.length;
-     lettering(shown,x,y,18,'#fff',3);
+     const x=center-Math.min(293,c.measureText(str.trimEnd()).width)/2;
+     lettering(shown,x,y,fontSize,'#fff',3);
      if(n>=printed&&n<printed+str.length)rect(x+c.measureText(shown).width+3,y-8,5,16,accent);
      printed+=str.length;
    }
  }
  c.restore();
 }
-window.SuperArts={duration,lengthFor,cue,lines,draw};
+window.SuperArts={duration,lengthFor,cue,get lines(){return window.I18n.en?english:lines},draw};
 })();

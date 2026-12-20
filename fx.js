@@ -411,6 +411,61 @@
     durationBar(c,7,left,rose);
     c.restore();
   }
+  // The feet anchor the meter, even on moving platforms. The rear half
+  // recedes behind the boots. The filled arc closes at full strength.
+  function charging(c,f,pal,t,front) {
+    const q=clamp(f.charge||0),full=q>=1;
+    if(q<=.07)return;
+    const w=(f.beast?48:29)+q*8,h=6+q*3,spin=reduced?0:t*.077;
+    const tint=full?gold:pal.color;
+    c.save();
+    c.translate(0,41);
+    c.globalAlpha*=clamp(q*5-.35);
+    const start=front?0:PI;
+    arc(c,0,0,w,h,ink,start,PI,3);
+    arc(c,0,0,w,h,pal.dim,start,PI);
+    // Both halves fill in parallel, so the level reads at either edge.
+    const a=start+PI*q;
+    arc(c,0,0,w,h,tint,start,PI*q,2);
+    if(!full)diamond(c,w*cos(a),h*sin(a),3,ink,pal.light);
+    if(!front){
+      glow(c,0,-14,w+10,18+20*q,pal.color);
+      const count=reduced?3:8;
+      for(let i=0;i<count;i++){
+        const u=(i/count+spin*.42)%1,side=i%2?1:-1;
+        const x=side*(w-3+11*cos(6*i+3*u));
+        const y=-5-u*(26+q*42);
+        c.save();c.globalAlpha*=sin(u*PI);
+        shard(c,x,y,2*side,5+q*14,full?3:2,i%3?pal.color:tint);
+        box(c,x-1,y-1,2,3,full?white:pal.light);
+        c.restore();
+      }
+    }
+    if(full){
+      arc(c,0,0,w+4,h+3,pal.color,start+.18,PI-.36);
+      for(let i=0;i<4;i++) {
+        const a=(spin+i*PI/2)%TAU;
+        if((a<PI)!==front)continue;
+        const x=w*cos(a),y=h*sin(a);
+        diamond(c,x,y,4,ink,gold);
+        star(c,x,y,2,5,white);
+      }
+    }
+    c.restore();
+  }
+  function chargedRelease(c,e,k){
+    const q=e.charge,w=(12+36*ease(k))*q,r=22+38*ease(k);
+    c.scale(e.face,1);
+    c.globalAlpha*=(1-k)*q;
+    arc(c,0,37,w*1.65,w*.25,e.color,0,TAU,3);
+    arc(c,0,37,w*1.65,w*.25,q>=1?gold:white,.14,PI-.28);
+    if(!reduced)for(const s of [-1,1]){
+      const y=s*(14+19*ease(k)),x=15-r*.73;
+      shard(c,x,y,-r*.42,s*8,5,e.color);
+      shard(c,x,y,-r*.38,s*7,2,white);
+      for(let i=0;i<3;i++)diamond(c,x-6*i,y+s*(i-1)*8,2,q>=1?gold:e.color);
+    }
+  }
   function actor(c,f,pal,t,front) {
     if(f.pose==='ko') return;
     if(!front&&f.beast&&f.route!=='U')beastAura(c,f);
@@ -418,6 +473,7 @@
     c.translate(round(f.x),round(f.y)-42);
     c.scale(f.face,1);
     const {color,light}=pal;
+    if(f.charging)charging(c,f,pal,t,front);
     if(f.system==='orbit')satellites(c,f,t,front);
     if(front && f.pose==='guard') shield(c,f,t,color);
     if(f.variant==='draw') {
@@ -2057,6 +2113,60 @@
     else c.rotate(.35*sin(t*.31));
     window.drawThrownItem(c,p.kind,0,0,t);
   }
+  // A single shot is only eight pixels across. Vary its core and trail
+  // with the caster, leaving clear space between the three projectiles.
+  function particle(c,p,id,t){
+    const index=p.item?.index||0;
+    const scar=id==='scarlett7',seer=id==='seer',doc=id==='tony';
+    const col=scar?(index===1?gold:cyan):colors[id];
+    const dark=seer?crimson:doc?rose:scar?indigo:violet;
+    const tail=min(19,5+9*p.age),a=(reduced?0:t*.4)+index*2.1;
+    glow(c,-2,0,11,8,col);
+    shard(c,-2,0,-tail,0,5,dark);
+    shard(c,-2,0,-tail+2,0,3,col);
+    shard(c,-1,0,-tail*.7,0,1,white);
+    if(!reduced)for(let j=0;j<3;j++){
+      const x=-5-j*5;
+      if(x>=-tail)box(c,x,round(4*cos(a-j)),2,2,j===1?white:col);
+    }
+    if(scar){
+      diamond(c,0,0,6,ink,col);
+      star(c,0,0,4,6,white);
+    } else if(doc){
+      oval(c,0,0,5,5,ink);oval(c,0,0,4,4,crimson);
+      box(c,-3,-1,7,3,white);box(c,-1,-3,3,7,white);
+    } else if(seer){
+      oval(c,0,0,6,4,ink);oval(c,0,0,5,3,flame);
+      oval(c,0,0,4,2,gold);box(c,0,-2,2,5,ink);box(c,-2,-2,2,2,white);
+    } else {
+      oval(c,0,0,5,5,ink);
+      arc(c,0,0,4,4,col,0,TAU,2);
+      arc(c,0,0,7,2,white,a,PI,1,-.37);
+      diamond(c,0,0,2,col);
+    }
+  }
+  function passShield(c,e,k){
+    // The guard stays intact: a colored pinhole opens, the projectile
+    // threads the barrier, then the two rims close behind it.
+    c.scale(e.face,1);
+    const x=e.edge,u=ease(k),r=6+7*sin(k*PI),y=0;
+    glow(c,x,y,18,22,e.color);
+    for(const s of [-1,1]){
+      const edge=y+s*r;
+      line(c,x,edge,x+6,edge+s*10,ink,4);
+      line(c,x,edge,x+6,edge+s*10,blue,2);
+      shard(c,x,edge,6,s*10,2,ice);
+      diamond(c,x,edge,3,ink,cyan);
+    }
+    arc(c,x,y,5,r,ink,0,TAU,4);
+    arc(c,x,y,5,r,e.color,0,TAU,2);
+    const tip=1+25*u,tail=tip-x+12;
+    shard(c,tip,y,-tail,0,5,e.color);
+    shard(c,tip,y,-tail,0,2,white);
+    arc(c,x,y,5,r,white,PI/2,PI);
+    diamond(c,tip,y,4,ink,e.color);
+    star(c,tip,y,5,4,white);
+  }
   function projectile(c,p,pal,front,t,id) {
     const {kind,r}=p;
     if(!front && kind!=='singularity' && kind!=='gravity' && kind!=='beacon') return;
@@ -2076,7 +2186,16 @@
       }
       arc(c,0,0,12,16,tint,-1.35,2.7,3);
     }
-    if(kind==='chicken'||kind==='salamander') {
+    if(p.route==='K'&&p.charge>.25&&kind!=='arrow'){
+      const q=p.charge,r=p.r+2+q*2;
+      for(const s of [-1,1]){
+        shard(c,-2,s*r,-17*q,s*2,2,q===1?gold:pal.color);
+      }
+      arc(c,0,0,r,r,q===1?gold:white,-1.1,2.2);
+    }
+    if(kind==='particle'){
+      particle(c,p,id,t);
+    } else if(kind==='chicken'||kind==='salamander') {
       tossed(c,p);
     } else if(p.route==='P'&&kind==='orb'){
       glow(c,0,0,r+12,r+11,flame);
@@ -2811,7 +2930,7 @@
       for(const p of duel.projectiles) {
         const {color,light}=this.palettes[p.owner];
         if(p.launched===false) continue;
-        if(p.kind==='chicken'||p.kind==='salamander')continue;
+        if(p.kind==='chicken'||p.kind==='salamander'||p.kind==='particle')continue;
         if(p.kind==='beacon' && p.age>=22) {
           this.add('spark',p.x+random()*84-42,p.y+29,20,pick([lilac,white,rose]),{
             dx:random()*2-1,dy:-random()*3-3,gravity:-.09,size:2
@@ -2892,6 +3011,8 @@
             }
             break;
           case 'attack':
+            if(e.route==='K'&&e.charge>=.25)
+              this.add('chargedRelease',x,y,14,color,{...pos,charge:e.charge,front:false});
             if(move==='special'&&e.variant!=='toss'&&e.route!=='Q'&&e.route!=='P')
               this.add('cast',x,y,10,color,{...pos,front:false,ultra:false});
             if(e.airSuper) this.add('lift',x,y,18,colors[id],{front:false});
@@ -2917,7 +3038,11 @@
             this.add('orbit',f.x,f.y-42,15,color,{...pos,front:false});
             break;
           case 'charge':
-            this.add('gate',f.x+face*42*cos(f.aim),f.y-42+42*sin(f.aim),12,color,{...pos,aim:f.aim});
+            if(f.system==='bow')this.add('gate',f.x+face*42*cos(f.aim),f.y-42+42*sin(f.aim),12,color,{...pos,aim:f.aim});
+            else {
+              this.add('chargedRelease',x,y,12,gold,{...pos,charge:1,front:false});
+              for(const s of [-1,1])this.scatter(x+s*29,y+32,5,[color,gold,white],3,-.1);
+            }
             break;
           case 'reload':
             this.add('case',f.x+face*13,f.y-34,22,light,{dx:-face*1.15,dy:-1.3,mag:true});
@@ -2942,6 +3067,11 @@
             this.scatter(x,y,10,[color,ice,white],4,0);
             break;
           case 'swing':
+            if(e.route==='K'&&f.charge>=.5){
+              const reach=e.reach*(f.variant==='knee' ? .82:.9);
+              this.add('flash',x+face*reach,y,8,gold,{radius:round(12*f.charge)});
+              this.scatter(x+face*reach,y,6,[color,gold,white],4);
+            }
             if(ultra&&id==='james'){
               this.add('beastBurst',x,f.y,17,gold,{...pos,move,radius:e.reach,front:false});
               break;
@@ -2955,6 +3085,11 @@
             break;
           case 'fire': {
             if(kind==='gravity'||kind==='beacon') break;
+            if(kind==='particle'){
+              this.add('flash',x,y,5,color,{radius:7});
+              this.scatter(x,y,3,[color,white],2.5,0);
+              break;
+            }
             if(kind==='chicken'||kind==='salamander'){
               const wet=kind==='salamander';
               this.add('launchWake',x,y,10,wet?cyan:gold,{...pos,pitch:wet?-.17:-.78,front:false});
@@ -3002,6 +3137,17 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(kind==='particle'){
+              if(e.throughGuard){
+                const target=duel.fighters[1-owner];
+                const old=this.items.find(q=>q.type==='passShield'&&q.owner===owner);
+                const edge=target?.beast?-37:-12;
+                if(old)Object.assign(old,{x,y,age:0,edge,face});
+                else this.add('passShield',x,y,12,color,{...pos,edge});
+              }else this.add('flash',x,y,6,color,{radius:10});
+              this.scatter(x,y,4,[color,white,light],3,.04);
+              break;
+            }
             if(e.bulletGuard){
               // Keep a volley readable as one shield rather than a stack
               // of shield icons, while each bullet still sheds a spark.
@@ -3080,6 +3226,8 @@
         c.translate(round(e.x),round(e.y));
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
+          case 'passShield':passShield(c,e,k);break;
+          case 'chargedRelease':chargedRelease(c,e,k);break;
           case 'beastBurst': beastBurst(c,e,k); break;
           case 'drain': beastDrain(c,e,k); break;
           case 'revert':

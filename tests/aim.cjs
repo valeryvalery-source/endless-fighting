@@ -26,7 +26,7 @@ for(const id of Object.keys(FightGuide))for(const side of [0,1]){
     assert.equal(guard.a.pose,'guard');
     for(let t=0;t<45;t++)step({aim:true});
     for(let t=0;t<24;t++){
-      step({aim:true,aimAngle:-.5,heavy:true});
+      step({aim:true,aimAngle:-.5,heavy:t===0});
       assert(!a.aim&&!a.aiming&&d.projectiles.every(p=>!p.aim));
     }
     continue;
