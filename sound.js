@@ -969,6 +969,52 @@
         tone('sine',1020,412,.29,.08);
         rush(6700,1450,.27,.32,.004);
         break;
+      case 'drawString':
+        rush(525,2160,.21,.12,.04);
+        tone('triangle',144,432,.28,.105);
+        tone('sine',294,871,.25,.052,.018);
+        break;
+      case 'bowStrike':
+        rush(1350,3860,.09,.26,.013);
+        tone('triangle',483,116,.095,.17);
+        tone('sine',737,678,.16,.08,.015);
+        break;
+      case 'coralSlash':
+        rush(1200,6360,.115,.31,.027);
+        tone('triangle',650,1450,.072,.09);
+        tone('sine',1760,1250,.135,.075,.027);
+        break;
+      case 'headbutt':
+        rush(1850,180,.11,.43);
+        tone(pulse,245,62,.082,.23);
+        tone('sine',105,40,.24,.37,.016);
+        break;
+      // Play once on application. Subsequent damage ticks stay quiet so
+      // the player can hear attack startups over a long stack of poison.
+      case 'burn':
+        rush(780,2680,.29,.42,.028);
+        tone(velvet,157,59,.32,.19);
+        for(const dt of [0,.04,.11,.17])rush(6700,2860,.045,.22,.002,dt);
+        break;
+      case 'frozen':
+        rush(6480,1820,.19,.19);
+        for(const [i,freq] of [1396,2217,2793].entries()){
+          tone('sine',freq*1.04,freq,.32,.127,.042*i);
+          tone('triangle',freq/2,freq/2,.16,.075,.042*i);
+        }
+        break;
+      case 'poison':{
+        const pitch=330+Math.min(9,fighter?.poisonStacks||1)*40;
+        for(const [i,ratio] of [1,.79,1.25].entries())
+          tone('sine',pitch*ratio,pitch*ratio*2.4,.093,.17,.064*i);
+        rush(1030,380,.18,.21,.026);
+        break;
+      }
+      case 'reloadCancel':
+        rush(7200,1640,.043,.37);
+        tone('triangle',1046,148,.078,.205);
+        tone('sine',1850,1710,.109,.119,.049);
+        break;
       case 'reload':
         rush(2350,760,.06,.36);
         rush(3600,670,.08,.31,.004,.15);
@@ -1159,7 +1205,8 @@
       case 'trap':
         rush(2940,660,.055,.28);
         tone('triangle',612,136,.065,.18);
-        tone('sine',1047,1047,.085,.11,.07);
+        tone('sine',1047,1047,.065,.14,.012);
+        tone('sine',1568,1568,.072,.125,.098);
         break;
       case 'silence':
         riff([71,66,59],.058,.15,.11);
@@ -1360,11 +1407,18 @@
       charge:e.charge,stage:e.stage,leg:e.leg,index:e.index});
     const payload=kind==='truck'?'wreck':kind==='ball'&&move==='ultimate'?'detonate':null;
     switch(type) {
+      case 'reloadCancel':case 'frozen':case 'burn':case 'poison':return cue(type);
+      case 'chargeStart':return cue(f?.drawing?'drawString':'chargeStart');
       case 'rapierReady':case 'rapierBlock':case 'rapierLaunch':return contact(type);
       case 'haul':return contact(e.phase==='quake'?'fishQuake':e.phase);
       case 'groundSmash':case 'wallCrash':return contact(type);
       case 'link':return contact('skillLink');
       case 'swing':
+        if(e.variant==='headbutt')return cue('headbutt');
+        if(route!=='M'&&route!=='AJ'&&route!=='AK'){
+          if(f?.id==='lily')return cue('coralSlash');
+          if(f?.id==='jessie')return cue('bowStrike');
+        }
         if(e.greatsword)return cue(e.variant==='thrust'?'thrust':'cleave');
         if(e.rulerMode)return cue('swingRuler');
         if(f?.id==='yang'&&move!=='ultimate')cue('snip');
@@ -1379,6 +1433,7 @@
         if(route==='P')return cue('power');
         if(e.variant==='toss')return cue('grab');
         if(e.variant==='knee')return cue('knee');
+        if(e.variant==='headbutt'||route==='L'&&(f?.id==='leo'||f?.system==='bow'))return;
         if(route==='Q')return; // Slip has its own event.
         if(route==='M')return cue('motion');
         if((f?.gunMode&&(route==='J'||route==='K'))||
@@ -1437,7 +1492,7 @@
         if(kind==='ruler')return contact('rulerImpact');
         return cue(payload||'detonate');
       case 'mute':case 'bind':case 'pulse':case 'grab':case 'throw':
-      case 'land':case 'ko':case 'chain':case 'orbit':case 'chargeStart':case 'charge':case 'reload':case 'silence':
+      case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':case 'silence':
       case 'blink':case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':
         return cue(type);
     }

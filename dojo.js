@@ -57,12 +57,12 @@ function weaponGuide(h,r,kb,tag){
     pick('在起点拉满弓，试试这两个角度。','Draw fully at the starting position. Try these angles.'),
     '<div class="air-rows"><div class="air-step"><b>01</b><span>'+pick('空中反射板','Top mirror')+'</span>'+kb('+30°')+'</div>'+
     '<div class="air-step"><b>02</b><span>'+pick('上方＋侧面反射板','Top + side mirrors')+'</span>'+kb('+25.5°')+'</div></div>'+
-    '<p>'+pick('手机按住重击上下滑动，松手发箭。菱形标记是反弹点。箭飞得越远，伤害越高。再选「练瞄准」可复位。',
+    '<p>'+pick('按住 L 或「拉弓」上下调角，松手发箭。菱形标记是反弹点。箭飞得越远，伤害越高。再选「练瞄准」可复位。',
       'Hold Draw and drag up or down to aim. Release to shoot. Diamonds mark bounces. Longer shots deal more damage. Select Aim Drill again to reset.')+'</p>');
   if(h.id==='leo')return panel('trap',pick('硫磺陷阱','Sulfur Trap'),pick('被动 · 长谈','Long Talk · Passive'),
     pick('这次练习中，里奥以较低生命值开局。','Leo starts this drill with less HP.'),
-    '<p>'+pick('在起点按 '+kb(r[6])+' 放置陷阱。对手踩中后若生命值仍高于里奥，会被感化，2 秒内无法攻击。再选「练陷阱」重置，试试先开枪压低对手的生命值。',
-      'Press '+kb(r[6])+' at the start to set a trap. If your foe still has more HP than Leo after the hit, they cannot attack for 2s. Select Trap to reset and try shooting first.')+'</p>');
+    '<p>'+pick('按 '+kb(r[6])+' 连射命中后，按住 '+kb(r[5])+' 蓄力过半，松手头槌埋雷。对手踩雷后若生命仍高于里奥，2 秒内无法攻击。',
+      'Hit with '+kb(r[6])+', then charge '+kb(r[5])+' beyond halfway. Land the headbutt to plant a mine. If the foe still has more HP, they cannot attack for 2s.')+'</p>');
   return '';
 }
 class Dojo {
@@ -138,12 +138,12 @@ class Dojo {
   const other=window.endlessCast[shooting?3:h.i===0?(this.parryDrill?5:8):0];
   this.team=p?[other,h]:[h,other];
   this.d=new Duel(...this.team.map(a=>a.id),0,mode==='weapon'?0:-1);
-  const drillGap=system==='bow'?400:({x:90,sample:56,leo:91,nikolaos:44,tony:70})[h.id]||192;
+  const drillGap=system==='bow'?400:({x:90,sample:56,leo:62,nikolaos:44,tony:70})[h.id]||192;
   const gap=shooting?270:mode==='weapon'&&this.drill!=='doMelee'?drillGap:44;
   this.d.fighters[0].x=320-gap/2;this.d.fighters[1].x=320+gap/2;
   this.a=this.d.fighters[p];this.b=this.d.fighters[1-p];this.a.energy=100;
   if(h.id==='sample')this.a.rulerMode=!!this.ruler;
-  if(mode==='weapon'&&h.id==='leo')this.a.hp=this.b.hp-24;
+  if(mode==='weapon'&&h.id==='leo')this.a.hp=this.b.hp-65;
   if(mode==='weapon'&&h.id==='tony')this.a.hp-=15;
   this.fx=new BattleFX(this.team.map(a=>a.color));
   this.steps.forEach(s=>s.classList.remove('done','current'));
@@ -155,18 +155,18 @@ class Dojo {
    blade:r[8]+pick(' 迎弹反射',' reflect shots'),
    fist:r[8]+pick(' 闪身近敌',' dodge forward'),
    gun:r[5]+pick(' 蓄力射击',' charge shot')+' · '+reload,
-   bow:pick('按住 '+r[5]+'，'+r[2]+' / '+r[3]+' 瞄准反射板，松开发箭',
-     'Hold '+r[5]+', aim with '+r[2]+'/'+r[3]+', release to fire'),
+   bow:pick('按住 '+r[6]+'，'+r[2]+' / '+r[3]+' 瞄准反射板，松开发箭',
+     'Hold '+r[6]+', aim with '+r[2]+'/'+r[3]+', release to fire'),
    orbit:power?r[8]+' '+tr(power.name)+' · '+r[6]+' '+tr(h.skill):'',
    x:r[4]+pick(' 突刺 · ',' thrust · ')+r[5]+pick(' 劈砍',' cleave'),
    sample:r[9]+pick(' 切换武器',' swap weapon'),
    nikolaos:r[5]+pick(' 膝巨 · ',' knee · ')+r[6]+pick(' 点射 · ',' burst · ')+reload,
-   leo:r[6]+pick(' 布陷阱 · ',' trap · ')+r[5]+pick(' 射击 · ',' fire · ')+reload
+   leo:r[6]+pick(' 连射 · ',' burst · ')+r[5]+pick(' 半蓄头槌 · ',' headbutt · ')+reload
   };
   this.weaponHelp=instructions[h.id]||instructions[system];
-  this.chargeHelp=system==='bow'?
-    r[2]+'/'+r[3]+pick(' 瞄准 · ',' aim · ')+r[8]+pick(' 收弓 · 松手射击',' cancel · Release to fire'):
-    pick('蓄满 0.7 秒 +75% · ','Hold 0.7s for +75% · ')+r[3]+pick(' 取消',' cancel');
+  this.drawHelp=
+    r[2]+'/'+r[3]+pick(' 瞄准 · ',' aim · ')+r[8]+pick(' 收弓 · 松手射击',' cancel · Release to fire');
+  this.chargeHelp=pick('蓄满 0.7 秒 +75% · ','Hold 0.7s for +75% · ')+r[3]+pick(' 取消',' cancel');
  }
  // Use ordinary combat inputs so a drill has the same timing and hit rules as a match.
  practiceTarget(){
@@ -286,6 +286,9 @@ class Dojo {
   if(b.bind)return pick('束缚','Bound');
   if(b.mute)return pick('禁言','Silenced');
   if(a.id==='sample'&&!this.parryDrill)return pick('油彩 ','Paint ')+a.paint+'/3';
+  if(b.frozen)return pick('冰冻','Frozen');
+  if(b.burn)return pick('燃烧','Burning');
+  if(b.poison)return pick('毒 × ','Poison × ')+b.poisonStacks;
   if(b.daze)return pick('眩晕','Stunned');
   if(a.powerCD)return pick('异能冷却 ','Psyche ')+Math.ceil(a.powerCD/60)+'s';
   if(a.reload&&usesGun(a))return tr('装填中');
@@ -324,7 +327,7 @@ class Dojo {
   this.fx.draw(c,this.d,true);c.restore();
   if(this.shot)SuperArts.draw(c,this.shot,this.reduceMotion);
   const demo=this.mode==='demo',weapon=this.mode==='weapon';
-  const message=a.charging?this.chargeHelp:weapon?this.drillHint():this.step===5?(this.shot?pick('接入必杀','Super follow-up'):pick('空追必杀成功','Air Super landed')):
+  const message=a.charging?(a.drawing?this.drawHelp:this.chargeHelp):weapon?this.drillHint():this.step===5?(this.shot?pick('接入必杀','Super follow-up'):pick('空追必杀成功','Air Super landed')):
     demo?pick('演示中 · 可直接按键','Demo · Press a key to play'):this.history.length?this.history.join(' '):pick('满能量 · 按方向起手','Full meter · Enter a direction');
   const damage=b.maxHp-b.hp;
   const stats=a.charging?(a.drawing?Math.round(-a.aim*1800/Math.PI)/10+'° · ':'')+tr('蓄力')+' '+Math.round(a.charge*100)+'%':

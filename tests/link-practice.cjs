@@ -36,7 +36,7 @@ for(const id of heroes) {
   assert.equal(link.target,dummy.side);
   const hits=events.filter(e=>e.owner===actor.side && e.type==='hit');
   assert(hits.length && duel.stats.total>0,id+' must damage the dummy');
-  assert.equal(duel.stats.total,hits.reduce((sum,e)=>sum+e.damage,0),id+' training stats');
+  assert.equal(duel.stats.total,events.filter(e=>e.owner===actor.side && ['hit','tickDamage'].includes(e.type)).reduce((sum,e)=>sum+e.damage,0),id+' training stats');
 
   if(id==='pan') {
     const parry=events.find(e=>e.type==='parry' && e.owner===actor.side);

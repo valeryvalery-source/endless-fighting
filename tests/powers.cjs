@@ -103,11 +103,11 @@ for(const reload of [0,50]){
   assert.equal(a.ammo,a.mag-3);
 }
 
-for(const [id,rate] of [['zoe',1.25],['leo',.75],['pan',1]]){
+for(const [id,units] of [['zoe',5],['leo',3],['pan',4]]){
   const {d,a,b}=fight(id,id);
   const {damage}=run(d,20,{light:true}).find(e=>e.type==='hit');
-  assert.equal(a.energy,Math.ceil(damage*1.45)*rate);
-  assert.equal(b.energy,Math.ceil(damage*1.05)*rate);
+  assert.equal(a.energy,Math.ceil(damage*1.45)*units/10);
+  assert.equal(b.energy,Math.ceil(damage*1.05)*units/10*(id==='zoe'?2:1));
 }
 const orbit=fight('seer');
 run(orbit.d,79);

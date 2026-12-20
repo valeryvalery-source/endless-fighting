@@ -39,8 +39,8 @@ for(const id of ids)for(const side of [0,1]){
     assert.equal(hits.length,gap>220?0:3);
     assert.equal(b.hp,b.maxHp-hits.length);
     assert.equal(a.orbits,hits.length?1:0);
-    assert.equal(a.energy,hits.length?2.5:0);
-    assert.equal(b.energy,hits.length?2:0);
+    assert.equal(a.energy,hits.length?1:0);
+    assert.equal(b.energy,hits.length?1.6:0);
     for(const [i,e] of hits.entries()){
       assert.equal(e.owner,side);
       assert.equal(e.kind,'particle');
@@ -48,7 +48,7 @@ for(const id of ids)for(const side of [0,1]){
       assert.equal(e.damage,1);
       assert.equal(e.throughGuard,guard);
       assert.equal(e.combo,i+1);
-      if(guard)assert.equal(e.stun,0);
+      assert.equal(e.stun,0);
     }
   }
 

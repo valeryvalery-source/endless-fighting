@@ -59,10 +59,8 @@ window.VoyageManifest=class VoyageManifest {
   return Math.max(0,Math.min(this.cast.length-this.collectionSize,wins-(this.collectionSize-this.routes.length)));
  }
  get pool(){
-  // Priority goes to the current ship. When staffed, recruit for the rest of the fleet.
-  const missing=i=>this.routes[i].members.filter(id=>!this.records[i].owned.includes(id));
-  const local=missing(this.routeIndex);
-  return local.length?local:this.routes.flatMap((r,i)=>missing(i));
+  // One entry per unowned fighter, independent of the selected ship.
+  return this.cast.filter(h=>!this.unlocked(h.id)).map(h=>h.id);
  }
  openPack(){
   if(this.all||!this.packs)return;

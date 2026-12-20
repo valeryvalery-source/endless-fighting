@@ -45,7 +45,7 @@ function reflect(side,id,key,gap,at,kind,mode=''){
   for(let t=0;t<165;t++){
     const frozen=!!d.freeze;
     const input=kind==='crate'?{interact:t===0||t===9}:
-      kind==='arrow'?{heavy:t<55,jump:t<17,[side?'right':'left']:mode==='move'&&t>=80}:
+      kind==='arrow'?{[key]:t<55,jump:t<17,[side?'right':'left']:mode==='move'&&t>=80}:
       {[key]:t===0};
     if(mode==='guard'&&counter)input.guard=true;
     const now=step(input,{parry:t===at});
@@ -110,8 +110,8 @@ for(const side of [0,1]){
   reflect(side,'lee','ultimate',310,51,'truck');
   reflect(side,'river','ultimate',310,32,'ball');
   reflect(side,'pan','interact',170,20,'crate');
-  reflect(side,'jessie','heavy',400,95,'arrow');
-  reflect(side,'lily','heavy',400,95,'arrow','move');
+  reflect(side,'jessie','special',400,97,'arrow');
+  reflect(side,'lily','special',400,97,'arrow','move');
 
   // The paint reward falls from the sky rather than the shooter's muzzle.
   // It must rise up the same column without seeking the distant shooter.
@@ -139,12 +139,12 @@ for(const side of [0,1]){
   }
 
   // Melee, traps and stationary fields never create a returning projectile.
-  for(const [id,key,gap,at] of [['pan','heavy',44,11],['zoe','ultimate',240,14],['leo','special',75,11]]){
+  for(const [id,key,gap,at] of [['pan','heavy',44,11],['zoe','ultimate',240,14],['leo','special',62,77]]){
     const {d,a,b,step}=match(side,id,gap,'sample');
     step({},{switchWeapon:true});
     assert(b.rulerMode);
     a.dazeCD=120;
-    for(let t=0;t<at;t++)step({[key]:t===0});
+    for(let t=0;t<at;t++)step(id==='leo'?{special:t===0,heavy:t>=33&&t<56}:{[key]:t===0});
     const parry=step({},{parry:true}).find(e=>e.type==='parry');
     assert(parry&&!parry.reflected&&!d.projectiles.length);
     assert.equal(a.hp,a.maxHp-(key==='heavy'?7:0));
@@ -184,7 +184,7 @@ function rally(side,id,key,gap,at,kind,count){
   const events=[];
   for(let t=0;t<800;t++){
     const keys=kind==='crate'?{interact:t===0||t===9}:
-      kind==='arrow'?{heavy:t<55,jump:t<17}:{[key]:t===0};
+      kind==='arrow'?{[key]:t<55,jump:t<17}:{[key]:t===0};
     const defense={parry:t===at};
     const p=current();
     if(p?.reflected&&p.returns<count&&p.returns!==armed){
@@ -247,7 +247,7 @@ for(const side of [0,1]){
   rally(side,'lee','ultimate',310,51,'truck',4);
   rally(side,'river','ultimate',310,32,'ball',5);
   for(const id of Object.keys(FightGuide))rally(side,id,'interact',170,20,'crate',6);
-  rally(side,'jessie','heavy',400,95,'arrow',6);
+  rally(side,'jessie','special',400,97,'arrow',6);
   rally(side,'x','heavy',52,10,'bullet',5);
 }
 

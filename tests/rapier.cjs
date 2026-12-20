@@ -161,14 +161,14 @@ for(const defense of ['none','guard','parry'])roll(0,()=>{
  for(let i=0;i<44;i++)tick(d);
  assert.equal(f.rapierBlock,0);
  incoming('bullet',0);
- assert.equal(f.hp,hp-12);
+ assert.equal(f.hp,hp-9);
  tick(d);
  incoming('trap',0);
- assert.equal(f.hp,hp-12);
+ assert.equal(f.hp,hp-9);
  assert.equal(f.rapierCD,45);
  for(let i=0;i<45;i++)tick(d);
  incoming('trap',.30);
- assert.equal(f.hp,hp-24);
+ assert.equal(f.hp,hp-21);
  assert(f.silence&&f.bind&&f.mute);
 }
 

@@ -1,0 +1,83 @@
+// Launch actual skills and count active battle frames, excluding hitstop.
+const assert=require('node:assert/strict');
+global.window=global;
+require('../combat.js');
+function duel(id,side=0) {
+ const d=side?new Duel('pan',id):new Duel(id,'pan');
+ const a=d.fighters[side],t=d.fighters[1-side];
+ function step(input={},target={}){return side?d.step(target,input):d.step(input,target)}
+ function frames(count){
+  const ev=[];
+  while(count>0){
+   if(!d.freeze)count--;
+   ev.push(...step());
+   assert.equal(d.winner,null);
+  }
+  return ev;
+ }
+ function fire(guard=false) {
+  assert(!a.cd&&!a.action);
+  a.x=side?444:196;t.x=a.x+a.face*130;
+  for(let n=0;n<45;n++){
+   const ev=step({special:n===0},{guard});
+   const e=ev.find(e=>e.type===(guard?'block':'hit')&&e.kind==='arrow');
+   if(e){assert.equal(e.route,'L');return e}
+  }
+  assert.fail('Arrow missed');
+ }
+ return {a,t,d,step,fire,frames};
+}
+const random=Math.random;
+try {
+ for(const side of [0,1]) {
+  for(const status of ['burn','frozen','daze','none']){
+   const {t,fire,frames}=duel('jessie',side);
+   const rolls=[status==='none'?.7:.1,{burn:.1,frozen:.5,daze:.99}[status]];
+   Math.random=()=>rolls.shift()??.9;
+   const e=fire();
+   assert.equal(!!t.burn,status==='burn');
+   assert.equal(!!t.frozen,status==='frozen');
+   assert.equal(!!t.daze,status==='daze');
+   assert.equal(e.dazed,status==='daze');
+   const hp=t.hp;
+   if(t.burn){
+    const events=frames(180).filter(e=>e.type==='tickDamage');
+    assert.equal(events.length,6);assert.equal(t.hp,hp-6);assert.equal(t.burn,0);
+   }else if(t.frozen){
+    assert.equal(t.stun,45);assert.equal(t.vx,0);frames(44);assert.equal(t.frozen,1);
+    frames(1);assert(!t.frozen&&!t.stun);
+   }
+  }
+  const {a,t,d,fire,frames}=duel('lily',side);
+  const first=fire().damage;
+  for(let layer=1;layer<=3;layer++){
+   assert.equal(t.poisonStacks,layer);assert.equal(t.poison,406);
+   const before=t.hp, energy=t.energy;
+   frames(60);assert.equal(t.hp,before-layer);assert.equal(t.energy,energy);
+   assert.equal(t.poison,346);
+   if(layer!==3){
+    frames(a.cd+3);
+    assert.equal(fire().damage,first+2*layer);
+   }
+  }
+  frames(a.cd+3);
+  const before=t.poison;
+  const guarded=fire(true);
+  assert(guarded.damage<=Math.floor(first*.2));
+  assert.equal(t.poisonStacks,3);assert(t.poison<before);
+  frames(t.poison-1);assert.equal(t.poisonStacks,3);
+  frames(1);assert.equal(t.poisonStacks,0);assert.equal(t.poison,0);
+  frames(a.cd+3);
+  assert.equal(fire().damage,first);
+  t.hp=1;
+  for(let i=0;i<100&&d.winner===null;i++)d.step();
+  assert.equal(d.winner,side);assert(!t.poison&&!t.poisonStacks);
+ }
+ for(const id of Object.keys(FightGuide)){
+  const {a,step}=duel(id);
+  step({special:true});step();
+  assert.equal(a.cdMax,210,id);
+  assert(a.cd>=209&&a.cd<=210,id);
+ }
+} finally { Math.random=random }
+console.log('Element rolls, poison stacking and expiry, guarded arrows, damage over time, KOs and 16 cooldowns passed.');

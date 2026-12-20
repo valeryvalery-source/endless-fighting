@@ -42,14 +42,14 @@ for(const side of [0,1]){
     assert(!counter.rolls&&!counter.damage&&counter.events.some(e=>e.type==='parry'));
   }
   for(const [id,key] of [['sample','heavy'],['nikolaos','special'],['nikolaos','ultimate'],
-    ['leo','heavy'],['leo','ultimate'],['x','light'],['x','heavy']]){
+    ['leo','special'],['leo','ultimate'],['x','light'],['x','heavy']]){
     const pistol=id==='x';
     const {rolls,damage,blocks}=defend(side,id,key,{gap:pistol?44:180,pistol});
     assert(!rolls&&!damage&&blocks.length);
     assert(blocks.every(e=>e.bulletGuard&&e.damage===0));
   }
-  // Medicine, traps, knee strikes, flying blades and thrown animals still chip.
-  for(const [id,key] of [['tony','ultimate'],['leo','special'],['nikolaos','heavy'],
+  // Medicine, headbutts, knee strikes, flying blades and thrown animals still chip.
+  for(const [id,key] of [['tony','ultimate'],['leo','heavy'],['nikolaos','heavy'],
     ['pan','ultimate'],['leoni','special']]){
     const {damage,blocks,rolls}=defend(side,id,key);
     assert(!rolls&&damage>0&&blocks.some(e=>e.damage>0&&!e.bulletGuard));

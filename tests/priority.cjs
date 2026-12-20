@@ -59,10 +59,15 @@ for(const [id,frame] of [['nikolaos',8],['tony',8],['james',14]]){
 
 // An unrelated, already deployed trap survives the owner's cancelled super.
 {
-  const d=match('leo','lee');
-  for(let t=0;t<57;t++)d.step({special:t===0,ultimate:t===40});
-  assert(d.projectiles.some(p=>p.kind==='bullet'));
-  d.step({},U);
+  const d=match('leo','leoni'),[a,b]=d.fighters;
+  b.x=a.x+62;
+  for(let t=0;t<100&&!d.projectiles.some(p=>p.kind==='trap');t++)
+    d.step(...linkInputs('leo',t));
+  assert(d.projectiles.some(p=>p.kind==='trap'));
+  for(let t=0;t<80&&!d.projectiles.some(p=>p.kind==='bullet');t++)
+    d.step(U,{right:true});
+  assert(d.projectiles.some(p=>p.kind==='bullet'&&p.route==='U'));
+  assert(d.step({},U).some(e=>e.type==='interrupt'&&e.owner===0));
   assert.deepEqual(d.projectiles.map(p=>p.kind),['trap']);
 }
 

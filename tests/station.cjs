@@ -24,12 +24,12 @@ for(const [id,guide] of Object.entries(FightGuide)){
       const key=keys[t/10];
       hits.push(...tick(d,key?{[buttons[key]]:true}:{}).filter(e=>e.type==='hit'));
     }
-    // Samplè's third attack can mark the dummy for a separate ruler hit.
-    // It lands after hitstun ends but before the dummy walks back home.
-    const drops=id==='sample' && keys==='JKK';
+    // Without shot knockback, Samplè's ruler also lands after rifle
+    // finishers. The drop starts its own count and adds to total damage.
+    const drops=id==='sample' && ['JJK','JKL','JKK','KJL'].includes(keys);
     if(drops){
-      assert.deepEqual(hits.map(e=>e.route),['J','JK','JKK','R']);
-      assert.deepEqual(hits.map(e=>e.combo),[1,2,3,1]);
+      assert.deepEqual([...new Set(hits.map(e=>e.route))],[keys[0],keys.slice(0,2),keys,'R']);
+      assert.deepEqual(hits.map(e=>e.combo),hits.map((_,i)=>i===hits.length-1?1:i+1));
       assert.equal(hits.at(-1).kind,'ruler');
       assert.equal(hits.at(-1).damage,9);
     }
@@ -53,7 +53,7 @@ for(const [id,guide] of Object.entries(FightGuide)){
 // Current numbers survive idle frames, reset on the next clean hit, and
 // exclude chip damage, which still counts toward the session total.
 {
-  const d=new TrainingDuel('zoe'), [a,b]=d.fighters;
+  const d=new TrainingDuel('jessie'), [a,b]=d.fighters;
   const home=b.x;
   let airborne=false;
   for(let t=0;t<150;t++){
@@ -79,7 +79,7 @@ for(const [id,guide] of Object.entries(FightGuide)){
 for(const id of ['lily','jessie'])for(const [angle,boards] of [[-33,[false]],[-22.5,[true]],[-24,[false,true]]]){
   const d=new TrainingDuel(id,true), [a,b]=d.fighters, home=b.x;
   assert(home-a.x>=320);
-  for(let t=0;t<=42;t++)tick(d,{heavy:true,aimAngle:angle*Math.PI/180});
+  for(let t=0;t<=42;t++)tick(d,{special:true,aimAngle:angle*Math.PI/180});
   const events=[];
   for(let t=0;t<150;t++)events.push(...tick(d));
   assert.deepEqual(events.filter(e=>e.type==='bounce').map(e=>!!e.element.vertical),boards);
@@ -87,6 +87,6 @@ for(const id of ['lily','jessie'])for(const [angle,boards] of [[-33,[false]],[-2
   assert.equal(b.x,home);
 }
 const leo=new TrainingDuel('leo');
-for(let t=0;t<18;t++)tick(leo,{special:t===0});
-assert(leo.fighters[1].silence>0&&leo.stats.hits===1);
+for(let t=0;t<120&&!leo.fighters[1].silence;t++)tick(leo,linkInputs('leo',t)[0]);
+assert(leo.fighters[1].silence>0&&leo.stats.hits===2&&leo.stats.damage===28&&leo.stats.total===43);
 console.log('Training station checks passed');

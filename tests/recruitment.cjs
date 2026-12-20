@@ -56,8 +56,29 @@ I18n.toggle();
 assert.deepEqual(campaign(),zh);
 I18n.toggle();
 
-// Each ship starts a separate run. Assert the entire draw pool, so any random
-// choice is valid and off-faction drops cannot go unnoticed by chance.
+// Probe the same evenly spaced rolls on every route. Eleven possible first
+// draws must each land on one distinct fighter regardless of the current ship.
+const random=Math.random;
+try{
+ const missing=I18n.cast.map(h=>h.id).filter(id=>!captains.includes(id));
+ for(let route=0;route<captains.length;route++){
+  const rolls=missing.map((_,i)=>{
+   const load=storage({route,records:[{wins:1}]}),v=load();
+   Math.random=()=>(i+.5)/missing.length;
+   const {hero,index}=v.openPack();
+   const restored=load();
+   assert.equal(restored.routeIndex,route);
+   assert(restored.routes[index].members.includes(hero.id));
+   assert(restored.records[index].crew.includes(hero.id));
+   assert(!restored.pool.includes(hero.id));
+   assert.equal(restored.packs,0);
+   return hero.id;
+  });
+  assert.deepEqual(rolls,missing);
+ }
+}finally{Math.random=random}
+
+// Each ship starts a separate run. Newly recruited fighters leave the global pool.
 for(let start=0;start<5;start++){
  const load=storage(),seen=new Set(captains);
  let v=load();
@@ -74,10 +95,8 @@ for(let start=0;start<5;start++){
    continue;
   }
   const missing=v.cast.filter(h=>!seen.has(h.id));
-  const local=missing.filter(h=>h.faction===v.route.faction);
-  assert.deepEqual([...v.pool].sort(),(local.length?local:missing).map(h=>h.id).sort());
+  assert.deepEqual(v.pool,missing.map(h=>h.id));
   const {hero,index,joined}=v.openPack();
-  assert.equal(index===v.routeIndex,local.length>0);
   assert.equal(v.routes[index].faction,hero.faction);
   assert(!seen.has(hero.id));
   seen.add(hero.id);
@@ -106,8 +125,9 @@ assert.equal(v.routeIndex,1);
 assert.equal(v.packs,5);
 assert.deepEqual(v.records.map(r=>r.crew),captains.map(id=>[id]));
 assert.deepEqual(v.records.map(r=>r.wins),[3,2,0,0,0]);
-assert.equal(v.openPack().index,1);
+const legacyDraw=v.openPack();
 v=migrate();
+assert(v.records[legacyDraw.index].owned.includes(legacyDraw.hero.id));
 assert.equal(v.packs,4);
 const full=storage({records:captains.map(()=>({wins:99}))})();
 assert.equal(full.packs,11);
@@ -157,9 +177,10 @@ assert(arcade().unlocked(draw.id));
 assert.equal(arcade().packs,1);
 arcadeData.cleared='2';
 assert.equal(arcade().packs,2);
+const locked=shared.pool[0];
 shared.toggleFree();
-assert(arcade().unlocked('leo'));
+assert(arcade().unlocked(locked));
 assert.equal(arcade().openPack(),undefined);
 arcade().toggleFree();
-assert.equal(arcade().unlocked('leo'),false);
+assert.equal(arcade().unlocked(locked),false);
 assert.equal(arcade().packs,2);

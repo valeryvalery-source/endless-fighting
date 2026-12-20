@@ -18,7 +18,7 @@ function play(id,side,script=scripts[id],defend=()=>({}),length=120) {
   for(let tick=0;tick<length;tick++) {
     const keys={};
     for(const [button,start,end=start] of taps)if(tick>=start && tick<=end)keys[buttons[button]]=true;
-    if(id==='lily' && tick>=19 && tick<=36)Object.assign(keys,{aim:true,aimAngle:-.06});
+    if(id==='lily' && keys.special)Object.assign(keys,{aim:true,aimAngle:-.06});
     const other=id==='pan' && tick===0?{light:true}:defend(tick);
     const cd=a.powerCD;
     const frame=side?d.step(other,keys):d.step(keys,other);
@@ -26,7 +26,7 @@ function play(id,side,script=scripts[id],defend=()=>({}),length=120) {
       if(e.owner!==side)continue;
       events.push({...e,tick,vy:b.vy,cdChange:cd-a.powerCD});
     }
-    for(const p of d.projectiles)if(p.kind==='arrow' && p.route==='K' && p.age===1)
+    for(const p of d.projectiles)if(p.kind==='arrow' && p.route==='L' && p.age===1)
       arrows.push({aim:p.aim,charge:p.charge});
     assert(Number.isFinite(a.x+a.y+b.x+b.y+a.hp+b.hp),id);
   }
@@ -105,8 +105,8 @@ try {
         assert.equal(b.bind,0);
         break;
       case 'leo':
-        assert.equal(list('hit','L','trap').length,1);
-        assert.equal(list('fire','K','bullet').length,3);
+        assert.equal(list('hit','K','trap').length,1);
+        assert.equal(list('fire','L','bullet').length,4);
         assert(!d.projectiles.some(p=>p.kind==='trap'));
         break;
       case 'tony':
@@ -123,9 +123,10 @@ try {
         assert.equal(list('hit','K')[0].face,-forward);
         break;
       case 'lily':
-        assert.equal(arrows.length,2);
-        assert(arrows[0].charge>0 && arrows[0].aim===-.06);
-        assert.deepEqual(arrows[1],arrows[0]);
+        assert.deepEqual(arrows,[{aim:-.06,charge:0}]);
+        assert.equal(b.poisonStacks,1);
+        assert.equal(list('hit','K').length,1);
+        assert(!list('fire','K').length);
         break;
       case 'james':
         assert(a.beast && a.hp===a.maxHp);
@@ -134,23 +135,23 @@ try {
         break;
     }
 
-    // Guarded starters cannot grant a free cancel. Leo can detonate a
-    // trap against a blocking target, who still guards the actual damage.
-    if(!['pan','leo'].includes(id)) {
+    // A guarded burst must not arm Leo's mine either.
+    if(id!=='pan') {
       const guard=play(id,side,scripts[id],()=>({guard:true}));
       assert.equal(guard.list('link').length,0,id+' blocked');
     }
   }
   // Late, incomplete, and uncharged sequences keep the base move.
-  const late=play('jessie',0,[100,['K',0],['L',120]],undefined,170);
-  assert.equal(late.list('fire','L','arrow')[0].charge,.8);
+  const late=play('jessie',0,[56,['K',0],['L',120]],undefined,170);
+  assert.equal(late.list('fire','L','arrow')[0].charge,0);
   assert.equal(late.list('link').length,0);
   const single=play('leoni',0,scripts.leoni,t=>({guard:t<21}));
   assert.equal(single.list('hit','L').length,1);
   assert.equal(single.list('link').length,0);
-  const trap=play('leo',0,[126,['L',0],['K',33,53]]);
+  const trap=play('leo',0,[62,['L',0],['K',33,53]]);
   assert.equal(trap.list('link').length,0);
-  assert(trap.d.projectiles.some(p=>p.kind==='trap'));
+  assert.equal(trap.list('hit','K').length,1);
+  assert.equal(trap.list('fire','K','trap').length,0);
   const cautious=play('lee',0,scripts.lee,t=>({guard:t>42}));
   assert.equal(cautious.list('block','L').length,3);
   assert.equal(cautious.list('hit','L').length,0);

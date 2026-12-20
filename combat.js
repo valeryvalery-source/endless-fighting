@@ -62,8 +62,21 @@
     }));
     return cast(start+18+n*3,shots,{spend:n, blinkAt: portal ? start-4 : 0, distance:70});
   }
+  const bowWindup=7;
+  // A standalone skill carries the nock's payload through banks and parries.
+  // Finishers and supers have their own volleys, without per-arrow procs.
+  function arrowSkill(f) {
+    const n=f.charge;
+    return fire(25,[shot(bowWindup,'arrow',9+Math.round(n*9),{
+      charge:n,push:5+6*n,stun:13+Math.round(n*9),lift:n>=.9?5:0,
+      coating:f.id==='lily'?'venom':'element'
+    })]);
+  }
   const specials = {
-    leo: () => cast(31,[shot(11,'trap',16,{push:6,lift:6,stun:26})]),
+    leo: h => {
+      const count=Math.min(h.ammo,4);
+      return fire(34,salvo(10,'bullet',count,4,5,{speed:16}),{ammo:count});
+    },
     tony: h => cast(30+h.orbits*3,salvo(10,'star',1+h.orbits,5,3,{speed:12}).map((s,i)=>
       i?s:{...s,damage:13,r:13,stun:22}),{spend:h.orbits}),
     seer: h => {
@@ -71,12 +84,11 @@
       flame.shots[0]=shot(12,'orb',7,{limit:2,interval:3,stun:19});
       return flame;
     },
-    leoni: () => move('toss',44,[],{shots:[
+    leoni: () => move('toss',47,[],{shots:[
       shot(9,'chicken',6,{vy:-3.8,push:1.1,lift:0,stun:20}),
-      shot(24,'salamander',9,{vy:-.85,push:7,lift:3,stun:20,mute:90})
+      shot(27,'salamander',9,{vy:-.85,push:7,lift:3,stun:20,mute:90})
     ]}),
-    lily: () => fire(33,[shot(10,'arrow',7,{charge:.85,push:.5,lift:0,stun:16}),
-      shot(16,'arrow',10,{charge:1,lane:-9,lift:4,push:8})]),
+    lily: arrowSkill,
     james: () => move('drive',42,[{...hit(14,62,19,13,5,25,10),daze:true}],{armorTo:21,dash:dash(5,24,9)}),
     pan: () => move('drive',31,[hit(10,69,16,9,3.5,22,10)],{dash:dash(3,20,11)}),
     yang: () => move('drive',34,[hit(9,66,6,-1.5),{...hit(17,72,10,9,4,22,6),bind:60}],{dash:dash(3,18,8.5)}),
@@ -87,7 +99,7 @@
     lee: () => move('drive',38,[hit(14,58,18,9,4.8,25,9)],{armorTo:20,dash:dash(5,23,10.5)}),
     sample: () => fire(34,salvo(9,'shell',3,5,4,{speed:11})),
     nikolaos: () => fire(40,salvo(11,'shell',3,6,5,{speed:9})),
-    jessie: () => fire(32,[shot(12,'arrow',16,{charge:0.8,lift:4})],{blinkAt:7,distance:83})
+    jessie: arrowSkill
   };
   // The weapon-action button casts an independent power for orbit users.
   // Route P keeps these casts separate from the fist system's Q sidestep.
@@ -308,7 +320,7 @@
       ['JJK','满月穿杨','无需蓄力，直接放出强弓一箭',fire(28,[shot(7,'arrow',16,{charge:1,lift:4})])],
       ['JKL','星门追猎','折跃后连续射出三箭',fire(34,salvo(7,'arrow',3,5,6,{charge:0.55}),{blinkAt:3,distance:66})],
       ['JJL','双羽回响','两支弧线箭连续挑飞对手',fire(31,[shot(6,'arrow',7,{push:1}),shot(13,'arrow',10,{charge:0.8,lift:5})])],
-      ['KJK','弓弦回弹','轻点速射，追击后以弓身打飞',move('sweep',26,[hit(6,63,12,9,4,24)],{dash:dash(1,8,5)})],
+      ['KJK','弓弦回弹','弓身重砸，追击后将对手打飞',move('sweep',26,[hit(6,63,12,9,4,24)],{dash:dash(1,8,5)})],
       ['JKJL','跳板连珠','近身挑起后连发两支星门箭',fire(32,[shot(7,'arrow',7,{push:1}),shot(13,'arrow',9,{charge:1,lift:6})],{blinkAt:4,distance:65})]
     ]
   };
@@ -337,7 +349,7 @@
     orbit: '星轨随时间积蓄，每轮粒子首次命中也会增加一枚，最多三枚。施放技能时一并发射。',
     fist: '重击有 25% 概率击晕，必杀终结击有 50% 概率击晕。三层拳势追加快拳，六层强化重击。',
     gun: '按住重击蓄力，松开射击。按换弹键主动装填，弹匣耗尽后自动装填。',
-    bow: '按住重击拉弓，上下调角，松开发箭，武器键收弓。箭飞得越远伤害越高（最多+60%），可借上方和两侧的反射板反弹两次。'
+    bow: '按住 L 拉弓，上下调角，松开发箭，武器键收弓。'
   };
   // Relative numpad inputs. A roll can omit diagonal corners on a keyboard.
   // The dragon-punch motions still require a return stroke after down.
@@ -381,8 +393,8 @@
       '手枪 K 命中后换钢尺，1.5 秒内用 J 命中可画两笔，更快召来落尺。',
       'Land pistol K, swap to the ruler and hit J within 1.5s for two paint marks.']},
     jessie:{keys:'K → L',name:['背月穿杨','Mooncross'],desc:[
-      'K 射中后 1.5 秒内按 L，闪到对手背后射出满弓箭。墙角改从正面射击。',
-      'Use L within 1.5s of a K hit to blink behind the foe for a full draw. Corners keep you in front.']},
+      '弓砸命中后 1.5 秒内点按 L，闪到背后射出满弓元素箭。按住 L 再松手可留在原地瞄准。',
+      'Tap L within 1.5s of a bow smash to blink behind and fire a full elemental shot. Hold L to aim in place.']},
     lee:{keys:'J J J → L',name:['连环重炮','Triple Cannon'],desc:[
       '攒够三层拳势后按 L，消耗三层拳势，在冲拳前追加两记快拳。',
       'With three flurry stacks, press L to spend them on two quick punches before the charge.']},
@@ -399,8 +411,8 @@
       'L 第二剪束缚对手 1 秒。趁束缚用地面 K 追上剪断丝线，追加伤害并挑高。',
       'Land grounded K during the 1s bind from the second cut of L. Sever the thread for extra damage and lift.']},
     leo:{keys:'L → K',name:['硫磺引信','Sulfur Fuse'],desc:[
-      'L 布下陷阱，K 蓄力至少一半。子弹飞过陷阱会将其引爆，波及低空对手。',
-      'Set L, then fire a half-charged K or stronger over the trap. The blast can catch low jumps.']},
+      'L 连射命中后 1.5 秒内松开至少半蓄力的地面 K。头槌命中时在对手脚下埋雷。',
+      'Hit with L. Within 1.5s, release grounded K at half charge or higher. Land the headbutt to plant a mine.']},
     tony:{keys:'Q → L',name:['回流电针','Feedback Circuit'],desc:[
       '近身 Q 电击命中后 1.5 秒内按 L。电针命中时，每消耗一枚星轨回复 2 点生命。',
       'Use L within 1.5s of landing Q up close. On hit, heal 2 HP per orbit spent.']},
@@ -411,8 +423,8 @@
       'L 的烧鸡和娃娃鱼都命中后，1.5 秒内松开地面 K，闪至背后出刀。',
       'Land both throws of L, then release grounded K within 1.5s to blink behind the foe and slash.']},
     lily:{keys:'L → K',name:['双生潮','Twin Tides'],desc:[
-      'L 任一箭命中后 1.5 秒内松开 K，按相同角度和蓄力追加一箭。',
-      'Release K within 1.5s of either L arrow hitting to fire a second arrow at the same angle and charge.']},
+      'L 毒箭命中后 1.5 秒内松开地面 K，向前滑步，以强化刀斩追击。',
+      'Release grounded K within 1.5s of landing a venom arrow to slide in with a stronger blade strike.']},
     james:{keys:'U → L',name:['屏息冲锋','Second Wind'],desc:[
       '用 U 变身后，以 L 肩撞命中对手，可暂停生命消耗 1 秒。',
       'While transformed by U, land the shoulder charge L to pause health drain for 1s.']}
@@ -423,17 +435,17 @@
     zoe:[150,['Q',0],['L',17]],
     river:[100,['L',0],['K',18]],
     sample:[56,['K',0],['E',10],['J',17]],
-    jessie:[150,['K',0],['L',18]],
+    jessie:[56,['K',0],['L',18]],
     lee:[40,['J',0],['J',12],['J',24],['L',49]],
     nikolaos:[44,['K',0],['L',11]],
     scarlett7:[155,['Q',0],['L',24]],
     x:[210,['E',0],['J',2],['E',25],['K',28]],
     yang:[85,['L',0],['K',24]],
-    leo:[126,['L',0],['K',33,56]],
+    leo:[62,['L',0],['K',33,56]],
     tony:[68,['Q',0],['L',14]],
     seer:[116,['Q',0],['L',23]],
     leoni:[100,['L',0],['K',39]],
-    lily:[132,['L',0],['K',19,36]],
+    lily:[86,['L',0],['K',19,36]],
     james:[160,['U',0],['L',36]]
   };
   const replayKeys={Q:'parry',E:'switchWeapon',J:'light',K:'heavy',L:'special',U:'ultimate'};
@@ -443,7 +455,7 @@
     for(const [key,start,end=start] of replays[id].slice(1)){
       if(tick>=start && tick<=end)keys[replayKeys[key]]=true;
     }
-    if(id==='lily'&&keys.heavy)Object.assign(keys,{aim:true,aimAngle:-.06});
+    if(id==='lily'&&keys.special)Object.assign(keys,{aim:true,aimAngle:-.06});
     return [keys,id==='pan'&&tick===0?{light:true}:{}];
   };
   window.FightGuide = Object.fromEntries(Object.entries(profiles).map(([id,{system}]) =>
@@ -457,7 +469,9 @@
   for(const [id,{name,desc,cd}] of Object.entries(powers))window.FightGuide[id].power={name,desc,cd};
   window.FightGuide.yang.tip='月牙双剪第二剪束缚对手1秒。受击前按弹反键格开攻击，再按重击突进反击。';
   window.FightGuide.nikolaos.tip='地面重击「膝巨」近身膝顶，不耗弹。空中重击三连射，按武器动作键换弹。';
-  window.FightGuide.leo.tip='陷阱持续6秒。结算后若对手生命仍高于里奥，被动「长谈」触发「硫磺早晨」，感化对手并禁攻2秒。';
+  window.FightGuide.jessie.tip='轻击挥弓，重击蓄力砸击。按住 L 瞄准，松手射箭。命中有 60% 概率触发燃烧、冰冻或眩晕。';
+  window.FightGuide.lily.tip='轻击挥刀，重击蓄力斩。按住 L 瞄准，松手射毒箭。未格挡时每箭叠一层毒，持续 406 帧，再次命中刷新。';
+  window.FightGuide.leo.tip='K 蓄力头槌，L 四连射。射中后接半蓄头槌埋雷。踩雷后生命值仍高于里奥的对手禁攻 2 秒。';
   window.FightGuide.tony.tip='积蓄星轨可追加电针。「生命回路」回复5点生命，必杀「心室风暴」回复9点。';
   window.FightGuide.seer.tip='持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。';
   window.FightGuide.leoni.tip='先抛烧鸡拦截起跳，再掷出娃娃鱼，命中后禁言 1.5 秒。近身用「穿影」绕后，受击前可弹反。';
@@ -525,11 +539,12 @@
     }
   }
 
-  // Scale damage-based gains after rounding. Fixed bonuses (parry, pads)
-  // and energy costs are deliberately outside this calculation.
-  function chargeMeter(f,amount) {
-    const rate=f.system==='orbit'?1.25:(f.system==='gun'||f.gunMode) ? .75:1;
-    f.energy=Math.min(100,f.energy+Math.ceil(amount)*rate);
+  // Damage builds 40% of the old meter, with the same +25% / -25% class
+  // modifiers. Count tenths so a full bar never gets stuck just below 100.
+  // Active defenses and stage rewards grant their listed flat amounts.
+  function chargeMeter(f,amount,bonus=false) {
+    const units=f.system==='orbit'?5:(f.system==='gun'||f.gunMode)?3:4;
+    f.energy=Math.min(100,(Math.round(f.energy*10)+Math.ceil(amount)*units*(bonus?2:1))/10);
   }
 
   function meter(f) {
@@ -565,14 +580,15 @@
     if (!s) throw new Error('Unknown fighter: '+id);
     const f = {
       id,side,s,system:s.system, x:side ? 442 : 198, y:FLOOR, face:side ? -1 : 1,
-      vx:0, vy:0, drift:0, hp:s.hp, maxHp:s.hp, energy:0, cd:0, cdMax:180,
+      vx:0, vy:0, drift:0, hp:s.hp, maxHp:s.hp, energy:0, cd:0, cdMax:210,
       pose:'idle', progress:0, combo:0, comboTimer:0, stun:0, stunMax:0, block:0,
+      burn:0, frozen:0, poison:0, poisonStacks:0,
       daze:0, dazeCD:0, dazeHits:0, dazeWindow:0, silence:0, mute:0, bind:0,
       powerCD:0, powerMax:powers[id]?.cd||0,
       variant:'', route:'', chainName:'', chainTimer:0, wakeup:0, knockdown:'', starterLock:0, action:null, mechanic:{},
       ammo:s.mag || 0, mag:s.mag || 0, reload:0, orbits:0, orbitClock:0,
       drawFrames:0, charging:false, drawing:false, charge:0, aim:0, aiming:false,
-      heavyCancel:false, releaseHeavy:false,
+      heavyCancel:false, drawCancel:false, releaseHeavy:false,
       aimUp:false, aimDown:false,
       parry:0, parryCD:0, parryDaze:0, parried:false, riposte:0, flurry:0, flurryTimer:0,
       returnTap:false, returnWindow:0, rallied:false,
@@ -644,17 +660,11 @@
     }
     if (route === 'K') {
       if (system === 'gun') {
+        if (id==='leo')return move('headbutt',27,[hit(9,54,13,0,0,0,5)],{dash:!air&&dash(2,9,3)});
         if (id==='nikolaos'&&!air) return move('knee',24,[hit(7,56,11,5,4,22,5)],{dash:dash(2,7,2)});
         if (id === 'sample') return fire(19,[shot(6,'bullet',5,{push:4,stun:10,nearStun:15,speed:15})],{ammo:1});
         const count = Math.min(3,f.ammo);
-        if (id === 'leo') return fire(28,salvo(6,'bullet',count,3,3,{speed:16}),{ammo:count});
         return fire(31,salvo(8,'shell',count,4,3,{speed:11}),{ammo:count});
-      }
-      if (system === 'bow') {
-        const n = f.charge;
-        return fire(23,[shot(5,'arrow',9+Math.round(n*9),{
-          charge:n,push:5+6*n,stun:13+Math.round(n*9),lift:n>=0.9 ? 5 : 0
-        })]);
       }
       if (system === 'blade' && f.riposte) {
         return move('drive',24,[hit(4,f.rulerMode?82:s.heavy+12,18,10,4,24,9)],{dash:dash(1,12,14),armorTo:11});
@@ -825,14 +835,14 @@
     advance(p,g,1-time);
     return contact;
   }
-  // Release consumes one tick plus five windup ticks. Reuse fighter physics
+  // Release consumes one tick plus the arrow windup. Reuse fighter physics
   // on a copy so an airborne archer can predict a landing on the moving deck.
   function releaseOrigin(f) {
     if(!f.drawing || (f.y===FLOOR&&!f.vx))return f;
     const from={...f},platform=f.platform||f.elements?.find(e=>e.kind==='platform');
     const deck=platform&&{...platform};
     if(from.platform)from.platform=deck;
-    for(let i=0;i<6;i++){
+    for(let i=0;i<=bowWindup;i++){
       if(deck) {
         deck.phase+=deck.rate;
         const x=platformX(deck);
@@ -846,7 +856,9 @@
   window.aimGuide=function(f) {
     const guide={points:[],bounces:[],melee:false};
     if(f.system!=='bow')return guide;
-    const p=launchRay(releaseOrigin(f),arrowSpeed(f.charge));
+    // A confirmed bow smash upgrades the follow-up on the release frame.
+    const full=f.drawing && f.id==='jessie' && f.linkTime>1 && f.bind<=1;
+    const p=launchRay(releaseOrigin(f),arrowSpeed(full?1:f.charge));
     // A high arc can re-enter from above and still hit a side reflector.
     for(let i=0;i<missiles.arrow.life;i++){
       guide.points.push({x:p.x,y:Math.min(p.y,FLOOR)});
@@ -864,11 +876,52 @@
       this.level = level;
       this.skill = (level-1)/5;
       this.command = {};
-      this.wait = 28-level*3;
+      this.wait = 17-level*2;
       this.reaction = 0;
       this.chargeTime = 0;
       this.route = '';
       this.rollInput = [];
+    }
+
+    // Aim from the observed arc, not the other player's buttons. The same
+    // angle limits and release timing as the touch controls apply.
+    pitch(me,foe,charge) {
+      const speed=arrowSpeed(charge);
+      const dx=foe.x-me.x;
+      const ticks=Math.min(26,7+Math.max(0,Math.abs(dx)-30)/speed);
+      const lead=ticks*(.55+.4*this.skill);
+      const targetX=clamp(foe.x+foe.drift*lead,LEFT,RIGHT);
+      const targetY=grounded(foe)?foe.y:Math.min(FLOOR,foe.y+foe.vy*lead+.24*lead*lead);
+      const distance=Math.max(1,Math.abs(targetX-me.x));
+      const pitch=Math.atan2(targetY-me.y,distance);
+      const flight=Math.max(0,distance/Math.cos(pitch)-30);
+      return pitch-.5*Math.asin(clamp(arrowGravity*flight/(speed*speed),0,1));
+    }
+
+    // Ignore hits that have already missed. Respect the active window,
+    // lunge distance, and the time it takes a projectile to arrive.
+    threat(duel,foe,me,d) {
+      const a=foe.action;
+      if(a && (Math.abs(foe.y-me.y)<78 || a.def.blinkAt || a.def.rapiers)) {
+        const dash=a.def.dash;
+        const step=dash && !foe.bind?dash.speed*Math.max(0,dash.end-Math.max(a.time,dash.start)):0;
+        for(const hit of a.def.hits) {
+          const eta=hit.start-a.time;
+          if(eta<=-hit.frames || eta>11)continue;
+          if(d<=hit.reach+me.s.width+step || a.def.blinkAt || a.def.blinks)
+            return {eta,blade:a.def.greatsword};
+        }
+      }
+      if(foe.rapierStrike>rapier.impact)return {eta:foe.rapierStrike-rapier.impact};
+      const approaching=p=>{
+        if(p.owner!==foe.side||p.dead||p.launched===false)return false;
+        const dx=me.x-p.x,r=(p.r||14)+me.s.width;
+        if(Math.abs(dx)>r && dx*p.vx<=0)return false;
+        const eta=Math.max(0,(Math.abs(dx)-r)/(Math.abs(p.vx)||1));
+        return eta<=10 && Math.abs(me.y-40-(p.y+eta*p.vy))<40+(p.r||14);
+      };
+      const p=duel.projectiles.find(approaching)||duel.crates.find(approaching);
+      if(p)return {projectile:true,eta:(Math.abs(me.x-p.x)-(p.r||14)-me.s.width)/(Math.abs(p.vx)||1)};
     }
 
     read(duel) {
@@ -876,7 +929,19 @@
       const k=this.skill, d=Math.abs(foe.x-me.x);
       const dir=foe.x>me.x ? 'right':'left', back=dir==='left' ? 'right':'left';
       const reach=(me.rulerMode?ruler:me.s).light+foe.s.width;
-      const ranged=(me.system==='gun'&&me.id!=='nikolaos'&&!me.rulerMode)||me.system==='bow';
+      const bow=me.system==='bow',orbit=me.system==='orbit';
+      const gun=me.gunMode||me.system==='gun'&&!me.rulerMode;
+      const shooting=me.gunMode||gun&&me.id==='sample';
+      const sameLane=Math.abs(foe.y-me.y)<52;
+      const skillReady=!me.cd&&!me.mute&&!(gun&&me.reload);
+      const antiAir=foe.platform && !me.platform;
+      const seekingGuardBreak=foe.pose==='guard'&&!orbit&&!me.bind;
+      const chain=foe.action?.connected && !foe.gunMode && branches[foe.id].has(foe.route);
+      const recovery=foe.action && !chain && foe.action.time>=foe.action.def.length-13;
+      const pressure=foe.stun>7||foe.reload>14||recovery;
+      const enemySuper=foe.route==='U'||duel.projectiles.some(p=>p.owner===foe.side&&p.move==='ultimate');
+      const canSuper=superReady(me)&&!me.mute&&(me.id!=='james'||me.hp>24)&&
+        !(enemySuper && foe.system==='orbit' && !orbit);
       const choose=(command,duration)=>{
         this.command=command;
         this.wait=Math.round(duration);
@@ -894,7 +959,7 @@
         const shot=duel.projectiles.find(close)||duel.crates.find(close);
         if(shot) {
           shot.considered=true;
-          if(roll((.14+.64*k)/(1+.15*(shot.returns-1))))return choose({parry:true},1);
+          if(roll((.41+.48*k)/(1+.15*(shot.returns-1))))return choose({parry:true},1);
         }
       }
       // Stop paying health when hurt or unable to close the distance.
@@ -906,149 +971,194 @@
         if(!me.carry)return choose({},1);
         const crate=me.carry.kind==='crate';
         const high=crate && (foe.platform||d>300);
-        return choose({[dir]:crate,interact:me.carry.time>=12,jump:high},1);
+        const toward=crate?dir:me.x<320?'left':'right';
+        return choose({[toward]:true,interact:me.carry.time>=8,jump:!!high},1);
       }
-      if (me.stun || me.block || me.silence) this.rollInput.length=0;
+      if (me.stun || me.block || me.silence) {
+        this.rollInput.length=0;
+        this.route='';
+        if(me.wallHit && !me.bind && !me.daze && !me.previous.guard &&
+            this.wallAttempt!==me.wallHit && Math.abs(me.wallHit.wall.x-me.x)<=Math.abs(me.vx)*4) {
+          this.wallAttempt=me.wallHit;
+          if(roll(.32+.53*k))return choose({guard:true},1);
+        }
+        if(me.stun>1||me.block>1)return choose({},1);
+        // Don't drop guard between a blocked opener and its likely follow-up.
+        if(me.block && d<118 && foe.action && !recovery && roll(.46+.48*k))
+          return choose({guard:true},5);
+      }
+      // A super counter is committed once per cut-in. A failed roll can't
+      // be retried each frame, and the other fighter's priority still wins.
+      if(foe.route==='U' && foe.action && this.counter!==foe.action && canSuper &&
+          duel.canCounter(me,foe)) {
+        this.counter=foe.action;
+        if(roll(.37+.5*k))return choose({ultimate:true},1);
+      }
       if (me.silence) return choose(d<105 ? {guard:true} : {[back]:true},3);
       if (this.rollInput.length) return choose(this.rollInput.shift(),1);
       if (me.route==='M') {
         if (me.action.connected && foe.juggle==='M' && this.lastLink!==me.action) {
           this.lastLink=me.action;
-          return choose({jump:roll(.4+.56*k)},1);
+          return choose({jump:roll(.72+.26*k)},1);
         }
         return choose({},1);
       }
       if (me.pursuit==='AJ' && !me.action) return choose({light:true},1);
       if (me.pursuit==='AK' && me.route==='AJ') return choose({heavy:true},1);
-      const canSuper=superReady(me) && (me.id!=='james'||me.hp>24);
       if (me.pursuit==='U' && canSuper) return choose({ultimate:true},1);
       if (--this.reaction<=0) {
         // The Riverfolk spot airborne approaches for the keeper. Check the
         // visible threat sooner, without changing guard or parry rules.
         const lookout=me.riverbound&&!grounded(foe)?2:0;
-        this.reaction=Math.round(13-8*k+Math.random()*4)-lookout;
-        const incoming=duel.projectiles.some(p=>p.owner===0 && Math.abs(p.x-me.x)<p.r+110 && (me.x-p.x)*p.vx>=0);
-        const heavyBlade=foe.action?.def.greatsword;
-        const danger=foe.rapierStrike>rapier.impact || foe.action && foe.action.time<(heavyBlade?23:17) &&
-          (d<(heavyBlade?138:87) || foe.pose==='special' && d<210 || foe.pose==='ultimate');
-        if (!me.stun && !me.action && !me.block && (danger||incoming) && roll(.11+.57*k)) {
-          if(heavyBlade && !me.charging && !me.bind && grounded(me) && roll(.35+.5*k))
-            return choose({jump:d<95,[back]:true},14);
-          if (!heavyBlade && isParryWeapon(me) && !me.parryCD && roll(k*.52))
-            return choose({parry:true},4);
-          if (me.system==='fist' && !me.slipCD && incoming && d>86 && roll(.2+.52*k))
-            return choose({parry:true},4);
+        this.reaction=Math.round(8-5*k+Math.random()*3)-lookout;
+        const danger=!me.stun&&!me.action&&!me.block&&grounded(me)&&this.threat(duel,foe,me,d);
+        if(danger && roll(.46+.46*k)) {
+          const {blade,projectile,eta}=danger;
           if(me.drawing)return choose({parry:true},1);
-          if(me.charging && grounded(me))return choose({guard:true},9);
-          return incoming && d>130 && roll(.48) ?
-            choose({jump:true,[dir]:true},16) : choose({guard:true},foe.pose==='ultimate'?29:12+Math.random()*7);
+          if(blade && !me.charging && !me.bind && roll(.56+.35*k)) {
+            const room=back==='left'?me.x-LEFT:RIGHT-me.x;
+            if(room>28||eta>=7)return choose({jump:d<95||room<28,[back]:true},14);
+          }
+          if(!blade && eta<=7 && isParryWeapon(me) && !me.parryCD && !me.previous.parry &&
+              roll(.24+.49*k))return choose({parry:true},1);
+          if(me.system==='fist' && !me.slipCD && projectile && d>86 && !me.bind &&
+              roll(.41+.49*k))return choose({parry:true},1);
+          return projectile && d>145 && eta>=4 && !me.bind && !me.charging && roll(.45) ?
+            choose({jump:true,[dir]:true},8) : choose({guard:true},clamp(eta+4,4,14));
         }
       }
       if (me.charging) {
         if(!grounded(me)||me.drawFrames>=this.chargeTime)return choose({},1);
-        if(!me.drawing) {
-          // Release sooner if a closing opponent makes a long windup unsafe.
-          if(d<105&&me.drawFrames>=8)return choose({},1);
-          return choose({heavy:true,[dir]:!ranged && d>reach},1);
+        if(me.drawing) {
+          if(d<104 && me.drawFrames>=6)return choose({},1);
+          return choose({special:true,aim:true,aimAngle:this.pitch(me,foe,me.charge),
+            [back]:d<170&&!me.bind},1);
         }
-        // Estimate the low arc, then turn the bow one input step per tick.
-        const speed=arrowSpeed(this.chargeTime/chargeFrames);
-        const fall=.5*Math.asin(clamp(arrowGravity*Math.max(0,d-30)/(speed*speed),0,1));
-        const angle=Math.atan2(foe.y-me.y,d)-fall;
-        return choose({heavy:true,jump:angle<me.aim-aimStep/2,guard:angle>me.aim+aimStep/2},1);
+        // Release early rather than charging into a jab.
+        if(d<105&&me.drawFrames>=8&&!(me.id==='leo'&&me.linkTime))return choose({},1);
+        return choose({heavy:true,[dir]:!shooting && d>reach},1);
       }
-      // Let go between planned taps. Otherwise the held J auto-string
-      // would consume the window for JK, even on the highest difficulty.
-      if (me.action && !me.gunMode && branches[me.id].has(me.route) && this.route.startsWith(me.route)) {
-        if (me.action.connected && this.lastLink!==me.action) {
-          this.lastLink=me.action;
-          if (roll(.42+.55*k)) return choose({[buttons[this.route[me.route.length]]]:true},1);
+      const a=me.action;
+      if (a?.follow && me.linkTime && this.follow!==a && a.time>=a.followAt-1) {
+        this.follow=a;
+        if(roll(.56+.39*k)) {
+          if(a.follow==='E' && !me.switchCD && d<128)return choose({switchWeapon:true},1);
+          if(a.follow==='L' && skillReady)return choose({special:true},1);
+          if(a.follow==='K' && (d<103 || (me.id!=='leo'&&me.id!=='lily')))return heavy(me.id==='leo'?23:0);
         }
-        return choose({},1);
       }
-      if (--this.wait>0) return this.command;
-      if (me.stun||me.block) {
-        this.route='';
-        return choose({},3+7*(1-k));
-      }
-      if (me.action) {
-        if (me.gunMode) return choose({},4);
-        if (me.action.connected && branches[me.id].has(me.route) && roll(.32+.61*k)) {
-          const routes=combos[me.id].filter(([keys])=>keys.startsWith(me.route) &&
-            (!keys.includes('L')||!me.cd));
-          if (!this.route.startsWith(me.route) && routes.length) {
-            this.route=routes[Math.floor(Math.random()*routes.length)][0];
+      // Commit to the next valid branch only after a confirmed hit.
+      if (a) {
+        if (!me.gunMode && a.connected && branches[me.id].has(me.route) && this.lastLink!==a) {
+          this.lastLink=a;
+          if (roll(.74+.24*k)) {
+            if(!this.route.startsWith(me.route)) {
+              const choices=combos[me.id].filter(([keys])=>keys.startsWith(me.route) &&
+                (!keys.includes('L')||skillReady));
+              this.route=choices.length?choices[Math.floor(Math.random()*choices.length)][0]:'';
+            }
+            const next=this.route[me.route.length];
+            if(next)return choose({[buttons[next]]:true},1);
           }
-          const next=this.route[me.route.length];
-          if(next) return choose({[buttons[next]]:true},8);
         }
-        return choose({},4+8*(1-k));
+        return choose({},1+Math.random()*(4-3*k));
       }
-      if (!grounded(me)) return choose({[dir]:!foe.platform||d>22,
-        heavy:d<reach+32&&me.vy>(foe.platform?-5:-1)},6);
+      if (--this.wait>0 && !(pressure && d<=reach+6)) return this.command;
+      if (!grounded(me)) {
+        // Time the descending attack to meet the opponent's head.
+        const descending=me.vy>1;
+        const landing=me.y+me.vy*9+20;
+        return choose({[dir]:d>32,heavy:d<reach+22&&descending&&landing>=foe.y-55},3);
+      }
       const grab=duel.grabTarget(me);
-      if(grab && roll(grab==='crate' ? .22+.4*k : (foe.pose==='guard' ? .22 : .04)+.12*k))
-        return choose({interact:true},1);
-      if (me.pad && !me.pad.cd && me.energy<=80 && roll(.15+.28*k)) {
+      if(chain && !me.riposte && d<reach+22 && roll(.38+.51*k))
+        return choose({guard:true},5);
+      const throwChance=(foe.pose==='guard'||foe.charging ? .55:.11)+.32*k;
+      if (grab==='fighter' && roll(throwChance) ||
+          grab==='crate' && d>115 && d<400 && !pressure && roll(.24+.33*k) ||
+          grab==='wall' && d>190 && !me.bind && roll(.21+.32*k))return choose({interact:true},1);
+      if (seekingGuardBreak && !me.grabCD && d>48 && d<105 && roll(.4+.44*k))return choose({[dir]:true},4);
+      if (me.pad && !me.pad.cd && me.energy<=80 && (d>90||!pressure) && roll(.19+.28*k)) {
         this.rollInput.push({},{},{},{},{},{light:true});
         return choose({light:true},1);
       }
-      if(foe.platform && !me.platform && !me.bind && d<155)
+      if(antiAir && !me.bind && d<165 && !(bow&&skillReady&&d>110))
         return choose({jump:true,[dir]:d>28},6);
-      if(me.platform && foe.y===FLOOR && !me.bind && (d<130||!ranged))
+      if(me.platform && foe.y===FLOOR && !me.bind && !(bow&&skillReady&&d>170))
         return choose({jump:true,guard:true},1);
-      if (me.riposte && d<190) return heavy(0);
-      if (roll(.28-k*.22)) return choose({},10+Math.random()*15);
+      if (me.riposte && d<190)return me.id==='pan'&&skillReady&&d>104 ?
+        choose({special:true},1):heavy(0);
+      if (!pressure && roll(.13-.11*k)) return choose({},4+Math.random()*7);
       if (me.id==='x' && !me.switchCD && !me.parry &&
-          (me.gunMode ? d<80 || me.reload : d>180 && !me.reload && roll(.35))) {
-        return choose({switchWeapon:true},5);
-      }
+          (me.gunMode ? d<85||me.reload||me.linkTime : d>230&&!me.reload&&!me.linkTime&&roll(.3)))
+        return choose({switchWeapon:true},1);
       if (me.id==='sample' && !me.switchCD && !me.parry &&
-          (me.rulerMode ? d>152 && !me.reload : me.reload || d<98 && roll(.65)))
-        return choose({switchWeapon:true},5);
-      if ((me.gunMode || me.system==='gun'&&!me.rulerMode) && d>255 && !me.reload && me.ammo<=2 && roll(.32))
-        return choose({parry:true},5);
-      if (me.gunMode && !me.reload && roll(.65)) return d<110?heavy(6):choose({light:true},7);
-      if (d<=reach && !foe.juggleLock && !foe.wakeup && roll(.03+k*.21)) {
-        const {short,key}=motions[me.id].guide;
+          (me.rulerMode ? d>160&&!me.reload : me.reload || d<115&&roll(.85)))
+        return choose({switchWeapon:true},1);
+      if (gun && !me.reload && me.ammo<me.mag && (!me.ammo||me.ammo<=2&&d>240&&roll(.54)))
+        return choose({parry:true},1);
+      if (gun && me.reload && d>reach+14 && !me.bind && sameLane && !pressure)
+        return choose({[back]:d<190,guard:d>=190},5);
+      if (me.linkTime) {
+        if((orbit||me.id==='nikolaos')&&skillReady)return choose({special:true},1);
+        if(me.id==='leo' && d<=96)return heavy(23);
+        if((me.id==='x'&&!me.gunMode)||me.id==='leoni')return heavy(0);
+      }
+      if (me.gunMode && !me.reload && sameLane && !canSuper && roll(.78))
+        return d<113?heavy(5):choose({light:true},1);
+      // Launchers give ranged fighters a way to punish without relying on
+      // projectiles to stun. Enter the direction sequence like a player.
+      const launcher=me.rulerMode?rulerLauncher:motions[me.id];
+      const windup=launcher.start+launcher.guide.short.length*2;
+      const advance=foe.pose==='walk'?foe.s.speed*windup*(.7+.24*k):0;
+      const launchRange=launcher.def.hits[0].reach+foe.s.width+advance;
+      const ranged=orbit||gun||bow;
+      if (d<=launchRange && sameLane && !foe.juggleLock && !foe.wakeup && !foe.parry && !me.bind &&
+          roll((ranged && (pressure || advance) ? .56 : canSuper ? .25 : pressure ? .18 : .09)+.28*k)) {
+        const {short,key}=launcher.guide;
         for (const digit of short) {
           this.rollInput.push({},digit==='2'?{guard:true}:{[digit==='6'?dir:back]:true});
         }
         this.rollInput.at(-1)[buttons[key]]=true;
         return choose(this.rollInput.shift(),1);
       }
-      if (me.system==='orbit' && !me.powerCD && !me.mute &&
+      if (orbit && !me.powerCD && !me.mute &&
           (me.id!=='tony' || d<=96+foe.s.width || me.hp<=me.maxHp-8) &&
-          roll(.24+.32*k))return choose({parry:true},1);
+          roll(.4+.36*k))return choose({parry:true},1);
       const ultInReach=me.id==='james' ? d<=supers.james.hits[0].reach+foe.s.width :
         d<165 || !supers[me.id].dash;
-      if (!me.mute && canSuper && ultInReach && roll(.45+.47*k)) {
-        return choose({ultimate:true},8);
+      if (canSuper && !enemySuper && ultInReach && (sameLane||orbit||bow||me.id==='yang') && roll(.63+.32*k)) {
+        return choose(bow ? {ultimate:true,aim:true,aimAngle:this.pitch(me,foe,.8)} : {ultimate:true},1);
       }
-      if(me.system==='orbit' && d<=195 && Math.abs(foe.y-me.y)<36 &&
-          (d>reach+4 || foe.pose==='guard') && roll((foe.pose==='guard' ? .4 : .18)+.32*k)) {
+      if(orbit && (foe.pose!=='walk'||d>142) && d<=195 && Math.abs(foe.y-me.y)<36 &&
+          (d>reach+4 || foe.pose==='guard') && roll((foe.pose==='guard' ? .52 : .16)+.19*k)) {
         this.route='JJJ';
         return choose({light:true},3);
       }
-      const shortSkill=me.system==='fist'||me.id==='pan'||me.id==='yang'||me.id==='leo';
-      if (!me.mute && !me.cd && d<(me.rulerMode?125:shortSkill?210:560) && roll(.14+.30*k)) {
-        return choose({special:true},8);
+      if(bow && skillReady && d>reach+32 && (d>190 || !sameLane || pressure || roll(.54+.35*k))) {
+        this.chargeTime=d>200 ? Math.round(22+20*k) : 9;
+        return choose({special:true,aim:true,aimAngle:this.pitch(me,foe,this.chargeTime/chargeFrames)},1);
       }
-      if (ranged && !me.reload && d>reach+12 && roll(.34+.37*k)) {
-        return heavy(d>175 ? 18+Math.round(26*k):4);
-      }
-      if (d<=reach+5) {
-        if (roll(.10)) return choose({[back]:true},9+10*Math.random());
-        if (roll(.11)) return choose({guard:true},12+Math.random()*14);
-        const routes=combos[me.id].filter(([keys])=>(!keys.includes('L')||!me.cd) &&
-          (keys[0]!=='K'||!me.reload||me.rulerMode));
+      const rush=me.system==='fist'||me.id==='pan'||me.id==='yang';
+      const skillRange=me.rulerMode?125:rush?201:me.id==='leoni'?265:560;
+      if (!bow && skillReady && !(gun&&seekingGuardBreak) && d<skillRange &&
+          (sameLane||me.id==='x'||me.id==='scarlett7') && roll((pressure ? .45 : .2)+.33*k))
+        return choose({special:true},1);
+      if(shooting && !me.reload && !seekingGuardBreak && d>reach+12 && sameLane && roll(.48+.38*k))
+        return heavy(d>300?chargeFrames:d>195?Math.round(14+15*k):4);
+      if (d<=reach+5 && sameLane) {
+        if(!pressure && roll(.09-.06*k))return choose({guard:true},7+Math.random()*6);
+        const routes=combos[me.id].filter(([keys])=>(!keys.includes('L')||skillReady) &&
+          (keys[0]!=='K'||!shooting||!me.reload));
         this.route=routes.length?routes[Math.floor(Math.random()*routes.length)][0]:'';
-        if (this.route[0]==='K')return heavy(2);
-        return choose({light:true},10+k*10+Math.random()*8);
+        if (this.route[0]==='K')return heavy(0);
+        return choose({light:true},1);
       }
-      if (!ranged && d<reach+22 && roll(.27+.32*k)) return heavy(8);
-      if (d>reach+37 && roll(.09)) return choose({jump:true,[dir]:true},16);
-      return choose({[dir]:true},clamp((d-reach)/me.s.speed+3,4,19));
+      if (d<reach+22 && sameLane && roll(.37+.32*k)) return heavy(3);
+      if (d>reach+38 && !me.bind && roll(.11)) return choose({jump:true,[dir]:true},12);
+      const closing=me.s.speed+(foe.pose==='walk'?foe.s.speed:0);
+      const range=advance && ranged ? launchRange:reach;
+      return choose({[dir]:true},clamp((d-range)/closing,2,11));
     }
   }
 
@@ -1327,6 +1437,7 @@
           box.age=0;
         } else {
           if(t.carry)this.drop(t);
+          this.cancelReload(t);
           this.clearHands(t);
           t.stun=t.daze=t.parryDaze=0;
           t.grabbed=true;
@@ -1478,15 +1589,19 @@
         return;
       }
       if(!keys.heavy)f.heavyCancel=false;
+      if(!keys.special)f.drawCancel=false;
+      if(f.drawing&&(f.silence||f.mute))this.cancelCharge(f);
+      if(f.drawCancel)keys={...keys,special:false};
       if(f.silence)keys={...keys,light:false,heavy:false,special:false,ultimate:false};
       if(f.mute)keys={...keys,special:false,ultimate:false};
       if((f.mute||f.silence)&&f.system==='orbit'&&!this.canReturn(f))keys={...keys,parry:false};
       if(f.heavyCancel)keys={...keys,heavy:false};
-      // Preserve a release that happens during impact freeze even if the
-      // player has already pressed heavy again by the next simulation tick.
-      if(f.charging && !keys.heavy)f.releaseHeavy=true;
-      const pulling=f.system==='bow' && keys.heavy && !f.action && !f.pursuit;
-      const aiming=f.system==='bow'&&!!(keys.aim||f.drawing||pulling);
+      // Keep a release through hitstop, including a very quick re-press.
+      if(f.charging && !(f.drawing?keys.special:keys.heavy))f.releaseHeavy=true;
+      const pulling=f.system==='bow' && keys.special && !f.cd && !f.action && !f.pursuit;
+      // Finish a real 236L before the draw takes ownership of up/down.
+      const launcher=pulling && !f.charging && !keys.aim && checkDirection(f,keys);
+      const aiming=f.system==='bow'&&!launcher&&!!(keys.aim||f.drawing||pulling);
       // If the aim key comes up first, wait for the thumb to leave the
       // direction before interpreting it as a fresh jump or guard.
       f.aimUp=!!keys.jump && (aiming||f.aimUp);
@@ -1501,7 +1616,7 @@
       } else if(f.aimUp||f.aimDown) {
         keys={...keys,jump:!f.aimUp&&keys.jump,guard:!f.aimDown&&keys.guard,down:!f.aimDown&&keys.down};
       }
-      const command=!aiming && checkDirection(f,keys);
+      const command=launcher||(!aiming && checkDirection(f,keys));
       if(this.platform && !command && keys.light && !f.previous.light && !f.stun && !f.block && this.padUnder(f))
         f.padTaps++;
       if (command) {
@@ -1539,9 +1654,9 @@
 
     available(f,letter,prefix) {
       if (letter==='U' && (!superReady(f) || !grounded(f))) return false;
-      if (letter==='L' && (f.cd || !grounded(f))) return false;
-      const knee=f.id==='nikolaos'&&grounded(f);
-      if (f.reload && !f.rulerMode && !prefix && (!knee && letter==='K' && f.system==='gun' ||
+      if (letter==='L' && (f.cd || f.id==='leo'&&f.reload || !grounded(f)&&f.system!=='bow')) return false;
+      const meleeHeavy=f.id==='leo'||f.id==='nikolaos'&&grounded(f);
+      if (f.reload && !f.rulerMode && !prefix && (!meleeHeavy && letter==='K' && f.system==='gun' ||
           f.gunMode && (letter==='J'||letter==='K'))) return false;
       if (!prefix || letter==='U') return true;
       const route=prefix+letter;
@@ -1583,6 +1698,9 @@
           t.mute=0;
           f.powerCD=Math.max(0,f.powerCD-60);
           this.orbit(f,3);
+        } else if(id==='leo' && !p && a.def.mine) {
+          // This is the confirmed headbutt, not the initial rifle volley.
+          this.fire(f,t,shot(12,'trap',10,{push:6,lift:6,stun:26}),a);
         } else if(id==='yang' && t.bind) {
           t.bind=0;
         } else if(id!=='sample')return;
@@ -1610,7 +1728,7 @@
           if(p?.kind==='salamander')a.fish=true;
           if(a.chicken && a.fish)a.follow='K';
         }
-        if(id==='river'||id==='lily'||(id==='yang'&&power.bind&&t.bind))a.follow='K';
+        if(id==='river'||id==='lily'||id==='leo'&&p?.kind==='bullet'||(id==='yang'&&power.bind&&t.bind))a.follow='K';
       }
       if(!a.follow)return;
       const duration=id==='yang'?60:id==='seer'?120:90;
@@ -1648,7 +1766,9 @@
       } else if(route==='J' && id==='sample' && f.rulerMode) {
         def.dash=dash(1,5,6);
       } else if(route==='L' && id==='jessie' && !f.bind) {
-        def.behind=true;
+        // A tap preserves the classic cross-up. Aimed shots always start
+        // at the previewed position, never behind the opponent.
+        if(a.charge===0&&!f.aim)Object.assign(def,{blinkAt:3,distance:83,behind:true});
         def.shots[0].charge=1;
         def.shots[0].damage=19;
       } else if(route==='L' && id==='nikolaos') {
@@ -1666,12 +1786,16 @@
         def.blinkAt=5;
         def.behind=true;
         def.distance=42;
-      } else if(route==='K' && id==='lily') {
-        def.shots.push(shot(9,'arrow',6,{charge:f.charge,lane:-9,push:7,lift:3,stun:18}));
+      } else if(route==='K' && id==='lily' && grounded(f)) {
+        def.dash=dash(1,def.hits[0].start,8);
+        def.hits[0].reach+=12;
+        def.hits[0].damage+=4;
+      } else if(route==='K' && id==='leo' && f.charge>=.5 && grounded(f)) {
+        def.mine=true;
       } else if(route!=='L'||!(id==='tony'||(id==='seer'&&t.mute)))return;
       a.linked=true;
       f.linkTime=0;
-      if(!['sample','yang','tony','seer'].includes(id))this.linkEvent(f);
+      if(!['sample','yang','tony','seer','leo'].includes(id))this.linkEvent(f);
     }
 
     launch(f,route,def,airSuper=false) {
@@ -1680,7 +1804,7 @@
       // draw the blade even with the pistol selected. Detached rifts use
       // projectile collision and never inherit this flag from their cast.
       if(f.id==='x' && def.hits.length)def={...def,greatsword:true,unparryable:true};
-      if(route!=='K') {
+      if(route!=='K' && !(route==='L'&&f.system==='bow')) {
         this.cancelCharge(f);
         f.charge=0;
       }
@@ -1689,7 +1813,8 @@
       if (route==='K' && f.riposte) f.riposte=0;
       f.charging=f.drawing=f.aiming=f.releaseHeavy=false;
       f.drawFrames=0;
-      if (['M','AJ','AK','Q','P'].includes(route) || (route==='U'&&f.system!=='bow'))f.aim=0;
+      if (['M','AJ','AK','Q','P'].includes(route) || (route==='U'&&f.system!=='bow') ||
+          (f.system==='bow'&&!def.shots.length))f.aim=0;
       const name=buttons[key]||'special';
       f.action={def,name,time:0,connected:false,hitIndex:-1,hitTime:-1,airSuper,charge:f.charge};
       // Sample the footing at startup. Landing during a jump attack cannot
@@ -1761,7 +1886,8 @@
 
     cancelCharge(f) {
       if(!f.charging)return;
-      f.heavyCancel=!!f.held.heavy;
+      if(f.drawing)f.drawCancel=!!f.held.special;
+      else f.heavyCancel=!!f.held.heavy;
       f.charging=f.drawing=f.aiming=f.releaseHeavy=false;
       f.aim=f.drawFrames=f.charge=f.progress=0;
       f.pose=grounded(f)?'idle':'jump';
@@ -1771,31 +1897,41 @@
     release(f) {
       // Resolve equipment, airborne moves and ammo at release, not on
       // button-down. normal() creates a fresh move for this attack only.
+      if(f.drawing) {
+        if(!this.available(f,'L','')||f.silence||f.mute)return this.cancelCharge(f);
+        return this.launch(f,'L',arrowSkill(f));
+      }
       if(!this.available(f,'K',''))return this.cancelCharge(f);
       const def=normal(f,'K');
-      if(f.system!=='bow') {
-        const scale=1+heavyBonus*f.charge;
-        for(const hit of def.hits)hit.damage*=scale;
-        for(const shot of def.shots) {
-          shot.damage*=scale;
-          shot.charge=f.charge;
-        }
+      const scale=1+heavyBonus*f.charge;
+      for(const hit of def.hits)hit.damage*=scale;
+      for(const shot of def.shots) {
+        shot.damage*=scale;
+        shot.charge=f.charge;
       }
       this.launch(f,'K',def);
     }
 
     start(f,key,prefix='') {
       const route=key==='U'?'U':prefix+key;
-      // Only a standalone K waits for release. A buffered tap that has
-      // already ended fires immediately, as do K links inside a string.
-      if (route==='K') {
+      // A last-round automatic reload may have been interrupted. Pulling
+      // the trigger again starts a fresh one, without consuming a skill.
+      if(!prefix && !f.ammo && !f.rulerMode &&
+          (f.gunMode && (key==='J'||key==='K') || f.id==='leo' && key==='L' ||
+           key==='K' && (f.id==='sample'||f.id==='nikolaos'&&!grounded(f)))) {
+        this.reload(f);
+        return;
+      }
+      // A standalone heavy or bow skill waits for release. Buffered
+      // combo finishers keep their original timing.
+      if (route==='K'||route==='L'&&f.system==='bow') {
         f.drawFrames=0;
         f.charge=0;
-        if(!f.held.heavy)return this.release(f);
+        f.drawing=f.aiming=route==='L';
+        if(!f.held[buttons[route]])return this.release(f);
         f.charging=true;
-        f.drawing=f.aiming=f.system==='bow';
-        f.pose='heavy';
-        f.route='K';
+        f.pose=buttons[route];
+        f.route=route;
         f.variant=f.drawing?'draw':'charge';
         f.progress=.05;
         return;
@@ -1847,7 +1983,36 @@
       }
     }
 
+    reload(f) {
+      if(f.reload || f.ammo>=f.mag)return;
+      f.reload=72;
+      this.emit('reload',f);
+    }
+
+    cancelReload(f) {
+      if(!f.reload)return;
+      f.reload=0;
+      this.emit('reloadCancel',f);
+    }
+
+    // Status damage doesn't count as a fresh contact, interrupt an attack,
+    // feed the meter, apply another stack or extend hitstun.
+    tickArrows(t) {
+      if(t.frozen)t.frozen--;
+      for(const status of ['burn','poison']) {
+        if(!t[status])continue;
+        const venom=status==='poison',left=--t[status];
+        if((venom?406-left:180-left)%(venom?60:30)===0) {
+          const damage=Math.min(t.hp,venom?t.poisonStacks:1);
+          t.hp-=damage;
+          this.emit('tickDamage',this.fighters[1-t.side],t.x,t.y-40,{status,damage,target:t.side});
+        }
+        if(venom&&!left)t.poisonStacks=0;
+      }
+    }
+
     timers(f) {
+      if(f.frozen||f.burn||f.poison)this.tickArrows(f);
       f.parried=f.rallied=false;
       if(f.rapier)this.tickRapier(f);
       if(f.returnTap) {
@@ -2017,8 +2182,7 @@
           f.parryTap=0;
           if (!f.reload && f.ammo<f.mag) {
             if(f.id!=='nikolaos')this.cancelCharge(f);
-            f.reload=72;
-            this.emit('reload',f);
+            this.reload(f);
           }
         } else if (isParryWeapon(f) && !f.parryCD) {
           this.guard(f);
@@ -2067,7 +2231,7 @@
       if(!f.action) {
         f.aiming=f.system==='bow' && !!held.aim && !f.stun && !f.block && !f.pursuit;
         if(!f.aiming)f.aim=0;
-        else if(!f.drawing||held.heavy) {
+        else if(!f.drawing||held.special) {
           const manual=Number.isFinite(held.aimAngle)?held.aimAngle:f.aim+held.pitch*aimStep;
           f.aim=clamp(manual,-55*degree,25*degree);
         }
@@ -2115,7 +2279,7 @@
             !(f.riposte && (f.charging||f.queue.some(q=>q.letter==='K')))) {
           this.guard(f);
         } else if (f.charging) {
-          if (f.releaseHeavy || !held.heavy) {
+          if (f.releaseHeavy || !(f.drawing?held.special:held.heavy)) {
             this.release(f);
           } else {
             if(f.drawFrames<chargeFrames) {
@@ -2166,7 +2330,6 @@
     motion(f,other) {
       const {time,def}=f.action;
       f.progress=time/(def.length-1);
-      if (f.system==='bow' && f.route==='K') f.progress=.32+.68*f.progress;
       if (def.phases?.[time]) f.variant=def.phases[time];
       if (f.system==='bow' && f.variant==='draw') f.charge=clamp((time-32)/14,0,1);
       if (time===def.orbitAt)this.orbit(f,3);
@@ -2342,11 +2505,13 @@
       for (const item of def.shots) {
         if (time!==item.start) continue;
         if (def.ammo && (!def.gunMode || item===def.shots[0])) {
-          if (!f.ammo) continue;
-          if (--f.ammo===0) {
-            f.reload=72;
-            this.emit('reload',f);
+          // A shotgun uses a single cartridge. An empty chamber must
+          // skip the whole spread, including the four trailing pellets.
+          if (!f.ammo) {
+            if(def.gunMode)break;
+            continue;
           }
+          if (--f.ammo===0)this.reload(f);
         }
         if (def.spend && item===def.shots[0]) f.orbits=Math.max(0,f.orbits-def.spend);
         this.fire(f,target,item);
@@ -2371,7 +2536,7 @@
       }
     }
 
-    fire(f,target,item) {
+    fire(f,target,item,source=f.action) {
       const {kind,charge=0,lane=0,effect,finisher=false}=item;
       const spec=missiles[kind];
       const speed=item.speed??(kind==='arrow'?arrowSpeed(charge):spec.speed);
@@ -2381,11 +2546,9 @@
       if (kind==='chicken'||kind==='salamander') {
         x=f.x+f.face*28;
       } else if (kind==='trap') {
-        x=clamp(f.x+64*f.face,LEFT,RIGHT);
-        if(f.platform) {
-          const {x:center,half}=f.platform;
-          x=clamp(x,center-half+12,center+half-12);
-        }
+        // Fix the mine to the surface under the victim, never to a moving
+        // character or to midair. The deck itself can still carry it.
+        y=target.platform?.y??FLOOR;
       } else if (aimed) {
         // Portal volleys use parallel lanes around the selected line.
         // No arrow reads the opponent's position to correct its flight.
@@ -2404,12 +2567,12 @@
         y=target.y-spec.h;
       }
       const p={owner:f.side,kind,x,y,startX:x,startY:y,charge,effect,finisher,
-        vx,vy,aim:aimed?f.aim:undefined,r:item.r||spec.r,face:vx?sign(vx):f.face,age:0,move:f.action.name,route:f.route,
-        item,source:f.action,hits:0,nextHit:kind==='meteor'?13:0,weapon:kind==='arrow'?'bow':undefined};
+        vx,vy,aim:aimed?f.aim:undefined,r:item.r||spec.r,face:vx?sign(vx):f.face,age:0,move:source.name,route:kind==='trap'?'K':f.route,
+        item,source,hits:0,nextHit:kind==='meteor'?13:0,weapon:kind==='arrow'?'bow':undefined};
       if(kind==='arrow')p.distance=0;
       if(!item.release && (vx||vy))beginFlight(p,f);
       if(kind==='bullet'||kind==='shell'||(kind==='blast'&&f.system==='gun'))p.firearm=true;
-      if(kind==='trap' && f.platform)p.platform=f.platform;
+      if(kind==='trap' && target.platform)p.platform=target.platform;
       this.projectiles.push(p);
       if (item.release) p.launched=false;
       else this.emit('fire',f,x,y,{kind,charge,effect,finisher,face:p.face,index:item.index});
@@ -2569,20 +2732,8 @@
         return true;
       }
       if (p.kind==='trap') {
-        // Shoot over a planted charge to trade its remaining lifetime
-        // for one larger blast. A normal burst leaves it in place.
-        const fuse=this.projectiles.some(q=>q.owner===p.owner && q.route==='K' &&
-          q.kind==='bullet' && !q.reflected && q.charge>=.5 &&
-          Math.abs(q.x-p.x)<=p.r && Math.abs(q.y-p.y+43)<=16);
-        if(fuse) {
-          this.linkEvent(f,p.x,p.y,p.face);
-          this.emit('explode',f,p.x,p.y,{kind:p.kind});
-          if(Math.hypot(target.x-p.x,target.y-p.y)<=96 && !this.protected(target,p.route)) {
-            contacts.push({f,target,power:item,face:sign(target.x-p.x),move:p.move,route:p.route,p,
-              x:target.x,y:target.y-22});
-          }
-          return false;
-        }
+        // A clean headbutt gives the defender twelve ticks to guard or jump.
+        if(++p.age<item.start)return true;
         // A trap checks feet on the same surface, not airborne hurtboxes.
         if (grounded(target) && target.y===p.y && Math.abs(target.x-p.x)<=p.r+target.s.width &&
             !this.protected(target,p.route)) {
@@ -2590,7 +2741,7 @@
           this.emit('explode',f,p.x,p.y,{kind:p.kind});
           return false;
         }
-        return ++p.age<spec.life;
+        return p.age<spec.life;
       }
       if (item.release) return this.payload(p,f,target,contacts);
       if (item.pulses) return this.field(p,f,target,contacts);
@@ -2643,6 +2794,8 @@
     }
 
     stagger(f,stun,vx,vy=0,dazed=false) {
+      this.cancelReload(f);
+      f.frozen=0;
       if(f.action?.haul && !f.action.haul.done)this.releaseHaul(this.fighters[1-f.side]);
       this.cancelCharge(f);
       if(f.carry)this.drop(f);
@@ -2708,6 +2861,7 @@
       const cursor=p.path?p.cursor:path.length-1;
       const ratio=speedScale/p.speedScale;
       const item={damage:returnDamage,push:7,lift:3,stun:19,limit:1};
+      if(p.item?.coating)item.coating=p.item.coating;
       if(p.kind==='particle')Object.assign(item,{index:p.item.index,push:.5,lift:0,stun:6});
       const reflected={...p,dead:false,owner:t.side,originalOwner:p.reflected?p.originalOwner:f.side,face:-p.face,
         path,cursor,direction:p.path?-p.direction:-1,history:null,returns,speedScale,baseDamage,
@@ -2727,11 +2881,18 @@
       const detached=route==='G'||p?.reflected||p?.kind==='ruler'||p?.autonomous;
       const source=detached?null:p?.source||action||f.action;
       const rulerMode=!p && f.rulerMode;
-      // Scale each move as a whole, so rounding cannot favor rapid fire.
-      // Bare firearms retain the previously reduced magazine damage.
-      const scale=detached || rulerMode || source?.def.gunMode || (f.system==='gun' && (route==='K'||route==='L')) ? 1 :
+      // A volley keeps its launch properties through weapon swaps and
+      // returns. Reflected damage was already scaled on the first parry.
+      const round=p?.kind==='bullet'||p?.kind==='shell';
+      const ordinaryShot=round && p.effect!=='scatter' && move!=='ultimate';
+      const basic=route==='K'||route==='JJJ'||branches[f.id].has(route);
+      const noStagger=ordinaryShot || p?.kind==='particle' ||
+        (!p && basic && !rulerMode && (f.system==='gun'||f.system==='orbit'));
+      // Scale the accumulated damage, so rounding cannot favor rapid fire.
+      const baseScale=detached || rulerMode || source?.def.gunMode || (f.system==='gun' && (route==='K'||route==='L')) ? 1 :
         f.beast && !p && route!=='U' ? 1.2*1.35 :
         (f.system==='blade'||f.system==='fist')?1.2:.8;
+      const scale=ordinaryShot&&!p.reflected?baseScale*.75:baseScale;
       const prev=source?.baseDamage||0;
       const damage=Math.round((prev+power.damage)*scale)-Math.round(prev*scale);
       if (source) source.baseDamage=prev+power.damage;
@@ -2753,8 +2914,11 @@
       const throughGuard=particle && t.pose==='guard';
       const blocked=t.pose==='guard' && !guardBreak && !throughGuard;
       const bulletGuard=blocked && !!p?.firearm;
+      // The projectile owns the coating, so a parry transfers it as well.
+      const coating=p?.item?.coating;
+      const venomBonus=coating==='venom'?2*t.poisonStacks:0;
       const dealt=blocked ? (bulletGuard?0:Math.max(0,Math.min(t.hp-1,Math.floor(damage*.2))))
-        : armor?Math.ceil(damage*.65):damage;
+        : (armor?Math.ceil(damage*.65):damage)+venomBonus;
       // Resolve active defense first. A zero-damage block never uses the
       // sword. Interception consumes the incoming contact, including a crate.
       if(t.rapier && !t.rapierCD && dealt>0 && t.hp && f.side!==t.side && roll(rapier.blockChance)) {
@@ -2768,6 +2932,9 @@
         if(p?.kind==='crate')this.shatter(p);
         return;
       }
+      // Even a blocked round or a non-staggering particle can spoil a
+      // reload. A parry or the roaming rapier intercepted the hit above.
+      this.cancelReload(t);
       if(volley && !repeat) {
         source.particleHit=true;
         // Late particles can't cancel a subsequent attack.
@@ -2786,13 +2953,32 @@
       // An incidental thrust must not shorten a combo's hitstun, remove
       // a daze or overwrite the momentum of a knockback in progress.
       const assist=p?.autonomous && t.stun;
+      const react=!noStagger && !armor && !throughGuard && !assist;
+      let status;
+      if(coating&&!blocked&&dealt>0&&t.hp>dealt) {
+        if(coating==='venom') {
+          status='poison';
+          t.poison=406;
+          t.poisonStacks++;
+        } else if(react && !t.parryDaze && (source?.linked||roll(.6))) {
+          status=['burn','frozen','daze'][Math.floor(Math.random()*3)];
+          if(status==='daze'&&t.dazeCD)status='burn';
+          if(status==='burn')t.burn=180;
+        }
+      }
       if (blocked) {
-        t.block=Math.round(stun*.46);
-        t.vx=face*Math.max(1.45,Math.abs(push)*.52);
+        if(!noStagger) {
+          t.block=Math.round(stun*.46);
+          t.vx=face*Math.max(1.45,Math.abs(push)*.52);
+        }
       } else {
-        f.combo=t.stun || (throughGuard && repeat) ? f.combo+1 : 1;
+        // Keep counting a connected input string or volley even when
+        // the defender remains free to interrupt it.
+        const follow=source && (source.landed || (route.length>1 && /^[JK]/.test(route)));
+        f.combo=t.stun || follow ? f.combo+1 : 1;
+        if(source)source.landed=true;
         f.comboTimer=48;
-        if (!armor && !throughGuard && !assist) {
+        if (react) {
           // Gun users recover more slowly. Blade and fist hits stagger
           // harder, but their projectiles have no melee bonuses.
           const close=!p && !f.gunMode && (f.system==='blade'||f.system==='fist');
@@ -2810,7 +2996,7 @@
               if (!t.dazeHits) t.dazeWindow=100;
               dazed=++t.dazeHits===3;
             }
-            if (power.daze)dazed=true;
+            if (power.daze||status==='daze')dazed=true;
             // Roll once per fist attack. The ball and truck carry their
             // original action, even if their owner has already recovered.
             if (!dazed && f.system==='fist' && source && !source.dazeRolled) {
@@ -2836,7 +3022,11 @@
           // Do not let the returning object shorten or restart the
           // original 30-tick parry timer. A late return is a normal hit.
           if(p?.reflected&&t.parryDaze)stun=t.parryDaze;
-          this.stagger(t,stun,face*push,-lift,dazed);
+          if(status==='frozen') {
+            stun=45;
+            this.stagger(t,stun,0);
+            t.frozen=stun;
+          } else this.stagger(t,stun,face*push,-lift,dazed);
           if(p?.reflected&&t.parryDaze)t.starterLock=0;
           if(p?.kind==='fighter') {
             t.thrown=stun;
@@ -2869,7 +3059,7 @@
           }
         }
         const completed=route?.length>=3 && !branches[f.id].has(route);
-        if (!armor && !throughGuard && completed && lift>0) {
+        if (react && completed && lift>0) {
           t.knockdown=route;
           t.wakeup=Math.max(stun,Math.ceil(2*lift/.48)+1)+6;
         }
@@ -2892,9 +3082,12 @@
           }
         }
       }
+      if(status&&status!=='daze')this.emit(status,t,x,y,{
+        duration:t[status],stacks:t.poisonStacks,attacker:f.side
+      });
       // Transfer knockback to the attacker when the defender is cornered.
       const wall=face>0?RIGHT-t.x:t.x-LEFT;
-      if (!p&&!armor&&wall<30&&push>4) f.vx-=face*push*.65;
+      if (!p&&!armor&&!noStagger&&wall<30&&push>4) f.vx-=face*push*.65;
       t.hp=Math.max(0,t.hp-dealt);
       if(def?.seize && source && !source.haul && f.action===source && !armor && !blocked && t.hp)
         this.seize(f,t);
@@ -2913,17 +3106,19 @@
       }
       if(!repeat) {
         if (move!=='ultimate' && !p?.autonomous)chargeMeter(f,damage*(blocked?.55:1.45));
-        chargeMeter(t,damage*(blocked?.6:1.05));
+        const spell=p?.kind==='particle' || (route!=='G' && !p?.reflected && f.system==='orbit') ||
+          (p?.reflected && ['star','orb','gravity','singularity','meteor','blast'].includes(p.kind));
+        chargeMeter(t,damage*(blocked?.6:1.05),!blocked && (p?.firearm||round||spell));
       }
       const finisher=move==='ultimate' && !blocked && (!!power.finisher || !t.hp);
-      if(!blocked && !armor && !throughGuard && !assist)this.armWall(t,f,move,route,p);
+      if(!blocked && react)this.armWall(t,f,move,route,p);
       if (route==='U' && p?.kind==='ball' && !p.reflected && f.action===source)source.smokeAt=source.time+5;
-      const impactFrames=particle ? Number(p.item.index===2) : move==='ultimate' ? (finisher?8:damage<=4?1:2)
+      const impactFrames=noStagger ? 0 : move==='ultimate' ? (finisher?8:damage<=4?1:2)
         : blocked?2:damage<=5?2:damage>=13?6:4;
       this.freeze=Math.max(this.freeze,impactFrames);
       this.emit(blocked?'block':'hit',f,x,y,{
         damage:dealt,combo:blocked?0:f.combo,face,move,route,kind:p?.kind,effect:p?.effect,finisher,
-        stun:blocked||armor||throughGuard||assist?0:stun,dazed,bladeStagger,bounces:p?.bounces||0,distance:p?.distance||0,
+        stun:!blocked&&react?stun:0,dazed,bladeStagger,bounces:p?.bounces||0,distance:p?.distance||0,
         throughGuard,index:p?.item?.index,rulerMode,
         rangeBonus:power.rangeBonus||0,guardBreak,bulletGuard,greatsword,charge:route==='K'?source?.charge||0:0,
         projectileX:p?.x,projectileY:p?.y,reflected:!!p?.reflected,returns:p?.returns||0,motion,air,airSuper:!!source?.airSuper
@@ -2954,6 +3149,7 @@
         f.variant='';
         f.drawing=f.aiming=false;
         f.aim=f.charge=0;
+        f.burn=f.frozen=f.poison=f.poisonStacks=0;
         f.daze=f.parryDaze=f.returnWindow=f.silence=f.mute=f.bind=0;
         f.returnTap=false;
         if (f.pose==='ko') this.emit('ko',f);
@@ -3041,6 +3237,7 @@
       if(!player.beast&&!(practice&&player.id==='tony'))player.hp=player.maxHp;
       dummy.hp=dummy.maxHp;
       for(const e of events) {
+        if(e.owner===0 && e.type==='tickDamage')this.stats.total+=e.damage;
         if(e.owner!==0 || (e.type!=='hit' && e.type!=='block')) continue;
         this.returning=true;
         const s=this.stats;

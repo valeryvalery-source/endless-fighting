@@ -76,7 +76,7 @@ html[lang=en] #keys:has(div+div){padding-inline:1em;font-size:.87em}
 html[lang=en] .pad button:not(.t0,.t1){font-size:calc(.275 * var(--btn));letter-spacing:-.02em}
 html[lang=en] .pad :is(button.t8,button.t7){font-size:calc(.235 * var(--btn))}
 html[lang=en] #touch .pad button.t7.response{font-size:calc(.21 * var(--btn))}
-html[lang=en] .pad.archer button.t5{font-size:calc(.26 * var(--btn))}
+html[lang=en] .pad.archer button.t6{font-size:calc(.26 * var(--btn))}
 
 @media(min-aspect-ratio:11/10){
  html[lang=en] .choose .select-layout{grid-template-columns:18em 21em 19.5em;column-gap:1.7em}

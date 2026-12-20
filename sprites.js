@@ -2205,7 +2205,7 @@
       greatsword(x,y,angle,t,load);
     }
     const overheadGrip=sword&&y<headY-9;
-    if(d)dazedHead(id,rig,headX,headY+round(d.drop*3),t,wind,d.tilt);
+    if(d)tiltedHead(id,rig,headX,headY+round(d.drop*3),t,wind,d.tilt);
     else if(!overheadGrip){at(headX,headY);face(id,rig,t,wind,hit);}
     if(sword) {
       // Curl both hands around the same hilt. The sliver of exposed grip
@@ -3369,9 +3369,134 @@
       }
     }
   }
+  // A reef-metal cutlass. The coral hand guard and the pearl at the
+  // pommel repeat the colours of the bow on Lily's opposite wrist.
+  function reefBlade(x,y,angle,t,sheen) {
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle));
+    a(ink,-9,-2,6,-2,6,2,-9,2);
+    a(bodyBrass[3],-8,-1,5,-1,5,1,-8,1);
+    a(ink,4,-6,13,-6,16,-4,22,-3,31,-7,27,0,20,5,9,6,4,3);
+    a(teal[2],5,-4,13,-5,16,-2,22,-2,30,-6,20,4,8,4);
+    a(turquoise[3],5,-1,12,-4,19,-1,24,-2,29,-5,21,3,13,5,6,3);
+    a(willow[5],8,2,16,2,24,-1,30,-6,26,0,20,4,12,5);
+    a(bodyReef[1],6,-2,14,-1,20,0,10,1,7,0);
+    a(willow[4],9,-3,11,-3,13,-1,11,0);
+    a(ink,3,-11,9,-7,7,-1,11,7,3,10,5,4,3,0,5,-4);
+    a(coral[2],4,-9,9,-6,6,-1,10,6,4,9,6,4,4,0,6,-4);
+    a(coral[4],5,-8,8,-6,6,-2,7,-6);
+    a(coral[4],5,2,8,4,8,6,6,7);
+    a(gold[4],3,0,6,-3,8,0,6,2);
+    a(white,4,0,6,-2,6,0);
+    a(teal[4],-10,0,-8,-3,-6,0,-8,2);
+    if(sheen>.3) {
+      const u=round(16+6*sin(t*2));
+      a(ice,u-5,2,u-1,1,u,-4,u+1,1,u+5,2,u+1,3,u,8,u-1,3);
+    }
+  }
+
+  // Wrist and collar keys for close combat. Frame 5 is the loaded pose,
+  // 10 is the live contact. Coordinates are aligned to the actual hitbox.
+  function closeStrike(id,pose,tick,p,f,rig) {
+    const leo=id==='leo',lily=id==='lily',heavy=pose==='heavy';
+    const def=f.action?.def,hit=def?.hits?.[0],reach=hit?.reach??rig.reach[heavy?1:0];
+    const start=hit?.start??(leo?9:heavy?10:5),end=(def?.length??(leo?27:heavy?30:19))-1;
+    const time=f.action?.time??p*end,held=f.variant==='charge';
+    const load=ease((f.charge||0)*4);
+    const k=held?5*load:time<start?max(load*5,10*time/start):10+18*(time-start)/(end-start);
+    const t=tick*2*PI/rig.breath;
+    const reverse=f.variant==='cross'||f.variant==='rising';
+    const air=f.variant==='air'||f.route==='AJ'||f.route==='AK'||f.y<303&&!f.platform;
+    const power=ease(k/8)*(1-ease((k-14)/14));
+    let keys;
+    if(leo) {
+      // Tighten the stance, tuck the rifle at the hip and throw the
+      // weight into the forehead. The heels catch up after contact.
+      const front=reach-25;
+      keys=[
+        [5,-6,-30,-10,-49,-9,-33,15,-37,24,-2,.5],
+        [7,0,-31,8,-52,-6,-30,24,-34,30,6,1],
+        [10,14,-28,front,-40,-4,-31,front+3,-21,10,15,1.6],
+        [13,17,-27,front,-40,1,-29,front+4,-22,11,16,1.3],
+        [17,10,-30,17,-50,7,-33,33,-39,7,13,.9],
+        [22,3,-34,7,-56,11,-39,28,-40,-17,5,.3]
+      ];
+    } else if(lily) {
+      // Draw the bow arm back to clear a broad cut with the near hand.
+      const u=reach-30;
+      keys=heavy?[
+        [5,-4,-34,-9,-56,-28,-69,9,-40,-128,-3,.5],
+        [8,2,-39,9,-61,5,-82,8,-37,-44,5,1.2],
+        [10,9,-32,19,-50,u,-40,1,-36,7,12,1.7],
+        [14,13,-29,21,-46,u+1,-33,0,-34,54,14,1.4],
+        [19,8,-32,16,-50,21,-35,8,-31,42,10,.85],
+        [24,3,-36,5,-56,12,-45,23,-38,4,4,.35]
+      ]:[
+        [5,-3,-35,-4,-56,-14,reverse?-69:-34,13,-37,reverse?-64:42,-1,.4],
+        [10,6,-35,13,-55,u,-42,3,-35,reverse?17:-5,7,1.25],
+        [14,8,-34,17,-54,u+10,reverse?-36:-49,-1,-34,reverse?46:-44,10,1.05],
+        [20,4,-37,10,-57,16,reverse?-41:-49,13,-35,reverse?22:-31,6,.6]
+      ];
+    } else {
+      const u=reach-28;
+      // Jessica pommels with the riser, reverses with the lower limb,
+      // then turns the bow over both hands for the overhead hammer.
+      keys=heavy?[
+        [5,-4,-35,-3,-59,-10,-81,18,-84,68,-3,.6],
+        [8,0,-35,6,-58,16,-72,27,-77,86,5,1.25],
+        [10,9,-28,16,-46,u-10,-36,u,-39,102,11,1.7],
+        [14,11,-26,19,-44,u-8,-29,u,-32,148,13,1.4],
+        [20,6,-28,12,-49,16,-35,28,-33,62,8,.65],
+        [24,2,-31,6,-52,12,-41,29,-36,10,4,.35]
+      ]:reverse?[
+        [5,-3,-29,-4,-49,6,-31,15,-33,-19,0,.45],
+        [10,5,-33,12,-53,u-6,-39,u,-39,-91,6,1.1],
+        [14,7,-35,14,-56,u+1,-51,u+8,-53,-119,8,1.3],
+        [21,3,-33,7,-54,11,-44,29,-44,-40,5,.45]
+      ]:[
+        [5,-3,-30,-4,-51,-3,-35,18,-36,13,0,.45],
+        [10,6,-30,12,-50,reach-22,-36,reach-10,-43,0,7,1.15],
+        [14,8,-30,15,-50,reach-18,-39,reach-9,-45,9,10,1.25],
+        [20,4,-31,8,-52,14,-39,31,-39,17,5,.45]
+      ];
+    }
+    const [,hx,hy,cx,cy,x,y,u,v,angle,step,wind]=keyPose(rig,29,keys,k);
+    const pitch=angle*PI/180,feet=rig.stride;
+    const land=air?power:0,front=feet-4+step,back=-feet+round(power*4);
+    equipment(id,rig,cx,cy,hx,hy,t,wind,true);
+    tails(id,rig,hx,hy,cx,cy,t,wind,false);
+    leg(id,rig,true,hx,hy,round((back+hx)*.5+5),round(hy*.5-2),back,-5-round(land*14));
+    leg(id,rig,false,hx,hy,round((front+hx)*.5+9),round(hy*.5-6-land*10),front,-5-round(land*9));
+    tails(id,rig,hx,hy,cx,cy,t,wind,true);
+    function hand(far,a,b) {
+      const sx=cx+(far?rig.width:-rig.width),sy=cy+2;
+      const dx=a-sx,dy=b-sy,d=hypot(dx,dy)||1;
+      const bend=Math.sqrt(max(0,196-.25*d*d))*(dx<0?-1:1);
+      armSegment(id,rig,sx,sy,round((sx+a)*.5-bend*dy/d),round((sy+b)*.5+bend*dx/d),a,b,far,false,0);
+    }
+    hand(true,u,v);
+    if(lily)energyBow(u,v,-power*.9,t,0,true,true);
+    torso(id,rig,hx,hy,cx,cy);
+    if(id==='jessie')energyBow(u,v,pitch,t,0,true);
+    const lean=ease((k-5)/5)*(1-ease((k-13)/8));
+    if(leo)tiltedHead(id,rig,cx+4,cy-1,t,wind,lean*.97-.16*ease(k/5)*(1-lean)*(1-ease((k-12)/10)),false);
+    else {at(cx+4,cy-1);face(id,rig,t,wind,false);}
+    hand(false,x,y);
+    const shine=heavy?heavyCoil(f):0;
+    if(leo) {
+      regentRifle(x,y,pitch,t,false,f.ammo,f.mag,0);
+      chargeGlint(cx+13,cy-21,t,gold,shine);
+    } else if(lily) {
+      reefBlade(x,y,pitch,t,power);
+      chargeGlint(x+29*cos(pitch),y+29*sin(pitch),t,willow,shine);
+    } else {
+      chargeGlint(u-8*cos(pitch)+27*sin(pitch),v-8*sin(pitch)-27*cos(pitch),t,ghost,shine);
+    }
+  }
+
   const strikes=['light','heavy','special'];
   const controls={
-    leo:'cast',tony:'cast',seer:'cast',leoni:'drive',lily:'shot',james:'drive',
+    leo:'shot',tony:'cast',seer:'cast',leoni:'drive',lily:'shot',james:'drive',
     pan:'drive',zoe:'cast',river:'drive',x:'sweep',lee:'drive',sample:'shot',
     jessie:'shot',scarlett7:'cast',nikolaos:'shot'
   };
@@ -3684,11 +3809,11 @@
 
   // Tilt only the head around the neck, keeping a crisp native-pixel grid.
   // The output buffer is free until expose() outlines the finished pose.
-  function dazedHead(id,rig,x,y,t,wind,tilt) {
+  function tiltedHead(id,rig,x,y,t,wind,tilt,hurt=true) {
     pixels.set(base);
     base.fill(0);
     if(id==='yang')yangFace(0,0,t,wind,true);
-    else {at(0,0);face(id,rig,t,wind,true);}
+    else {at(0,0);face(id,rig,t,wind,hurt);}
     const a=cos(tilt), b=sin(tilt);
     for(let j=-39;j<=20;j++)for(let i=-41;i<=35;i++) {
       const c=base[(Y+round(a*j-b*i))*W+X+round(a*i+b*j)];
@@ -3862,7 +3987,7 @@
     yangLeg(hx+3,hy,...front,false);
     yangArm(cx,cy,...hands[0],true);
     yangDress(hx,hy,cx,cy,t,wind,air?14:0);
-    if(daze)dazedHead('yang',rigs.yang,cx+2,cy-1+round(3*daze.drop),t,wind,daze.tilt);
+    if(daze)tiltedHead('yang',rigs.yang,cx+2,cy-1+round(3*daze.drop),t,wind,daze.tilt);
     else yangFace(cx+2,cy-1,t,wind,hurt||fall);
     yangArm(cx,cy,...hands[1],false);
     const flash=strikes.includes(pose)&&gap<=1;
@@ -4374,6 +4499,11 @@
       return technique(id,f.action?.time??round(p*(orbitGestures[id][0]-1)),'P',rig,f.action?.def);
     if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='leoni'))
       return technique(id,9-(f.parry||5),'parry',rig);
+    // Keep the separate motion launcher and the arrow combo finishers.
+    const melee=(pose==='heavy'||pose==='light')&&f.variant!=='shot'&&f.variant!=='draw'&&f.route!=='M';
+    if((id==='leo'&&pose==='heavy'&&(!f.variant||f.variant==='headbutt'||f.variant==='charge'))||
+       ((id==='jessie'||id==='lily')&&melee&&!f.action?.def?.shots?.length))
+      return closeStrike(id,pose,tick,p,f,rig);
     if(strikes.includes(pose)&&['M','Q','AJ','AK'].includes(f.route)) {
       const end=f.action?.def?.length??(f.route==='Q'?15:f.route==='AJ'?17:f.route==='AK'?22:launchers[id][0]+18);
       return technique(id,f.action?.time??round(p*(end-1)),f.route,rig,f.action?.def);
@@ -4412,7 +4542,7 @@
     const aim=(active||tracking)&&Number.isFinite(f.aim)?f.aim:0;
     const aimDegrees=aim*180/PI;
     const finisher=active&&f.route&&f.route.length>=3;
-    const holding=bow&&heavy&&variant==='draw';
+    const holding=bow&&active&&variant==='draw';
     // Lily's reef counter opens with a shove. Draw the follow-up arrow
     // as soon as the bow arm has made contact.
     const release=bow&&(shot||drive&&elapsed>firstHit?.start&&shots.some(s=>s.kind==='arrow'));
@@ -4420,14 +4550,14 @@
     const shoulder=ape&&drive&&special&&(!f.route||f.route==='L');
     const pull=holding?clamp(f.charge||0):0;
     const blade=pan||spy;
-    let [prep,strike,follow]=timing(id,stage,p,variant,bow&&f.route==='K'?null:def);
+    let [prep,strike,follow]=timing(id,stage,p,variant,def);
     const load=heavy&&!bow?heavyCoil(f):0;
     if(variant==='charge')prep=strike=follow=0;
     if(load)prep=mix(prep,gun ? .08 : blade ? .65 : psy||scar||zoe ? .34 : 1,load);
     // Three distinct flicks. Only the wrist recoils on consecutive shots.
     const flick=particle&&lastShot?sin(clamp((elapsed-lastShot.start)/3)*PI):0;
     if(holding){prep=0;strike=1;follow=0;}
-    if(release&&f.route==='K') {prep=0;strike=1-ease((p-.64)/.36);}
+    if(release&&f.route==='L') {prep=0;strike=1-ease((p-.64)/.36);}
     const hookKick=river&&f.route==='JKL'&&p>.31;
     const kick=active&&(river&&(sweep||air||hookKick)||lee&&air);
     const salvo=shot&&((special&&gun)||shots.length>1);
@@ -4512,8 +4642,11 @@
     let bowPull=holding?pull:0;
     if(release&&nextShot) {
       const strength=nextShot.charge||0;
-      bowPull=f.route==='K'?strength:(.45+.55*strength)*clamp(1-(nextShot.start-elapsed)/8);
+      bowPull=f.route==='L'?strength:(.45+.55*strength)*clamp(1-(nextShot.start-elapsed)/8);
     } else if(release&&!def)bowPull=1-ease((p-.34)/.08);
+    // The hand stays at the cheek for two ticks after the string snaps.
+    const drawBack=loose&&f.route==='L'&&lastShot?
+      (8+19*(lastShot.charge||0))*(1-ease((elapsed-lastShot.start-2)/8)):round(bowPull*21);
     const bowOut=holding||release;
     const rapidFist=rapid&&(lee||river||ape);
     const farJab=rapidFist?(beatIndex+(gap>.5?1:0))%2===0:shove||jab&&!blade&&!scar&&!bow&&!gun&&!zoe;
@@ -4616,7 +4749,7 @@
             endAngle=(fire?-6:0)+(salvo?returnFire*5:0);
           }
         } else if(bowOut) {
-          tx=far?aimX:aimX-6-round(bowPull*21);
+          tx=far?aimX:aimX-6-drawBack;
           ty=aimY;
         } else if(cast&&(!heavy||shots.length)) {
           if(gun||bow) {
@@ -4725,7 +4858,7 @@
     }
     arm(true);
     torso(id,rig,hx,hy,cx,cy);
-    if(daze)dazedHead(id,rig,headX,headY+round(3*daze.drop),t,wind,daze.tilt);
+    if(daze)tiltedHead(id,rig,headX,headY+round(3*daze.drop),t,wind,daze.tilt);
     else {at(headX,headY);face(id,rig,t,wind,hurt||down);}
     arm(false);
     if(bowPose)energyBow(...bowPose,id==='lily');
@@ -4791,6 +4924,8 @@
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
     const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
+      // Linked bow strikes can have the same timing but a longer reach or draw.
+      f.y<303&&!f.platform,f.action?.def?.hits?.[0]?.reach,f.action?.def?.shots?.[0]?.charge,
       f.action?.time,f.haulFrame,f.action?.haul?.travel,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
       f.thrownKind,f.throwPitch,f.thrown>0,f.riverbound,f.stillThreads,f.beast==null?'':f.beast>0].join('/');
     if(cache.key!==key) {

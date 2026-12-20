@@ -10,8 +10,8 @@ function draw(id,distance,defense=''){
   b.x=a.x+distance;
   const angle=bank?-25.5*Math.PI/180:-.5*Math.asin(.32*(distance-30)/324);
   const events=[];
-  for(let t=0;t<110;t++)events.push(...d.step({heavy:t<43,aimAngle:angle},
-    {guard:bank,parry:defense==='parry'&&t===54}));
+  for(let t=0;t<110;t++)events.push(...d.step({special:t<43,aimAngle:angle},
+    {guard:bank,parry:defense==='parry'&&t===56}));
   return events;
 }
 
@@ -19,7 +19,7 @@ for(const id of ['jessie','lily']){
   let previous=0;
   for(const distance of [52,220,320,440,550]){
     const hit=draw(id,distance).find(e=>e.type==='hit');
-    assert(hit.damage>previous);
+    assert(hit.route==='L'&&hit.kind==='arrow'&&hit.damage>previous);
     assert.equal(hit.rangeBonus,Math.round(hit.distance/10));
     assert.equal(hit.damage,Math.round(18*.8*(1+hit.distance/1000)));
     previous=hit.damage;
@@ -41,7 +41,7 @@ for(const id of ['jessie','lily']){
 {
   const d=new Duel('jessie','pan',0,0),[a,b]=d.fighters;
   a.x=40;b.x=580;
-  for(let t=0;t<=25;t++)d.step({heavy:true,aimAngle:-55*Math.PI/180});
+  for(let t=0;t<=25;t++)d.step({special:true,aimAngle:-55*Math.PI/180});
   const {points,bounces}=aimGuide(a);
   assert(points.some(p=>p.y<0)&&bounces[0].element.vertical);
   const events=[];
@@ -61,9 +61,34 @@ for(const id of ['jessie','lily']){
   assert(!events.some(e=>e.type==='bounce'));
 }
 
-// Deterministically choose the bow branch and check its low arc across every stage.
 const random=Math.random;
 try {
+  // The long bank lets parry daze wear off before the arrow returns.
+  // The payload should transfer to the defender, while a guard stops it.
+  Math.random=()=>0;
+  for(const side of [0,1])for(const id of ['jessie','lily'])for(const guard of [true,false]){
+    const d=side?new Duel('pan',id,0,0):new Duel(id,'pan',0,0);
+    const a=d.fighters[side], b=d.fighters[1-side], events=[];
+    a.x=side?520:120;
+    b.x=a.x+a.face*180;
+    for(let t=0;t<220;t++){
+      const attack={special:t<43,jump:t<15};
+      const defend={guard,parry:!guard&&t===94};
+      events.push(...(side?d.step(defend,attack):d.step(attack,defend)));
+    }
+    const status=id==='jessie'?'burn':'poison';
+    const ticks=events.filter(e=>e.type==='tickDamage');
+    if(guard){
+      assert(events.some(e=>e.type==='block'&&e.bounces===1));
+      assert(!events.some(e=>e.type===status)&&!ticks.length);
+    }else{
+      assert.equal(events.filter(e=>e.type==='bounce').length,2);
+      assert(events.some(e=>e.type===status&&e.owner===side&&e.attacker===1-side));
+      assert(ticks.length&&ticks.every(e=>e.owner===1-side&&e.target===side));
+      assert.equal(b.hp,b.maxHp);
+    }
+  }
+  // Deterministically choose the bow branch and check its low arc across every stage.
   Math.random=()=>.5;
   for(const id of ['jessie','lily'])for(let stage=0;stage<=6;stage++){
     const d=new Duel('pan',id,6,stage).enablePlatforms();
@@ -71,7 +96,7 @@ try {
     d.fighters[1].x=540;
     let hit;
     for(let t=0;t<150&&!hit;t++)hit=d.step().find(e=>e.type==='hit');
-    assert(hit?.owner===1&&hit.route==='K'&&hit.kind==='arrow'&&hit.rangeBonus>30);
+    assert(hit?.owner===1&&hit.route==='L'&&hit.kind==='arrow'&&hit.rangeBonus>30);
   }
 } finally { Math.random=random; }
 console.log('Archery checks passed');

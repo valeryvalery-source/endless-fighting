@@ -41,7 +41,7 @@ function shoot(side,angle,elements,distance=180){
   b.x=a.x+a.face*distance;
   if(elements)d.elements.splice(0,d.elements.length,...elements);
   const step=keys=>side?d.step({},keys):d.step(keys);
-  for(let t=0;t<43;t++)step({aim:true,aimAngle:angle,heavy:true});
+  for(let t=0;t<43;t++)step({aim:true,aimAngle:angle,special:true});
   const {points,bounces}=aimGuide(a);
   const actual=[];
   for(let t=0;t<80;t++){
@@ -91,7 +91,7 @@ for(const side of [0,1]){
     const events=[];
     let guide;
     for(let t=0;t<110;t++){
-      const input={heavy:t<55,jump:t<degrees/1.5};
+      const input={special:t<55,jump:t<degrees/1.5};
       if(t===55)guide=aimGuide(d.fighters[side]);
       events.push(...(side?d.step({},input):d.step(input)));
       for(const p of d.projectiles){
@@ -100,7 +100,7 @@ for(const side of [0,1]){
       }
     }
     const hit=events.find(e=>e.type==='hit');
-    assert(hit&&hit.damage>0&&hit.owner===side);
+    assert(hit&&hit.damage>0&&hit.owner===side&&hit.kind==='arrow'&&hit.route==='L');
     assert.equal(hit.bounces,count);
     assert.equal(hit.damage,count===1?20:23);
     assert.equal(hit.rangeBonus,count===1?40:60);

@@ -46,8 +46,10 @@ for(const id of Object.keys(FightGuide))for(const side of [0,1]){
   step({aim:true,aimAngle:-.25});
   near(a.aim,-.25);
   step({aim:true,light:true});
-  near(a.aim,-.25);
+  // A melee strike leaves the ranged reticle behind.
+  assert.equal(a.aim,0);
   assert.equal(a.pose,'light');
+  assert(a.action.def.hits.length>0&&!a.action.def.shots.length);
 }
 
 for(const key of ['jump','guard']){
@@ -60,18 +62,21 @@ for(const key of ['jump','guard']){
   assert.equal(a.pose,key);
 }
 
-function shoot(side,up,charge) {
-  const {a,b,d,step}=match('jessie',side);
-  for(let t=0;t<=charge;t++)step({heavy:true,jump:t<up});
-  assert(a.drawing&&a.aiming);
+function shoot(id,side,up,charge) {
+  const {a,b,d,step}=match(id,side);
+  for(let t=0;t<=charge;t++)step({special:true,jump:t<up});
+  assert(a.drawing&&a.aiming&&a.charging&&a.route==='L'&&a.pose==='special');
+  assert(!a.cd&&!d.projectiles.length);
   near(a.aim,-up*1.5*deg);
   const {points}=aimGuide(a);
-  step({});
-  assert(!a.drawing&&!a.aiming);
+  const release=step({});
+  assert(!a.drawing&&!a.aiming&&a.cd>0);
+  assert(release.some(e=>e.type==='attack'&&e.route==='L'));
   for(let t=0;t<70;t++){
     step({});
     const p=d.projectiles[0];
     if(!p)continue;
+    assert(p.kind==='arrow'&&p.route==='L');
     const point=points[p.age];
     if(point&&point.y<303){near(p.x,point.x);near(p.y,point.y)}
     near(p.aim,-up*1.5*deg);
@@ -79,24 +84,42 @@ function shoot(side,up,charge) {
   return b.maxHp-b.hp;
 }
 
-for(const side of [0,1]){
-  assert.equal(shoot(side,0,42),0,'A flat arrow should fall short');
-  assert(shoot(side,7,42)>0,'Raising a full draw should reach the opponent');
-  assert.equal(shoot(side,7,9),0,'Short draw should not travel as far');
-  const {a,d,step}=match('jessie',side);
-  step({heavy:true,guard:true});
+for(const id of ['jessie','lily'])for(const side of [0,1]){
+  assert.equal(shoot(id,side,0,42),0,'A flat arrow should fall short');
+  assert(shoot(id,side,7,42)>0,'Raising a full draw should reach the opponent');
+  assert.equal(shoot(id,side,7,9),0,'Short draw should not travel as far');
+  const {a,d,step}=match(id,side);
+  step({special:true,guard:true});
   assert(a.drawing&&a.aim>0);
-  step({heavy:true,parry:true});
-  for(let i=0;i<15;i++)step({heavy:true});
+  step({special:true,parry:true});
+  for(let i=0;i<15;i++)step({special:true});
   step({});
-  assert(!a.action&&!a.drawing&&!a.aim&&!d.projectiles.length);
-  step({heavy:true});
+  assert(!a.action&&!a.drawing&&!a.aim&&!a.cd&&!d.projectiles.length);
+  step({special:true});
   assert(a.drawing);
   d.stagger(a,30,0,0,true);
   assert(!a.aiming&&!a.drawing&&a.pose==='daze');
+  for(let t=0;t<50;t++)step({special:t<48});
+  assert(!a.action&&!a.drawing&&!a.cd&&!d.projectiles.length);
 }
 
-// Identical special arrows must not home in on different target coordinates.
+// Mooncross grants full power even after a partial draw. An aimed shot
+// must still follow the dots, without the tap-only cross-up.
+for(const side of [0,1]){
+  const {a,d,step}=match('jessie',side,56);
+  for(let i=0;i<38;i++)step({heavy:i===0});
+  assert(a.linkTime>0);
+  for(let i=0;i<13;i++)step({special:true,aimAngle:-.3});
+  const guide=aimGuide(a);
+  assert(a.drawing&&a.charge>0&&a.charge<1);
+  for(let i=0;i<8;i++)assert(!step({}).some(e=>e.type==='blink'));
+  const p=d.projectiles[0];
+  assert.equal(p.charge,1);
+  near(p.x,guide.points[p.age].x);
+  near(p.y,guide.points[p.age].y);
+}
+
+// Identical ultimate arrows must not home in on different target coordinates.
 function volley(distance) {
   const {d,step}=match('jessie',0,distance);
   step({aim:true,aimAngle:-.35,ultimate:true});

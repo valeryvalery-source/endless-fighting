@@ -307,11 +307,11 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
  .pad .t7{grid-area:1/7;--rim:var(--gold);color:var(--gold);background:#371c39e6}
  .pad .t8{grid-area:1/5}
  .pad .t9,.pad .t10{grid-area:1/4;justify-self:end}
- .pad .t8,.pad .t9,.pad .t10,.pad.archer .t5{font-size:calc(.33 * var(--btn))}
- .pad.archer .t5{position:relative}
- .pad.archer .t5:before,.pad.archer .t5:after{content:"";position:absolute;width:.55em;height:.25em;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
- .pad.archer .t5:before{top:8%}
- .pad.archer .t5:after{bottom:8%;transform:rotate(180deg)}
+ .pad .t8,.pad .t9,.pad .t10,.pad.archer .t6{font-size:calc(.33 * var(--btn))}
+ .pad.archer .t6{position:relative}
+ .pad.archer .t6:before,.pad.archer .t6:after{content:"";position:absolute;width:.55em;height:.25em;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
+ .pad.archer .t6:before{top:8%}
+ .pad.archer .t6:after{bottom:8%;transform:rotate(180deg)}
  .pad .t8,.pad .t9,.pad .t10{color:var(--rim);background:#101536ef}
  .pad .t11{grid-area:2/5}
  .pad .t11.available{--rim:var(--gold);color:var(--gold);background:#563229ec}
@@ -914,14 +914,14 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  .post-stats b{font-size:1.64em}
  .pin-route{font-size:3.18vw;top:2.2vw}
 }
-/* Heavy charge follows release, including a held key through hit stop. */
+/* Charge the active button for a heavy strike or a drawn arrow. */
 .skills .reserve.charging{color:var(--gold);background:linear-gradient(90deg,#ffc037 var(--charge),#735f8a66 var(--charge)) bottom left/100% .2em no-repeat}
 .skills .reserve.charging.full{color:#fff3b4;text-shadow:0 0 .45em #ff9500}
-#touch .pad .t5.charging{
+:is(#touch,.drill-pad) .pad .charging{
  background:linear-gradient(to top,#925020 var(--fill),#1a2341eb var(--fill));
  color:#fff;border-color:var(--gold);
 }
-#touch .pad .t5.charged{color:#24132b;background:var(--gold);border-color:#fff5d6;box-shadow:0 0 .55em #ffc84eb3}
+:is(#touch,.drill-pad) .pad .charged{color:#24132b;background:var(--gold);border-color:#fff5d6;box-shadow:0 0 .55em #ffc84eb3}
 
 /* A return overrides the underlying weapon key only while the ball is in play. */
 #keys span.volley,.pad .pad-key.volley{background:#ffdf57;color:#1a1131;border-color:#fff7ac;text-shadow:none;box-shadow:0 0 .5em #ffc21e99}
@@ -1012,3 +1012,9 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  #game[data-page=archive] .profile .bio{line-height:1.35}
  #game[data-page=archive] .profile .demo{width:8em;margin:auto}
 }
+
+:is(#touch,.drill-pad) .pad .t6.on-cooldown{
+ font-size:calc(.32 * var(--btn));font-variant-numeric:tabular-nums;
+ background:linear-gradient(90deg,var(--rim) var(--ready),#565e83 var(--ready)) center 88%/72% 3px no-repeat,#101433ec
+}
+.pad.archer .t6.cool:before,.pad.archer .t6.cool:after{display:none}

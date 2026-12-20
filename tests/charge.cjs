@@ -1,4 +1,4 @@
-// Run with node tests/charge.cjs. Only the standalone heavy waits for release.
+// Run with node tests/charge.cjs. A standalone K and an archer’s L wait for release.
 const assert=require('node:assert/strict');
 global.window=global;
 require('../combat.js');
@@ -18,7 +18,7 @@ function strike(id,side,pistol,frames){
   for(let t=0;t<=frames;t++){
     held.push(...step({heavy:true}));
     assert(a.charging&&!a.action&&a.pose==='heavy'&&a.route==='K');
-    assert.equal(a.drawing,a.system==='bow');
+    assert(!a.drawing&&!a.aiming);
     assert.equal(a.charge,Math.min(t/42,1));
     assert.equal(a.ammo,a.mag);
   }
@@ -29,13 +29,15 @@ function strike(id,side,pistol,frames){
   assert(!a.charging&&!a.drawing&&a.action.charge===strength);
   assert(events.some(e=>e.type==='attack'&&e.route==='K'&&e.charge===strength));
   if(id==='nikolaos')assert.equal(a.variant,'knee');
+  if(id==='leo')assert.equal(a.variant,'headbutt');
   for(let t=0;t<75;t++)events.push(...step({}));
   assert.equal(events.filter(e=>e.type==='attack').length,1);
   const hits=events.filter(e=>e.type==='hit');
-  assert.equal(hits.length,pistol?5:id==='leo'?3:1);
+  assert.equal(hits.length,pistol?5:1);
   assert(hits.every(e=>e.owner===side&&e.route==='K'&&e.charge===strength));
   assert(events.filter(e=>e.type==='fire').every(e=>e.charge===strength));
-  assert.equal(a.mag-a.ammo,id==='leo'?3:id==='sample'||pistol?1:0);
+  assert.equal(a.mag-a.ammo,id==='sample'||pistol?1:0);
+  if(a.system==='bow'||id==='leo')assert(!events.some(e=>e.type==='fire'));
   assert(!a.action&&!a.charge);
   return b.maxHp-b.hp;
 }
@@ -61,7 +63,7 @@ for(const id of ['pan','jessie','sample','tony','lee'])for(const hurt of [false,
   const {d,a,step}=match(id);
   for(let t=0;t<20;t++)step({heavy:true});
   if(hurt)d.stagger(a,14,0);
-  else step({heavy:true,[a.drawing?'parry':'guard']:true});
+  else step({heavy:true,guard:true});
   assert(!a.charging&&!a.charge);
   for(let t=0;t<35;t++)assert(!step({heavy:t<34}).some(e=>e.type==='attack'));
   step({heavy:true});
@@ -83,11 +85,12 @@ for(const id of ['jessie','lily'])for(const moving of [false,true]){
   const d=new Duel(id,'pan',0,0).enablePlatforms(),[a,b]=d.fighters;
   a.x=moving?55:355;b.x=610;
   d.step({jump:true,right:moving});
-  for(let t=0;t<(moving?12:29);t++)d.step({heavy:true,right:moving});
+  for(let t=0;t<(moving?12:29);t++)d.step({special:true,right:moving});
   const {points}=aimGuide(a);
   assert(!a.platform&&a.y<303);
-  for(let t=0;t<6;t++)d.step();
+  for(let t=0;t<8;t++)d.step();
   const arrow=d.projectiles[0];
+  assert(arrow?.kind==='arrow'&&arrow.age===1&&arrow.route==='L');
   assert.equal(!!a.platform,!moving);
   assert.equal(arrow.x,points[1].x);
   assert.equal(arrow.y,points[1].y);
@@ -104,21 +107,35 @@ for(const id of ['jessie','lily'])for(const moving of [false,true]){
   assert(!a.charging);
 }
 
+// Repressing L during hitstop must not eat the arrow release either.
+for(const id of ['jessie','lily']){
+  const {d,a,step}=match(id);
+  for(let i=0;i<22;i++)step({special:true,aimAngle:-.15});
+  d.freeze=2;
+  step({});
+  step({special:true});
+  const events=step({special:true});
+  assert(events.some(e=>e.type==='attack'&&e.route==='L'&&e.charge===.5));
+  assert(!a.charging&&a.cd===a.cdMax&&a.cd>180);
+}
+
 // A training dummy records actual charged damage, including projectile bursts.
 {
-  const d=new TrainingDuel('leo');
+  const d=new TrainingDuel('x');
+  d.step({switchWeapon:true});
   for(let t=0;t<100;t++)d.step({heavy:t<50});
-  assert.equal(d.stats.hits,3);
-  assert.equal(d.stats.total,16);
+  assert.equal(d.stats.hits,5);
+  assert.equal(d.stats.total,18);
 }
 
 // The CPU can hold a distant shot and release a faster close-range heavy.
 const random=Math.random;
 try {
-  Math.random=()=>.5;
-  for(const [id,gap,charge] of [['leo',380,1],['pan',76,8/42],['nikolaos',76,8/42]]){
+  Math.random=()=>.66;
+  for(const [id,gap,charge] of [['sample',380,1],['pan',76,3/42],['nikolaos',76,3/42]]){
     const d=new Duel('pan',id,6),[a,b]=d.fighters;
     a.x=90;b.x=a.x+gap;
+    b.cd=130; // Choose a normal attack while the skill is recharging.
     let hit;
     for(let t=0;t<125&&!hit;t++)hit=d.step().find(e=>e.type==='hit');
     assert(hit?.owner===1&&hit.route==='K'&&hit.charge===charge,id);

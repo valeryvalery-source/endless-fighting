@@ -428,8 +428,8 @@ function help(){
    "<strong>山姆波尔</strong>　按 E 或 6 切换指令手枪和长钢尺。两种武器共用头像下的三格油彩，每命中一招点亮一格，连射只算一招。集满后钢尺从天而降，看到落点标记可走开、防御或弹反。",
    "<strong>Samplè</strong> E or 6 swaps between pistol and steel ruler. Both fill the three paint marks on her portrait. Each landed move counts once, even a burst. When full, a ruler drops on the marked spot. Step away, block or parry it."),
   pick(
-   "<strong>蓄力重击</strong>　按住 K、2 或「重」蓄力，松手出招。0.7 秒蓄满。非弓手最高增伤 75%，按防御取消。弓手用武器键收弓。连招、搓招和空中追击中的重击仍可快速接续。",
-   "<strong>Charged Heavy</strong> Hold K, 2 or Heavy, then release. Full charge takes 0.7s. Non-bow fighters gain up to 75% damage. Use Guard to cancel, or Weapon for a bow. Heavy inputs inside combos and air chases stay quick."),
+   "<strong>蓄力重击</strong>　按住 K、2 或「重」蓄力，松手出招。0.7 秒蓄满，最高增伤 75%，按防御取消。连招、搓招和空中追击中的重击仍可快速接续。",
+   "<strong>Charged Heavy</strong> Hold K, 2 or Heavy, then release. Full charge takes 0.7s for up to 75% more damage. Guard cancels. Heavy inputs in combos and air chases stay quick."),
   pick(
    "<strong>异能粒子</strong>　轻击连射三枚中近距离粒子。每颗穿透防御造成 1 点伤害，可用弹反反射。每轮首次命中积蓄一枚星轨。",
    "<strong>Psyche</strong> Light fires three short-range particles. Each deals 1 HP through a guard. A well-timed parry can reflect them. The first hit of each burst builds one Star."),
@@ -437,8 +437,11 @@ function help(){
    "<strong>抓投</strong>　靠近对手点「抓」，靠近货箱点「拿」。选好方向后再点「抛」。左右换向，上高抛，下低抛。超时会自动投出。键盘用 H 或 7。",
    "<strong>Throws</strong> Tap Grab near a rival or Lift by a crate. Steer, then tap Throw. Left and right set the direction, up throws high and down throws low. Wait too long and your fighter throws automatically. Use H or 7 on a keyboard."),
   pick(
-   "<strong>弓箭</strong>　按住「拉弓」，手指上下滑动调角，松手发箭。单独按住「瞄准」也可调整技能方向。键盘按住重击，用 W / S 或 ↑ / ↓ 调角。",
-   "<strong>Bows</strong> Hold Draw, slide up or down, then release. Hold Aim to direct a Skill. On a keyboard, hold Heavy and use W / S or ↑ / ↓."),
+   "<strong>弓箭</strong>　轻重击近战。按住 L、3 或「拉弓」，上下滑动瞄准，松手射箭。键盘用 W / S 或 ↑ / ↓ 调角。Q 或 5 收弓。",
+   "<strong>Bows</strong> Light and Heavy strike in melee. Hold L, 3 or Draw to aim. Slide or press W / S or ↑ / ↓. Release to shoot. Cancel with Q or 5."),
+  pick(
+   "杰西卡用弓身格斗，L 箭命中后有 60% 概率燃烧、冰冻或眩晕。莉莉用刀近战，L 毒箭每次未被格挡时叠一层毒，持续 406 帧。每层每秒扣 1 点生命，下一箭每层增伤 2 点。",
+   "Jessica fights with the bow frame. L has a 60% chance to burn, freeze or stun. Lily uses a blade. Each unblocked L stacks poison for 406 frames. Each stack deals 1 HP per second and adds 2 to the next arrow."),
   pick(
    "箭飞得越远，伤害越高，最多增加 60%。上方和两侧的反射板可让箭反弹两次，反弹前后的路程合并计算。",
    "Longer flights deal up to 60% extra damage. Arrows can bounce twice off the mirrors above and on either side. The full path counts."),
@@ -449,8 +452,11 @@ function help(){
    "士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。",
    "Mitos uses a close-range Knee Strike on the ground without spending ammo. Psyche fighters have a unique power on Q or 5. It costs no Stars."),
   pick(
-   "攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。X按当前武器计算。",
-   "Dealing or taking damage builds Super meter 25% faster for Psyche fighters and 25% slower for gunners. For X, this depends on his weapon."),
+   "<strong>充能</strong>　所有英雄必杀充能放慢。异能系快 25%，枪炮系慢 25%。未格挡时，受到枪炮或法术攻击的受击充能加倍。L 技能冷却为 3.5 秒。",
+   "<strong>Meter</strong> All fighters build Super more slowly. Psyche gains 25% more, Guns 25% less. Taking unguarded gunfire or magic doubles the defender’s meter gain. Skill cooldown is 3.5s."),
+  pick(
+   "<strong>枪炮与异能</strong>　轻重普攻和普通枪弹不造成硬直，霰弹仍能打停对手。装填期间挨打会中断换弹，格挡也会中断。Q 或 5 可重新装填。",
+   "<strong>Guns and Psyche</strong> Basic Light, Heavy and ordinary shots cause no hitstun. Scattershot still staggers. Any hit, even a blocked one, interrupts a reload. Use Q or 5 to restart."),
   pick(
    "<strong>刀剑硬直</strong>　地面刀剑或巨剪起手，轻击和近战技能首击额外造成 4 帧硬直，重击额外造成 6 帧。格挡和连段追击不追加。",
    "<strong>Blade stagger</strong> Open with a grounded blade or shears hit for 4 extra frames of hitstun on Light or melee Skill and 6 on Heavy. Blocks and combo extensions get no bonus."),
@@ -476,8 +482,8 @@ function help(){
    "枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。",
    "Gunners take longer to recover from hits. Three quick melee strikes with blades, shears or fists can stun. Fists also have a 25% stun chance on Heavy and 50% on a Super finisher."),
   pick(
-   "里奥按 L 或 3 放置硫磺陷阱。对手踩中后若生命值仍高于里奥，会触发「长谈」，被感化 2 秒。期间只能移动、跳跃和防御。",
-   "Leo places a Sulfur Trap with L or 3. If the target still has more HP than Leo after the hit, Long Talk pacifies them for 2 seconds. They can only move, jump or guard."),
+   "里奥按 L 或 3 连射，K 或 2 出头槌。射中后 1.5 秒内松开至少半蓄的地面头槌，命中时在敌人脚下埋雷。踩雷后若生命仍高于里奥，触发「长谈」，禁攻 2 秒。",
+   "Leo fires a burst with L or 3. After a hit, release K or 2 at half charge or more within 1.5s. A grounded headbutt plants a mine. Victims still above his HP cannot attack for 2s."),
   pick(
    "对战选角时按 V 切换电脑和 2P，用方向键选择对手。电脑对战不影响闯关进度。",
    "On the Versus select screen, press V to switch between CPU and 2P. Use the arrows to choose a rival. CPU matches leave Arcade progress unchanged."),
@@ -681,7 +687,7 @@ function input(p){
  }
  if(controlledFighter(p).system==='bow'){
   for(const drag of aimDrags.values())if(drag.p===p&&drag.angle!==undefined)data.aimAngle=drag.angle;
-  if(releaseAngles.has(p)&&taps.has(keys[p][5]))data.aimAngle=releaseAngles.get(p);
+  if(releaseAngles.has(p)&&taps.has(keys[p][6]))data.aimAngle=releaseAngles.get(p);
   else releaseAngles.delete(p);
  }else data.aim=false;
  data.down=data.guard;
@@ -692,7 +698,7 @@ document.addEventListener('keydown',e=>{
  const code=gameCode(e.code),isEnter=['Enter','NumpadEnter','Space'].includes(code);
  if(e.repeat){if(code.startsWith('Arrow')||isEnter)e.preventDefault();return}
  if(code==='Tab')return;
- if(code===keys[0][5]||code===keys[1][5])releaseAngles.delete(code===keys[0][5]?0:1);
+ if(code===keys[0][6]||code===keys[1][6])releaseAngles.delete(code===keys[0][6]?0:1);
  sound.unlock();
  if(code==='Escape'||(code==='KeyP'&&page==='battle')){
   e.preventDefault();back();return;
@@ -788,9 +794,12 @@ function makePad(p,h=team[p]){
  const role=weaponAction(h),bow=guide(h).system==='bow',extra=role?[8]:[];
  if(hasSwap(h))extra.push(9);
  if(bow)extra.push(10);
- const texts=['←','→',tr('跳'),tr('防'),tr('轻'),bow?tr('拉弓'):h.id==='nikolaos'?tr('膝'):tr('重'),tr('技'),tr('必'),role,swapLabel(h),tr('瞄准'),tr('抓')];
+ const heavy=h.id==='nikolaos'?tr('膝'):h.id==='leo'?pick('槌','Heavy'):tr('重');
+ const texts=['←','→',tr('跳'),tr('防'),tr('轻'),heavy,bow?tr('拉弓'):tr('技'),tr('必'),role,swapLabel(h),tr('瞄准'),tr('抓')];
  return '<div class="pad pad'+p+(bow?' archer':'')+'">'+[0,1,2,3,4,5,6,7,...extra,11].map(i=>{
-   const label=i===8?role:i===5?tr(bow?'按住拉弓，上下滑动瞄准，松开发箭':'按住蓄力，松手重击'):labels[i];
+   const label=i===8?role:i===6&&bow?tr('按住拉弓，上下滑动瞄准，松开发箭'):
+    i===5&&h.id==='leo'?pick('按住蓄力，松手头槌','Hold to charge, release to headbutt'):
+    i===5?tr('按住蓄力，松手重击'):labels[i];
    return '<button class="pad-key t'+i+'" data-code="'+keys[p][i]+'" aria-label="'+(p+1)+'P '+label+'">'+texts[i]+'</button>';
  }).join('')+'</div>';
 }
@@ -811,6 +820,23 @@ function updateInteractPad(d,p){
 function updateWeaponPad(d,p){
  const f=d.fighters[p];
  const field=d===duel,root=(field?'#touch':'.drill-pad')+' .pad'+p;
+ // Both attack buttons can charge on an archer, but only L draws the bow.
+ for(const i of f.system==='bow'?[5,6]:[5]){
+  const btn=$(root+' .t'+i);
+  if(!btn)continue;
+  const active=f.charging&&(i===6?f.drawing:!f.drawing);
+  btn.classList.toggle('charging',!!active);
+  btn.classList.toggle('charged',!!active&&f.charge>=1);
+  if(active)btn.style.setProperty('--fill',Math.round(100*f.charge)+'%');
+ }
+ const skill=$(root+' .t6');
+ if(skill) {
+  const sealed=f.mute||f.silence;
+  skill.classList.toggle('on-cooldown',!!f.cd);
+  skill.classList.toggle('cool',!!(sealed||f.cd));
+  if(f.cd)skill.style.setProperty('--ready',Math.round(100*(1-f.cd/f.cdMax))+'%');
+  setText(skill,sealed?tr('封锁'):f.cd?(Math.ceil(f.cd/6)/10).toFixed(1):tr(f.system==='bow'?'拉弓':'技'));
+ }
  const returning=d.canReturn?.(f);
  const actions=[['q',8,returning?pick('回弹','Return'):weaponAction(f)]];
  if(hasSwap(f))actions.push(['swap',9,swapLabel(f)]);
@@ -841,27 +867,27 @@ document.addEventListener('pointerdown',e=>{
  const btn=e.target.closest('button[data-code]');
  if(!btn||modal&&modal!=='dojo')return;
  const p=keys[0].includes(btn.dataset.code)?0:1;
- const fighter=controlledFighter(p),heavy=btn.classList.contains('t5');
- if(heavy)releaseAngles.delete(p);
+ const fighter=controlledFighter(p),draw=fighter.system==='bow'&&btn.classList.contains('t6');
+ if(draw)releaseAngles.delete(p);
  sound.unlock();e.preventDefault();btn.setPointerCapture(e.pointerId);pressTouch(e.pointerId,btn);
- if(fighter.system==='bow'&&(heavy||btn.classList.contains('t10'))){
-  // A bottom-row thumb has less space below the button than above it.
+ if(draw||btn.classList.contains('t10')){
+  // Keep downward adjustments within the space below the player's thumb.
   const range=Math.max(70,Math.min(125,btn.offsetWidth*1.9));
   const down=Math.max(16,Math.min(range*25/55,window.innerHeight-e.clientY-7));
-  aimDrags.set(e.pointerId,{p,heavy,start:e.clientY,base:fighter.aim*180/Math.PI,range,down});
+  aimDrags.set(e.pointerId,{p,draw,start:e.clientY,base:fighter.aim*180/Math.PI,range,down});
  }
 });
+function pitchTouch(drag,y){
+ const dy=y-drag.start;
+ if(drag.angle===undefined&&Math.abs(dy)<4)return;
+ const delta=Math.sign(dy)*Math.max(0,Math.abs(dy)-4);
+ const pitch=drag.base+delta*(dy>0?25/drag.down:55/drag.range);
+ drag.angle=Math.max(-55,Math.min(25,Math.round(pitch*2)/2))*Math.PI/180;
+}
 document.addEventListener('pointermove',e=>{
  // The drawing thumb stays captured even when it crosses another button.
  const drag=aimDrags.get(e.pointerId);
- if(drag){
-  const dy=e.clientY-drag.start;
-  if(drag.angle===undefined&&Math.abs(dy)<4)return;
-  const delta=Math.sign(dy)*Math.max(0,Math.abs(dy)-4);
-  const pitch=drag.base+delta*(dy>0?25/drag.down:55/drag.range);
-  drag.angle=Math.max(-55,Math.min(25,Math.round(pitch*2)/2))*Math.PI/180;
-  return;
- }
+ if(drag)return pitchTouch(drag,e.clientY);
  // Allow directional rolls, but never sweep across attacks or the other player's pad.
  const old=pointers.get(e.pointerId);
  if(!old)return;
@@ -875,17 +901,22 @@ function touchUp(e){
  aimDrags.delete(e.pointerId);
  const key=pointers.get(e.pointerId);
  if(key){pointers.delete(e.pointerId);releaseKey(key)}
- const p=keys.findIndex(row=>row[5]===key);
+ const p=drag?.draw?drag.p:keys.findIndex(row=>row[5]===key);
  if(p<0||held.has(key)||[...pointers.values()].includes(key))return;
  const fighter=controlledFighter(p);
  if(e.type==='pointercancel'||e.type==='lostpointercapture'){
   // A system gesture can take the pointer without a deliberate release.
-  taps.delete(key);releaseAngles.delete(p);
-  fighter.queue=fighter.queue.filter(q=>q.letter!=='K');
-  (modal==='dojo'?dojo.d:duel).cancelCharge(fighter);
- }else if(drag?.heavy&&drag.angle!==undefined&&drag.angle!==fighter.aim){
+  taps.delete(key);
+  if(drag?.draw)releaseAngles.delete(p);
+  const route=drag?.draw?'L':'K';
+  fighter.queue=fighter.queue.filter(q=>q.letter!==route);
+  if(fighter.route===route)(modal==='dojo'?dojo.d:duel).cancelCharge(fighter);
+ }else if(drag?.draw){
   // Preserve a final swipe that arrived between simulation ticks.
-  taps.add(key);releaseAngles.set(p,drag.angle);
+  pitchTouch(drag,e.clientY);
+  if(drag.angle!==undefined&&drag.angle!==fighter.aim){
+   taps.add(key);releaseAngles.set(p,drag.angle);
+  }
  }
 }
 for(const name of ['lostpointercapture','pointerup','pointercancel'])document.addEventListener(name,touchUp);
@@ -1036,7 +1067,7 @@ function beginRound(relayHP=0){
    duel.blocking=station.guard;
    fx=new BattleFX([team[0].color,'#ffb951']);
  }else{
-   const aiLevel=voyage?Math.min(6,1+voyage.target):theater||localDuel()?0:versus||stage===campusStage?3:stage+1;
+   const aiLevel=voyage?Math.min(6,1+voyage.target):theater||localDuel()?0:versus||stage===campusStage?4:stage+1;
    duel=new Duel(team[0].id,team[1].id,aiLevel,theater?-1:stage);
    if(team[1].escort)duel.fighters[1].escort=true;
    if(team[1].riverbound)Object.assign(duel.fighters[1],{riverbound:true,stillThreads:reduceMotion});
@@ -1112,7 +1143,7 @@ function eventFX(e){
  if(training()){
    const post=duel.fighters[1];
    if(e.type==='land'&&p===1)post.landedAt=clock;
-   if((e.type==='hit'||e.type==='block')&&p===0){
+   if((e.type==='hit'||e.type==='block'||e.type==='tickDamage')&&p===0){
     post.struckAt=clock;post.impact=e.damage;
     if(e.damage)station.damage.push({x:post.x,y:post.y,t:clock,value:e.damage,dir:e.face,block:e.type==='block'});
     if(e.type==='hit'&&station.pin?.q&&e.route===station.pin.q.keys)station.completed=clock+80;
@@ -1124,6 +1155,7 @@ function eventFX(e){
   if(e.move==='ultimate'){
    takes.push({h:team[p],p,t:0});banner((e.airSuper?pick('空追 · ','Air · '):'')+team[p].ult,90);
   }else if(e.route==='P')banner(tr(guide(team[p]).power.name));
+  else if(e.variant==='headbutt')banner(pick('头槌','Headbutt'),28);
   else if(e.variant==='knee')banner(tr('膝巨'),28);
   else if(e.route==='M')banner(tr(weaponGuide(f).motion.name));
   else if(e.move==='special')banner(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill);
@@ -1148,6 +1180,7 @@ function eventFX(e){
   if(training()&&p===0){if(!station.link)station.ruler=e.rulerMode;station.completed=0;pinRoute()}
   banner(f.id==='sample'?tr(e.rulerMode?'长钢尺 · 可弹反':'指令手枪 · 点射'):
    tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
+ case 'reloadCancel':banner(pick('装填中断','Reload interrupted'),42);break;
  case 'reload':banner(tr('更换弹匣'),28);break;
  case 'rapierReady':banner(pick('飞剑护身','Rapier guard'),42);break;
  case 'rapierLaunch':banner(pick('飞剑追击','Rapier strike'),22);break;
@@ -1331,6 +1364,11 @@ function mindRead(foe){
 const remaining=t=>(Math.ceil(t/6)/10).toFixed(1)+'s';
 function controlLabel(f){
  if(f.grabbed)return tr('被抓住');
+ if(f.frozen)return pick('冰冻 ','Frozen ')+remaining(f.frozen);
+ if(!f.bind&&!f.mute&&!f.daze) {
+  if(f.poison)return pick('中毒 ×','Poison ×')+f.poisonStacks+' '+remaining(f.poison);
+  if(f.burn)return pick('燃烧 ','Burn ')+remaining(f.burn);
+ }
  return [f.daze?pick('眩晕 ','Stun ')+remaining(f.daze):'',f.bind?pick('束缚 ','Bind ')+remaining(f.bind):'',f.mute?pick('禁言 ','Silence ')+remaining(f.mute):''].filter(Boolean).join(' · ');
 }
 function grabHint(f,p) {
@@ -1375,7 +1413,7 @@ function updateHUD(){
   meter.style.width=f.energy+'%';meter.classList.toggle('full',f.energy>=100);
   const cpu=p&&!localDuel();
   if(!cpu)updateInteractPad(duel,p);
-  setText(skill,(cpu?'':hints[p][6]+' ')+(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill)+(f.cd?' '+Math.ceil(f.cd/60)+'s':''));
+  setText(skill,(cpu?'':hints[p][6]+' ')+(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill)+(f.cd?' '+remaining(f.cd):''));
   const sealed=f.silence>0||f.mute>0;
   skill.classList.toggle('cool',f.cd>0||sealed);
   const power=guide(team[p]).power;
@@ -1410,12 +1448,6 @@ function updateHUD(){
   setText(ult,prompt);
   ult.classList.toggle('ready',counter||ready&&!incoming||!!f.beast);
   if(!cpu){
-   const heavy=$('#touch .pad'+p+' .t5');
-   if(heavy){
-    heavy.classList.toggle('charging',!!f.charging);
-    heavy.classList.toggle('charged',f.charging&&f.charge>=1);
-    if(f.charging)heavy.style.setProperty('--fill',Math.round(100*f.charge)+'%');
-   }
    const button=$('#touch .pad'+p+' .t7');
    if(button){
     const action=f.beast?tr('还原'):counter?tr('反制'):tr('必');

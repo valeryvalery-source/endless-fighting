@@ -114,21 +114,25 @@ for(const stage of [2,6])for(const id of ['leo','river','lee','leoni','x']){
   a.x=p.x-22;b.x=p.x+22;
   a.y=b.y=p.y;a.platform=b.platform=p;
   a.energy=100;
-  const events=d.step(id==='leo'?{special:true}:{ultimate:true});
-  for(let i=0;i<140;i++)events.push(...d.step());
+  const events=[];
+  for(let i=0;i<141;i++)events.push(...d.step(id==='leo'?linkInputs('leo',i)[0]:{ultimate:i===0}));
   const hits=events.filter(e=>e.type==='hit');
-  if(id==='leo')assert.equal(hits[0]?.kind,'trap');
+  if(id==='leo')assert.equal(hits.at(-1)?.kind,'trap');
   else assert(hits.at(-1)?.finisher,id);
 }
 
 {
-  const {b,d,step,p}=ride(6,'leo');
-  step({special:true});
-  for(let i=0;i<16;i++)step({});
-  const trap=d.projectiles.find(e=>e.kind==='trap'),offset=trap.x-p.x;
-  b.x=trap.x;
+  const {a,b,d,step,p}=ride(6,'leo');
+  a.x=p.x-31;b.x=p.x+31;
+  b.platform=p;b.y=p.y;
+  for(let t=0;t<100&&!d.projectiles.some(e=>e.kind==='trap');t++)
+    step(linkInputs('leo',t)[0]);
+  const trap=d.projectiles.find(e=>e.kind==='trap');
+  assert(trap&&trap.platform===p);
+  const offset=trap.x-p.x,prior=b.hp;
+  b.platform=null;b.y=303;b.x=trap.x;
   for(let i=0;i<60;i++)step({});
-  assert.equal(b.hp,b.maxHp);
+  assert.equal(b.hp,prior);
   near(trap.x-p.x,offset);
   b.platform=p;b.y=p.y;b.x=trap.x;
   assert(step({}).some(e=>e.type==='hit'&&e.kind==='trap'));
@@ -137,7 +141,7 @@ for(const stage of [2,6])for(const id of ['leo','river','lee','leoni','x']){
 // Include platform motion through the bow's release delay.
 for(const id of ['jessie','lily'])for(const side of [0,1]){
   const {a,d,step}=ride(4,id,side);
-  for(let i=0;i<44;i++)step({heavy:true,aimAngle:.3});
+  for(let i=0;i<44;i++)step({special:true,aimAngle:.3});
   const {points}=aimGuide(a);
   let seen=false;
   for(let i=0;i<55;i++){

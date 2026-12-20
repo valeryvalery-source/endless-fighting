@@ -22,10 +22,9 @@ function crew(v){
 }
 function packs(v){
  const complete=v.collectionSize===v.cast.length;
- const local=v.pool.some(id=>v.route.members.includes(id));
  const rule=v.all?pick('全解锁已开启。可自由体验全部队员与关卡，暂停发放和开启卡包。','All access is on. All fighters and stages are available. Rewards and draws are paused.'):
   complete?pick('五支舰队已全部招募完毕。切换航线，调整各舰的出战顺序。','All five crews are complete. Choose a ship to set its fighting order.'):
-  pick('远征或单人关卡首通奖励一包。每包随机招募一人，集齐即止。','First clears in Voyage or Arcade earn one pack. Each draw recruits a new fighter.');
+  pick('远征或单人关卡首通奖励一包。每包从所有阵营等概率抽取一名未招募角色。','First clears in Voyage or Arcade earn a pack. All unrecruited fighters have equal odds.');
  const buttonText=v.all||complete?pick('查看编队','View crew'):v.packs?pick('开一包','Open pack'):pick('前往任务','To mission');
  const roster=v.routes.map((r,i)=>{
   const owned=v.records[i].owned;
@@ -34,10 +33,10 @@ function packs(v){
    return '<div title="'+h.name+'" class="d-tile '+(owned.includes(id)?'':v.all?'borrowed':'unclaimed')+'">'+v.portrait(h.i)+(!v.all&&!owned.includes(id)?icon('lock'):'')+'</div>';
   }).join('')+'<small>'+owned.length+'/'+r.members.length+'</small></div>';
  }).join('');
- const details=v.all||complete?'':local?pick('优先招募','First pick')+' · '+v.route.ship:pick('本舰已满，支援其他舰队','Crew full. Recruiting for other ships.');
- return '<div class="d-store"><div class="d-pouch"><canvas width="96" height="120"></canvas><b>× '+number(v.packs)+'</b></div>'+
+ const details=v.all||complete?'':'<div class="d-note">'+pick('单卡概率','Odds each')+'<br>1 / '+v.pool.length+'</div>';
+ return '<div class="d-store"><div class="d-pouch"><canvas width="96" height="120"></canvas><b>× '+number(v.packs)+'</b>'+details+'</div>'+
  '<section><h3>'+pick('已招募 ','Recruited ')+v.collectionSize+' / '+v.cast.length+'</h3>'+roster+'</section></div>'+
- '<p>'+rule+'</p><div class="d-note">'+details+'</div><div class="d-actions">'+
+ '<p>'+rule+'</p><div class="d-actions">'+
  button('toggle',v.all?pick('恢复正常进度','Restore progress'):pick('全解锁','Unlock all'),'d-secondary')+
  button(v.all||complete?'crew':v.packs?'draw':'cancel',buttonText,'v-go')+'</div>';
 }

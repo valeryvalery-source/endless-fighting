@@ -47,16 +47,21 @@ for(const id of recruits)for(const side of [0,1])for(const foe of Object.keys(Fi
 // the truce, and it disables attacking without disabling defensive movement.
 for(const lead of [0,1]){
   const d=new Duel('leo','lily'), [a,b]=d.fighters;
-  a.hp=b.hp-16-lead;
   b.energy=100;
-  d.step({special:true});
-  for(let t=0;t<80;t++)d.step();
-  const trap=d.projectiles[0];
-  assert.equal(trap.kind,'trap');
-  b.x=trap.x;
+  // Plant it with a real burst and charged headbutt at the arena edge.
+  b.x=616;a.x=b.x-62;
+  for(let t=0;t<100&&!d.projectiles.some(p=>p.kind==='trap');t++)
+    d.step(...linkInputs('leo',t));
+  const trap=d.projectiles.find(p=>p.kind==='trap');
+  assert(trap&&Math.abs(trap.x-b.x)<1&&!b.stun&&!b.silence);
+  const prior=b.hp;
+  a.hp=prior-10-lead;
   d.step({},{jump:true});
-  assert.equal(d.projectiles[0],trap);
+  while(d.freeze)d.step();
+  d.step();
+  assert(b.y<303&&d.projectiles.includes(trap));
   while(b.y<303)d.step();
+  assert.equal(prior-b.hp,10);
   assert.equal(b.hp-a.hp,lead);
   assert(!d.projectiles.length);
   assert.equal(b.silence,120*lead);
@@ -67,8 +72,8 @@ for(const lead of [0,1]){
   assert.equal(b.pose,'guard');
   for(let t=0;t<8;t++)d.step({},attack);
   const x=b.x;
-  d.step({},{...attack,right:true});
-  assert(b.x>x);
+  d.step({},{...attack,left:true});
+  assert(b.x<x);
   d.step({},{...attack,jump:true});
   assert(b.y<303);
   while(b.silence){
@@ -83,8 +88,8 @@ for(const lead of [0,1]){
 {
   const d=new Duel('leo','pan'), [a,b]=d.fighters;
   a.hp=30;
-  for(let t=0;t<60;t++)d.step({heavy:t===0});
-  assert.equal(a.ammo,a.mag-3);
+  for(let t=0;t<60;t++)d.step({special:t===0});
+  assert.equal(a.ammo,a.mag-4);
   assert(b.hp<b.maxHp&&!b.silence);
 }
 
@@ -93,7 +98,7 @@ for(const side of [0,1]){
   const a=d.fighters[side],b=d.fighters[1-side];
   a.x=side?520:120;b.x=a.x+a.face*400;
   const step=keys=>side?d.step({},keys):d.step(keys);
-  for(let t=0;t<43;t++)step({heavy:true,aimAngle:-Math.PI/6});
+  for(let t=0;t<43;t++)step({special:true,aimAngle:-Math.PI/6});
   const {points,bounces}=aimGuide(a);
   assert.equal(bounces[0].element.kind,'mirror');
   let rebounded=false;
@@ -115,7 +120,7 @@ for(const side of [0,1])for(const gap of [44,260,556]){
     const key={special:frame===0};
     const tick=side?d.step({},key):d.step(key);
     for(const e of tick){
-      if(e.type==='fire')assert.equal(a.action.time,e.kind==='chicken'?9:24);
+      if(e.type==='fire')assert.equal(a.action.time,e.kind==='chicken'?9:27);
       if(e.type==='hit'&&e.kind==='chicken')assert(!b.mute);
     }
     events.push(...tick);

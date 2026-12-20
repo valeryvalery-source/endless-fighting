@@ -77,7 +77,7 @@ window.moveEnglish = {
   "双羽回响": "Twin Echoes",
   "两支弧线箭连续挑飞对手": "Launch twice with arcing arrows",
   "弓弦回弹": "Bow Recoil",
-  "轻点速射，追击后以弓身打飞": "Snap off a shot, chase and strike with the bow",
+  "弓身重砸，追击后将对手打飞": "Smash with the bow, then chase and launch",
   "跳板连珠": "Gate Volley",
   "近身挑起后连发两支星门箭": "Launch up close and fire two gate arrows",
   // lee
@@ -264,8 +264,6 @@ window.moveEnglish = {
     "Heavy has a 25% chance to stun, and the Super finisher has a 50% chance. At 3 Momentum, add a jab. At 6, boost Heavy.");
   tip("按住重击蓄力，松开射击。按换弹键主动装填，弹匣耗尽后自动装填。",
     "Hold Heavy to charge and release to fire. Reload manually or let the gun reload when empty.", gun);
-  tip("按住重击拉弓，上下调角，松开发箭，武器键收弓。箭飞得越远伤害越高（最多+60%），可借上方和两侧的反射板反弹两次。",
-    "Hold Heavy to draw, aim up or down and release to fire. Press Weapon to cancel. Arrows gain up to 60% damage with distance and can bounce twice off the top and side mirrors.");
   tip("地面重击「膝巨」近身膝顶，不耗弹。空中重击三连射，按武器动作键换弹。",
     "Ground Heavy uses Knee Strike at close range for no ammo. Air Heavy fires three shots. Press Weapon to reload.", gun);
   tip("巨剑出招慢、距离远。轻击突刺，重击劈砍。剑身攻击无法弹反，有 75% 概率破盾并击晕 0.5 秒。按 E / 6 切换手枪。",
@@ -274,8 +272,12 @@ window.moveEnglish = {
     "E / 6 swaps weapons. Reload with the pistol or parry with the ruler. Every third landed move drops a ruler from above.", gun);
   tip("月牙双剪第二剪束缚对手1秒。受击前按弹反键格开攻击，再按重击突进反击。",
     "The second cut of Twin Crescents binds for 1s. Parry just before impact, then press Heavy to dash in and counter.", blade);
-  tip("陷阱持续6秒。结算后若对手生命仍高于里奥，被动「长谈」触发「硫磺早晨」，感化对手并禁攻2秒。",
-    "Traps last 6s. If the target still has more HP than Leo after a hit, Long Talk triggers Sulfur Morning and stops them attacking for 2s.", gun);
+  tip("轻击挥弓，重击蓄力砸击。按住 L 瞄准，松手射箭。命中有 60% 概率触发燃烧、冰冻或眩晕。",
+    "Light swings the bow. Charge Heavy to smash. Hold L to aim, release to shoot. Clean hits have a 60% chance to burn, freeze or stun.");
+  tip("轻击挥刀，重击蓄力斩。按住 L 瞄准，松手射毒箭。未格挡时每箭叠一层毒，持续 406 帧，再次命中刷新。",
+    "Light slashes. Charge Heavy for a blade strike. Hold L to aim a venom arrow. Each unblocked arrow stacks poison and refreshes its 406 frames.");
+  tip("K 蓄力头槌，L 四连射。射中后接半蓄头槌埋雷。踩雷后生命值仍高于里奥的对手禁攻 2 秒。",
+    "K charges a headbutt. L fires a burst. Follow with a half-charged headbutt to plant a mine. Victims still above Leo’s HP cannot attack for 2s.", gun);
   tip("积蓄星轨可追加电针。「生命回路」回复5点生命，必杀「心室风暴」回复9点。",
     "Build Stars for extra electric needles. Life Circuit restores 5 HP and Cardiac Storm restores 9 HP.", orbit);
   tip("持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。",

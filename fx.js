@@ -85,6 +85,11 @@
   // Three-bit rows, doubled for legibility at 640 × 360. Keep the label
   // upright even when the weapon, player and ballistic path are mirrored.
   const aimDigits=['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717'];
+  function pixelDigit(c,x,y,digit){
+    const glyph=aimDigits[digit];
+    for(let j=0;j<5;j++)for(let k=0;k<3;k++)
+      if(glyph[j]&(4>>k))box(c,x+2*k,y+2*j,2,2,white);
+  }
   function aimLabel(c,x,y,angle,color,charge) {
     const n=round(-angle*1800/PI)/10;
     const digits=String(abs(n));
@@ -101,9 +106,7 @@
     u+=n?8:4;
     for(const d of digits) {
       if(d==='.'){box(c,u,top+11,2,2,white);u+=4;continue}
-      const glyph=aimDigits[d];
-      for(let j=0;j<5;j++)for(let k=0;k<3;k++)
-        if(glyph[j]&(4>>k))box(c,u+k*2,top+3+j*2,2,2,white);
+      pixelDigit(c,u,top+3,d);
       u+=8;
     }
     box(c,u,top+3,4,4,white);
@@ -324,6 +327,103 @@
     box(c,-9,y-1,19,4,ink);
     box(c,-8,y,17,2,'#554471');
     box(c,-8,y,17*clamp(ratio),2,color);
+  }
+  // Arrow ailments attach to the target, even after a return. The ice
+  // surrounds the feet, fire hugs the flanks and venom has a stack counter.
+  const venom='#bdff57';
+  function arrowsOnTarget(c,f,t,span){
+    const tick=reduced?0:t, w=f.beast?36:19;
+    c.save();
+    c.translate(round(f.x),round(f.y));
+    if(f.burn){
+      c.save();
+      c.globalAlpha*=clamp(f.burn/8);
+      for(const s of [-1,1]){
+        const x=s*w;
+        glow(c,x,-17,17,23,ember);
+        for(let i=0;i<3;i++){
+          const z=tick*.19+i*2+s,u=x+s*(i-1)*6;
+          const height=(i===1?31:16)+7*sin(z);
+          const dx=5*sin(z*.7);
+          // Bend each tongue independently. The yellow cores dart upward
+          // from the base while the tips drift with the fighter's gait.
+          for(let j=0;j<height;j++){
+            const q=j/height,px=u+q*(dx+4*sin(z-7*q)),py=-5-j;
+            const r=round((i===1?6:4)*clamp(1-q)*(.63+.37*sin(6*q)));
+            box(c,px-r-1,py,2*r+3,1,ember);
+            box(c,px-r,py,2*r+1,1,q<.33?gold:flame);
+            if(q<.47)box(c,px-1,py,3,1,q<.15?white:gold);
+          }
+          const age=(tick*1.25+i*13+4*s+40)%40;
+          box(c,u+dx,-height*.6-age,2,3,i?gold:flame);
+        }
+      }
+      c.restore();
+    }
+    if(f.frozen){
+      c.save();
+      c.globalAlpha*=clamp(f.frozen/5);
+      // Keep the blade and the eyes readable through a pair of broken facets.
+      arc(c,0,0,w+8,5,blue,PI*.04,PI*.92,2);
+      for(const s of [-1,1])for(let j=0;j<2;j++){
+        const x=s*(w-11*j), y=-1-j, h=(j?21:44)*(f.beast?1.27:1);
+        const u=x+(j?-4:7)*s;
+        shard(c,x,y,u-x,-h,11,indigo);
+        shard(c,x,y-1,u-x,-h+1,8,blue);
+        line(c,x-3*s,y-4,u,y-h,ice,2);
+        line(c,x+4*s,y-9,u,y-h,white);
+        star(c,u,y-h,2+round(sin(.23*tick+s+j)),4,white);
+      }
+      durationBar(c,2,f.frozen/(span.frozen||f.frozen),ice);
+      c.restore();
+    }
+    if(f.poison){
+      const edge=w+13;
+      const side=f.x<edge+14?1:f.x>626-edge?-1:-f.face;
+      c.translate(side*edge,-(f.beast?71:47));
+      for(let i=0;i<4;i++){
+        const a=(tick*.61+9*i)%37,r=1+i%3;
+        const u=sin(a*.19+i)*5+side*(i%2?6:-6),v=46-a;
+        oval(c,u,v,r+1,r+1,ink);
+        oval(c,u,v,r,r,venom);
+        box(c,u-1,v-1,2,1,white);
+      }
+      // Skull and count use whole pixels and stay upright on both sides.
+      const digits=String(f.poisonStacks||1),x=-4*digits.length;
+      box(c,x-9,-7,19+8*digits.length,15,ink);
+      oval(c,x-2,-2,5,4,venom);
+      box(c,x-5,1,7,4,venom);
+      for(const u of [-5,-1]){
+        box(c,x+u,-2,3,3,ink);
+        box(c,x+u+1,3,1,2,ink);
+      }
+      for(let i=0;i<digits.length;i++)pixelDigit(c,x+6+8*i,-5,digits[i]);
+      durationBar(c,7,f.poison/(span.poison||f.poison),venom);
+    }
+    c.restore();
+  }
+  function arrowBurst(c,e,k){
+    const frost=e.type==='frozen',toxic=e.type==='poison';
+    const r=6+(reduced?13:27)*ease(k),len=(frost?12:9)*(1-k);
+    for(let i=0;i<6;i++){
+      const a=i*PI/3-PI/2,x=cos(a),y=sin(a);
+      if(toxic){
+        const v=r*y-k*11;
+        arc(c,r*x,v,len*.55+1,len*.55+1,venom,0,TAU,2);
+        star(c,r*x-2,v-2,1,1,white);
+      }else if(frost){
+        line(c,x*r*.6,y*r*.6,x*r,y*r,blue,3);
+        for(const s of [-1,1]){
+          line(c,x*r,y*r,x*r-cos(a+s*.72)*len,y*r-sin(a+s*.72)*len,ice,2);
+        }
+        star(c,x*r,y*r,3,3,white);
+      }else{
+        const v=r*y-k*21;
+        shard(c,r*x,v,-x*8,-2*len,6,ember);
+        shard(c,r*x,v,-x*6,-1.55*len,4,flame);
+        shard(c,r*x,v,-x*4,-len,2,gold);
+      }
+    }
   }
   function dazed(c,f,age,duration) {
     if(!f.daze||f.pose==='ko'||f.pose==='win')return;
@@ -2377,18 +2477,33 @@
   }
   function sulphur(c,p) {
     const {age,r}=p,t=reduced?0:age;
+    const delay=p.item?.start,arming=age<delay;
     glow(c,0,-3,r+8,13,gold);
     oval(c,0,0,r,6,ink);
     arc(c,0,0,r,6,ember,0,TAU,2);
     arc(c,0,0,r-3,4,gold,t*.06,4.8,2);
-    for(let j=0;j<6;j++){
+    if(arming){
+      // The bar empties at the first live tick. Use the actual arming
+      // delay so the warning also pauses with hitstop and follows a deck.
+      const left=1-age/delay,tint=left>.33?gold:crimson;
+      for(const s of [-1,1]){
+        const x=s*(r+(reduced?0:round(13*left)));
+        for(const d of [-1,1]){
+          line(c,x,-6,x+s*6,-6+d*6,ink,6);
+          line(c,x,-6,x+s*6,-6+d*6,tint,4);
+          line(c,x,-6,x+s*6,-6+d*6,white);
+        }
+      }
+      box(c,-16,8,32,6,ink);
+      for(let j=0;j<6;j++)box(c,-14+5*j,9,4,4,j*delay<6*(delay-age)?tint:'#572538');
+    }else for(let j=0;j<6;j++){
       const a=t*.04+j*PI/3;
       diamond(c,r*cos(a),6*sin(a),2,gold);
       const rise=(j*11+t)%32;
       shard(c,(r-2)*cos(j*2.4)+2*sin(a),-rise*.54,1,-4,2-rise/17,j%2?flame:gold);
     }
     diamond(c,0,-8,9,ink);
-    diamond(c,0,-8,7,gold,ink);
+    diamond(c,0,-8,7,arming?white:gold,arming?ember:ink);
     box(c,-1,-12,3,5,white);box(c,-1,-6,3,2,white);
   }
   function tidalArrow(c,t,giant,charge) {
@@ -2715,6 +2830,21 @@
         shard(c,-2,s*r,-17*q,s*2,2,q===1?gold:pal.color);
       }
       arc(c,0,0,r,r,q===1?gold:white,-1.1,2.2);
+    }
+    // Distinguish a coated skill arrow from a volley before it lands.
+    if(kind==='arrow'&&p.item?.coating){
+      const phase=reduced?0:t*.29;
+      for(let i=0;i<3;i++){
+        const y=9*sin(phase+i*TAU/3),x=-13-i*10;
+        if(id==='lily'){
+          oval(c,x,y,3,3,ink);
+          oval(c,x,y,2,2,venom);
+          box(c,x-1,y-1,2,1,white);
+        }else{
+          diamond(c,x,y,3,ink);
+          diamond(c,x,y,2,[flame,cyan,gold][i]);
+        }
+      }
     }
     if(kind==='particle'){
       particle(c,p,id,t);
@@ -3128,11 +3258,56 @@
     star(c,x,y,(power?12:7)*(1-k),5*(1-k),white);
   }
 
+  function archerCut(c,e,k){
+    const lily=e.id==='lily',heavy=e.route?.endsWith('K')||e.finisher;
+    const r=e.reach,down=heavy||(lily&&e.variant==='cross');
+    if(!lily&&e.variant==='jab'){
+      // Straight jab with the limbs of Jessica’s bow.
+      const x=r-3+6*ease(k);
+      for(const s of [-1,1]){
+        line(c,x-9,s*15,x,0,blue,3);
+        line(c,x-9,s*15,x,0,white);
+        shard(c,x-6,s*7,-22*(1-k),s*3,3,cyan);
+      }
+      star(c,x,0,8*(1-k),6*(1-k),gold);
+      return;
+    }
+    const dir=down?1:-1,h=heavy?39:27;
+    const color=lily?colors.lily:cyan;
+    crescent(c,10,0,r-6,h,-dir*1.28,dir*2.49,heavy?6:4,k,color,white);
+    if(lily){
+      crescent(c,10,0,r-11,h-5,-dir*1.38,dir*2.46,2,k,'#ff7879',ice);
+      if(!reduced)for(let i=0;i<3;i++){
+        const a=dir*(k*1.55-.96+i*.54);
+        arc(c,7+(r+3)*cos(a),h*sin(a),i+1,i+1,aqua);
+      }
+    }else{
+      // The gold bowstring trails the blue edge on the return swing.
+      const a=dir*(ease(k*1.3)*2.19-1.18);
+      const u=10+(r-7)*cos(a),v=h*sin(a);
+      line(c,26,-dir*h*.45,u,v,gold);
+      diamond(c,u,v,4,gold);
+    }
+  }
+
   function swing(c,e,k) {
     if(e.route==='M'&&!e.ruler)return launcher(c,e,k);
     c.scale(e.face,1);
     if(e.aim)c.rotate(e.aim);
     if(e.ruler||e.variant==='thrust'||e.variant==='cleave')return steelContact(c,e,k);
+    if(e.variant==='headbutt'){
+      const x=e.reach-7+9*ease(k);
+      arc(c,x-8,-4,10,20,flame,-1.23,2.46,5);
+      arc(c,x-8,-4,10,20,gold,-1.23,2.46,3);
+      arc(c,x-8,-4,11,20,white,-1.05,2.1);
+      for(const s of [-1,1]){
+        shard(c,x-5,-4+s*15,-29*(1-k),s*4,4,gold);
+        shard(c,x-7,-4+s*14,-19*(1-k),s*3,2,white);
+      }
+      star(c,x+3,-4,11*(1-k),7*(1-k),white);
+      return;
+    }
+    if((e.id==='jessie'||e.id==='lily')&&e.route!=='AJ'&&e.route!=='AK')return archerCut(c,e,k);
     if(e.variant==='knee'){
       const x=48-4*ease(k),y=-11*ease(k*3);
       crescent(c,8,2,48,34,1.41,-2.03,4,k,mint,white);
@@ -3195,10 +3370,9 @@
       arc(c,0,0,r,r,color,0,TAU,2);
       arc(c,0,0,r+6,r+6,white,age*.28,2.1);
     }
-    const gun=id==='sample'||id==='nikolaos'||(id==='pan'&&ultra);
+    const gun=id==='sample'||id==='nikolaos'||id==='leo'||(id==='pan'&&ultra);
     if(gun) reticle(c,0,0,r+8,color,k*.7);
     if(id==='jessie') arc(c,32,0,r*.31,r,color,0,TAU,2);
-    if(id==='leo')arc(c,64,42,23,6,gold,age*.18,k*TAU,2);
     if(id==='lily')for(let j=0;j<4;j++)
       arc(c,19+j*8,22-age*4-j*7,j+2,j+2,color);
     if(id==='tony')bolt(c,-19,-27,34,0,age,crimson);
@@ -3825,7 +3999,8 @@
         const pos={id,owner,face};
         switch(type) {
           case 'link':
-            this.add('synergy',x,y,21,colors[id]||color,pos);
+            // Leave the defender and the mine warning in front of the crown.
+            this.add('synergy',x,y,21,colors[id]||color,{...pos,front:id!=='leo'});
             break;
           case 'haul':{
             const stage=e.phase,wet=stage==='quake';
@@ -3900,6 +4075,10 @@
             this.scatter(x,y,12,[light,white,gold],4,-.12);
             break;
           }
+          case 'frozen':case 'burn':case 'poison':
+            this.controlSpan[owner][type]=e.duration;
+            this.add(type,x,y,reduced?9:18,type==='frozen'?ice:type==='burn'?flame:venom);
+            break;
           case 'daze': case 'mute': case 'bind':
             this.controlSpan[owner][type]=e.duration;
             if(type==='daze')this.dazeAt[owner]=this.time;
@@ -3947,7 +4126,7 @@
             this.add('orbit',f.x,f.y-42,15,color,{...pos,front:false});
             break;
           case 'charge':
-            if(f.system==='bow')this.add('gate',f.x+face*42*cos(f.aim),f.y-42+42*sin(f.aim),12,color,{...pos,aim:f.aim});
+            if(f.drawing)this.add('gate',f.x+face*42*cos(f.aim),f.y-42+42*sin(f.aim),12,color,{...pos,aim:f.aim});
             else {
               this.add('chargedRelease',x,y,12,gold,{...pos,charge:1,front:false});
               for(const s of [-1,1])this.scatter(x+s*29,y+32,5,[color,gold,white],3,-.1);
@@ -3992,7 +4171,7 @@
             });
             break;
           case 'fire': {
-            if(kind==='gravity'||kind==='beacon'||kind==='ruler') break;
+            if(kind==='gravity'||kind==='beacon'||kind==='ruler'||kind==='trap') break;
             if(kind==='ball'&&e.route==='K'){
               this.scatter(x,y,6,[gold,white,flame],4);
               break;
@@ -4171,6 +4350,7 @@
         c.translate(round(e.x),round(e.y));
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
+          case 'frozen':case 'burn':case 'poison':arrowBurst(c,e,k);break;
           case 'synergy':skillLink(c,e,k);break;
           case 'rapierImpact':rapierImpact(c,e,k);break;
           case 'haulBeat':haulBeat(c,e,k);break;
@@ -4460,6 +4640,7 @@
       if(front)for(const f of duel.fighters) {
         if(f.daze)dazed(c,f,t-this.dazeAt[f.side],this.controlSpan[f.side].daze);
         if(f.pose!=='ko'&&f.pose!=='win') {
+          if(f.frozen||f.burn||f.poison)arrowsOnTarget(c,f,t,this.controlSpan[f.side]);
           if(f.bind)bound(c,f,this.controlSpan[f.side],t);
           if(f.mute||f.silence)silence(c,f,this.controlSpan[f.side]);
         }
