@@ -1055,6 +1055,11 @@
       a(lemon,0,-14,4,-15,5,-13,2,-12);
     }
   }
+  // Coordinates are fighter-local. The combat ray pivots 42 px above
+  // the feet, so the same rotation works on either side of the arena.
+  function aimPoint(x,y,rad) {
+    return [x*cos(rad)-(y+42)*sin(rad),-42+x*sin(rad)+(y+42)*cos(rad)];
+  }
   function energyBow(x,y,angle,t,pull,released) {
     at(x,y);
     const a=axis(0,0,cos(angle),sin(angle));
@@ -1080,7 +1085,8 @@
     } else {
       a(ghost[4],-1,-20,2,-15,5,-1,0,18,-1,19,1,0);
     }
-    tile(ghost[3],4,0,4);tile(white,5,0,2);
+    tile(ghost[3],4*cos(angle),4*sin(angle),4);
+    tile(white,5*cos(angle),5*sin(angle),2);
   }
 
 
@@ -1508,6 +1514,17 @@
     const bow=id==='jessie', sample=id==='sample', zoe=id==='zoe', rift=id==='x';
     const burst=pan&&k>=10&&k<=31;
     if(burst&&k%3===0) {x-=3;y-=2;degrees-=7;cx-=2;}
+    const bowBack=u-x;
+    if(bow&&Number.isFinite(f.aim)) {
+      // Retain the keyed draw distances and recoil, but direct each
+      // volley through the hand grip on the locked firing line.
+      const weight=band(0,10,49,65);
+      const [gripX,gripY]=aimPoint(30,-42,f.aim);
+      const [pullX,pullY]=aimPoint(30-bowBack,-42,f.aim);
+      x=round(mix(x,pullX,weight));y=round(mix(y,pullY,weight));
+      u=round(mix(u,gripX,weight));v=round(mix(v,gripY,weight));
+      degrees=mix(degrees,f.aim*180/PI,weight);
+    }
     const rad=degrees*PI/180;
     let bx=-stride, by=-5, fx=stride-4+step, fy=-5;
     let kx=round((fx+hx)*.5+9),ky=round((hy+fy)*.5-2);
@@ -1628,23 +1645,28 @@
         a(white,16,-6,65,-5,16,-4);
       }
     } else if(bow) {
-      const release=[12,19,26,32,47].some(n=>k>=n&&k<n+3);
+      const release=f.action?.def?.shots?.some(s=>k>=s.start&&k<s.start+3)??
+        [12,17,22,27,32,47].some(n=>k>=n&&k<n+3);
       const giant=band(32,42,49,59);
-      energyBow(u,v,rad,t,clamp((u-x-6)/21),release);
+      energyBow(u,v,rad,t,clamp((bowBack-6)/21),release);
       if(giant>.02) {
         at(u,v);
+        const a=axis(0,0,cos(rad),sin(rad));
+        const point=(l,r)=>[l*cos(rad)-r*sin(rad),l*sin(rad)+r*cos(rad)];
         for(const d of [-1,1]) {
-          const h=round(25+17*giant);
-          poly(ghost[2],8,0,16,d*14,-20,d*h,-9,d*19);
-          poly(ghost[3],11,d*5,13,d*15,-17,d*h,-4,d*22);
-          path(ice,7,0,11,d*14,-19,d*h);
-          if(k<47)line(white,-19,d*h,x-u,y-v);
-          for(let j=0;j<3;j++)line(ghost[4],8-j*6,d*(24+j*6),16-j*6,d*(15+j*6));
+          // Fold the lower wing just enough to clear the ground.
+          const h=min(round(25+17*giant),d<0?42:floor((-v-3+19*sin(rad))/cos(rad)));
+          a(ghost[2],8,0,16,d*14,-20,d*h,-9,d*19);
+          a(ghost[3],11,d*5,13,d*15,-17,d*h,-4,d*22);
+          path(ice,...point(7,0),...point(11,d*14),...point(-19,d*h));
+          if(k<47)line(white,...point(-19,d*h),x-u,y-v);
+          const ribs=d<0?1:min(1,(-v-4)/36);
+          for(let j=0;j<3;j++)line(ghost[4],...point(8-j*6,d*(24+j*6)*ribs),...point(16-j*6,d*(15+j*6)*ribs));
         }
         if(k<=48) {
-          const p=k>=47?5:x-u;
-          poly(ghost[3],p,-3,18,-3,12,-9,36,0,12,9,18,3,p,3);
-          poly(white,p,-1,22,-2,18,-5,32,0,18,5,22,2,p,1);
+          const p=k>=47?5:-bowBack;
+          a(ghost[3],p,-3,18,-3,12,-9,36,0,12,9,18,3,p,3);
+          a(white,p,-1,22,-2,18,-5,32,0,18,5,22,2,p,1);
         }
       }
     } else if(medic) {
@@ -1995,12 +2017,53 @@
     return shearPose(ready,keys,k,end);
   }
 
+  // Recoil, buckle, then sway on planted feet. Wrists and head lag behind
+  // the shoulders. Use stun progress so hitstop also freezes the stagger.
+  function dazeMotion(p) {
+    const phase=3*PI*p, weight=1-ease((p-.8)/.2);
+    const sway=-cos(phase), drag=-cos(phase-.85);
+    const sink=(.25+.75*ease(p/.2))*(.8-.2*cos(phase*2));
+    return {weight,sway,drag,sink,drop:sink*weight,tilt:weight*(.23*sink+.24*drag)};
+  }
+
+  // Tilt only the head around the neck, keeping a crisp native-pixel grid.
+  // The output buffer is free until expose() outlines the finished pose.
+  function dazedHead(id,x,y,t,wind,tilt) {
+    pixels.set(base);
+    base.fill(0);
+    if(id==='yang')yangFace(0,0,t,wind,true);
+    else {at(0,0);face(id,t,wind,true);}
+    const a=cos(tilt), b=sin(tilt);
+    for(let j=-34;j<=20;j++)for(let i=-34;i<=34;i++) {
+      const c=base[(Y+round(a*j-b*i))*W+X+round(a*i+b*j)];
+      if(c)pixels[(Y+y+j)*W+X+x+i]=c;
+    }
+    base.set(pixels);
+  }
+
   function drawYang(pose,tick,p,f) {
     const t=tick*PI/38,bob=sin(t),walk=pose==='walk',fall=pose==='ko',hurt=pose==='hurt';
     const air=pose==='jump'||(strikes.includes(pose)&&(f.variant==='air'||f.route==='AJ'||f.route==='AK'));
     const gait=walk?tick*PI/11:0,step=sin(gait),lift=walk?cos(gait):0;
     const ready=[0,cos(t),-39+bob+abs(step)*2,1+step*3,14+step*3,-40+2*bob,-48+3*cos(t)+5*step,12+2*sin(t+.4),0];
-    const [,hx,hy,lean,x,y,angle,gap,stride]=yangMove(pose,p,f,ready).map(round);
+    const daze=pose==='daze'&&dazeMotion(p);
+    let frame=yangMove(pose,p,f,ready);
+    if(daze) {
+      const {sway,sink,drag,weight}=daze;
+      // Keep both hands on the loops and let the closed shears hang low.
+      frame=shearTween(ready,[0,3*sway,-39+9*sink,3+8*sway,
+        14+11*sway+4*drag,-35+8*sink,21+5*drag,2,0],weight);
+    }
+    if(f.aiming || (f.aim && strikes.includes(pose))) {
+      // Turn the shared handle pivot. Keep an open blade above the floor.
+      if(f.aiming)frame=[0,frame[1],frame[2],frame[3],16,-42,0,10,0];
+      const pitch=f.aim||0;
+      [frame[4],frame[5]]=aimPoint(frame[4],frame[5],pitch);
+      frame[6]+=pitch*180/PI;
+      const lower=frame[6]+frame[7];
+      frame[5]=min(frame[5],-3-11*sin(frame[6]*PI/180)-37*sin(lower*PI/180));
+    }
+    const [,hx,hy,lean,x,y,angle,gap,stride]=frame.map(round);
     const cx=hx+lean,cy=hy-20+round(abs(lean)*.23);
     const gust=air?.72:walk?.55:min(1,abs(stride)/11);
     const wind=fall?0:gust;
@@ -2017,7 +2080,8 @@
     yangLeg(hx+3,hy,...front,false);
     yangArm(cx,cy,...hands[0],true);
     yangDress(hx,hy,cx,cy,t,wind,air?14:0);
-    yangFace(cx+2,cy-1,t,wind,hurt||fall);
+    if(daze)dazedHead('yang',cx+2,cy-1+round(3*daze.drop),t,wind,daze.tilt);
+    else yangFace(cx+2,cy-1,t,wind,hurt||fall);
     yangArm(cx,cy,...hands[1],false);
     const flash=(strikes.includes(pose)||pose==='ultimate')&&gap<=1;
     shearBlade(px,py,rad-gap*PI/180,-1,flash);
@@ -2047,7 +2111,8 @@
     const handgun=x&&f.gunMode&&!special;
     const gun=sample||medic||handgun;
     const walk=pose==='walk',jump=pose==='jump',hurt=pose==='hurt',down=pose==='ko';
-    const switching=x&&!active&&!hurt&&!down&&f.switchCD>10?ease((f.switchCD-10)/10):0;
+    const daze=pose==='daze'&&dazeMotion(p);
+    const switching=x&&!active&&!hurt&&!down&&!daze&&f.switchCD>10?ease((f.switchCD-10)/10):0;
     const guard=pose==='guard',fall=down?ease(p/.65):0, triumph=pose==='win'?ease(p/.5):0;
     const variant=f.variant||(special?controls[id]:light?'jab':heavy&&(bow||gun)?'shot':'');
     const parry=guard&&variant==='parry', rising=active&&variant==='rising';
@@ -2065,7 +2130,10 @@
     const beatIndex=max(0,hits.indexOf(prevHit));
     const gap=prevHit&&nextHit?(elapsed-prevHit.start)/(nextHit.start-prevHit.start):0;
     const withdraw=sin(PI*gap);
-    const reload=gun&&!active&&!guard&&!hurt&&!down&&!triumph?f.reload||0:0;
+    const reload=gun&&!active&&!guard&&!hurt&&!down&&!daze&&!triumph?f.reload||0:0;
+    const tracking=f.aiming&&!reload&&!switching&&(pose==='idle'||walk||jump);
+    const aim=(active||tracking)&&Number.isFinite(f.aim)?f.aim:0;
+    const aimDegrees=aim*180/PI;
     const finisher=active&&f.route&&f.route.length>=3;
     const holding=bow&&heavy&&variant==='draw';
     const release=bow&&shot;
@@ -2092,13 +2160,19 @@
     const low=sweep?8:drive?5:shot?2:cast?-2:light?1:4;
     const lift=rising?7:0;
     const dip=guard?(parry?3:8):jump?-1:walk?run*3:bob*(lee?2:1.25);
-    const hx=round((walk?up*1.2:sway)+strike*driveX-prep*(rising?7:4)-hit*5+parry*3);
-    const hy=round(-hips+dip+prep*(rising?11:5)+strike*(low-lift)-triumph*2+withdraw*3);
+    let hx=round((walk?up*1.2:sway)+strike*driveX-prep*(rising?7:4)-hit*5+parry*3);
+    let hy=round(-hips+dip+prep*(rising?11:5)+strike*(low-lift)-triumph*2+withdraw*3);
+    if(daze) {
+      hx=round(mix(hx,4*daze.sway,daze.weight));
+      hy=round(mix(hy,-hips+9*daze.sink,daze.weight));
+    }
     const leanX=kick?-24:bow&&(shot||holding)?-6:shot?2:cast?2:light?5:drive?9:7;
-    const cx=hx+round(lean+(walk?5:jump?3:guard?-4:0)-prep*7+strike*leanX-hit*11-fall*2-triumph*4+parry*8);
-    const cy=hy-(lee||medic||pan?23:21)+round(bob+strike*(kick?10:air?6:light?1:2)+prep*3+hit*5);
-    const headX=cx+round((pan||river?6:sample?2:4)+strike*2-hit*5-triumph*2);
-    const headY=cy-1+round((guard?3:0)+hit*3-triumph*2+prep*2);
+    const sight=sin(aim)*(tracking?1:strike);
+    const leanBody=daze?mix(lean,3+8*daze.sway,daze.weight):lean+sight*(sight<0?10:4);
+    const cx=hx+round(leanBody+(walk?5:jump?3:guard?-4:0)-prep*7+strike*leanX-hit*11-fall*2-triumph*4+parry*8);
+    const cy=hy-(lee||medic||pan?23:21)+round(bob+strike*(kick?10:air?6:light?1:2)+prep*3+hit*5+(daze?3*daze.drop:0));
+    const headX=cx+round((pan||river?6:sample?2:4)+strike*2-hit*5-triumph*2+min(sight,0)*4);
+    const headY=cy-1+round((guard?3:0)+hit*3-triumph*2+prep*2+sight*3);
     const extension=finisher?7:0;
     const target=(prevHit||firstHit)?.reach||rig.reach[min(2,max(0,stage))]+extension;
     let fx=walk?round(stride*stridePhase):stride-4, fy=walk?round(-5-10*max(0,up)):-5;
@@ -2108,6 +2182,10 @@
     let rx=round((walk?9-11*stridePhase:-stride*.54)+hx*.65), ry=round((hy+by)*.5+1-run);
     if(sample&&!walk) {
       kx-=2; rx-=2;
+    }
+    if(daze) {
+      kx+=round(5*daze.drop);
+      rx+=round(6*daze.drop);
     }
     if(jump||air) {
       fx=5+lean; fy=-16-round(beat*2); kx=stride+6; ky=-hips+2;
@@ -2119,11 +2197,14 @@
       if(kick) {
         const legReach=target-6;
         const arc=sweep?-13:air?-22:-42;
-        fx=round(mix(fx,legReach-withdraw*24,strike));
-        fy=round(mix(fy,arc+withdraw*10,strike));
+        const foot=legReach-withdraw*24,shin=34-withdraw*6;
+        const reach=aim?foot*cos(aim):foot;
+        const height=aim?-42+foot*sin(aim):arc;
+        fx=round(mix(fx,reach,strike));
+        fy=round(mix(fy,height+withdraw*10,strike));
         if(strike>.45)fy=min(-11,fy);
-        kx=round(mix(kx,34-withdraw*6,strike));
-        ky=round(mix(ky,(arc-43)*.5-withdraw*6,strike));
+        kx=round(mix(kx,shin*cos(aim),strike));
+        ky=round(mix(ky,(height-43)*.5-withdraw*6,strike));
         bx+=round(strike*19);rx+=round(strike*5);
       }
     }
@@ -2141,13 +2222,16 @@
 
     // A single articulated chain per arm. The off hand carries the bow
     // while the leading hand travels along the nock during the draw.
-    const bowPull=holding?pull:release?
-      (nextShot?(.45+.55*(nextShot.charge||0))*clamp(1-(nextShot.start-elapsed)/8):
-      def?0:1-ease((p-.34)/.08)):0;
+    const loose=release&&(def?lastShot&&(!nextShot||elapsed-lastShot.start<2):p>.35&&p<.76);
+    let bowPull=holding?pull:0;
+    if(release&&nextShot) {
+      const strength=nextShot.charge||0;
+      bowPull=f.route==='K'?strength:(.45+.55*strength)*clamp(1-(nextShot.start-elapsed)/8);
+    } else if(release&&!def)bowPull=1-ease((p-.34)/.08);
     const bowOut=holding||release;
     const rapidFist=rapid&&(lee||river);
     const farJab=rapidFist?(beatIndex+(gap>.5?1:0))%2===0:jab&&!blade&&!scar&&!bow&&!gun&&!zoe;
-    const aimX=29+round(bowPull*4),aimY=-42;
+    const aimX=30,aimY=-42;
     let bowPose;
     function arm(far) {
       const side=far?1:-1;
@@ -2193,6 +2277,22 @@
         u=cx+(far?9+4*motion:12); v=cy+(far?23+motion*6:11);
         angle=-28+10*motion;
       }
+      if(daze) {
+        const grip=far?9:gun||blade?6:0;
+        u=mix(u,sx+grip+5*daze.drag,daze.weight);
+        v=mix(v,sy+(far||medic?24:27)+2*daze.sink,daze.weight);
+        angle=mix(angle,48+12*daze.drag,daze.weight);
+      }
+      if(tracking) {
+        // Present the weapon before firing. The support hand follows
+        // the grip while the drawing hand rests on the nock.
+        if(bow) {u=far?aimX:aimX-6;v=aimY;angle=0;}
+        else if(gun) {u=medic?(far?33:19):(far?18:25);v=medic?-42:-37;angle=0;}
+        else if(blade&&!far) {u=19;v=-42;angle=-10;}
+        else if(far) {u=24;v=-43;}
+        [u,v]=aimPoint(u,v,aim);
+        angle+=aimDegrees;
+      }
       if(active) {
         const windUp=blade&&!light&&!sweep&&!rising;
         const back=far?16:windUp?-14:-18;
@@ -2220,9 +2320,8 @@
             endAngle=(fire?-6:0)+(salvo?returnFire*5:0);
           }
         } else if(bowOut) {
-          tx=far?aimX:aimX-6-bowPull*21;
-          ty=aimY+(far?0:1);
-          endAngle=release&&p>.35?-6:0;
+          tx=far?aimX:aimX-6-round(bowPull*21);
+          ty=aimY;
         } else if(cast&&(!heavy||shots.length)) {
           if(gun||bow) {
             tx=far?34:cx-8;ty=far?-64:-31;
@@ -2264,6 +2363,10 @@
             if(air)endAngle=36;
           }
         }
+        if(aim&&!kick) {
+          [tx,ty]=aimPoint(tx,ty,aim);
+          endAngle+=aimDegrees;
+        }
         u=mix(u,tx,strike);v=mix(v,ty,strike);
         angle=mix(angle,endAngle,strike);
         if(blade&&!shot&&!cast)angle+=max(0,follow-.45)*(light?-39:32);
@@ -2277,7 +2380,7 @@
       const ex=round((sx+u)*.5-dir*dy*arc/len),ey=round((sy+v)*.5+dir*dx*arc/len);
       const showPower=active&&swings&&!kick&&!shot&&!holding&&!cast;
       const flash=showPower&&(river||lee)?strike:parry ? .6:0;
-      const palm=(zoe||scar||x||cast)&&!hurt&&!down;
+      const palm=(zoe||scar||x||cast)&&!hurt&&!down&&!daze;
       armSegment(id,rig,sx,sy,ex,ey,u,v,far,palm,flash);
       if(down)return;
       const rad=angle*PI/180;
@@ -2291,9 +2394,9 @@
       }
       if(!far&&handgun)sidearm(u,v,rad,t,fire,f.ammo,f.mag,reload,true,heavy);
       else if(!far&&gun) firearm(id,u,v,min(rad,Math.asin(clamp((-v-6)/31))),t,fire&&!cast,f.ammo,f.mag,reload);
-      if(far&&bow) bowPose=[u,v,rad,t,bowPull,release&&(def?!!lastShot&&!nextShot:p>.35&&p<.76)];
-      if(!hurt&&scar&&!far) atom(u+5,v-10,t,strike);
-      if(!hurt&&zoe&&((!active&&!triumph&&far)||((active||triumph)&&!far))) pulse(u+5,v-9,t,strike);
+      if(far&&bow) bowPose=[u,v,rad,t,loose?0:bowPull,loose];
+      if(!hurt&&!daze&&scar&&!far) atom(u+5,v-10,t,strike);
+      if(!hurt&&!daze&&zoe&&((!active&&!triumph&&far)||((active||triumph)&&!far))) pulse(u+5,v-9,t,strike);
       if(!hurt&&cast&&(gun||bow)&&far&&strike>.1) {
         at(u,v);
         tile(glow[2],4,-6,5);tile(glow[4],4,-6,4);tile(white,4,-6,2);
@@ -2301,8 +2404,8 @@
     }
     arm(true);
     torso(id,rig,hx,hy,cx,cy);
-    at(headX,headY);
-    face(id,t,wind,hurt||down);
+    if(daze)dazedHead(id,headX,headY+round(3*daze.drop),t,wind,daze.tilt);
+    else {at(headX,headY);face(id,t,wind,hurt||down);}
     arm(false);
     if(bowPose)energyBow(...bowPose);
   }
@@ -2353,7 +2456,7 @@
       surfaces.set(id,cache);
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
-    const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,f.action?.time].join('/');
+    const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,f.action?.time,f.aim,f.aiming].join('/');
     if(cache.key!==key) {
       base.fill(0);
       drawRig(id,pose,frame,clamp(progress),f);

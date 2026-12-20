@@ -555,13 +555,13 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 .coach-head h2{font-size:1.45em;margin:0}
 .coach-head button{padding:.52em .78em;border:.1em solid #978dc7;background:#211e4c;font-size:.89em;color:var(--blue)}
 .coach-head button:hover{color:var(--gold);border-color:var(--gold)}
-.panel.help{gap:.62em}
-.help .bindings>div{padding:.23em 0}
+.panel.help{gap:.48em;font-size:min(3.65vw,2.32dvh)}
+.help .bindings>div{padding:.18em 0}
 .help p{font-size:.88em;text-align:left;width:100%}
 #keys{font-size:1.03em}
 #keys span[data-q]{color:var(--gold)}
 #keys kbd{margin-left:.46em}
-.pad .t8,.pad .t9,.pad .t3{font-size:calc(.32 * var(--btn))}
+.pad .t8,.pad .t9,.pad .t3,.pad .t10{font-size:calc(.32 * var(--btn))}
 .pad .t8,.pad .t9{background:#1d164bdf;border-color:var(--gold);color:var(--gold)}
 .pad .t8.down,.pad .t9.down{background:var(--gold);color:var(--deep)}
 /* Air drills share the real battle input map and a private sparring partner. */
@@ -593,14 +593,17 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 .air-notes p{font-size:.85em;margin-top:.9em;text-align:left}
 .drill-pad{display:none}
 @media(pointer:coarse),(max-aspect-ratio:11/10){
- #touch.two{--btn:min(7.3vw,11.8dvh)}
- #touch.two .pad{grid-template-columns:repeat(5,var(--btn))}
- .pad .t8{grid-area:1/5}
- .pad .t9{grid-area:2/5}
+ #touch.two{--btn:min(7.2vw,11.8dvh)}
+ #touch.two .pad{grid-template-columns:repeat(6,var(--btn))}
+ .pad .t8{grid-area:1/6}
+ .pad .t9{grid-area:2/6}
+ .pad .t10{grid-area:1/3/3/4;height:100%;align-content:space-evenly;justify-self:start}
+ .pad .t10:before{content:'↑'}
+ .pad .t10:after{content:'↓'}
  #touch.one .pad .t8{grid-area:1/3;justify-self:end}
  #touch.one .pad .t9{grid-area:2/3;justify-self:end}
  .drill-pad{display:block;--btn:min(8vw,9dvh);margin:.68em auto}
- .drill-pad .pad{grid-template-columns:repeat(5,var(--btn));justify-content:center}
+ .drill-pad .pad{grid-template-columns:repeat(6,var(--btn));justify-content:center}
  .drill-pad .pad button{border-width:1px}
 }
 @media(max-aspect-ratio:11/10){
@@ -635,7 +638,7 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  .air-commands{gap:.38em;margin-top:.45em}
  .air-commands button{font-size:.87em}
  .drill-pad{--btn:min(10vw,5.5dvh)}
- #touch.two{--btn:min(8.4vw,8dvh)}
+ #touch.two{--btn:min(6.7vw,8dvh)}
 }
 @media(max-height:540px) and (orientation:landscape){
  .panel.dojo{font-size:2.78dvh;padding:.97em 1.3em;width:61em}
@@ -645,9 +648,10 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  .air-step{padding:.28em .56em .42em}
  .air-short{margin:.64em 0}
  .air-commands{margin-top:.4em}
- .drill-pad{--btn:8.75dvh;margin:.5em 0 0}
- .drill-pad .pad{grid-template-columns:repeat(10,var(--btn));gap:.6em;justify-content:flex-start}
+ .drill-pad{--btn:min(7vw,8.75dvh);margin:.5em 0 0}
+ .drill-pad .pad{grid-template-columns:repeat(11,var(--btn));gap:.4em;justify-content:flex-start}
  .drill-pad .pad .pad-key{grid-area:auto}
+ .drill-pad .pad .t10:before,.drill-pad .pad .t10:after{content:none}
  .drill-pad .pad .t0{order:-4}
  .drill-pad .pad .t1{order:-3}
  .drill-pad .pad .t2{order:-2}
@@ -657,11 +661,10 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 @media(max-height:540px) and (orientation:landscape) and (pointer:coarse){
  .dojo-body .drill-foot{position:absolute;bottom:0;right:0}
  .dojo-body{position:relative}
- .panel.help{font-size:2.62dvh}
 }
 
 .drill-foot{display:flex;justify-content:center}
-#keys:has(div+div){font-size:.97em}
+#keys:has(div+div){font-size:.88em}
 #keys div>kbd:nth-last-of-type(-n+2){margin-left:.6em}
 .choose .line{ text-wrap:balance }
 .choose .slot:has(.agent-face){filter:none}

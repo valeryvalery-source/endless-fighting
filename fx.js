@@ -82,6 +82,84 @@
     }
   }
 
+  // Three-bit rows, doubled for legibility at 640 × 360. Keep the label
+  // upright even when the weapon, player and ballistic path are mirrored.
+  const aimDigits=['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717'];
+  function aimLabel(c,x,y,angle,color,charge) {
+    const n=round(-angle*1800/PI)/10;
+    const digits=String(abs(n));
+    const decimal=digits.includes('.');
+    const width=decimal?47:35;
+    x=max((width+1)/2,min(640-(width+1)/2,x));
+    const left=x-(width-1)/2, top=y-8, h=charge===null?16:21;
+    box(c,left+2,top,width-4,h,ink);
+    box(c,left,top+2,width,h-4,ink);
+    box(c,left+3,top,width-6,1,color);
+    let u=x-(digits.length*4+(decimal?4:6));
+    if(n)box(c,u,top+7,6,2,color);
+    if(n>0)box(c,u+2,top+5,2,6,color);
+    u+=n?8:4;
+    for(const d of digits) {
+      if(d==='.'){box(c,u,top+11,2,2,white);u+=4;continue}
+      const glyph=aimDigits[d];
+      for(let j=0;j<5;j++)for(let k=0;k<3;k++)
+        if(glyph[j]&(4>>k))box(c,u+k*2,top+3+j*2,2,2,white);
+      u+=8;
+    }
+    box(c,u,top+3,4,4,white);
+    box(c,u+1,top+4,2,2,ink);
+    if(charge!==null)for(let j=0;j<10;j++)
+      box(c,x-14+j*3,top+15,2,3,charge*10>=j+1?color:'#444271');
+  }
+
+  function sight(c,f,t,alternate) {
+    const {points,melee}=window.aimGuide(f);
+    if(!points.length)return;
+    const charge=f.system==='bow'||f.charge>0?clamp(f.charge||0):null;
+    const color=charge===1?gold:f.side?'#ff6cb0':'#65efff';
+    // Select a real point on the trajectory, including curved arrows. Keep
+    // the sight below the life bars, even on a steep shot near a corner.
+    let target, best=Infinity;
+    for(const p of points) {
+      if(p.x<14||p.x>625||p.y<98||p.y>floor)continue;
+      const dist=Math.hypot(p.x-f.x,p.y-f.y+42);
+      const error=melee?-dist:abs(150-dist);
+      if(error<best){target=p;best=error}
+    }
+    if(!target)return;
+    const x=round(target.x), y=round(target.y);
+    const beat=reduced?0:Math.floor(t/5);
+    for(let i=1;i<points.length;i++) {
+      const p=points[i];
+      if(p.y<84||p.y>floor||Math.hypot(p.x-x,p.y-y)<16)continue;
+      const lit=(i-beat)%5===0;
+      diamond(c,p.x,p.y,lit?3:2,ink);
+      diamond(c,p.x,p.y,lit?2:1,lit?white:color);
+    }
+    // Four cut-out quadrants leave the sprite and point of contact visible.
+    for(let i=0;i<4;i++) {
+      const a=i*PI/2,u=cos(a),v=sin(a);
+      arc(c,x,y,9,9,ink,a+.26,1.06,4);
+      arc(c,x,y,9,9,color,a+.26,1.06,2);
+      line(c,x+5*u,y+5*v,x+13*u,y+13*v,ink,3);
+      line(c,x+5*u,y+5*v,x+12*u,y+12*v,white);
+    }
+    diamond(c,x,y,2,ink);
+    diamond(c,x,y,1,color);
+    const tip=points[points.length-1];
+    if(f.system==='bow'&&tip.y===floor) {
+      const bottom=abs(tip.x-x)<16&&floor-y<16?floor+18:floor;
+      for(const s of [-1,1]) {
+        line(c,tip.x+6*s,bottom-6,tip.x,bottom,ink,4);
+        line(c,tip.x+6*s,bottom-6,tip.x,bottom,color,2);
+      }
+    }
+    const side=y<128||alternate&&y<275?-1:1;
+    const dx=round(34*sin(f.aim))*f.face*side;
+    const dy=-round(34*cos(f.aim))*side;
+    aimLabel(c,max(18,min(621,x+dx)),y+dy,f.aim,color,charge);
+  }
+
   // A ring is cut in half at its depth plane, so a star travels behind the
   // player and back into view. Only the filled stars count as stored charges.
   function satellites(c,f,t,front) {
@@ -199,6 +277,8 @@
     if(f.id==='scarlett7'||f.id==='zoe') satellites(c,f,t,front);
     if(front && f.pose==='guard') shield(c,f,t,color);
     if(f.variant==='draw') {
+      c.save();
+      if(f.aim)c.rotate(f.aim);
       const charge=clamp(f.charge||0), w=5+7*charge, h=10+14*charge;
       const x=44-3*charge;
       glow(c,x,0,w+6,h,color);
@@ -211,6 +291,7 @@
         star(c,x,0,4+7*charge,4+5*charge,white);
       }
       if(charge>.96) arc(c,x+4,0,w+2,h+4,white,t*.14,4);
+      c.restore();
     }
     if(front && f.reload>0) {
       // Tiny segmented loading arc, kept off the face and primary weapon.
@@ -1193,20 +1274,19 @@
   function arrow(c,p,pal,t) {
     const {color,dim,light}=pal;
     const charge=clamp(p.charge||0), w=4+round(charge*4);
-    const slope=(p.vy||0)/max(1,abs(p.vx));
     glow(c,-10,0,25+12*charge,9+charge*7,color);
     const length=25+charge*23;
     for(const side of [-1,1]) {
-      line(c,-15,-15*slope,-23,-23*slope+side*4,color,2);
+      line(c,-15,0,-23,side*4,color,2);
       shard(c,-2,side*w,8,-side*w,2,light);
       if(charge>.3) {
         const y=side*(5+2*sin(t*.48));
-        shard(c,-8,y,-length+10,y*.5-slope*length,2,color);
+        shard(c,-8,y,-length+10,y*.5,2,color);
         line(c,-13,y,-3,0,white);
       }
     }
-    line(c,-length,-length*slope,4,0,dim,3);
-    line(c,-length,-length*slope,5,0,light);
+    line(c,-length,0,4,0,dim,3);
+    line(c,-length,0,5,0,light);
     shard(c,-2,0,9,0,w,color);
     shard(c,0,0,8,0,3,white);
     if(charge>.94) {
@@ -1218,7 +1298,7 @@
     const {color,dim,light}=pal, r=p.r;
     if(p.effect==='scatter'||p.effect==='pistol') {
       const fan=p.effect==='scatter',length=fan?min(42,8+p.age*7):37;
-      const slope=(p.vy||0)/max(1,abs(p.vx)),col=fan?rose:cyan;
+      const slope=p.aim?0:(p.vy||0)/max(1,abs(p.vx)),col=fan?rose:cyan;
       shard(c,0,0,-length,-length*slope,fan?4:6,indigo);
       shard(c,0,0,-length*.85,-length*slope*.85,fan?3:4,col);
       line(c,-7,-7*slope,4,4*slope,white,2);
@@ -1315,6 +1395,9 @@
     c.save();
     c.translate(round(p.x),round(p.y));
     c.scale(p.face||1,1);
+    // Face is already mirrored. The arrowhead and feathers follow the
+    // instantaneous velocity, including on the descending part of the arc.
+    if(kind==='arrow'||p.aim)c.rotate(Math.atan2(p.vy,abs(p.vx)));
     if(p.reflected) {
       const tint=id==='x'?rose:cyan;
       const w=min(89,18+p.age*11);
@@ -1527,6 +1610,7 @@
   function swing(c,e,k) {
     if(e.route==='M') return launcher(c,e,k);
     c.scale(e.face,1);
+    if(e.aim)c.rotate(e.aim);
     if(e.route==='AJ'||e.route==='AK') {
       const strong=e.route==='AK',col=colors[e.id];
       const a=strong?-1.73:1.65;
@@ -1614,7 +1698,7 @@
         }
         if(f.variant==='draw' && !duel.freeze && this.time%2===0) {
           const a=this.time*2.4;
-          this.add('focus',f.x+f.face*41,f.y-42,10,color,{dx:32*cos(a),dy:30*sin(a)});
+          this.add('focus',f.x+f.face*41*cos(f.aim),f.y-42+41*sin(f.aim),10,color,{dx:32*cos(a),dy:30*sin(a)});
         }
       }
       for(const p of duel.projectiles) {
@@ -1676,7 +1760,7 @@
             this.add('orbit',f.x,f.y-42,15,color,{...pos,front:false});
             break;
           case 'charge':
-            this.add('gate',f.x+face*42,f.y-42,12,color,pos);
+            this.add('gate',f.x+face*42*cos(f.aim),f.y-42+42*sin(f.aim),12,color,{...pos,aim:f.aim});
             break;
           case 'reload':
             this.add('case',f.x+face*13,f.y-34,22,light,{dx:-face*1.15,dy:-1.3,mag:true});
@@ -1700,19 +1784,21 @@
           case 'swing':
             if(ultra&&id==='x')this.add('tear',x+face*33,y,13,color,{...pos,angle:f.action?.time<16 ? .61 : f.action?.time<24?-.7:.04});
             this.add('arc',x,y,e.variant==='rapid'?6:ultra?12:move==='light'?8:10,color,{
-              ...pos,move,route:e.route,reach:e.reach,variant:e.variant||f.variant,foot:f.y,flurry:f.flurry||0,finisher,final:e.finisher||f.action?.time>35,
+              ...pos,move,aim:e.aim,route:e.route,reach:e.reach,variant:e.variant||f.variant,foot:f.y,flurry:f.flurry||0,finisher,final:e.finisher||f.action?.time>35,
               up:move==='light'&&e.variant!=='cross'||ultra&&f.progress>.41||
                 finisher&&f.action?.hitIndex===1
             });
             break;
           case 'fire': {
             if(kind==='gravity'||kind==='beacon') break;
+            const aim=f.aim||0;
+            const mx=f.x+face*41*cos(aim),my=f.y-42+41*sin(aim);
             if(e.effect==='scatter'||e.effect==='pistol') {
               if(salvo[owner])break;
               salvo[owner]=true;
               const fan=e.effect==='scatter';
-              this.add(fan?'fan':'muzzle',f.x+face*41,f.y-42,fan?11:5,fan?rose:cyan,pos);
-              this.scatter(f.x+face*41,f.y-42,fan?9:4,[rose,cyan,white],4);
+              this.add(fan?'fan':'muzzle',mx,my,fan?11:5,fan?rose:cyan,{...pos,aim});
+              this.scatter(mx,my,fan?9:4,[rose,cyan,white],4);
               this.add('case',f.x+face*17,f.y-42,24,gold,{dx:-face*1.48,dy:-3.2});
               break;
             }
@@ -1722,14 +1808,14 @@
               break;
             }
             if(e.finisher&&['arrow','blast','rift'].includes(kind))
-              this.add('release',x,y,11,color,{...pos,kind});
+              this.add('release',x,y,11,color,{...pos,kind,aim});
             this.scatter(x,y,kind==='bullet'?3:6,[color,white,gold],3);
             const muzzle=kind==='bullet'||kind==='shell';
             if(muzzle) {
-              this.add('muzzle',id==='sample'?f.x+face*41:x,y,5,color,{...pos,heavy:kind==='shell'});
+              this.add('muzzle',id==='sample'?mx:x,id==='sample'&&aim?my:y,5,color,{...pos,heavy:kind==='shell',aim});
               this.add('case',f.x+face*17,y,25,gold,{dx:-face*(.9+random()),dy:-2-random()*2});
             } else if(kind==='arrow') {
-              this.add('gate',x,y,ultra?17:13,color,{...pos,portal:ultra});
+              this.add('gate',x,y,ultra?17:13,color,{...pos,portal:ultra,aim});
             } else {
               this.add('flash',x,y,6,color,{radius:kind==='star'?9:15});
             }
@@ -1790,6 +1876,7 @@
             break;
           case 'release': {
             c.scale(e.face,1);
+            if(e.aim)c.rotate(e.aim);
             c.globalAlpha*=.77*fade;
             if(e.kind==='arrow') gateArrow(c,36*ease(k),0,70);
             else if(e.kind==='blast') {
@@ -1880,6 +1967,7 @@
           case 'fan': {
             // Match the five short-range pellets and end the wake at 8 ticks.
             c.scale(e.face,1);
+            if(e.aim)c.rotate(e.aim);
             const w=min(89,a*12+7),h=w*.43;
             if(a<=5)flare(c,0,0,18*fade,rose,.22);
             for(let j=-2;j<=2;j++) {
@@ -1914,6 +2002,7 @@
           }
           case 'muzzle': {
             c.scale(e.face,1);
+            if(e.aim)c.rotate(e.aim);
             const w=(e.id==='sample'?16:e.heavy?20:13)*fade;
             glow(c,4,0,18,13,color);
             for(const s of [-1,1]) shard(c,0,0,w*.54,s*w*.78,5,e.id==='sample'?lilac:gold);
@@ -1930,6 +2019,7 @@
             }
             break;
           case 'gate': {
+            if(e.aim)c.rotate(e.aim*e.face);
             if(e.portal) {
               lens(c,0,0,15+11*ease(k),a,cyan);
               break;
@@ -1969,7 +2059,10 @@
         }
         c.restore();
       }
-      if(front)for(const f of duel.fighters) if(f.daze)dazed(c,f,t-this.dazeAt[f.side]);
+      if(front)for(const f of duel.fighters) {
+        if(f.daze)dazed(c,f,t-this.dazeAt[f.side]);
+        if(f.aiming)sight(c,f,t,f.side===1&&duel.fighters[0].aiming);
+      }
     }
   }
   window.BattleFX=BattleFX;

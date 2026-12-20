@@ -7,7 +7,7 @@ const mirror={1:3,3:1,4:6,6:4};
 const buttons={J:4,K:5,L:6};
 const asText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
 const dirs=(m,p)=>[...m].map(n=>p&&mirror[n]?mirror[n]:+n);
-const weight={blade:'弹反',fist:'闪步',gun:'换弹'};
+const weight={blade:'弹反',fist:'闪步',gun:'换弹',bow:'练瞄准',orbit:'练瞄准'};
 class Dojo {
  static template({h,p,hints:r,kb,tag,pad}){
   const {motion:m,system}=FightGuide[h.id];
@@ -56,12 +56,12 @@ class Dojo {
   this.mode=mode;this.t=0;this.last=performance.now();this.acc=0;this.hits=this.step=0;
   this.shot=null;this.lastTap=0;this.lastInfo='';this.history=[];this.prev={};
   const h=this.h,p=this.p;
-  const ranged=FightGuide[h.id].system==='gun';
+  const ranged=['gun','bow','orbit'].includes(FightGuide[h.id].system);
   this.incoming=mode==='weapon'&&!ranged;
   const other=window.endlessCast[this.incoming?3:h.i===0?8:0];
   this.team=p?[other,h]:[h,other];
   this.d=new Duel(...this.team.map(a=>a.id),0);
-  const gap=this.incoming?270:mode==='weapon'?192:44;
+  const gap=this.incoming?270:mode==='weapon'?(h.id==='jessie'?400:192):44;
   this.d.fighters[0].x=320-gap/2;this.d.fighters[1].x=320+gap/2;
   this.a=this.d.fighters[p];this.b=this.d.fighters[1-p];this.a.energy=100;
   this.fx=new BattleFX(this.team.map(a=>a.color));
@@ -69,7 +69,9 @@ class Dojo {
   this.modeButtons();
   this.lastDir=5;
   const r=this.hints;
-  const instructions={blade:r[8]+' 迎弹反射',fist:r[8]+' 闪身近敌',gun:r[5]+' 开火 · '+r[8]+' 换弹'};
+  const instructions={blade:r[8]+' 迎弹反射',fist:r[8]+' 闪身近敌',gun:r[5]+' 开火 · '+r[8]+' 换弹',
+   bow:'按住 '+r[5]+'，'+r[2]+' / '+r[3]+' 调角，松开发箭',
+   orbit:'按住 '+r[10]+'，'+r[2]+' / '+r[3]+' 调角，'+r[6]+' 放技能'};
   this.weaponHelp=h.id==='x'?r[9]+' 切换 · '+r[8]+' 弹反或换弹':instructions[FightGuide[h.id].system];
  }
  tick(raw){
@@ -89,7 +91,7 @@ class Dojo {
   const dir=(pad.guard||pad.down?2:5)+Number(!!pad.right)-Number(!!pad.left);
   if(this.lastDir!==dir&&dir!==5)this.history.push(arrow[dir]);
   this.lastDir=dir;
-  for(const [i,k] of ['jump','light','heavy','special','ultimate','parry','switchWeapon'].entries()){
+  for(const [i,k] of ['jump','light','heavy','special','ultimate','parry','switchWeapon','aim'].entries()){
    if(pad[k]&&!this.prev[k])this.history.push(this.hints[i?i+3:2]);
   }
   if(this.history.length>9)this.history=this.history.slice(-9);
@@ -113,6 +115,7 @@ class Dojo {
       if(e.type==='slip')this.lastInfo='闪步突进';
       if(e.type==='switch')this.lastInfo=e.gunMode?'手枪 · 轻单发 / 重霰弹':'空间刃';
       if(e.type==='reload')this.lastInfo='装填中';
+      if(this.mode==='weapon'&&e.type==='hit')this.lastInfo=e.damage+' 伤害';
     }
     if(e.type==='hit'&&e.owner!==this.p)this.lastInfo='受击';
     sound.battleEvent(e,this.d.fighters[e.owner]);
@@ -122,14 +125,15 @@ class Dojo {
     this.reset(this.mode);
   }
  }
- frame(t,raw,taps){
+ frame(t,input,taps){
+  let raw=input(this.p);
   const down=Object.values(raw).some(Boolean);
   if(this.mode==='demo'&&down){this.slow=false;this.reset('manual')}
   this.acc+=Math.max(0,Math.min(120,t-this.last))*.06*(this.slow&&!this.shot?0.5:1);
   this.last=t;
   while(this.acc>=1){
    this.acc-=1;this.tick(raw);
-   if(taps.size){taps.clear();raw={}}
+   if(taps.size){taps.clear();raw=input(this.p)}
   }
   this.draw();
  }

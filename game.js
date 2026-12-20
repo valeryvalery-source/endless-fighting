@@ -32,12 +32,12 @@ const portrait=(i,cls='')=>{
 };
 const heroName=i=>heroes[i].name;
 const backBtn=$('.back');
-const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6']];
-const names=['left','right','jump','guard','light','heavy','special','ultimate','parry','switchWeapon'];
-const labels=['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器'];
-const hints=[['A','D','W','S','J','K','L','U','Q','E'],['←','→','↑','↓','1','2','3','4','5','6']];
+const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE','KeyI'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit0']];
+const names=['left','right','jump','guard','light','heavy','special','ultimate','parry','switchWeapon','aim'];
+const labels=['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器','上下拖动瞄准'];
+const hints=[['A','D','W','S','J','K','L','U','Q','E','I'],['←','→','↑','↓','1','2','3','4','5','6','0']];
 function weaponAction(h,gun=false){
- return gun?'换弹':({blade:'弹反',fist:'闪步',gun:'换弹'})[guide(h).system]||'';
+ return gun?'换弹':({blade:'弹反',fist:'闪步',gun:'换弹',bow:'收弓'})[guide(h).system]||'';
 }
 const kb=x=>'<kbd>'+x+'</kbd>';
 
@@ -274,8 +274,11 @@ function openDojo(p){
 }
 function help(){
  showModal('help','<h2>操作说明</h2><div class="bindings"><div class="head"><span>动作</span><span class="cyan">1P</span><span class="pink">2P</span></div>'+
- ['移动','跳跃 / 追击','下 / 防御','轻击','重击','技能','必杀','武器动作','艾克斯切换'].map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>'<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('')+
- '</div><p>选角时按 C 查连招，按 R 练搓招。挑空命中后立刻跳起，轻击接重击，满能量可再接必杀。</p><p>武器动作按 Q 或 5。刀剑与巨剪弹反，徒手闪步，枪械换弹。艾克斯按 E 或 6 换武器。</p><p>枪手受击硬直更久。刀剑、巨剪和拳脚短时间内命中三次能击晕对手。2P 可用小键盘 1–6。Esc 或 P 暂停。</p>'+
+ ['移动','跳跃 / 追击','下 / 防御','轻击','重击','技能','必杀','武器动作','艾克斯切换','按住瞄准'].map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>'<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('')+
+ '</div><p>按住瞄准键，用 W / S 或 ↑ / ↓ 调整角度再出招。触屏可上下拖动「瞄准」。</p>'+
+ '<p>弓手按住重击拉弓，直接用上下键调角度，松开重击射箭。按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。</p>'+
+ '<p>枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。</p>'+
+ '<p>选角时按 C 查连招，R 练搓招。挑空后起跳，轻击接重击，再接满能量必杀。2P 可用小键盘。Esc 或 P 暂停。</p>'+
  tag('close','返回','primary'));
 }
 function pause(){
@@ -372,15 +375,16 @@ $$('#modes button,#home .links button').forEach((el,i)=>{
 });
 
 // Input is sampled at a fixed 60 Hz. Preserve brief taps between two frames.
-const held=new Set(),taps=new Set(),pointers=new Map();
+const held=new Set(),taps=new Set(),pointers=new Map(),aimDrags=new Map();
 function clearInputs(){
- held.clear();taps.clear();pointers.clear();
+ held.clear();taps.clear();pointers.clear();aimDrags.clear();
  $$('.pad button.down').forEach(b=>b.classList.remove('down'));
 }
-function gameCode(code){return code.replace(/^Numpad([1-6])$/,'Digit$1')}
+function gameCode(code){return code.replace(/^Numpad([0-6])$/,'Digit$1')}
 function input(p){
  const data={};
  keys[p].forEach((key,i)=>data[names[i]]=held.has(key)||taps.has(key));
+ for(const drag of aimDrags.values())if(drag.p===p&&drag.angle!==undefined)data.aimAngle=drag.angle;
  data.down=data.guard;
  return data;
 }
@@ -461,8 +465,8 @@ const touch=$('#touch');
 function makePad(p,h=team[p]){
  const role=weaponAction(h),extra=role?[8]:[];
  if(h.id==='x')extra.push(9);
- const texts=['←','→','↑','↓防','轻','重','技','必',role,'切枪'];
- return '<div class="pad pad'+p+'">'+[2,3,0,1,6,7,4,5,...extra].map(i=>
+ const texts=['←','→','↑','↓防','轻','重','技','必',role,'切枪','瞄准'];
+ return '<div class="pad pad'+p+'">'+[2,3,0,1,6,7,4,5,...extra,10].map(i=>
   '<button class="pad-key t'+i+'" data-code="'+keys[p][i]+'" aria-label="'+(p+1)+'P '+(i===8?role:labels[i])+'">'+texts[i]+'</button>').join('')+'</div>';
 }
 function releaseKey(key){
@@ -479,14 +483,26 @@ document.addEventListener('pointerdown',e=>{
  const btn=e.target.closest('button[data-code]');
  if(!btn||modal&&modal!=='dojo')return;
  sound.unlock();e.preventDefault();btn.setPointerCapture(e.pointerId);pressTouch(e.pointerId,btn);
+ if(btn.classList.contains('t10')){
+  const p=keys[0][10]===btn.dataset.code?0:1;
+  const fighter=(modal==='dojo'?dojo.d:duel).fighters[p];
+  aimDrags.set(e.pointerId,{p,start:e.clientY,base:fighter.aim||0,range:Math.max(55,btn.offsetWidth*1.6)});
+ }
 });
 document.addEventListener('pointermove',e=>{
+ // Keep the aiming thumb captured even when it crosses another button.
+ const drag=aimDrags.get(e.pointerId);
+ if(drag){
+  drag.angle=Math.max(-55,Math.min(25,drag.base*180/Math.PI+(e.clientY-drag.start)*55/drag.range))*Math.PI/180;
+  return;
+ }
  // Allow a thumb to roll down and forward without lifting off the pad.
  if(!pointers.has(e.pointerId))return;
  const btn=document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-code]');
- if(btn&&btn.closest('.pad')===e.target.closest('.pad'))pressTouch(e.pointerId,btn);
+ if(btn&&!btn.classList.contains('t10')&&btn.closest('.pad')===e.target.closest('.pad'))pressTouch(e.pointerId,btn);
 });
 function touchUp(e){
+ aimDrags.delete(e.pointerId);
  const key=pointers.get(e.pointerId);
  if(key){pointers.delete(e.pointerId);releaseKey(key)}
 }
@@ -529,7 +545,7 @@ function startMatch(){
  $('#keys').innerHTML=hints.slice(0,versus?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
  kb(row[0])+kb(row[1])+' 移动 '+row.slice(2,8).map((v,i)=>kb(v)+' '+labels[i+2]).join(' ')+
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
- (team[p].id==='x'?kb(row[9])+' 切换':'')+'</div>').join('');
+ (team[p].id==='x'?kb(row[9])+' 切换':'')+kb(row[10])+' 瞄准</div>').join('');
  beginRound();
 }
  let showcases=[];
@@ -786,7 +802,7 @@ function drawBattle(){
 function frame(t){
  requestAnimationFrame(frame);
  if(modal==='lab'&&lab)labFrame(t);
- if(modal==='dojo'&&dojo){dojo.frame(t,input(dojo.p),taps);}
+ if(modal==='dojo'&&dojo){dojo.frame(t,input,taps);}
  if(modal==='faction')drawSeals(t);
  if(page==='home'&&!modal)homeFrame(t);
  if((page==='roster'||page==='archive')&&!modal)demo(t);

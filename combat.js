@@ -205,9 +205,9 @@
   const tips = {
     blade: '受击前按弹反键，可反震近身攻击并反射飞行道具。成功后按重击追击。',
     orbit: '星轨随时间和近战命中积蓄，最多三枚。施放技能时一并发射。',
-    fist: '按闪避键滑步闪过攻击，快速贴近对手。连续命中积累拳势，三层追加快拳，六层强化重击。',
+    fist: '重击有 25% 概率击晕，必杀终结击有 50% 概率击晕。三层拳势追加快拳，六层强化重击。',
     gun: '按住重击连续射击，射程覆盖全场。按换弹键主动装填，弹匣耗尽后自动装填。',
-    bow: '轻点重击速射，长按蓄力后松开发箭。蓄力时可移动，防御可取消。'
+    bow: '按住重击拉弓，上下调整弹道，松开发箭。蓄力越久射程越远，按武器动作键收弓。'
   };
   // Relative numpad inputs. A roll can omit diagonal corners on a keyboard.
   // The dragon-punch motions still require a return stroke after down.
@@ -328,7 +328,9 @@
       daze:0, dazeCD:0, dazeHits:0, dazeWindow:0,
       variant:'', route:'', chainName:'', chainTimer:0, wakeup:0, knockdown:'', starterLock:0, action:null, mechanic:{},
       ammo:s.mag || 0, mag:s.mag || 0, reload:0, orbits:0, orbitClock:0,
-      drawFrames:0, drawing:false, charge:0, parry:0, parryCD:0, riposte:0, flurry:0, flurryTimer:0,
+      drawFrames:0, drawing:false, charge:0, aim:0, aiming:false, bowCancel:false,
+      aimUp:false, aimDown:false,
+      parry:0, parryCD:0, riposte:0, flurry:0, flurryTimer:0,
       held:{}, previous:{}, queue:[], jumpTap:0, guardTap:0, parryTap:0, slipCD:0,
       gunMode:false, switchTap:0, switchCD:0,
       clock:0, dirs:[], lastDir:5, pending:null, pursuit:'', juggle:'', juggleLock:0
@@ -419,6 +421,43 @@
     truck:       {r:77,speed:22,h:115}
   };
 
+  // Pitch is local to the fighter. Positive angles point down on the canvas.
+  const degree=Math.PI/180, aimStep=1.5*degree, arrowGravity=.32;
+  const arrowSpeed=charge=>11+7*charge;
+  function launchRay(f,speed,lane=0,spread=0) {
+    const c=Math.cos(f.aim),s=Math.sin(f.aim);
+    return {
+      x:f.x+f.face*(30*c-lane*s), y:f.y-42+30*s+lane*c,
+      vx:f.face*(speed*c-spread*s), vy:speed*s+spread*c
+    };
+  }
+  // Use identical integration for the dots and the actual projectile.
+  function advance(p,gravity) {
+    p.x+=p.vx;
+    p.y+=p.vy+gravity*.5;
+    p.vy+=gravity;
+  }
+  window.aimGuide=function(f) {
+    const bow=f.system==='bow';
+    const melee=!f.gunMode && (f.system==='fist'||f.system==='blade');
+    const points=[];
+    if(melee) {
+      const reach=f.s.heavy;
+      for(let i=0;i<=6;i++){
+        const d=i*reach/6;
+        points.push({x:f.x+f.face*d*Math.cos(f.aim),y:f.y-42+d*Math.sin(f.aim)});
+      }
+    } else {
+      const p=launchRay(f,bow?arrowSpeed(f.charge):12);
+      for(let i=0;i<100;i++){
+        points.push({x:p.x,y:Math.min(p.y,FLOOR)});
+        if(p.y>=FLOOR || p.y<0 || p.x<0 || p.x>640)break;
+        advance(p,bow?arrowGravity:0);
+      }
+    }
+    return {points,melee};
+  };
+
   // The opponent can see attack animations and projectiles. It sends the
   // same button presses as a human player, with a level-dependent delay.
   class Opponent {
@@ -466,11 +505,19 @@
             return choose({parry:true},4);
           if (me.system==='fist' && !me.slipCD && incoming && d>86 && roll(.2+.52*k))
             return choose({parry:true},4);
-          return incoming && d>130 && roll(.48) && !me.drawing ?
+          if(me.drawing)return choose({parry:true},1);
+          return incoming && d>130 && roll(.48) ?
             choose({jump:true,[dir]:true},16) : choose({guard:true},foe.pose==='ultimate'?29:12+Math.random()*7);
         }
       }
-      if (me.drawing) return choose(me.drawFrames<this.bowTime ? {heavy:true}:{},1);
+      if (me.drawing) {
+        if(me.drawFrames>=this.bowTime)return choose({},1);
+        // Estimate the low arc, then turn the bow one input step per tick.
+        const speed=arrowSpeed(Math.min(this.bowTime/42,1));
+        const fall=.5*Math.asin(clamp(arrowGravity*Math.max(0,d-30)/(speed*speed),0,1));
+        const angle=Math.atan2(foe.y-me.y,d)-fall;
+        return choose({heavy:true,jump:angle<me.aim-aimStep/2,guard:angle>me.aim+aimStep/2},1);
+      }
       // Let go between planned taps. Otherwise the held J auto-string
       // would consume the window for JK, even on the highest difficulty.
       if (me.action && !me.gunMode && branches[me.id].has(me.route) && this.route.startsWith(me.route)) {
@@ -563,7 +610,25 @@
     // player enter JJK quickly instead of pressing on individual hit frames.
     input(f,keys={}) {
       f.clock++;
-      const command=checkDirection(f,keys);
+      if(!keys.heavy)f.bowCancel=false;
+      if(f.bowCancel)keys={...keys,heavy:false};
+      const pulling=f.system==='bow' && keys.heavy && !f.action && f.y===FLOOR && !f.pursuit;
+      const aiming=!!(keys.aim||f.drawing||pulling);
+      // If the aim key comes up first, wait for the thumb to leave the
+      // direction before interpreting it as a fresh jump or guard.
+      f.aimUp=!!keys.jump && (aiming||f.aimUp);
+      f.aimDown=!!(keys.guard||keys.down) && (aiming||f.aimDown);
+      if (aiming) {
+        // Aim controls never enter the motion history or buffer a jump.
+        f.jumpTap=f.guardTap=0;
+        f.dirs.length=0;
+        f.lastDir=5;
+        const pitch=Number(f.aimDown)-Number(f.aimUp);
+        keys={...keys,aim:true,pitch,jump:false,guard:false,down:false};
+      } else if(f.aimUp||f.aimDown) {
+        keys={...keys,jump:!f.aimUp&&keys.jump,guard:!f.aimDown&&keys.guard,down:!f.aimDown&&keys.down};
+      }
+      const command=!aiming && checkDirection(f,keys);
       if (command) {
         f.pending=command;
         f.guardTap=f.jumpTap=0;
@@ -617,7 +682,8 @@
       if (key==='L') f.cd=f.cdMax;
       if (key==='U') f.energy=0;
       if (route==='K' && f.riposte) f.riposte=0;
-      f.drawing=false;
+      f.drawing=f.aiming=false;
+      if (['M','AJ','AK','Q'].includes(route) || (route==='U'&&f.system!=='bow'))f.aim=0;
       const name=buttons[key]||'special';
       f.action={def,name,time:0,connected:false,hitIndex:-1,hitTime:-1,airSuper};
       f.variant=def.variant;
@@ -635,7 +701,7 @@
     start(f,key,prefix='') {
       const route=key==='U'?'U':prefix+key;
       if (route==='K' && f.system==='bow' && f.y===FLOOR) {
-        f.drawing=true;
+        f.drawing=f.aiming=true;
         f.drawFrames=0;
         f.charge=0;
         f.pose='heavy';
@@ -684,7 +750,8 @@
         this.emit('parryStart',f);
       }
       f.guardTap=0;
-      f.drawing=false;
+      f.drawing=f.aiming=false;
+      f.aim=0;
       f.charge=0;
       f.pose='guard';
       f.progress=0;
@@ -757,6 +824,17 @@
       }
       if (!a && f.parryTap) {
         f.face=sign(other.x-f.x);
+        if (f.system==='bow') {
+          f.parryTap=0;
+          if (f.drawing) {
+            f.bowCancel=true;
+            f.drawing=f.aiming=false;
+            f.aim=f.charge=f.progress=0;
+            f.pose='idle';
+            f.route=f.variant='';
+            return true;
+          }
+        }
         if (f.system==='gun'||f.gunMode) {
           f.parryTap=0;
           if (!f.reload && f.ammo<f.mag) {
@@ -781,10 +859,19 @@
     control(f,other) {
       this.timers(f);
       const held=f.held;
+      // Freeze the chosen pitch from release through the last shot.
+      if(!f.action) {
+        f.aiming=!!held.aim && !f.stun && !f.block && !f.pursuit;
+        if(!f.aiming)f.aim=0;
+        else if(!f.drawing||held.heavy) {
+          const manual=Number.isFinite(held.aimAngle)?held.aimAngle:f.aim+held.pitch*aimStep;
+          f.aim=clamp(manual,-55*degree,25*degree);
+        }
+      }
       const dir=Number(!!held.right)-Number(!!held.left);
       const grounded=f.y===FLOOR;
       if (f.stun) {
-        f.pose='hurt';
+        f.pose=f.daze?'daze':'hurt';
         f.progress=1-f.stun/f.stunMax;
       } else if (f.block) {
         f.pose='guard';
@@ -953,9 +1040,11 @@
         const h=def.hits[i];
         if (time<h.start||time>=h.start+h.frames||a.hitIndex>=i) continue;
         const x=(target.x-f.x)*f.face;
-        const y=f.y-(f.y<FLOOR?30:42);
-        if (time===h.start) this.emit('swing',f,f.x,y,{reach:h.reach,finisher:!!h.finisher});
-        if (this.protected(target,f.route)||x< -2||x>h.reach+target.s.width||
+        const origin=f.y-(f.y<FLOOR&&!f.aim?30:42);
+        const reach=h.reach*Math.cos(f.aim);
+        const y=origin+clamp(x,0,reach)*Math.tan(f.aim);
+        if (time===h.start) this.emit('swing',f,f.x,origin,{reach:h.reach,aim:f.aim,finisher:!!h.finisher});
+        if (this.protected(target,f.route)||x< -2||x>reach+target.s.width||
             y<target.y-90||y>target.y+12) continue;
         a.connected=true;
         a.hitTime=time;
@@ -968,18 +1057,14 @@
     fire(f,target,item) {
       const {kind,charge=0,lane=0,effect,finisher=false}=item;
       const spec=missiles[kind];
-      const speed=item.speed??(kind==='arrow'?11+charge*7:spec.speed);
+      const speed=item.speed??(kind==='arrow'?arrowSpeed(charge):spec.speed);
       let x=speed ? f.x+f.face*34:target.x, y=f.y-spec.h+lane;
       let vx=speed*f.face, vy=item.vy||0;
-      if (effect==='giant') {
-        // A full-width finishing arrow must reach its mark before the
-        // final portal arrow's hitstun ends, even at opposite corners.
-        vx=f.face*Math.max(speed,Math.abs(target.x-x)/14);
-      } else if (effect==='portal') {
-        x=clamp(target.x-f.face*115,LEFT,RIGHT);
-        y=target.y-40+lane;
-        vx=(target.x-x)/6;
-        vy=-lane/6;
+      const aimed=kind==='arrow'||(f.aim && speed && kind!=='wave' && !item.release && effect!=='orbit');
+      if (aimed) {
+        // Portal volleys use parallel lanes around the selected line.
+        // No arrow reads the opponent's position to correct its flight.
+        ({x,y,vx,vy}=launchRay(f,speed,lane,item.vy||0));
       } else if (effect==='orbit') {
         x=clamp(target.x+item.offset,LEFT,RIGHT);
         y=target.y-112;
@@ -989,7 +1074,7 @@
         vy=16;
       }
       const p={owner:f.side,kind,x,y,startX:x,startY:y,charge,effect,finisher,
-        vx,vy,r:item.r||spec.r,face:vx?sign(vx):f.face,age:0,move:f.action.name,route:f.route,
+        vx,vy,aim:aimed?f.aim:undefined,r:item.r||spec.r,face:vx?sign(vx):f.face,age:0,move:f.action.name,route:f.route,
         item,source:f.action,hits:0,nextHit:kind==='meteor'?13:0,weapon:kind==='arrow'?'bow':undefined};
       this.projectiles.push(p);
       if (item.release) p.launched=false;
@@ -1093,21 +1178,17 @@
         if(last) return false;
         p.nextHit=p.age+(item.interval||spec.interval);
       }
-      if (p.kind==='arrow' && !p.effect) {
-        const arc=16-12*p.charge;
-        const fraction=clamp((p.age+1)*Math.abs(p.vx)/640,0,1);
-        p.vy=p.startY-4*arc*fraction*(1-fraction)-p.y;
-      }
-      p.x+=p.vx;
-      p.y+=p.vy;
+      advance(p,p.kind==='arrow'&&!p.effect?arrowGravity:0);
       return ++p.age<(item.life||spec.life||158) && p.x> -p.r && p.x<640+p.r && p.y<FLOOR+p.r;
     }
 
-    stagger(f,stun,vx,vy=0) {
+    stagger(f,stun,vx,vy=0,dazed=false) {
       f.action=null;
+      f.aiming=false;
+      f.aim=0;
       f.stun=f.stunMax=stun;
-      f.daze=0;
-      f.pose='hurt';
+      f.daze=dazed?stun:0;
+      f.pose=dazed?'daze':'hurt';
       f.progress=0;
       f.vx=vx;
       f.drift=0;
@@ -1140,7 +1221,7 @@
         p.dead=true;
         if (p.vx || p.vy) {
           const reflected={...p,dead:false,owner:t.side,face:-p.face,finisher:false,
-            x:t.x-p.face*30,y,startY:y,vx:-p.face*Math.max(11,Math.abs(p.vx)),vy:0,
+            x:t.x-p.face*30,y,startY:y,vx:-p.face*Math.max(11,Math.abs(p.vx)),vy:0,aim:0,
             age:0,hits:0,nextHit:0,move:'heavy',route:'',reflected:true,
             item:{damage:Math.max(1,Math.round(damage*.8)),limit:1}};
           this.projectiles.push(reflected);
@@ -1178,23 +1259,33 @@
         f.comboTimer=48;
         if (!armor) {
           // Gun users recover more slowly. Blade and fist hits stagger
-          // harder, but their projectiles have no melee bonuses. Launch
-          // sequences and supers do not spend or build the daze counter.
+          // harder, but their projectiles have no melee bonuses.
           const close=!p && !f.gunMode && (f.system==='blade'||f.system==='fist');
           if (t.system==='gun'||t.gunMode) stun+=4;
           if (close) stun+=3;
-          if (close && !motion && !air && move!=='ultimate' && !t.dazeCD && t.hp>dealt) {
-            if (!t.dazeHits) t.dazeWindow=100;
-            if (++t.dazeHits===3) {
+          if (!motion && !air && !t.dazeCD && t.hp>dealt) {
+            if (close && move!=='ultimate') {
+              if (!t.dazeHits) t.dazeWindow=100;
+              dazed=++t.dazeHits===3;
+            }
+            // Roll once per fist attack. The ball and truck carry their
+            // original action, even if their owner has already recovered.
+            if (!dazed && f.system==='fist' && source && !source.dazeRolled) {
+              const heavy=close && move==='heavy';
+              const final=move==='ultimate' && power.finisher && !p?.reflected;
+              if (heavy || final) {
+                source.dazeRolled=true;
+                dazed=roll(final ? .5 : .25);
+              }
+            }
+            if (dazed) {
               t.dazeWindow=t.dazeHits=0;
               t.dazeCD=150;
-              dazed=true;
               stun+=12;
             }
           }
-          this.stagger(t,stun,face*push,-lift);
+          this.stagger(t,stun,face*push,-lift,dazed);
           if (dazed) {
-            t.daze=stun;
             this.emit('daze',t,t.x,t.y-88,{duration:stun,attacker:f.side});
           }
           if (motion || air) {
@@ -1264,7 +1355,8 @@
         f.progress=0;
         f.action=null;
         f.variant='';
-        f.drawing=false;
+        f.drawing=f.aiming=false;
+        f.aim=0;
         f.daze=0;
         if (f.pose==='ko') this.emit('ko',f);
       }
