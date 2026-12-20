@@ -17,6 +17,12 @@ class Dojo {
   const moves=dirs(m.dirs,p).map(n=>arrow[n]).join(' ')+' + '+press;
   const steps=[['挑空',moves],['起跳',r[2]],['空中轻击',r[4]],['空中重击',r[5]],['满能量必杀',r[7]]];
   const rows=steps.map(([name,code],i)=>'<div class="air-step"><b>0'+(i+1)+'</b><span>'+name+'</span>'+kb(code)+'</div>').join('');
+  const bowNotes=system==='bow'?'<div class="air-notes bow-notes" hidden>'+
+   '<div class="air-title"><strong>反弹射击</strong><span>废弃方舟</span></div>'+
+   '<div class="air-short">在起点拉满弓，试试这两个角度。</div>'+
+   '<div class="air-rows"><div class="air-step"><b>01</b><span>空中反射板</span>'+kb('+30°')+'</div>'+
+   '<div class="air-step"><b>02</b><span>反射板＋弹跳板</span>'+kb('+34.5°')+'</div></div>'+
+   '<p>菱形标记是反弹点。先看空中，再看对手脚下的弹跳板。再次选择「练瞄准」回到起点。</p></div>':'';
   return '<div class="dojo-body" style="--accent:'+h.color+'">'+
    '<header class="coach-head"><h2>'+h.name+'</h2>'+tag('guide'+p,'地面连招')+'</header>'+
    '<div class="air-layout"><div class="air-mat"><canvas width="640" height="360"></canvas>'+
@@ -25,7 +31,7 @@ class Dojo {
    (weapon?tag('doWeapon',weapon):'')+'</div></div>'+
    '<div class="air-notes"><div class="air-title"><strong>'+m.name+'</strong><span>'+(p?'2P 朝左':'1P 朝右')+'</span></div>'+
    '<div class="air-short">简化输入　'+shortcut.map(kb).join(' › ')+'</div>'+
-   '<div class="air-rows">'+rows+'</div><p>'+m.desc+'。命中后立刻跳起，空中依次轻击、重击，再接必杀。换边时左右反向。</p></div></div>'+
+   '<div class="air-rows">'+rows+'</div><p>'+m.desc+'。命中后立刻跳起，空中依次轻击、重击，再接必杀。换边时左右反向。</p></div>'+bowNotes+'</div>'+
    '<div class="drill-pad">'+pad+'</div><div class="drill-foot">'+tag('close','返回','primary')+'</div></div>';
  }
  constructor(options){
@@ -47,6 +53,11 @@ class Dojo {
   this.modeButtons();
  }
  modeButtons(){
+  const bowNotes=$('.bow-notes');
+  if(bowNotes) {
+   bowNotes.hidden=this.mode!=='weapon';
+   $('.air-notes').hidden=!bowNotes.hidden;
+  }
   for(const [action,on] of Object.entries({doReplay:this.mode==='demo',doTry:this.mode==='manual',doWeapon:this.mode==='weapon',doSlow:this.slow})){
    const b=$('[data-action='+action+']');if(b)b.classList.toggle('active',on);
   }
@@ -60,7 +71,7 @@ class Dojo {
   this.incoming=mode==='weapon'&&!ranged;
   const other=window.endlessCast[this.incoming?3:h.i===0?8:0];
   this.team=p?[other,h]:[h,other];
-  this.d=new Duel(...this.team.map(a=>a.id),0);
+  this.d=new Duel(...this.team.map(a=>a.id),0,mode==='weapon'?0:-1);
   const gap=this.incoming?270:mode==='weapon'?(h.id==='jessie'?400:192):44;
   this.d.fighters[0].x=320-gap/2;this.d.fighters[1].x=320+gap/2;
   this.a=this.d.fighters[p];this.b=this.d.fighters[1-p];this.a.energy=100;
@@ -70,7 +81,7 @@ class Dojo {
   this.lastDir=5;
   const r=this.hints;
   const instructions={blade:r[8]+' 迎弹反射',fist:r[8]+' 闪身近敌',gun:r[5]+' 开火 · '+r[8]+' 换弹',
-   bow:'按住 '+r[5]+'，'+r[2]+' / '+r[3]+' 调角，松开发箭',
+   bow:'按住 '+r[5]+'，'+r[2]+' / '+r[3]+' 瞄准反射板，松开发箭',
    orbit:'按住 '+r[10]+'，'+r[2]+' / '+r[3]+' 调角，'+r[6]+' 放技能'};
   this.weaponHelp=h.id==='x'?r[9]+' 切换 · '+r[8]+' 弹反或换弹':instructions[FightGuide[h.id].system];
  }
@@ -115,7 +126,11 @@ class Dojo {
       if(e.type==='slip')this.lastInfo='闪步突进';
       if(e.type==='switch')this.lastInfo=e.gunMode?'手枪 · 轻单发 / 重霰弹':'空间刃';
       if(e.type==='reload')this.lastInfo='装填中';
-      if(this.mode==='weapon'&&e.type==='hit')this.lastInfo=e.damage+' 伤害';
+      if(this.mode==='weapon'){
+        if(e.type==='fire'&&e.kind==='arrow')this.lastInfo='';
+        if(e.type==='bounce')this.lastInfo=e.count+' 次反弹';
+        if(e.type==='hit')this.lastInfo=(e.bounces?e.bounces+' 次反弹 · ':'')+e.damage+' 伤害';
+      }
     }
     if(e.type==='hit'&&e.owner!==this.p)this.lastInfo='受击';
     sound.battleEvent(e,this.d.fighters[e.owner]);

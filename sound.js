@@ -285,6 +285,15 @@
         tone('triangle', 206, 690, 0.22, 0.17);
         rush(520, 2700, 0.23, 0.23, 0.04);
         break;
+      case 'spring':
+        tone(velvet, 140, 570, .14, .22);
+        tone('triangle', 450, 1050, .19, .12, .045);
+        break;
+      case 'bounce':
+        rush(6200, 2500, .054, .21);
+        tone('sine', 1320, 1310, .20, .21);
+        tone('sine', 1980, 1960, .15, .13, .018);
+        break;
       case 'land':
         tone(velvet, 133, 51, 0.19, 0.24);
         rush(920, 390, 0.16, 0.28);
@@ -556,6 +565,7 @@
         if(f?.id==='sample'&&(kind==='bullet'||kind==='shell'))return cue('pistol');
         return cue('fire');
       case 'switch':return cue(e.gunMode?'drawGun':'drawBlade');
+      case 'bounce':case 'spring':return play(type,{x:e.x,side:e.owner});
       case 'jump':return cue(e.chase?'chase':'jump');
       case 'parry':
         cue('parry');

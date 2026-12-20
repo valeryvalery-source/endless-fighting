@@ -112,8 +112,8 @@
       box(c,x-14+j*3,top+15,2,3,charge*10>=j+1?color:'#444271');
   }
 
-  function sight(c,f,t,alternate) {
-    const {points,melee}=window.aimGuide(f);
+  function sight(c,f,t,alternate,elements) {
+    const {points,melee,bounces=[]}=window.aimGuide(f);
     if(!points.length)return;
     const charge=f.system==='bow'||f.charge>0?clamp(f.charge||0):null;
     const color=charge===1?gold:f.side?'#ff6cb0':'#65efff';
@@ -123,18 +123,30 @@
     for(const p of points) {
       if(p.x<14||p.x>625||p.y<98||p.y>floor)continue;
       const dist=Math.hypot(p.x-f.x,p.y-f.y+42);
-      const error=melee?-dist:abs(150-dist);
+      const nearHit=bounces.some(b=>Math.hypot(p.x-b.x,p.y-b.y)<23);
+      const error=melee?-dist:abs(150-dist)+(nearHit?50:0);
       if(error<best){target=p;best=error}
     }
     if(!target)return;
     const x=round(target.x), y=round(target.y);
     const beat=reduced?0:Math.floor(t/5);
+    const reflected=[charge===1?'#64fff1':'#ffe85b','#ff91e4'];
+    let next=0, tint=color;
     for(let i=1;i<points.length;i++) {
       const p=points[i];
+      if(next<bounces.length&&i>=bounces[next].index){
+        tint=reflected[next];
+        next++;
+      }
       if(p.y<84||p.y>floor||Math.hypot(p.x-x,p.y-y)<16)continue;
       const lit=(i-beat)%5===0;
       diamond(c,p.x,p.y,lit?3:2,ink);
-      diamond(c,p.x,p.y,lit?2:1,lit?white:color);
+      diamond(c,p.x,p.y,lit?2:1,lit?white:tint);
+    }
+    for(const [i,b] of bounces.entries()) {
+      diamond(c,b.x,b.y,7,ink);
+      diamond(c,b.x,b.y,5,reflected[i],ink);
+      star(c,b.x,b.y,2,2,white);
     }
     // Four cut-out quadrants leave the sprite and point of contact visible.
     for(let i=0;i<4;i++) {
@@ -151,13 +163,15 @@
       const bottom=abs(tip.x-x)<16&&floor-y<16?floor+18:floor;
       for(const s of [-1,1]) {
         line(c,tip.x+6*s,bottom-6,tip.x,bottom,ink,4);
-        line(c,tip.x+6*s,bottom-6,tip.x,bottom,color,2);
+        line(c,tip.x+6*s,bottom-6,tip.x,bottom,tint,2);
       }
     }
-    const side=y<128||alternate&&y<275?-1:1;
-    const dx=round(34*sin(f.aim))*f.face*side;
-    const dy=-round(34*cos(f.aim))*side;
-    aimLabel(c,max(18,min(621,x+dx)),y+dy,f.aim,color,charge);
+    let side=y<128||alternate&&y<275?-1:1;
+    const dx=round(34*sin(f.aim))*f.face, dy=-round(34*cos(f.aim));
+    // Flip the label across the flight path to leave a nearby surface visible.
+    const overlaps=s=>elements?.some(p=>abs(p.x-x-s*dx)<p.half+27&&abs(p.y-y-s*dy)<23);
+    if(overlaps(side)&&!overlaps(-side)&&y-side*dy>94&&y-side*dy<309)side=-side;
+    aimLabel(c,x+side*dx,y+side*dy,f.aim,color,charge);
   }
 
   // A ring is cut in half at its depth plane, so a star travels behind the
@@ -1663,7 +1677,114 @@
     if(k<.45) oval(c,0,0,w*.24,w*.24,white);
   }
 
+  // The core line stays on the collision surface. Only emitter lights,
+  // suspended particles and lift arrows move.
+  const stageLights=[
+    ['#ffb739','#d45413','#673e48'], ['#63ffff','#0099d9','#13508c'],
+    ['#fff158','#f66a27','#863961'], ['#78caff','#425cf3','#304683'],
+    ['#92ffad','#00bc82','#116452'], ['#ffc4ff','#cb49ff','#752882']
+  ];
+  function emitter(c,stage,t,pal) {
+    const [light,core,metal]=pal;
+    glow(c,0,0,12,11,core);
+    if(stage===0||stage===2) {
+      // Dock thrusters and steel mill hazard plates.
+      for(let j=-5;j<=5;j++){
+        const w=6-max(0,abs(j)-2);
+        box(c,-w,j,2*w+1,1,ink);
+        box(c,1-w,j,2*w-1,1,j<-2?'#c8bcac':metal);
+      }
+      box(c,-3,-2,6,5,ink);
+      if(stage===0) {
+        box(c,-2,-1,4,2,light);
+        shard(c,0,6,0,3+sin(t*.19),3,core);
+        box(c,-1,6,2,2,white);
+      } else {
+        for(let i=-1;i<=1;i++)line(c,3*i-1,2,3*i+1,-2,light);
+      }
+    } else if(stage===1) {
+      // A pearl inside each submersible pod.
+      oval(c,0,0,7,7,ink);
+      oval(c,0,0,5,5,metal);
+      arc(c,0,0,5,5,light,2.6,2.6);
+      oval(c,0,0,3,3,core);
+      box(c,-1,-2,3,3,white);
+      const age=t%47;
+      arc(c,1+2*cos(t*.14),-10-age*.27,1,1,light);
+    } else {
+      diamond(c,0,0,7,ink);
+      diamond(c,0,0,5,core,light);
+      if(stage===3) {
+        for(const s of [-1,1])diamond(c,0,s*(10+sin(t*.09)),3,metal,ice);
+      } else {
+        const tilt=stage===4?0:-.46;
+        arc(c,0,0,10,4,light,0,PI,1,tilt);
+        const x=10*cos(t*.09);
+        diamond(c,x,x*tilt+4*sin(t*.09),2,light);
+      }
+      star(c,0,0,2,3,white);
+    }
+  }
+  function stageElement(c,stage,p,t) {
+    const pal=stageLights[stage]||stageLights[0], [light,core,metal]=pal;
+    const r=p.half, w=r*2;
+    c.save();
+    c.translate(round(p.x),round(p.y));
+    if(p.kind==='spring') {
+      // Recess the jump pad into the common deck, with a running light
+      // on the lip and three upward chevrons visible beyond a fighter's feet.
+      oval(c,0,3,r+5,6,'#08071dbb');
+      for(let j=-3;j<=7;j++){
+        const a=r-(j>4?j-4:abs(j)*.5);
+        box(c,-a-1,j,2*a+3,1,ink);
+        box(c,-a+1,j,2*a-1,1,j===-3?'#afafd3':j>4?metal:'#2c294d');
+      }
+      box(c,-r,-1,w,5,ink);
+      box(c,-r,0,w,2,core);
+      box(c,-r+1,0,w-2,1,light);
+      for(const s of [-1,1]) {
+        box(c,s*(r-4)-3,4,7,2,ink);
+        box(c,s*(r-4)-2,4,5,1,light);
+      }
+      for(const x of [-round(r*.62),0,round(r*.62)]) {
+        const y=-6+round(sin(t*.12));
+        glow(c,x,y,10,9,core);
+        for(const s of [-1,1]) {
+          line(c,x,y-4,x+5*s,y,ink,4);
+          line(c,x,y-4,x+5*s,y,light,2);
+          line(c,x,y,x+4*s,y+3,core,2);
+        }
+        box(c,x-1,y-5,2,2,white);
+      }
+    } else {
+      glow(c,0,0,r,9,core);
+      box(c,-r,-3,w,7,ink);
+      box(c,-r,-2,w,5,metal);
+      box(c,-r,-1,w,3,core);
+      box(c,-r,0,w,1,white);
+      for(const s of [-1,1]) {
+        const u=round((t*.58)%(r-10));
+        line(c,s*u,-1,s*(u+9),-1,light);
+        line(c,s*u,1,s*(u+9),1,light);
+        c.save();c.translate(s*(r-3),0);c.scale(s,1);
+        emitter(c,stage,t,pal);
+        c.restore();
+      }
+      // Miniature ricochet glyph, readable from either direction.
+      for(const s of [-1,1]) {
+        line(c,0,0,7*s,-6,ink,3);
+        line(c,0,0,7*s,-6,white);
+      }
+      diamond(c,0,0,3,light);
+    }
+    c.restore();
+  }
+
   class BattleFX {
+    static drawElements(c,stage,elements,t=0) {
+      for(const p of elements)stageElement(c,stage,p,reduced?0:t);
+    }
+
     constructor(colors) {
       this.colors=colors;
       this.palettes=colors.map(palette);
@@ -1723,6 +1844,12 @@
         const finisher=e.finisher||e.route?.length>=3;
         const pos={id,owner,face};
         switch(type) {
+          case 'bounce': case 'spring': {
+            const [light,core]=stageLights[duel.stage]||stageLights[0];
+            this.add(type,x,y,reduced?6:14,light,{element:e.element,front:false});
+            this.scatter(x,y,6,[light,core,white],3,.1);
+            break;
+          }
           case 'daze':
             this.dazeAt[owner]=this.time;
             break;
@@ -1846,6 +1973,7 @@
 
     draw(c,duel,front) {
       const t=this.time;
+      if(!front&&duel.elements)BattleFX.drawElements(c,duel.stage,duel.elements,t);
       let shaded=false;
       for(const f of duel.fighters) {
         if(f.route==='Q'&&f.action)rush(c,f,f.action.time,front);
@@ -1867,6 +1995,18 @@
         c.translate(round(e.x),round(e.y));
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
+          case 'bounce': case 'spring': {
+            const jump=e.type==='spring',d=reduced?6:round(24*ease(k));
+            const p=e.element;
+            const lo=max(-d,p.x-e.x-p.half),hi=min(d,p.x-e.x+p.half);
+            box(c,lo,-1,hi-lo+1,3,white);
+            if(!reduced)for(const s of [-1,1]) {
+              if(jump)line(c,0,-d,s*10,7-d,color,3);
+              else diamond(c,s>0?hi:lo,0,3,color);
+            }
+            if(!jump)star(c,0,0,5*fade,10*fade,white);
+            break;
+          }
           case 'impact': impact(c,e,k); break;
           case 'finish':
             flare(c,0,0,round(38*fade),color,.25,10);
@@ -2061,7 +2201,7 @@
       }
       if(front)for(const f of duel.fighters) {
         if(f.daze)dazed(c,f,t-this.dazeAt[f.side]);
-        if(f.aiming)sight(c,f,t,f.side===1&&duel.fighters[0].aiming);
+        if(f.aiming)sight(c,f,t,f.side===1&&duel.fighters[0].aiming,duel.elements);
       }
     }
   }

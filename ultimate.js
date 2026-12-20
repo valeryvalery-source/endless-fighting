@@ -9,10 +9,11 @@ const shears=new Image();
 shears.src='yang.webp';
 const lines={
  pan:'惊了。', zoe:'就连光也别想逃。', river:'册那娘个文笔！',
- sample:'列欧尼...我会把你当拖把在地上拖一圈！', jessie:'每扇门，都是靶心。', lee:'你该健身了，弱鸡。',
- nikolaos:'伤员交给我，趴下！', scarlett7:'群星，该转向了。', x:'你已经输过一次了。',
+ sample:'列欧尼...我会把你当拖把在地上拖一圈！', lee:'你该健身了，弱鸡。',
+ scarlett7:'群星，该转向了。', x:'你已经输过一次了。',
  yang:'月亮落下之前，剪断一切。'
 };
+for(const h of window.endlessCast)lines[h.id]??=h.line;
 const duration=86, cue=13;
 const lengthFor=h=>Math.max(duration,40+4*lines[h.id].length);
 const clamp=n=>Math.min(1,Math.max(0,n));

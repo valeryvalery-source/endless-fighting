@@ -249,12 +249,15 @@ function stageMenu(){
  '<div class="stage-grid">'+stages.map(([name],i)=>{
  const locked=!versus&&i>unlocked;
  return '<button class="stage '+(i===stage?'active':'')+'" data-action="stage'+i+'" '+(locked?'disabled':'')+'>'+
- '<div class="landscape" style="--col:'+i%2+';--row:'+Math.floor(i/2)+'"></div>'+
+ '<div class="landscape" style="--col:'+i%2+';--row:'+Math.floor(i/2)+'"><canvas width="640" height="360" aria-hidden="true"></canvas></div>'+
  '<b>'+digits(i+1)+'</b><div class="caption">'+name+(locked?icon('lock'):(!versus&&i<unlocked?icon('tick'):''))+'</div></button>';
  }).join('')+'</div><div class="details">'+(versus?
  '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　2P</span><p>同机对战　·　三局两胜</p>':
  '<strong>'+(stage===5?'最终对手':'对手')+'　'+heroName(opponent(stage))+'</strong><p>'+(selected[0]===stages[stage][1]?'信号发生偏移。'+heroName(opponent(stage))+'正守在另一条航线上。':stages[stage][2])+'</p>')+
  '</div><div class="foot">'+tag('start','开始战斗 '+icon('next'),'primary')+'</div></div>';
+ $$('.landscape canvas').forEach((canvas,i)=>{
+  BattleFX.drawElements(canvas.getContext('2d'),i,Duel.stageElements(i));
+ });
 }
 function showModal(type,content){
  modal=type;overlay.hidden=false;overlay.innerHTML='<div class="panel '+type+'">'+content+'</div>';
@@ -276,7 +279,8 @@ function help(){
  showModal('help','<h2>操作说明</h2><div class="bindings"><div class="head"><span>动作</span><span class="cyan">1P</span><span class="pink">2P</span></div>'+
  ['移动','跳跃 / 追击','下 / 防御','轻击','重击','技能','必杀','武器动作','艾克斯切换','按住瞄准'].map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>'<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('')+
  '</div><p>按住瞄准键，用 W / S 或 ↑ / ↓ 调整角度再出招。触屏可上下拖动「瞄准」。</p>'+
- '<p>弓手按住重击拉弓，直接用上下键调角度，松开重击射箭。按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。</p>'+
+ '<p>弓手按住重击拉弓，上下调角，松开发箭。按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。</p>'+
+ '<p>瞄准空中反射板或地面弹跳板，箭最多反弹两次。站在弹跳板上按跳跃，所有英雄都能跳得更高。</p>'+
  '<p>枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。</p>'+
  '<p>选角时按 C 查连招，R 练搓招。挑空后起跳，轻击接重击，再接满能量必杀。2P 可用小键盘。Esc 或 P 暂停。</p>'+
  tag('close','返回','primary'));
@@ -566,7 +570,7 @@ function startMatch(){
    showcases.forEach(s=>s.render(t));
  }
 function beginRound(){
- clearInputs();duel=new Duel(team[0].id,team[1].id,versus||theater?0:stage+1);
+ clearInputs();duel=new Duel(team[0].id,team[1].id,versus||theater?0:stage+1,theater?-1:stage);
  fx=new BattleFX(team.map(h=>h.color));
  duel.fighters[1].mirror=team[0]===team[1];
  clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion?118+faceOff:118);shake=flash=zoom=0;takes=[];
@@ -618,6 +622,7 @@ function eventFX(e){
   else if(e.move==='special')banner(team[p].skill);
   break;
  case 'hit':
+  if(e.bounces)banner(e.bounces===2?'二次反弹命中':'反弹命中');
   if(e.motion)banner(e.motion+' · 挑空');
   if(e.air)banner(e.route==='AJ'?'空中追击':'重击下砸');
   shake=Math.max(shake,e.finisher?13:e.damage>=12?7:e.damage>=5?4:2);
@@ -631,6 +636,7 @@ function eventFX(e){
  case 'reload':banner('更换弹匣',28);break;
  case 'slip':banner('闪步',19);break;
  case 'jump':if(e.chase)banner('空中追击');break;
+ case 'spring':banner('弹跳板 · 高跳',30);break;
  case 'parry':
   banner(e.kind?'弹反 · 反射':'弹反 · 反震');
   flash=4;zoom=15;shake=6;focusX=f.x;break;
@@ -774,7 +780,8 @@ function drawBattle(){
  if(!entering)for(const f of duel.fighters){
   ctx.fillStyle='#06051b99';ctx.beginPath();ctx.ellipse(Math.round(f.x),304,28-(303-f.y)*.10,5,0,0,Math.PI*2);ctx.fill();
  }
- if(!entering)fx.draw(ctx,duel,false);
+ if(entering)BattleFX.drawElements(ctx,duel.stage,duel.elements);
+ else fx.draw(ctx,duel,false);
  duel.fighters.forEach((f,p)=>{
   if(entering){
     opening.entry(ctx,team[p],f,118-delay);return;

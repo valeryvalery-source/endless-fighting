@@ -207,7 +207,7 @@
     orbit: '星轨随时间和近战命中积蓄，最多三枚。施放技能时一并发射。',
     fist: '重击有 25% 概率击晕，必杀终结击有 50% 概率击晕。三层拳势追加快拳，六层强化重击。',
     gun: '按住重击连续射击，射程覆盖全场。按换弹键主动装填，弹匣耗尽后自动装填。',
-    bow: '按住重击拉弓，上下调整弹道，松开发箭。蓄力越久射程越远，按武器动作键收弓。'
+    bow: '按住重击拉弓，上下调角，松开发箭，按武器动作键收弓。瞄准反射板或弹跳板，箭能反弹两次。'
   };
   // Relative numpad inputs. A roll can omit diagonal corners on a keyboard.
   // The dragon-punch motions still require a return stroke after down.
@@ -431,16 +431,51 @@
       vx:f.face*(speed*c-spread*s), vy:speed*s+spread*c
     };
   }
-  // Use identical integration for the dots and the actual projectile.
-  function advance(p,gravity) {
-    p.x+=p.vx;
-    p.y+=p.vy+gravity*.5;
-    p.vy+=gravity;
+  function advance(p,gravity,dt=1) {
+    p.x+=p.vx*dt;
+    p.y+=(p.vy+gravity*dt*.5)*dt;
+    p.vy+=gravity*dt;
+  }
+
+  // Sweep the arrow's center along its parabola, including the fraction
+  // of a frame left after contact. The guide runs this same step on a copy.
+  function arrowStep(p,elements=[]) {
+    const g=p.effect?0:arrowGravity;
+    let contact, time=Infinity;
+    for(const element of elements) {
+      const dy=element.y-p.y;
+      if(Math.abs(dy)>Math.abs(p.vy)+g*.5)continue;
+      // Solve dy = vy*t + g*t²/2. Only accept a crossing after launch,
+      // so ending a tick exactly on a strip cannot trigger a second hit.
+      const speedSquared=p.vy*p.vy+2*g*dy;
+      if(speedSquared<=0)continue;
+      const speed=Math.sqrt(speedSquared);
+      const t=g ? (-p.vy+(dy>0?speed:-speed))/g : dy/p.vy;
+      if(t<=1e-8||t>1+1e-8||t>=time)continue;
+      const x=p.x+p.vx*t;
+      if(Math.abs(x-element.x)>element.half)continue;
+      time=Math.min(1,t);
+      contact={x,y:element.y,element};
+    }
+    if(!contact) {
+      advance(p,g);
+      return;
+    }
+    p.x=contact.x;
+    p.y=contact.y;
+    if(p.bounces===2) {
+      p.spent=true;
+      return;
+    }
+    p.bounces=(p.bounces||0)+1;
+    p.vy=-(p.vy+g*time);
+    advance(p,g,1-time);
+    return contact;
   }
   window.aimGuide=function(f) {
     const bow=f.system==='bow';
     const melee=!f.gunMode && (f.system==='fist'||f.system==='blade');
-    const points=[];
+    const points=[], bounces=[];
     if(melee) {
       const reach=f.s.heavy;
       for(let i=0;i<=6;i++){
@@ -451,11 +486,14 @@
       const p=launchRay(f,bow?arrowSpeed(f.charge):12);
       for(let i=0;i<100;i++){
         points.push({x:p.x,y:Math.min(p.y,FLOOR)});
-        if(p.y>=FLOOR || p.y<0 || p.x<0 || p.x>640)break;
-        advance(p,bow?arrowGravity:0);
+        if(p.spent || (p.y>=FLOOR&&p.vy>=0) || p.y<0 || p.x<0 || p.x>640)break;
+        if(bow) {
+          const contact=arrowStep(p,f.elements);
+          if(contact)bounces.push({...contact,index:i+1});
+        } else advance(p,0);
       }
     }
-    return {points,melee};
+    return {points,melee,bounces};
   };
 
   // The opponent can see attack animations and projectiles. It sends the
@@ -592,8 +630,29 @@
   }
 
   class Duel {
-    constructor(id1,id2,aiLevel=0) {
+    // Each stage is symmetric about x=320. Only the luminous strips are
+    // interactive. Fighters can move through the floating reflectors.
+    static stageElements(stage) {
+      const mirror=(x,y,half)=>({kind:'mirror',x,y,half});
+      const spring=(x,half)=>({kind:'spring',x,y:FLOOR,half});
+      switch(stage) {
+        case 0: return [mirror(320,166,55),spring(144,36),spring(496,36)];
+        case 1: return [mirror(320,186,44),mirror(126,137,41),mirror(514,137,41),spring(320,45)];
+        case 2: return [mirror(320,144,58),spring(242,37),spring(398,37)];
+        case 3: return [mirror(320,153,42),mirror(164,192,43),mirror(476,192,43),
+                        spring(89,35),spring(551,35)];
+        case 4: return [mirror(320,178,50),spring(112,32),spring(320,40),spring(528,32)];
+        case 5: return [mirror(320,140,48),mirror(115,176,44),mirror(525,176,44),
+                        spring(228,39),spring(412,39)];
+        default: return [];
+      }
+    }
+
+    constructor(id1,id2,aiLevel=0,stage=-1) {
+      this.stage=stage;
+      this.elements=Duel.stageElements(stage);
       this.fighters=[fighter(id1,0),fighter(id2,1)];
+      for(const f of this.fighters)f.elements=this.elements;
       this.cpu=aiLevel>0 ? new Opponent(clamp(aiLevel,1,6)):null;
       this.projectiles=[];
       this.events=[];
@@ -856,6 +915,17 @@
       return false;
     }
 
+    jump(f,dir) {
+      const pad=this.elements.find(e=>e.kind==='spring'&&Math.abs(f.x-e.x)<=e.half);
+      f.jumpTap=0;
+      f.vy=-f.s.jump-(pad?1.6:0);
+      f.drift=dir*f.s.speed;
+      f.pose='jump';
+      f.variant='';
+      this.emit('jump',f,f.x,f.y);
+      if(pad)this.emit('spring',f,f.x,pad.y,{element:pad});
+    }
+
     control(f,other) {
       this.timers(f);
       const held=f.held;
@@ -886,13 +956,7 @@
             f.action=null;
             f.variant=f.route='';
             if (held.guard || f.guardTap) this.guard(f);
-            else {
-              f.jumpTap=0;
-              f.vy=-f.s.jump;
-              f.drift=dir*f.s.speed;
-              f.pose='jump';
-              this.emit('jump',f,f.x,f.y);
-            }
+            else this.jump(f,dir);
           } else f.x+=dir*f.s.speed*.85;
         } else if (!a.def.gunMode && a.connected && grounded && since>=3 && branches[f.id].has(prefix)) {
           // A quick press outranks held auto-combo. Wait for the second
@@ -920,12 +984,7 @@
             if(f.drawFrames===42) this.emit('charge',f);
           }
         } else if (grounded && f.jumpTap) {
-          f.jumpTap=0;
-          f.vy=-f.s.jump;
-          f.drift=dir*f.s.speed;
-          f.pose='jump';
-          f.variant='';
-          this.emit('jump',f,f.x,f.y);
+          this.jump(f,dir);
         } else if (f.pursuit && !grounded) {
           f.pose='jump';
           f.variant='';
@@ -1178,7 +1237,12 @@
         if(last) return false;
         p.nextHit=p.age+(item.interval||spec.interval);
       }
-      advance(p,p.kind==='arrow'&&!p.effect?arrowGravity:0);
+      if(p.kind==='arrow') {
+        const contact=arrowStep(p,this.elements);
+        if(p.spent)return false;
+        if(contact)this.emit('bounce',f,contact.x,contact.y,
+          {element:contact.element,count:p.bounces,face:p.face,kind:p.kind});
+      } else advance(p,0);
       return ++p.age<(item.life||spec.life||158) && p.x> -p.r && p.x<640+p.r && p.y<FLOOR+p.r;
     }
 
@@ -1340,7 +1404,7 @@
       this.freeze=Math.max(this.freeze,impactFrames);
       this.emit(blocked?'block':'hit',f,x,y,{
         damage:dealt,combo:blocked?0:f.combo,face,move,route,kind:p?.kind,effect:p?.effect,finisher,
-        stun:blocked||armor?0:stun,dazed,
+        stun:blocked||armor?0:stun,dazed,bounces:p?.bounces||0,
         projectileX:p?.x,projectileY:p?.y,motion,air,airSuper:!!source?.airSuper
       });
     }
