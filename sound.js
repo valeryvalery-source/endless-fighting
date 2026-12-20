@@ -84,7 +84,7 @@
     lee:       {zh:'人马冲阵',en:'Centaur Rush',bpm:102},
     nikolaos:  {zh:'穿越火线',en:'Rescue Run',bpm:144},
     scarlett7: {zh:'第七圆舞曲',en:'Waltz VII',bpm:166},
-    x:         {zh:'冰下回声',en:'Under the Ice',bpm:134},
+    x:         {zh:'冰下回声',en:'Under the Ice',bpm:128},
     yang:      {zh:'剪月',en:'Moon Cut',bpm:119},
     leo:       {zh:'铜狮仪仗',en:'Brass Lions',bpm:128},
     tony:      {zh:'第三心跳',en:'Third Pulse',bpm:154},
@@ -93,7 +93,7 @@
     lily:      {zh:'珊瑚季风',en:'Coral Wind',bpm:108},
     james:     {zh:'日轮重鼓',en:'Sun Drum',bpm:116},
     fei:       {zh:'迎风起锚',en:'Into the Gale',bpm:138},
-    zenith:    {zh:'白面行军',en:'Masked March',bpm:132},
+    zenith:    {zh:'白面行军',en:'Masked March',bpm:85},
     steve:     {zh:'打烊之前',en:'Last Call',bpm:150}
   };
   function theme(first,second) {
@@ -216,25 +216,27 @@
         '0F#5 2E5 4D#5 6B4 8A4','0G4 4E4 7- 10B4'
       ]
     },
-    // Under the Ice. A picked E pedal, a descending suspended answer, then
-    // an eight-bar high guitar statement held back until the second chorus.
+    // Under the Ice. Harmonic reference: Kino, Gruppa krovi
+    // https://akkords.pro/songs/kino/gruppa-krovi/
+    // A palm-muted pedal answers the high guitar. The last eight bars
+    // open out into double stops before the bass takes the lead again.
     x: {
       voices:['ice','pick','steel'],kit:'cold',
-      changes:'E1m9 E1m9 C2M7 A1sus G1M7 D2sus C2M7 B1m7 E1m9 E1m9 C2M7 A1sus A1m F2M7 C2M7 B1',
-      low:'0R 2R 4V 6O 8R 10R 12V 14T|0R 2R 4V 6R 8O 10V 12R 14N',
-      back:'0X 2Z 4W 6Y 8X 10Y 12Z 14W|0X 2Z 4W 6Z 8X 10Y 12W 14Y',
-      drums:'0K 4S 6k 8K 11K 12S',hat:2,
+      changes:'F#1m C#2m F#1m E2 F#1m C#2m B1m7 E2 F#1m C#2m F#1m E2 F#1m C#2m B1m7 E2',
+      low:'0R 2R 4V 6R 8O 10V 12R 14V|0R 2R 4V 6R 8R 10V 12T 14N|0R 2R 4V 6O 8R 10V 12R 14T|0R 2R 4V 6O 8R 10V 12R 13- 14V 15N',
+      back:'0X 2Z 4W 6Z 8Y 10Z 12W 14Z|0X 2Z 4Y 6Z 8W 10Z 12Y 14Z|0+ 2- 4X 6Z 8+ 10- 12Y 14Z|0X 2Z 4W 7Z 8+ 10- 12W 14Y',
+      drums:'0K 3k 4S 6K 8K 10k 12S 14k',hat:2,
       lines:[
-        '0G4 3F#4 6B3 9- 12D4 14F#4','0E4 8- 10B3 12D4 14E4',
-        '0G4 3F#4 6E4 10C4 14B3','0A3 6E4 9D4 14-',
-        '2B4 6A4 10G4 12D4','0E4 4A4 7G4 10E4 13-',
-        '0E4 3D4 6G4 10B4 14C5','0B4 6F#4 10D4 14-',
-        '0C5 4A4 8E4 10A4 14B4','0C5 4A4 8G4 12F4',
-        '0E4 4G4 8B4 12G4','0F#4 5D#4 9B3 12- 14D#4',
-        '0B4 3G4 6F#4 10E4 12B4','0D5 6B4 10G4 14F#4',
-        '0E5 5D5 6B4 10G4 14E4','0A4 6G4 9D4 12E4',
-        '0E5 3C5 6A4 9C5 12E5','0F5 6E5 9C5 12A4',
-        '0G4 3B4 6D5 9E5 12C5','0B4 7F#4 10D#4 12-'
+        '0C#4 2- 4F#4 7A4 8G#4 12F#4 14-','0E4 6C#4 9- 10G#3 12B3 15C#4',
+        '0A3 4C#4 6F#4 8A4 12C#5 14-','0B4 5G#4 7F#4 10E4 14-',
+        '0C#5 6A4 8B4 11A4 12F#4','2E4 4G#4 8C#5 11B4 14G#4',
+        '0D5 4C#5 6A4 9F#4 12D4','0E4 6G#4 8B4 10- 12E4 14G#4',
+        '0A4 6C#5 10F#5 12E5','0G#4 4B4 7C#5 12G#4',
+        '0F#4 4B4 7D5 10C#5 12B4','0G#4 6F#4 8E4 10- 14C#4',
+        '0F#5 3E5 6C#5 8A4 12F#4','0G#4 4C#5 6E5 10C#5 14-',
+        '0C#5 4A4 7F#4 8C#5 11A4 14F#4','0E5 6B4 8G#4 11F#4 14E4',
+        '0A4 2B4 4C#5 7A4 10F#5 14E5','0C#5 4G#4 7B4 10C#5 12E5',
+        '0D5 3C#5 4B4 8F#4 12A4 14B4','0G#4 4E4 6B3 8E4 11- 14C#4'
       ]
     },
     yang: {
@@ -349,21 +351,23 @@
         '0C#5 3B4 4A4 6E5 8C#5 10A4','0B4 3A4 4F#4 6D#4 8B3 10D#4'
       ]
     },
-    // A marching snare against a low bowed ostinato. The flute answers
-    // each two-bar call with a descending figure on the offbeats.
+    // Masked March. Harmonic reference: Lorde, Royals (D Mixolydian)
+    // https://www.hooktheory.com/theorytab/view/lorde/royals
+    // Keep the first four bars almost bare. A short syncopated call
+    // comes back in parallel thirds over the second half of the loop.
     zenith: {
-      voices:['pipe','bow','zither'],kit:'parade',
-      changes:'A1m A1m F2 E2 D2m G1 C2 E2 A1m A1m F2 E2 F2 G1 A1m E2',
-      low:'0R 3R 4V 7R 8O 11V 12R 14V|0R 2V 4O 8V 11R 12V 14N',
-      back:'0+ 2- 3X 6Y 7Z 8+ 10- 12W 14Z|0Z 2Y 4X 6Z 8+ 10- 11W 14Z',
-      drums:'0K 3s 4S 6t 8K 10k 11s 12S 14t',hat:4,
+      voices:['veil','sub','keys'],kit:'snap',swing:.085,
+      changes:'D2 D2 C2 G1 D2 D2 C2 G1 D2 D2 C2 G1 D2 D2 C2 G1',
+      low:'0R 5- 6O 8R 10- 13V 15-|0R 4- 7V 8R 12- 14O 15-|0R 6- 8R 11- 13V 15-|0R 4- 6V 9O 11- 14V',
+      back:'3Z 5- 11W 12-|7Y 9- 15Z|0+ 3- 11Z 12-|2X 4- 10Y 12-',
+      drums:'0K 4S 7k 10K 12S',hat:4,
       lines:[
-        '0E4 3A4 4B4 6C5 10B4 12A4 14E4','0A4 4- 6E5 9C5 11B4 14A4',
-        '0F4 3A4 4C5 6F5 10E5 12C5 14A4','0G#4 4- 6D5 9B4 11G#4 14E4',
-        '0F4 2A4 4D5 8A4 11F4 14D4','0G4 3B4 4D5 6G5 10F5 12D5 14B4',
-        '0C5 2G4 4E4 8G4 11B4 12C5 14D5','0E5 5- 7B4 10G#4 13E4',
-        '0A4 4C5 6F5 9E5 11C5 14A4','0B4 4D5 6G5 9F5 11D5 14B4',
-        '0A5 4E5 7C5 10B4 11C5 12A4 14E4','0G#4 3B4 4E5 8- 11E4 12G#4 14B4'
+        '2A3 4D4 7- 10F#4 12E4 14-','0D4 6- 9A3 11C4 12D4 14-',
+        '2G3 4C4 7- 10E4 12G4 14-','0D4 5B3 7- 11A3 14B3',
+        '0F#4 5- 7A4 9F#4 12D4','2A3 5D4 7- 10C4 11D4 14-',
+        '0E4 4G4 7- 10E4 13C4','0B3 3D4 6- 9G3 12A3 14-',
+        '0A4 5F#4 8- 10D4 12E4','0F#4 4D4 7- 11A3 13C4',
+        '0G4 4E4 7D4 10- 12C4','0B3 6- 8D4 10B3 12A3 14-'
       ]
     },
     // A late-shift swing head over a walking bass. Short keyboard stabs
@@ -414,6 +418,7 @@
     keys:[.146,.007,.43,[1,.12,.09,.18]],
     spark:[.084,.003,.24,[1,.07,.35,.13,.05,.2]],
     zither:[.125,.002,.25,[1,.4,-.25,-.23,-.08,.12,.05,.04]],
+    veil:[.241,.019,.71,[1,.31,.13,.24,-.07,.068,.035]],
     ghost:[.185,.031,.5,[1,.23,.03,.02,.15]],
     grind:[.28,.004,.63,[1,.74,.5,.4,.31,.22,.16,.12,.06]],
     round:[.266,.005,.66,[1,.35,.19]],
@@ -536,6 +541,26 @@
     const {mix,left,right,form}=song;
     const {kit,drums,meter,hat}=form;
     const beat=drums[step]?.symbol;
+    // A low, short thump and three staggered handclaps leave a clear
+    // centre for the knife release and lock click.
+    if(kit==='snap'){
+      if(beat==='K'||beat==='k'){
+        const v=beat==='K'?.48:.27;
+        note(mix,t,'sine',136,.245,v,48,.003,.09);
+        hiss(mix,t,.042,v*.39,2710,660);
+      }
+      if(beat==='S'){
+        note(mix,t,'triangle',404,.084,.17,208,.002,.12);
+        hiss(left,t,.052,.31,3310,1630);
+        hiss(right,t+.011,.057,.265,2480,1270);
+        hiss(mix,t+.019,.105,.226,3120,890);
+      }
+      if(step===2||step===10||bar%2&&step===14)
+        hiss(right,t,.057,.084,8190,5800);
+      if(bar%4===3&&step===14)
+        for(let i=0;i<3;i++)hiss(i===1?right:left,t+song.beat*i*2/3,.059,.105,7520,5880);
+      return;
+    }
     const big=['cold','temple','street','stadium','ritual'].includes(kit);
     const tight=['house','machine','break','skip','forge'].includes(kit);
     const soft=['brush','court','wood','island'].includes(kit);
@@ -580,7 +605,7 @@
     const {lines,changes,voices,meter,swing=0}=form;
     const step=idx%meter,bar=Math.floor(idx/meter)%32,i=bar%16;
     const {root,tones}=changes[i],next=changes[(i+1)%16].root;
-    const boss=song.tune==='x';
+    const boss=song.tune==='x',masked=song.tune==='zenith';
     const time=t+beat*(step%2?swing:0);
     kit(song,step,bar,time);
     const bass=form.low[bar%form.low.length][step];
@@ -590,7 +615,7 @@
     }
     const bed=form.back[bar%form.back.length][step];
     const chord=root+(root<36?24:12);
-    if(bed&&bed.symbol!=='-'){
+    if(bed&&bed.symbol!=='-'&&(!masked||bar>=4)){
       const strum=bed.symbol==='+';
       const positions=strum?[0,1,2,3]:['XYZW'.indexOf(bed.symbol)];
       const gain=strum?.37:.72;
@@ -603,7 +628,7 @@
     }
     // A held harmonic layer arrives later. In the boss piece two picked
     // power chords join the arpeggio for the last eight bars.
-    if(!step&&(bar>=8&&bar<16||bar>=20)){
+    if(!step&&!masked&&(bar>=8&&bar<16||bar>=20)){
       for(const p of [1,2,3])voice(p===2?left:right,time,'halo',
         chord+tones[p]+(p===2?0:12),beat*(meter-1),boss?.33:.232);
     }
@@ -615,6 +640,15 @@
     if(!n||n.symbol==='-')return;
     const pitch=pitchOf(n.symbol),length=beat*n.length;
     voice(lead,time,voices[0],pitch,length*.92,step%4?.89:1);
+    if(masked){
+      if(bar%8>=4&&n.length>=3){
+        // Stay in the D Mixolydian scale for the upper voice.
+        const third=[0,2,7].includes(pitch%12)?4:3;
+        voice(right,time+.023,'choir',pitch+third,length*.89,.68);
+        if(bar>=16)voice(left,time+.011,'halo',pitch-12,length*.96,.76);
+      }
+      return;
+    }
     if(bar>=16&&(bar<20||bar>=24)&&n.length>=3){
       voice(left,time+.019,boss?'steel':'halo',pitch-12,length*.93,.49);
     }
@@ -1530,10 +1564,37 @@
         tone(velvet,189,587,.097,.17);
         tone('triangle',659,208,.103,.156,.061);
         break;
+      case 'knifeDraw':
+        // Pull a bright metallic harmonic up to the release at tick 13.
+        rush(810,5100,.206,.231,.157);
+        note(dest,t,'sine',697,.21,.092,2190,.089,.7);
+        break;
+      case 'laserKnife':
+        rush(7140,910,.192,.404,.002);
+        tone(velvet,1770,238,.169,.21);
+        tone('triangle',328,107,.079,.195);
+        for(const [i,key] of [86,93,98].entries())
+          note(dest,t+i*.049,'sine',hz(key),.168,.102,hz(key)*.95);
+        break;
+      case 'knifeHit':
+      case 'knifeGuard': {
+        const hit=event==='knifeHit';
+        rush(6880,750,.134,hit?.5:.31,.001);
+        tone(velvet,hit?288:548,hit?58:403,.154,.246);
+        for(const [i,pitch] of [1980,3010,3860].entries())
+          tone('sine',pitch,pitch*(hit?.917:1.18),.134,.102,i*.021);
+        break;
+      }
+      case 'lLock':
+        // Close the latch after the sparks, only if a lock took effect.
+        for(const dt of [.083,.127]){
+          rush(3490,510,.071,.35,.001,dt);
+          tone(pulse,570,204,.066,.17,dt);
+        }
+        break;
       case 'twirl':
       case 'twinSpin':
-      case 'tripleSweep':
-        for(const dt of event==='tripleSweep'?[0]:[0,.058]){
+        for(const dt of [0,.058]){
           rush(2600*random(),474,.127,event==='twirl'?.24:.31,.019,dt);
           tone('triangle',dt?573:433,86,.096,.142,dt);
           if(event==='twinSpin')tone('sine',1510,870,.088,.066,dt+.04);
@@ -1699,7 +1760,7 @@
       charge:e.charge,stage:e.stage,leg:e.leg,index:e.index});
     const payload=kind==='truck'?'wreck':kind==='ball'&&move==='ultimate'?'detonate':null;
     switch(type) {
-      case 'steveCall':case 'steveBeat':return contact(type);
+      case 'steveCall':case 'steveBeat':case 'lLock':return contact(type);
       case 'bottleBreak':return contact('bottleDrop');
       case 'glassToss':case 'shakerToss':case 'barReady':
       case 'barLock':case 'shakerRecall':return contact(type);
@@ -1717,7 +1778,7 @@
         if(f?.id==='fei' && e.variant!=='hook')return cue(e.variant==='hookHeavy'?'hookHeavy':'hookSwing');
         if(f?.id==='zenith'){
           if(e.variant==='staffStorm')return cue('poleThrust');
-          if(['twirl','poleThrust','tripleSweep','twinSpin'].includes(e.variant))return cue(e.variant);
+          if(['twirl','poleThrust','twinSpin'].includes(e.variant))return cue(e.variant);
         }
         if(e.variant==='headbutt')return cue('headbutt');
         if(route!=='M'&&route!=='AJ'&&route!=='AK'){
@@ -1735,7 +1796,7 @@
         if(route==='K'&&e.charge>=.5)cue('chargedRelease');
         if(e.variant==='pour'||e.variant==='shaker')return cue('shakeIce');
         if(e.variant==='hook')return cue('castHook');
-        if(e.variant==='tripleSweep')return; // Time each sweep to its own swing.
+        if(e.variant==='laserKnife')return cue('knifeDraw');
         if(e.greatsword)return cue('steelDraw');
         if(f?.rulerMode)return;
         if(route==='P')return cue('power');
@@ -1748,6 +1809,7 @@
             (f?.system==='gun'&&route==='K'))return; // Fire on muzzle flash.
         return cue(move==='heavy'&&f?.system==='blade'?'blade':move);
       case 'hit':
+        if(kind==='laserKnife')return contact('knifeHit');
         if(kind==='bottle')return contact('bottleBreak');
         if(f?.id==='leoni'&&move==='ultimate'&&f.action?.haul)return;
         if(kind==='rapier'){
@@ -1765,6 +1827,7 @@
         if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
         return cue(e.damage>=12?'smash':'hit');
       case 'fire':
+        if(kind==='laserKnife')return contact(kind);
         if(kind==='bottle')return contact(kind);
         if(kind==='splash'||kind==='shaker')return contact(kind);
         if(effect==='broadside')return contact(effect);
@@ -1794,6 +1857,7 @@
         if(e.reflected)contact('reflect');
         return;
       case 'block':
+        if(kind==='laserKnife')return contact('knifeGuard');
         if(kind==='bottle')return contact('bottleGuard');
         if(kind==='ruler')return contact('rulerImpact');
         if(payload)cue(payload);

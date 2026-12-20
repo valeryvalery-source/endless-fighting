@@ -2208,6 +2208,84 @@
     line(c,x,y-1,x,y+2,gold);
   }
 
+  // Local +x follows the actual projectile, including each parry.
+  // Grow a fresh wake from the new origin when its direction reverses.
+  function laserKnife(c,p,t) {
+    const length=min(reduced?36:78,p.age*abs(p.vx));
+    const edge=p.reflected?rallyTint(p.returns):rose;
+    if(reduced)t=0;
+    glow(c,0,0,33,14,edge);
+    if(length>0){
+      if(!reduced)for(const i of [2,1]){
+        if(length<30*i)continue;
+        c.save();
+        c.globalAlpha*=i===2?.23:.4;
+        window.drawLaserKnife(c,-30*i,-4*i,.09*i,t-2*i);
+        c.restore();
+      }
+      shard(c,-15,0,-length,0,4,carmine);
+      shard(c,-15,0,-length*.91,0,2,edge);
+      shard(c,-15,0,-length*.62,0,1,peach);
+      for(const s of [-1,1]){
+        const u=length*(s>0?.85:.69);
+        shard(c,0,s*5,-u,s*3,2,edge);
+        shard(c,0,s*5,-u*.72,s*2,1,s>0?gold:white);
+        if(!reduced)star(c,-u,s*8,3,3,white);
+      }
+    }
+    window.drawLaserKnife(c,0,0,0,t);
+    const phase=reduced?.72:p.age%12/12;
+    const x=round(-4+23*phase),r=reduced?4:round(3+6*sin(phase*PI));
+    star(c,x,-2,r,r+3,gold);
+    star(c,x,-2,r-1,r+1,white);
+  }
+
+  function knifeBurst(c,e,k){
+    const u=ease(k),v=1-k;
+    const color=e.blocked?cyan:rose;
+    const size=(e.blocked?.68:1)*(reduced?.68:1);
+    c.scale(e.face,1);
+    if(k<.45){
+      const length=(1-k/.45)*size;
+      glow(c,0,0,36*length,20*length,color);
+      for(const s of [-1,1]){
+        shard(c,0,0,55*s*length,0,5*length,color);
+        shard(c,0,0,50*s*length,0,2*length,white);
+        shard(c,0,0,9*s*length,-34*s*length,4*length,gold);
+        shard(c,0,0,8*s*length,-31*s*length,2*length,white);
+      }
+    }
+    const count=reduced?6:12;
+    for(let i=0;i<count;i++){
+      const a=.34+i*TAU/count;
+      const d=(22+11*(i%3))*size*u,dx=cos(a),dy=sin(a);
+      const x=dx*d,y=dy*d*.83+9*k*k;
+      const h=(9+4*(i%3))*size*v;
+      shard(c,x,y,-dx*h,-dy*h,4*v,i%2?color:gold);
+      shard(c,x,y,-dx*h*.68,-dy*h*.68,2*v,white);
+      if(i%3===0&&k>.2)star(c,x,y,4*v,6*v,white);
+    }
+  }
+
+  function knifeSeal(c,f) {
+    const d=f.beast?44:30,side=f.x<d+10?1:f.x>630-d?-1:-f.face;
+    const t=f.lLock,bob=reduced?0:round(sin(t*.12)*2);
+    c.save();
+    c.translate(round(f.x)+side*d,round(f.y)-(f.beast?56:41)+bob);
+    c.globalAlpha*=clamp(t/8);
+    glow(c,0,0,14,14,rose);
+    arc(c,0,-3,4,5,ink,PI,PI,4);
+    arc(c,0,-3,4,5,gold,PI,PI,2);
+    box(c,-7,-4,15,12,ink);
+    box(c,-6,-3,13,10,carmine);
+    box(c,-6,-3,13,7,rose);
+    box(c,-6,-3,13,1,peach);
+    box(c,-2,-1,5,4,ink);
+    box(c,-1,2,3,3,ink);
+    if(!reduced&&t%72<12)star(c,4,-4,3,4,white);
+    c.restore();
+  }
+
   function staffRibbon(c,path,index,wide,reverse) {
     const points=path.map(pair=>pair[index]).filter(Boolean);
     if(points.length<2)return;
@@ -2256,27 +2334,15 @@
     if(!window.staffTips||!f.action?.def?.hits?.length)return;
     const a=f.action,t=a.time,ultra=f.route==='U';
     const catching=ultra&&a.staffCatch,twins=f.variant==='twinSpin';
-    const sweep=f.variant==='tripleSweep',leap=sweep&&a.leap;
     const thrust=f.variant==='poleThrust'||ultra&&t<=24;
     const first=a.def.hits[0].start,last=catching?95:a.def.hits.at(-1).start;
-    const strength=pulse(t,leap?1:first-6,last+8,4);
+    const strength=pulse(t,first-6,last+8,4);
     if(!strength||ultra&&!catching&&t>15)return;
     const tips=window.staffTips(f,t);
     if(!tips?.length)return;
     const flourish=twins||f.route==='JJ'||f.route==='JJJ'||f.variant==='rapid';
     c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
     c.globalAlpha*=strength;
-    if(!front&&leap&&t>=10&&t<19){
-      const k=(t-10)/9,w=10+44*ease(k);
-      c.save();c.globalAlpha*=1-k;
-      arc(c,0,-2,w,w*.16,crimson,0,TAU,3);
-      arc(c,0,-3,w,w*.16,gold);
-      for(const s of [-1,1]){
-        shard(c,w*s,-3,-s*14,-18*(1-k),5,peach);
-        if(!reduced)butterfly(c,s*(w+6),-24*k,t);
-      }
-      c.restore();
-    }
     if(front){
       for(const [i,p] of tips.entries()){
         const r=thrust?7:flourish?5:4;
@@ -2293,7 +2359,7 @@
         path.push(window.staffTips(f,at)||[]);
       }
       path.push(tips);
-      const reverse=f.route==='JJ'||sweep&&t>=first+5&&t<last-5;
+      const reverse=f.route==='JJ';
       for(let i=tips.length-1;i>=0;i--)staffRibbon(c,path,i,flourish||ultra,reverse);
       if(flourish&&!reduced)for(let i=0;i<tips.length;i++){
         const p=path[1][i];
@@ -3691,7 +3757,9 @@
         }
       }
     }
-    if(kind==='bottle'){
+    if(kind==='laserKnife'){
+      laserKnife(c,p,t);
+    }else if(kind==='bottle'){
       tossedBottle(c,p);
     }else if(kind==='splash'){
       liquidShot(c,p);
@@ -4858,7 +4926,7 @@
       for(const p of duel.projectiles) {
         const {color,light}=this.palettes[p.owner];
         if(p.launched===false) continue;
-        if(p.kind==='chicken'||p.kind==='salamander'||p.kind==='particle'||p.kind==='splash')continue;
+        if(p.kind==='chicken'||p.kind==='salamander'||p.kind==='particle'||p.kind==='splash'||p.kind==='laserKnife')continue;
         if(p.kind==='beacon' && p.age>=22) {
           this.add('spark',p.x+random()*84-42,p.y+29,20,pick([lilac,white,rose]),{
             dx:random()*2-1,dy:-random()*3-3,gravity:-.09,size:2
@@ -5069,6 +5137,11 @@
             break;
           case 'fire': {
             if(kind==='gravity'||kind==='beacon'||kind==='ruler'||kind==='trap') break;
+            if(kind==='laserKnife'){
+              this.add('flash',x,y,6,rose,{radius:11});
+              this.scatter(x,y,5,[white,rose,gold],3,.02);
+              break;
+            }
             if(kind==='bottle'){
               this.scatter(x,y,6,[white,aqua,gold],3,.21);
               break;
@@ -5148,6 +5221,10 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(kind==='laserKnife'&&type!=='ko'){
+              this.add('knifeBurst',x,y,type==='block'?10:17,rose,{...pos,blocked:type==='block'});
+              break;
+            }
             if(kind==='bottle'&&type!=='ko'){
               this.shatter(x,y,face,type==='block'?.66:1);
               break;
@@ -5299,6 +5376,7 @@
           case 'frozen':case 'burn':case 'poison':arrowBurst(c,e,k);break;
           case 'synergy':skillLink(c,e,k);break;
           case 'staffBlow':staffBlow(c,e,k);break;
+          case 'knifeBurst':knifeBurst(c,e,k);break;
           case 'barStrike':barStrike(c,e,k);break;
           case 'spill':spill(c,e,k);break;
           case 'glassBreak':glassBreak(c,e,k);break;
@@ -5595,6 +5673,7 @@
           if(f.frozen||f.burn||f.poison)arrowsOnTarget(c,f,t,this.controlSpan[f.side]);
           if(f.bind)bound(c,f,this.controlSpan[f.side],t);
           if(f.mute||f.silence||f.barLocked)silence(c,f,this.controlSpan[f.side]);
+          if(f.lLock>0)knifeSeal(c,f);
         }
         if(f.aiming)sight(c,f,t,f.side===1&&duel.fighters[0].aiming,duel.elements);
       }

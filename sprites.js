@@ -4989,11 +4989,11 @@
     poly(armour[k+1],-3*dir,-3,3*dir,-3,4*dir,0,9*dir,2,8*dir,3,-3*dir,3);
     line(armour[k+3],2*dir,-2,7*dir,1);line(scarlet[k+2],-2*dir,3,8*dir,3);
   }
-  function zenArm(far,sx,sy,x,y,side) {
+  function zenArm(far,sx,sy,x,y,side,pole) {
     at(0,0);
     const dx=x-sx,dy=y-sy,d=hypot(dx,dy)||1,k=far?0:1;
     const elbow=side*Math.sqrt(max(0,196-d*d*.25));
-    const ex=round((x+sx)/2-elbow*dy/d),ey=round((y+sy)/2+elbow*dx/d);
+    const ex=round(pole?pole[1]:(x+sx)/2-elbow*dy/d),ey=round(pole?pole[2]:(y+sy)/2+elbow*dx/d);
     const c=chestnut;
     limb(sx,sy,ex,ey,6,5,c,far);
     const sleeve=axis(sx,sy,ex,ey),n=hypot(ex-sx,ey-sy);
@@ -5074,28 +5074,37 @@
     return shearPose(pairedReady,beats,k,111);
   }
 
+  // The far hand takes the staff as the near hand reaches for the knife.
+  // Wrist pitch uses slot 7 while the blade is drawn. On frame 13 its
+  // centre is (31 + 13, -47), exactly where combat takes over the flight.
+  const knifeCast=[
+    [0,-2,-40,2,-64,1,-38,-45,0,21,-58,-45,28,0,.16],
+    [2,-4,-36,0,-59,-6,-38,-152,0,24,-54,-21,42,0,.28],
+    [4,-6,-36,-6,-59,-21,-43,-147,0,24,-52,-4,49,0,.42],
+    [7,-9,-36,-14,-60,-34,-58,-132,0,16,-50,23,51,2,.79],
+    [9,-8,-35,-13,-58,-33,-71,-104,0,15,-52,39,49,6,.93],
+    [10,-5,-37,-6,-62,-21,-81,-86,0,14,-53,64,46,10,1.04],
+    [11,0,-39,3,-63,-1,-89,-57,0,10,-51,102,45,13,1.2],
+    [12,5,-36,12,-57,27,-65,-23,0,3,-47,136,49,14,1.49],
+    [13,9,-32,20,-50,31,-47,0,0,-5,-46,158,51,14,1.71],
+    [15,12,-28,24,-45,49,-42,7,0,-8,-47,173,53,14,1.8],
+    [18,11,-29,22,-47,46,-37,10,0,-9,-44,183,53,14,1.51],
+    [22,8,-33,16,-53,35,-35,8,0,-8,-37,194,51,14,1.08],
+    [26,2,-36,7,-58,19,-40,0,0,4,-34,229,48,10,.82],
+    [30,-3,-37,0,-60,4,-36,-23,0,15,-45,276,41,3,.49],
+    [34,-4,-38,0,-62,2,-38,-45,0,21,-57,315,29,0,.25],
+    [39,-2,-40,2,-64,1,-38,-45,0,21,-58,315,28,0,.16]
+  ];
+  const knifeElbow=[
+    [0,-16,-47],[3,-20,-46],[6,-28,-44],[9,-35,-56],[10,-29,-69],
+    [11,-17,-78],[12,10,-73],[13,24,-52],[15,35,-45],[18,34,-39],
+    [22,25,-36],[26,6,-38],[30,-11,-42],[34,-16,-47],[39,-16,-47]
+  ];
   function zenAttack(f,k,pose) {
     const a=f.action,d=a?.def,v=f.variant||d?.variant;
-    const variant=v||(pose==='heavy'?'poleThrust':pose==='special'?'tripleSweep':'twirl');
+    const variant=v||(pose==='heavy'?'poleThrust':pose==='special'?'laserKnife':'twirl');
     if(pose==='ultimate'||f.route==='U'||variant==='staffStorm')return staffStorm(f,k);
-    // The duel owns the jump arc. Only the joints move here, including
-    // the lead knee tuck and a low landing before the first staff sweep.
-    if(variant==='tripleSweep')return shearPose(poleReady,[
-      [2,-6,-26,1,-46,-7,-26,-13,53,15,-31,0,0,-3,.36],
-      [4,1,-41,12,-62,-18,-49,-19,49,26,-56,0,0,4,.94],
-      [6,3,-42,19,-61,-15,-58,-167,56,42,-58,0,0,7,1.54],
-      [9,5,-37,20,-55,-11,-66,-131,56,34,-39,0,0,14,1.46],
-      [11,8,-24,22,-41,-11,-38,-161,57,30,-28,0,0,17,1.81],
-      [14,-3,-36,-8,-60,-18,-73,-115,56,24,-45,0,0,12,.87],
-      [17,10,-31,22,-48,35,-46,0,59,12,-40,0,0,17,1.64],
-      [20,8,-28,18,-47,24,-30,34,49,8,-33,0,0,16,1.42],
-      [22,-4,-36,-8,-59,-23,-39,160,52,18,-60,0,0,6,1.02],
-      [26,12,-29,25,-46,36,-34,0,58,11,-36,0,0,19,1.66],
-      [31,-4,-39,-10,-62,-25,-67,-151,54,15,-42,0,0,5,1.2],
-      [36,11,-30,25,-45,36,-46,0,58,11,-42,0,0,17,1.74],
-      [40,8,-31,17,-50,25,-39,38,51,8,-37,0,0,10,.93],
-      [44,3,-35,8,-55,14,-40,-17,49,21,-44,0,0,5,.44]
-    ],k,53);
+    if(variant==='laserKnife')return shearPose(knifeCast[0],knifeCast,k,39);
     if(variant==='twinSpin')return shearPose(pairedReady,[
       [2,-4,-34,-5,-55,-13,-54,-114,43,22,-39,-34,46,-2,.72],
       [4,6,-32,13,-53,26,-43,0,50,16,-37,47,44,8,1.32],
@@ -5105,7 +5114,7 @@
       [18,-1,-37,4,-60,-7,-42,270,45,20,-55,260,45,3,.45],
       [20,-2,-40,2,-64,-9,-40,223,44,24,-53,296,44,0,.2]
     ],k,20);
-    const hits=d?.hits,duration=(d?.length??(pose==='heavy'?32:pose==='special'?54:20))-1;
+    const hits=d?.hits,duration=(d?.length??(pose==='heavy'?32:pose==='special'?40:20))-1;
     const hit=hits?.[0],contact=hit?.start??6;
     const reach=hit?.reach??76;
     if(variant==='poleThrust'||variant==='charge') {
@@ -5169,7 +5178,6 @@
     const a=axis(x0,y0,x0+cos(angle),y0+sin(angle));
     const bar=(c,x,u,y,v)=>a(c,x,y,u,y,u,v,x,v);
     const r=min(l,117-x0),grip=min(twin?6:8,r-4);
-    // The golden biscuit is thinner than the smooth chocolate shell.
     a(biscuit[0],tail,-1,tail+1,-2,grip+1,-2,grip+1,2,tail+1,2,tail,1);
     bar(biscuit[3],tail+1,grip,-1.6,1.6);
     bar(biscuit[4],tail+2,grip,-1.5,.55);
@@ -5193,6 +5201,53 @@
     ctx.fillStyle='#e89a6a';ctx.fillRect(end-8,h-2,4,1);
   }
 
+  const laserEdge=ramp('661333 e51069 ff315a ff6932 ffba65 ffffb9 ffffff');
+  function zenKnife(cx,cy,angle,t) {
+    at(0,0);
+    const a=axis(cx,cy,cx+cos(angle),cy+sin(angle)),r=laserEdge;
+    // Black grip, gold pommel and hooked guard.
+    a(ink,-20,-2,-18,-4,-15,-2,-8,-2,-6,-6,-3,-5,-4,0,-3,5,-6,6,-8,2,-16,2,-19,4,-20,2);
+    a(ferrule[3],-19,-2,-17,-3,-16,0,-17,3,-19,2);
+    a(ferrule[5],-19,-2,-17,-2,-18,0,-19,0);
+    a(armour[3],-16,-1,-8,-1,-8,0,-16,0);
+    for(const n of [-15,-11])a(ferrule[2],n,-2,n+1,-2,n+2,2,n+1,2);
+    a(ferrule[3],-8,0,-6,-5,-4,-5,-6,0,-4,5,-6,5);
+    a(ferrule[5],-7,-2,-6,-5,-4,-5,-6,-2);
+    a(r[1],-7,-2,-4,-5,10,-4,20,0,9,4,-4,5,-7,2);
+    a(r[2],-6,-2,-4,-4,8,-4,18,0,3,4,-4,4);
+    a(r[3],-5,-2,2,-4,13,-2,20,0,5,3,-4,3);
+    a(r[4],-5,-1,1,-3,14,-1,20,0,3,2,-5,2);
+    a(r[6],-5,0,-2,-2,9,-1,20,0,5,2,-1,2);
+    a(r[5],-4,1,17,0,4,2,-4,2);
+    a(white,-5,0,-3,-1,20,0,-2,1);
+    if(t!==undefined) {
+      const s=knifeStar(t);
+      at(cx+s.x*cos(angle)+2*sin(angle),cy+s.x*sin(angle)-2*cos(angle));
+      line(r[4],-s.n,0,s.n,0);line(white,0,-s.n-4,0,s.n+2);
+      line(white,-1,-2,1,-2);
+      line(white,-1,0,1,0);
+    }
+  }
+  const knifeStar=t=>({x:round(5+8*sin(t*.58)),n:round(2+1.5*cos(t*1.31))});
+  let knifeLayer;
+  window.drawLaserKnife=(c,x,y,angle=0,t=0)=>{
+    if(!knifeLayer) {
+      base.fill(0);
+      zenKnife(0,0,0);
+      expose(0,rigs.zenith);
+      knifeLayer=document.createElement('canvas');
+      knifeLayer.width=46;knifeLayer.height=18;
+      knifeLayer.getContext('2d').putImageData(buffer,23-X,9-Y);
+    }
+    const s=knifeStar(t);
+    c.save();c.imageSmoothingEnabled=false;
+    c.translate(round(x),round(y));c.rotate(angle);
+    c.drawImage(knifeLayer,-23,-9);
+    c.fillStyle='#ffba65';c.fillRect(s.x-s.n,-2,s.n*2+1,1);
+    c.fillStyle='#ffffff';c.fillRect(s.x,-s.n-4,1,s.n*2+5);c.fillRect(s.x-1,-2,3,1);
+    c.restore();
+  };
+
   function drawZenith(pose,tick,p,f,grip) {
     const t=tick*PI/34,bob=sin(t),walk=pose==='walk',fall=pose==='ko';
     const hurt=pose==='hurt'||fall||grip?.victim;
@@ -5200,7 +5255,7 @@
     const active=strikes.includes(pose)||pose==='ultimate';
     const air=pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
     const twin=f.twinStaff>0;
-    const end=(f.action?.def?.length??(pose==='ultimate'?112:pose==='special'?54:pose==='heavy'?32:20))-1;
+    const end=(f.action?.def?.length??(pose==='ultimate'?112:pose==='special'?40:pose==='heavy'?32:20))-1;
     const k=f.action?.time??round(p*end);
     const stance=twin?pairedReady:poleReady;
     const daze=pose==='daze'&&dazeMotion(p);
@@ -5227,40 +5282,44 @@
     ],p*32,32);
     const [,hx,hy,cx,cy,x,y,,,u,v,,,step]=frame.map(round),wind=frame[14];
     const kind=f.variant||f.action?.def?.variant;
-    const sweep=pose==='special'&&!f.bind&&(kind||'tripleSweep')==='tripleSweep';
+    const knife=!grip&&pose==='special'&&(kind||'laserKnife')==='laserKnife';
     const spin=kind==='twirl'&&!air&&pose==='light';
     const contact=f.action?.def?.hits?.[0]?.start??6;
-    // Pivot on the planted boot. The hands and coat lead the head into
-    // the turn, then the face comes back around before the next hit.
-    const phase=kind==='twinSpin'?(k-4)/8:spin?((k-contact)/(end-contact)-.2)/.6:
-      sweep&&k<26?(k-18)/8:sweep?(k-27)/8:0;
+    const phase=kind==='twinSpin'?(k-4)/8:spin?((k-contact)/(end-contact)-.2)/.6:0;
     const turn=2*PI*clamp(phase),side=sin(turn)>.13?-1:1;
     const back=cos(turn)<-.29;
-    const bx=grip?grip.bx:walk?-16*stride:air?-15:-19-step*.26;
+    const bx=grip?grip.bx:walk?-16*stride:air?-15:knife?-19:-19-step*.26;
     const by=grip?grip.by:air?-14:-5-11*max(0,-lift)-6*max(0,sin(turn));
     const fx=grip?grip.fx:walk?16*stride:air?10:14+step;
     const fy=grip?grip.fy:air?-20:-5-11*max(0,lift)+5*min(0,sin(turn));
     const a=!grip&&!fall&&polePosition(frame,0),b=!grip&&!fall&&polePosition(frame,1);
-    const tuck=sweep?ease((k-2)/3)*(1-ease((k-7)/3)):0;
-    const trail=sweep?ease((k-3)/3)*(1-ease((k-8)/3)):0;
-    const gust=grip?.victim?min(wind,.35):air?wind+.46:wind+.19*trail;
+    const tuck=knife?sin(PI*step/14):0;
+    const drive=knife?ease((k-9)/5)*(1-ease((k-20)/10)):0;
+    const gust=grip?.victim?min(wind,.35):air?wind+.46:wind;
     zenHair(cx,cy,t,gust,side);
-    zenLeg(true,hx-4,hy,bx-13*trail,by-18*trail,air?4:2*trail,side);
-    zenLeg(false,hx+4,hy,fx-9*tuck,fy-19*tuck,air?10:12*tuck,side);
-    zenArm(true,cx+7*side,cy+2,u,v,side);
-    if(b)zenStaff(b,true);
+    zenLeg(true,hx-4,hy,bx,by,air?4:0,side);
+    zenLeg(false,hx+4,hy,fx,fy-8*tuck,air?10:5*tuck,side);
+    zenArm(true,cx+7*side-11*drive,cy+2,u,v,side);
+    if(b)zenStaff(b,!knife);
     zenHand(u,v,grip?.open);
     zenSuit(hx,hy,cx,cy,side,back);
-    zenMask(cx+2*side+round((cx-hx)*.15),cy-3+(daze?round(3*daze.drop):0),hurt||daze||sin(t*.5)>.995,side,back);
     // Keep the lead elbow outside the silhouette as the staff winds up.
     const raised=y<cy&&(x-cx)*side<0;
-    zenArm(false,cx-7*side,cy+2,x,y,raised?-side:side);
+    const elbow=knife?shearPose(knifeElbow[0],knifeElbow,k,39):null;
+    const high=knife&&k>=10&&k<=14;
+    if(high)zenArm(false,cx-7*side+11*drive,cy+2,x,y,side,elbow);
+    zenMask(cx+2*side+round((cx-hx)*.15),cy-3+(daze?round(3*daze.drop):0),hurt||daze||sin(t*.5)>.995,side,back);
+    if(!high)zenArm(false,cx-7*side+11*drive,cy+2,x,y,raised?-side:side,elbow);
     if(a) {
       zenStaff(a,!!b);
       if(pose==='heavy'&&a.x<114)chargeGlint(a.x,a.y,t,scarlet,heavyCoil(f));
       if(!b&&abs((u-x)*sin(a.angle)-(v-y)*cos(a.angle))<4)zenHand(u,v);
     }
-    zenHand(x,y,grip?.open);
+    if(knife&&k>=2&&k<13) {
+      const angle=frame[7]*PI/180;
+      zenKnife(x+13*cos(angle),y+13*sin(angle),angle,k);
+    }
+    zenHand(x,y,grip?.open||knife&&k>=13&&k<25);
     if(a&&a.x>117)return {extension:a};
   }
   // Steve. His shaker is shared by hand animation, projectile art and
@@ -5587,13 +5646,19 @@
       [21,-6,-34,-10,-54,-8,-36,19,-39,-51,5,4,.6]
     ],k,end);
     if(v==='pour'||v==='charge'||route==='K'||(pose==='heavy'&&!route)) {
-      // The wrists stay at opposite ends while the drink is shaken.
-      const holding=v==='charge',load=ease((f.charge||0)*4);
-      const s=3.8*sin((f.clock??k)*.79)*(holding?1:1-ease(k/6));
+      // Drive the whole shaker diagonally across the upper chest. The
+      // shoulders follow its momentum and both hands share its axis.
+      const holding=v==='charge',load=ease((f.charge||0)*6);
       const time=holding?5*load:max(k,load*5);
-      return shearPose(barReady,[
-        [5,-6,-34,-6,-56,-9+s,-42-s,5+s,-53-s,-38,7,0,.55],
-        [7,-2,-33,2,-55,1,-40,16,-50,-34,7,3,.72],
+      const phase=(f.clock??k)*.77,impulse=sin(phase),lag=cos(phase);
+      const pitch=-36-6*lag,angle=pitch*PI/180;
+      const cx=-4+1.6*impulse,cy=-55-impulse+.6*lag;
+      const travel=7.8*impulse-7;
+      const shake=shearPose(barReady,[
+        [5,-6+.8*impulse,-33-.7*impulse,cx,cy,
+          cx+10+travel*cos(angle),cy+7+travel*sin(angle),16,-51,pitch,7,0,.51+.18*lag],
+        [7,-4,-31,-1,-53,-2,-39,12,-50,-44,7,2,.75],
+        [8,1,-32,7,-54,9,-43,23,-51,-28,7,7,.96],
         [9,5,-34,13,-54,19,-44,12,-42,-10,6,11,1.08],
         [10,9,-32,20,-51,31,-43,1,-38,0,6,13,1.3],
         [13,11,-30,24,-47,37,-40,-4,-39,9,6,13,1.36],
@@ -5601,6 +5666,11 @@
         [22,3,-35,7,-57,11,-39,22,-49,-36,5,9,.46],
         [26,-1,-37,3,-60,-5,-42,23,-50,-78,5,2,.21]
       ],time,end);
+      const clasp=ease((time-1)/3)*(1-ease((time-8)/2));
+      const a=shake[9]*PI/180;
+      shake[7]=mix(shake[7],shake[5]+15*cos(a),clasp);
+      shake[8]=mix(shake[8],shake[6]+15*sin(a),clasp);
+      return shake;
     }
     if(v==='shaker'||route==='L'||(pose==='special'&&!route))return shearPose(barReady,[
       [3,-7,-35,-11,-58,-31,-54,22,-52,-119,6,0,.65],
@@ -5711,15 +5781,21 @@
     const drive=cx-11+13*torque;
     const relaxed=!grip&&(walk||pose==='idle');
     const settle=relaxed?1:active?1-ease((hypot(x-cx+14,y-cy-17)-2)/13):0;
+    const shake=!grip&&active&&(v==='charge'||v==='pour'||f.route==='K');
+    const brace=shake?ease(max(v==='charge'?0:k/5,(f.charge||0)*6))*
+      (v==='charge'?1:1-ease((k-8)/2)):0;
+    const press=clamp((x-cx+2)/14);
     const counter=assist?shearPose(counterElbow[0],counterElbow,k,41).slice(1):
+      brace?[cx+23+5*press,cy+14-9*press,brace]:
       settle?[cx+13+5*step,cy+18+3*step,settle]:null;
-    steveArm(true,cx+10-13*torque,cy+3,u,w,counter);
-    const braced=glasses||pose==='guard'||!grip&&active&&(v==='charge'||v==='pour'&&k<9);
+    steveArm(true,cx+10-13*torque+6*brace,cy+3-2*brace*press,u,w,counter);
+    const braced=glasses||pose==='guard'||shake&&(v==='charge'||k<9);
     if(!braced)stevePalm(u,w,grip?.open||cast||toss&&k<21||assist&&k<23,true,assist&&k>=15?PI:-.4);
     fieldVest(round(hx),round(hy),round(cx),round(cy));
     // The pouring arm passes behind the head at the apex of the toss.
     const overhead=cast&&k>=23&&k<=31||toss&&k>=4&&k<=8;
     const pole=assist?shearPose(serviceElbow[0],serviceElbow,k,41).slice(1):
+      brace?[cx-13+9*press,cy+19-8*press,brace]:
       settle?[cx-21-step*5,cy+19-step*2,settle]:null;
     if(overhead)steveArm(false,drive,cy+3,x,y,pole);
     steveHead(cx+2,cy-3+round(daze?daze.drop*3:0),t,wind,hurt||daze,(cx-hx)*.16);
@@ -5735,7 +5811,7 @@
       silverShaker(sx,sy,angle,t,gap>2?1:0);
       if(pose==='heavy')chargeGlint(tipX,tipY,t,tonic,heavyCoil(f));
     }
-    if(braced)stevePalm(u,w,glasses,true);
+    if(braced)stevePalm(u,w,glasses,true,brace?PI+frame[9]*PI/180:0);
     const flourish=assist&&k<27||released&&toss&&k<18?frame[9]*PI/180:cast&&released?-.8:0;
     stevePalm(x,y,grip?.open||released&&(!assist||k<=26)||glasses||cast&&k<16,false,flourish);
     if(glasses) {

@@ -76,8 +76,9 @@ try {
  for(const id of Object.keys(FightGuide)){
   const {a,step}=duel(id);
   step({special:true});step();
-  assert.equal(a.cdMax,210,id);
-  assert(a.cd>=209&&a.cd<=210,id);
+  const expected=id==='zenith'?900:210;
+  assert.equal(a.cdMax,expected,id);
+  assert(a.cd>=expected-1&&a.cd<=expected,id);
  }
 } finally { Math.random=random }
 console.log('Element rolls, poison stacking and expiry, guarded arrows, damage over time, KOs and '+Object.keys(FightGuide).length+' cooldowns passed.');

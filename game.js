@@ -163,9 +163,9 @@ function abilityNotes(h,details=false){
   'J hooks. Hold K to smash. L reels in. Three hits spin the chain. Finish a combo for a 25% chance to call Zhou. U spins with a shotgun.'
  )+(details?pick(' 周姐一拳造成 3 点伤害，眩晕 0.5 秒，冷却 8 秒。落地停留 3 秒，在场时双方都不能再召唤。霰弹可格挡或弹反。',' Zhou punches once for 3 damage and a 0.5s stun. Cooldown 8s. She stays 3s. Neither side can call her while she’s here. Block or parry the pellets.'):'');
  if(h.id==='zenith')return pick(
-  'J 舞棍，K 蓄力突刺。L 跃进横扫三次，末击命中有 25% 概率召来史蒂夫掷瓶。U 拉近连打挑飞，随后双棍 6 秒。',
-  'J twirls. Hold K to thrust. L leaps in for 3 sweeps. Land the last for a 25% chance of Steve’s bottle assist. U grants twin staves for 6s.'
- )+(details?pick(' 酒瓶命中造成 4 点伤害，可格挡或弹反，支援冷却 8 秒。双棍状态下 J 和 K 都能转身舞棍。',' The bottle deals 4 damage and can be blocked or parried. Cooldown 8s. J and K both spin the twin staves.'):'');
+  'J 舞棍，K 蓄力突刺。L 飞刀命中封锁对手 L 6 秒，冷却 15 秒。25% 概率召来史蒂夫。U 拉近挑飞，双棍 6 秒。',
+  'J twirls. Hold K to thrust. L throws a knife (15s cooldown). Hits lock L for 6s and can call Steve (25%). U grants twin staves for 6s.'
+ )+(details?pick(' 飞刀和酒瓶均可格挡或弹反。酒瓶造成 4 点伤害，援护冷却 8 秒。双棍状态下 J 和 K 都能转身舞棍。',' Block or parry either throw. Steve’s bottle deals 4 damage. Assist cooldown 8s. J and K both spin the twin staves.'):'');
  if(h.id==='yang'){
   const rate=Math.round(YangRapier.blockChance*100);
   const text=pick('双剪第二击束缚 1 秒。必杀召出十把刺剑，收招后飞剑护身 10 秒，随机追击，有 '+rate+'% 概率挡下攻击。',
@@ -485,8 +485,8 @@ function help(){
    "士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。",
    "Mitos uses a close-range Knee Strike on the ground without spending ammo. Psyche fighters have a unique power on Q or 5. It costs no Stars."),
   pick(
-   "<strong>充能</strong>　所有英雄必杀充能放慢。异能系快 25%，枪炮系慢 25%。未格挡时，受到枪炮或法术攻击的受击充能加倍。L 技能冷却为 3.5 秒。",
-   "<strong>Meter</strong> All fighters build Super more slowly. Psyche gains 25% more, Guns 25% less. Taking unguarded gunfire or magic doubles the defender’s meter gain. Skill cooldown is 3.5s."),
+   "<strong>充能</strong>　所有英雄必杀充能放慢。异能系快 25%，枪炮系慢 25%。未格挡时，受到枪炮或法术攻击的受击充能加倍。L 通常冷却 3.5 秒，泽妮丝的激光飞刀冷却 15 秒。",
+   "<strong>Meter</strong> All fighters build Super more slowly. Psyche gains 25% more, Guns 25% less. Taking unguarded gunfire or magic doubles the defender’s meter gain. Skills cool down in 3.5s, except Zenith’s Laser Knife (15s)."),
   pick(
    "<strong>枪炮与异能</strong>　轻重普攻和普通枪弹不造成硬直，霰弹仍能打停对手。装填期间挨打会中断换弹，格挡也会中断。Q 或 5 可重新装填。",
    "<strong>Guns and Psyche</strong> Basic Light, Heavy and ordinary shots cause no hitstun. Scattershot still staggers. Any hit, even a blocked one, interrupts a reload. Use Q or 5 to restart."),
@@ -866,7 +866,7 @@ function updateWeaponPad(d,p){
  }
  const skill=$(root+' .t6');
  if(skill) {
-  const sealed=f.mute||f.silence||f.barLocked;
+  const sealed=f.mute||f.silence||f.barLocked||f.lLock;
   skill.classList.toggle('on-cooldown',!!f.cd);
   skill.classList.toggle('cool',!!(sealed||f.cd));
   if(f.cd)skill.style.setProperty('--ready',Math.round(100*(1-f.cd/f.cdMax))+'%');
@@ -1051,7 +1051,7 @@ function pinRoute(){
 function updateStation(){
  const [user,post]=duel.fighters;
  for(const [key,el] of station.stats)setText(el,String(duel.stats[key]));
- const status=post.grabbed?tr('被抓住'):post.silence?pick('感化 ','Pacified ')+remaining(post.silence):controlLabel(post)||
+ const status=post.grabbed?tr('被抓住'):post.silence?pick('感化 ','Pacified ')+remaining(post.silence):controlLabel(post,true)||
    (post.block?tr('格挡'):post.y<303?tr('浮空'):post.stun?tr('受击'):duel.blocking?tr('防御中'):tr('木桩'));
  setText(station.state,status);
  if(station.pin?.link){
@@ -1230,6 +1230,7 @@ function eventFX(e){
  case 'zhouHit':
   if(!reduceMotion){zoom=26;focusX=e.x;shake=16;flash=5}
   break;
+ case 'lLock':banner(pick('L 技能封锁','L locked'),45);break;
  case 'barReady':banner(pick('酒幕 · 10 秒','Sky Lounge · 10s'),48);break;
  case 'barLock':
   if(e.interrupt){shake=Math.max(shake,6);banner(pick('酒幕打断','Interrupted'),38)}
@@ -1429,9 +1430,10 @@ function mindRead(foe){
  return move?pick('读心 · ','Read · ')+move:'';
 }
 const remaining=t=>(Math.ceil(t/6)/10).toFixed(1)+'s';
-function controlLabel(f){
+function controlLabel(f,post=false){
  if(f.grabbed)return tr('被抓住');
  if(f.frozen)return pick('冰冻 ','Frozen ')+remaining(f.frozen);
+ if(post&&f.lLock)return pick('L 封锁 ','L locked ')+remaining(f.lLock);
  if(!f.bind&&!f.mute&&!f.daze) {
   if(f.poison)return pick('中毒 ×','Poison ×')+f.poisonStacks+' '+remaining(f.poison);
   if(f.burn)return pick('燃烧 ','Burn ')+remaining(f.burn);
@@ -1480,9 +1482,11 @@ function updateHUD(){
   meter.style.width=f.energy+'%';meter.classList.toggle('full',f.energy>=100);
   const cpu=p&&!localDuel();
   if(!cpu)updateInteractPad(duel,p);
-  setText(skill,(cpu?'':hints[p][6]+' ')+(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill)+(f.cd?' '+remaining(f.cd):''));
+  const skillName=f.rulerMode?tr(weaponGuide(f).skill):team[p].skill;
+  const skillKey=cpu?'':hints[p][6]+' ';
+  setText(skill,skillKey+(f.lLock?tr('封锁')+' '+remaining(f.lLock):skillName+(f.cd?' '+remaining(f.cd):'')));
   const powerSealed=f.silence>0||f.mute>0,sealed=powerSealed||f.barLocked;
-  skill.classList.toggle('cool',f.cd>0||sealed);
+  skill.classList.toggle('cool',f.cd>0||sealed||f.lLock>0);
   const power=guide(team[p]).power;
   if(power){
    const cd=f.powerCD?Math.ceil(f.powerCD/60)+'s':'';

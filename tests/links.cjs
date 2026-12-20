@@ -140,7 +140,8 @@ try {
         assert(list('hit','K','splash').length>1);
         break;
       case 'zenith':
-        assert.equal(list('hit','L').length,3);
+        assert.equal(list('hit','L','laserKnife').length,1);
+        assert(b.lLock>0);
         assert.equal(list('hit','K').length,1);
         break;
       case 'fei':

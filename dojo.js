@@ -283,6 +283,7 @@ class Dojo {
  drillStatus(){
   const {a,b}=this;
   if(b.silence)return pick('感化 · 禁攻','Pacified');
+  if(b.lLock)return pick('L 封锁 ','L locked ')+Math.ceil(b.lLock/60)+'s';
   if(b.bind)return pick('束缚','Bound');
   if(b.mute)return pick('禁言','Silenced');
   if(a.id==='sample'&&!this.parryDrill)return pick('油彩 ','Paint ')+a.paint+'/3';

@@ -94,8 +94,9 @@
       flame.shots[0]=shot(12,'orb',7,{limit:2,interval:3,stun:19});
       return flame;
     },
-    zenith: () => move('tripleSweep',54,[hit(17,94,4,.6,0,15),hit(26,94,4,.8,0,15),hit(36,94,6,8,2,24)],
-      {dash:dash(16,36,.4)}),
+    zenith: () => move('laserKnife',40,[],{cooldown:900,shots:[
+      shot(13,'laserKnife',7.5,{push:1,lift:0,stun:16})
+    ]}),
     fei: () => move('hook',34,[hit(9,204,4,0,0,15,1),hit(21,55,3,.5,0,16,3)],{grapple:true}),
     leoni: () => move('toss',47,[],{shots:[
       shot(9,'chicken',6,{vy:-3.8,push:1.1,lift:0,stun:20}),
@@ -471,8 +472,8 @@
       'L 回程命中后，1.5 秒内松开 K，额外泼出两道酒液。',
       'Hit on the return of L. Release K within 1.5s to add two streams to the splash.']},
     zenith:{keys:'L → K',name:['追潮','Undertow'],desc:[
-      '横扫三次全中，1.5 秒内松开地面 K，长棍伸至最大长度追击。',
-      'Land all three sweeps. Release grounded K within 1.5s for a full-reach thrust.']},
+      '飞刀命中后，1.5 秒内在地面松开 K，长棍伸至最大长度追击。',
+      'Land the laser knife. Release grounded K within 1.5s for a full-reach thrust.']},
     fei:{keys:'L → K',name:['收缆','Haul In'],desc:[
       '飞索登船两段命中后，1.5 秒内松开地面 K，踏步挥出距离更远的重钩。',
       'Land both hits of Grapple In, then release grounded K within 1.5s to step into a longer hook swing.']},
@@ -502,7 +503,7 @@
     tony:[68,['Q',0],['L',14]],
     seer:[116,['Q',0],['L',23]],
     steve:[100,['L',0],['K',43,52]],
-    zenith:[172,['L',0],['K',58,65]],
+    zenith:[144,['L',0],['K',35,42]],
     fei:[162,['L',0],['K',36,49]],
     leoni:[100,['L',0],['K',39]],
     lily:[86,['L',0],['K',19,36]],
@@ -534,7 +535,7 @@
   window.FightGuide.leo.tip='K 蓄力头槌，L 四连射。射中后接半蓄头槌埋雷。踩雷后生命值仍高于里奥的对手禁攻 2 秒。';
   window.FightGuide.tony.tip='积蓄星轨可追加电针。「生命回路」回复5点生命，必杀「心室风暴」回复9点。';
   window.FightGuide.seer.tip='持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。';
-  window.FightGuide.zenith.tip='L 跃进横扫三次，末击命中有 25% 概率召来史蒂夫掷瓶，冷却 8 秒。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。';
+  window.FightGuide.zenith.tip='L 投掷激光飞刀，命中封锁对手的 L 6 秒，冷却 15 秒。直接命中有 25% 概率召来史蒂夫掷瓶。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。';
   window.FightGuide.fei.tip='L 钩中拉自己近身，三招命中甩钩一圈。连段打完有 25% 概率召来周姐，命中眩晕 0.5 秒，冷却 8 秒。';
   window.FightGuide.leoni.tip='先抛烧鸡拦截起跳，再掷出娃娃鱼，命中后禁言 1.5 秒。近身用「穿影」绕后，受击前可弹反。';
   for(const guide of Object.values(window.FightGuide)) {
@@ -646,7 +647,7 @@
       vx:0, vy:0, drift:0, hp:s.hp, maxHp:s.hp, energy:0, cd:0, cdMax:210,
       pose:'idle', progress:0, combo:0, comboTimer:0, stun:0, stunMax:0, block:0,
       burn:0, frozen:0, poison:0, poisonStacks:0,
-      daze:0, dazeCD:0, dazeHits:0, dazeWindow:0, silence:0, mute:0, bind:0,
+      daze:0, dazeCD:0, dazeHits:0, dazeWindow:0, silence:0, mute:0, lLock:0, bind:0,
       powerCD:0, powerMax:powers[id]?.cd||0,
       variant:'', route:'', chainName:'', chainTimer:0, wakeup:0, knockdown:'', starterLock:0, action:null, mechanic:{},
       ammo:s.mag || 0, mag:s.mag || 0, reload:0, orbits:0, orbitClock:0,
@@ -778,6 +779,7 @@
   const missiles = {
     splash:      {r:4,speed:10,h:46},
     bottle:      {r:7,speed:11,h:43,gravity:.6},
+    laserKnife:  {r:12,speed:12,h:47},
     shaker:      {r:10,speed:12,h:43,life:60},
     ruler:       {r:9,speed:0,h:0,life:90},
     particle:    {r:4,speed:9,h:42,life:20},
@@ -1016,7 +1018,7 @@
       const gun=me.gunMode||me.system==='gun'&&!me.rulerMode;
       const shooting=me.gunMode||gun&&me.id==='sample';
       const sameLane=Math.abs(foe.y-me.y)<52;
-      const skillReady=!me.barLocked&&!me.cd&&!me.mute&&!(gun&&me.reload);
+      const skillReady=!me.lLock&&!me.barLocked&&!me.cd&&!me.mute&&!(gun&&me.reload);
       const antiAir=foe.platform && !me.platform;
       const seekingGuardBreak=foe.pose==='guard'&&!orbit&&!me.bind;
       const chain=foe.action?.connected && !foe.gunMode && branches[foe.id].has(foe.route);
@@ -1223,7 +1225,7 @@
         return choose({special:true,aim:true,aimAngle:this.pitch(me,foe,this.chargeTime/chargeFrames)},1);
       }
       const rush=me.system==='fist'||me.id==='pan'||me.id==='yang';
-      const skillRange=me.id==='steve'?217:me.id==='zenith'?234:me.rulerMode?125:me.id==='fei'?214:rush?201:me.id==='leoni'?265:560;
+      const skillRange=me.id==='steve'?217:me.rulerMode?125:me.id==='fei'?214:rush?201:me.id==='leoni'?265:560;
       if (!bow && skillReady && !(gun&&seekingGuardBreak) && d<skillRange &&
           (sameLane||me.id==='x'||me.id==='scarlett7') && roll((pressure ? .45 : .2)+.33*k))
         return choose({special:true},1);
@@ -1260,7 +1262,7 @@
       f.thrown=0;
       f.vy=f.drift=0;
     } else if(platform && !onGround && previousY<platform.y && f.y>=platform.y && over(f,platform) &&
-        !f.stun && !f.juggleLock && !f.pursuit && !f.action?.airSuper && !f.action?.leap?.drop) {
+        !f.stun && !f.juggleLock && !f.pursuit && !f.action?.airSuper) {
       // One-way deck. Ascending attacks and airborne combos pass through.
       f.platform=platform;
       f.y=platform.y;
@@ -1673,8 +1675,8 @@
       }
       if(!keys.heavy)f.heavyCancel=false;
       if(!keys.special)f.drawCancel=false;
-      if(f.drawing&&(f.silence||f.mute))this.cancelCharge(f);
-      if(f.drawCancel)keys={...keys,special:false};
+      if(f.drawing&&(f.silence||f.mute||f.lLock))this.cancelCharge(f);
+      if(f.drawCancel||f.lLock)keys={...keys,special:false};
       if(f.silence)keys={...keys,light:false,heavy:false,special:false,ultimate:false};
       if(f.mute||f.barLocked)keys={...keys,special:false,ultimate:false};
       if((f.mute||f.silence)&&f.system==='orbit'&&!this.canReturn(f))keys={...keys,parry:false};
@@ -1737,7 +1739,7 @@
 
     available(f,letter,prefix) {
       if (letter==='U' && (!superReady(f) || !grounded(f))) return false;
-      if (letter==='L' && (f.barLocked || f.cd || f.id==='leo'&&f.reload ||
+      if (letter==='L' && (f.lLock || f.barLocked || f.cd || f.id==='leo'&&f.reload ||
           !grounded(f)&&f.system!=='bow'&&f.id!=='zenith')) return false;
       const meleeHeavy=f.id==='leo'||f.id==='nikolaos'&&grounded(f);
       if (f.reload && !f.rulerMode && !prefix && (!meleeHeavy && letter==='K' && f.system==='gun' ||
@@ -1808,7 +1810,7 @@
         a.follow='E';
       } else if(route==='L') {
         if(id==='steve' && p?.kind==='shaker' && p.returning)a.follow='K';
-        if(id==='zenith' && !f.twinStaff && (a.sweeps=(a.sweeps||0)+1)===3)a.follow='K';
+        if(id==='zenith' && !f.twinStaff && p?.kind==='laserKnife')a.follow='K';
         if(id==='fei' && a.tether && a.hitIndex===1)a.follow='K';
         if(id==='leoni') {
           if(p?.kind==='chicken')a.chicken=true;
@@ -1904,7 +1906,11 @@
         this.cancelCharge(f);
         f.charge=0;
       }
-      if (key==='L') f.cd=f.cdMax;
+      if (key==='L') {
+        // Only the standalone knife has a long cooldown. Staff finishers
+        // ending in L still use the standard skill timer.
+        f.cd=f.cdMax=def.cooldown??210;
+      }
       if (key==='U') f.energy=0;
       if (route==='K' && f.riposte) f.riposte=0;
       f.charging=f.drawing=f.aiming=f.releaseHeavy=false;
@@ -2149,7 +2155,7 @@
       if(f.beastPause)f.beastPause--;
       if(f.grabCD)f.grabCD--;
       if(f.thrown)f.thrown--;
-      for(const key of ['cd','powerCD','mute','bind','parry','parryCD','slipCD','switchCD','riposte','block','stun','daze','dazeCD','wakeup','starterLock','silence']) if(f[key]>0) f[key]--;
+      for(const key of ['cd','powerCD','mute','lLock','bind','parry','parryCD','slipCD','switchCD','riposte','block','stun','daze','dazeCD','wakeup','starterLock','silence']) if(f[key]>0) f[key]--;
       if (f.dazeWindow && !--f.dazeWindow) f.dazeHits=0;
       if (f.juggleLock && !--f.juggleLock) f.juggle='';
       if (f.comboTimer>0 && --f.comboTimer===0) f.combo=0;
@@ -2449,29 +2455,8 @@
       if(f.wallHit)this.resolveWall(f);
     }
 
-    staffLeap(f,other,time) {
-      // Commit to a landing surface at takeoff. Track only the open space
-      // in front of the target, never a point behind a moving defender.
-      const gap=(other.x-f.x)*f.face;
-      if(time===2) {
-        const deck=other.platform;
-        const room=deck?deck.half-2+(other.x-deck.x)*f.face:0;
-        const onDeck=room>=f.s.width+other.s.width+4 && gap-room<=144;
-        f.action.leap={from:f.y,to:onDeck?deck.y:FLOOR,drop:!onDeck,spacing:onDeck?Math.min(room,58):58};
-        f.vx=f.drift=0;
-        this.emit('jump',f,f.x,f.y);
-      }
-      const leap=f.action.leap;
-      if(!leap)return;
-      // Integrate all twelve flight ticks, including held animation poses.
-      const progress=f.action.elapsed-1,p=progress/12;
-      f.x+=f.face*clamp((gap-leap.spacing)/(13-progress),0,12);
-      f.vy=leap.from+(leap.to-leap.from)*p-144*p*(1-p)-f.y;
-    }
-
     motion(f,other) {
       const {time,def}=f.action;
-      if(!f.bind && def.variant==='tripleSweep' && time>=2 && time<=10)this.staffLeap(f,other,time);
       if(f.action.repeatFrame)return;
       f.progress=time/(def.length-1);
       if (def.phases?.[time]) f.variant=def.phases[time];
@@ -2727,7 +2712,15 @@
       if(k>=guest.length) {f.steveAssist=null;return}
       guest.x=guest.mark-56*guest.face*Math.max(0,(12-k)/12,(k-30)/12);
       if(k===4||k===8)this.emit('steveBeat',f,guest.x,guest.y,{index:k/4});
-      if(k===15)this.fire(f,target,shot(k,'bottle',4,{vy:-3.6,stun:0,push:0,lift:0}),guest);
+      if(k===15) {
+        // Pick the arc once at release. At long knife ranges a flat throw
+        // would break on the floor even against a stationary opponent.
+        const range=Math.max(1,(target.x-guest.x)*guest.face-35);
+        const speed=Math.max(missiles.bottle.speed,range/31);
+        const ticks=range/speed;
+        const vy=Math.min(-3.6,30/ticks-missiles.bottle.gravity*ticks/2);
+        this.fire(f,target,shot(k,'bottle',4,{speed,vy,stun:0,push:0,lift:0}),guest);
+      }
     }
 
     attack(f,target,contacts) {
@@ -2821,6 +2814,8 @@
         x=source.x+35*source.face;
         y=source.y-spec.h;
         vx=speed*source.face;
+      } else if(kind==='laserKnife') {
+        x=f.x+44*f.face;
       } else if(kind==='shaker'||kind==='splash') {
         x=f.x+f.face*22;
       } else if(effect==='broadside') {
@@ -3433,8 +3428,16 @@
       if(source && !blocked && dealt>0)this.linkHit(f,t,source,route,p,power,x,y,face);
       if(f.id==='fei' && source && !p && !blocked && dealt>0)
         this.hookContact(f,t,source,route,x,y,face);
-      if(f.id==='zenith' && route==='L' && !p && source?.hitIndex===2 && !blocked && dealt>0 && t.hp)
-        this.callSteve(f,face);
+      // A parry sends the lock back with the knife. Only the original
+      // throw can call Steve. Never mute the victim's super or Q here.
+      if(p?.kind==='laserKnife' && !blocked && dealt>0 && t.hp) {
+        t.lLock=360;
+        if(t.drawing)this.cancelCharge(t);
+        t.queue=t.queue.filter(input=>input.letter!=='L');
+        if(motions[t.id].guide.key==='L')t.pending=null;
+        this.emit('lLock',t,t.x,t.y-88,{duration:t.lLock,attacker:f.side});
+        if(!p.reflected)this.callSteve(f,face);
+      }
       if(f.id==='sample' && source && !blocked && dealt>0)
         this.paint(f,t,source,x,y,face,move,route,rulerMode);
       // 长谈 compares actual health after resolving the trap's damage.
@@ -3497,7 +3500,7 @@
         f.drawing=f.aiming=false;
         f.aim=f.charge=0;
         f.burn=f.frozen=f.poison=f.poisonStacks=0;
-        f.daze=f.parryDaze=f.returnWindow=f.silence=f.mute=f.bind=0;
+        f.daze=f.parryDaze=f.returnWindow=f.silence=f.mute=f.lLock=f.bind=0;
         f.returnTap=false;
         if (f.pose==='ko') this.emit('ko',f);
       }

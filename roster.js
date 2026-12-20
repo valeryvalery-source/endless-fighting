@@ -52,7 +52,7 @@ window.endlessCast = [
   ['fei','飞哥','FEI','兄弟会','登船钩 / 霰弹枪','飞索登船','回旋扫射',
    '想走？早就来不及。',
    '飞哥是太阳兄弟会的航海家，给引灯号领航。世纪战争末期，他和轮机长周姐靠一根拖缆，把一艘失去动力的客轮拖出了交火区。停火后，客轮上的一名孩子寄来一枚手绣的太阳徽章，飞哥一直缝在大衣上。最近他在白洞外收到同一艘船的求救信号。周姐查过港口记录，那艘船上个月就拆了。','#ffb547'],
-  ['zenith','泽妮丝','ZENITH','起义军','巧克力伸缩棍','三叠浪','双棍破阵',
+  ['zenith','泽妮丝','ZENITH','起义军','伸缩棍','激光飞刀','双棍破阵',
    '你就像雪花，我冲你尿尿，就会消失。',
    '泽妮丝是起义军中独立军的领袖。皇朝曾凭一段新闻画面逮捕了她的联络员，从那以后，她在公开场合总戴着白色面具。老友 X 失踪前，曾请她给方舟上的幸存者安排一条撤离路线。如今皇朝正沿这条路线搜捕他。她命令部下一定要追查到底，自己则登上逆潮号，去找最后一个见过 X 的人。','#ff626a'],
   ['steve','史蒂夫','STEVE','起义军','尖顶摇酒壶','磁力回收','空中酒廊',
@@ -99,7 +99,7 @@ window.endlessCast = [
       "Gorilla is a Sun Brotherhood monk who keeps a free guesthouse by a navigation beacon. As Super Gorilla he once held up a collapsing trestle until every passenger escaped a ferry. Each second in that form costs him health. When Lamplighter needed volunteers to evacuate civilians near the White Hole, he signed up first."],
     fei:["Fei","Boarding Hook / Shotgun","Grapple In","Spinning Broadside","Going somewhere? Too late.",
       "Fei navigates the Lamplighter for the Sun Brotherhood. Near the end of the war, he and Chief Engineer Zhou towed a stranded ferry out of the crossfire. A child on board sent him a hand-stitched sun patch. He still wears it on his coat. A distress call from that same ferry just reached him near the White Hole. Zhou checked the port records. The ship was scrapped last month."],
-    zenith:["Zenith","Extending Choco Stick","Triple Sweep","Twin Staff Barrage","You're like a snowflake. I pee on you and you vanish.",
+    zenith:["Zenith","Extending Staff","Laser Knife","Twin Staff Barrage","You're like a snowflake. I pee on you and you vanish.",
       "Zenith commands the Independent Army within the Rebellion. After the Dynasty used a news reel to identify and arrest her courier, she took to wearing a white mask in public. Before her old friend X vanished, he asked her to plan an evacuation route for Ark survivors. Now the Dynasty is using it to hunt him. She ordered her troops to keep digging and boarded Riptide to find the last person who saw him."],
     steve:["Steve","Pointed Shaker","Magnetic Recall","Sky Lounge","Why is the top of your head... so pointy!",
       "Steve tended bar on the neutral strip at Locklog. Soldiers from both sides came in after their shifts. When the fighting broke out, he used telekinesis to pull survivors from under the bar. He joined the Rebels at the front and now hands out rations on Riptide. Someone just brought him a receipt from that night. Who shared a table with the officers from the Dynasty observation ship?"]

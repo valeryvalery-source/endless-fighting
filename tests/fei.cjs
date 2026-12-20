@@ -9,7 +9,9 @@ assert.deepEqual([fei.name,fei.line,fei.faction],['飞哥','想走？早就来�
 assert.equal(endlessCastEN[fei.i].name,'Fei');
 const zen=endlessCast.find(h=>h.id==='zenith');
 assert.deepEqual([zen.name,zen.faction],['泽妮丝','起义军']);
-assert.equal(endlessCastEN[zen.i].name,'Zenith');
+assert.deepEqual([zen.weapon,zen.skill],['伸缩棍','激光飞刀']);
+const zenEN=endlessCastEN[zen.i];
+assert.deepEqual([zenEN.name,zenEN.weapon,zenEN.skill],['Zenith','Extending Staff','Laser Knife']);
 
 function match(id,gap,side=0,against='pan'){
   const d=side?new Duel(against,id):new Duel(id,against);
@@ -41,7 +43,7 @@ for(const side of [0,1]){
   for(const id of ['fei','zenith']){
     // Count live simulation ticks independently of the authored pose and
     // of global hitstop. Held poses must not retrigger the weapon events.
-    const timing=id==='fei'?[22,37,45,101]:[23,38,71,149];
+    const timing=id==='fei'?[22,37,45,101]:[23,38,53,149];
     for(const [i,key] of ['light','heavy','special','ultimate'].entries()){
       const {a,d,tick,events}=match(id,44,side);
       tick({[key]:true});
@@ -254,10 +256,11 @@ for(const side of [0,1]){
   Math.random=()=>.99;
   {
     const {a,b,play,hits}=match('zenith',95,side);
+    const from=a.x;
     play(82,startL);
-    assert.equal(hits().length,3);
-    assert(hits().every(e=>e.variant==='tripleSweep'));
-    assert(Math.abs(b.x-a.x)>100);
+    assert.deepEqual(hits().map(e=>[e.kind,e.damage]),[['laserKnife',9]]);
+    assert.equal(a.x,from);
+    assert(b.lLock>0);
   }
   for(const defend of ['miss','guard','parry','counter']){
     const {a,b,events,play}=match('zenith',defend==='miss'?266:141,side);
