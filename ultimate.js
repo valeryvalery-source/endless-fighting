@@ -5,8 +5,8 @@ const atlas=new Image();
 atlas.src='portraits.webp';
 const portraits={fei:new Image(),zenith:new Image(),steve:new Image()};
 portraits.fei.src='fei.webp?v=deck2';
-portraits.zenith.src='zenith.webp?v=deck2';
-portraits.steve.src='steve.webp?v=deck2';
+portraits.zenith.src='zenith.webp?v=leather1';
+portraits.steve.src='steve.webp?v=leather1';
 const lines={
  fei:'飞吧！飞吧！飞吧',zenith:'消失吧！雪花！',
  leo:'谈判结束。全队，开火！', tony:'把水槽的电压调到最高。',

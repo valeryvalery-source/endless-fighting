@@ -4914,84 +4914,65 @@
     }
     tile(scarlet[1],-7*side,-14,2,2,1);tile(scarlet[3],-7*side,-14,1);dot(scarlet[5],-7*side,-15);
   }
-  const peachCoat=ramp('291324 704038 a76551 d99675 f5b98d ffc89e ffe1bc fff3da');
-  // The rear lining sits behind both legs. The nearer panel trails
-  // the hip and swings across the back as she pivots with two batons.
-  function zenHem(hx,hy,t,wind,stride,turn,front) {
-    at(hx,hy);
-    const c=peachCoat,spin=sin(turn),cross=(1-cos(turn))*.5;
-    const flare=abs(spin)*11+cross*9;
-    const gust=wind*(1-cross*.84),sway=round(1.8*sin(t+.6)+3*stride);
-    const left=round(-23-15*gust-flare+sway),right=round(19-8*gust+flare+sway*.55);
-    const y=round(min(-hy-6,31-9*wind-3*abs(stride)-6*cross));
-    const rise=round(6*gust+flare*.25+2*cos(t*1.25));
-    const l=max(3,y-rise),r=max(5,y+round(3*spin-abs(stride)*3)-3);
-    if(!front) {
-      poly(ink,-10,-5,10,-5,right-4,6,right+2,r-2,right-8,r+2,0,y+2,left+5,l+3,left-2,l);
-      poly(armour[1],-9,-4,9,-4,right-6,6,right,r-3,right-9,r-1,0,y,left+5,l+1,left,l-1);
-      poly(armour[3],-8,0,left+3,l,left+10,l,left+14,l-3);
-      path(scarlet[2],left+6,l,0,y-1,right-9,r-2);
-      // Far lapel and folded hem, visible beyond the leading thigh.
-      poly(c[2],4,-5,9,-5,right-6,5,right,r-3,right-7,r,right-12,6);
-      poly(c[4],7,-4,9,-3,right-6,6,right-1,r-4,right-5,r-2);
-      path(c[6],9,-1,right-7,6,right-3,r-5);
-      return;
-    }
-    const seam=round(1+8*cross),edge=round(mix(-7-7*gust+sway,right-3,cross));
-    const mid=round(mix(l,y,.58)),crease=round(mix(left,edge,.44));
-    poly(ink,-10,-4,seam,-5,edge+2,y-1,edge-5,y+1,crease,mid+2,left-3,l,left+2,l-4);
-    poly(c[2],-9,-3,seam-1,-4,edge,y-2,edge-6,y-1,crease,mid,left,l-1,left+4,l-5);
-    poly(c[4],-8,-3,seam-2,-3,edge-2,y-3,crease,mid-1,left+1,l-1,left+7,l-5);
-    poly(c[5],-7,1,-3,0,crease,mid-3,left+4,l-2);
-    poly(c[6],-6,1,-5,2,crease-2,mid-5,left+6,l-3);
-    poly(c[3],-4,3,crease+2,mid-2,edge-3,y-4);
-    poly(c[5],seam-4,0,seam-2,-1,edge-3,y-4,edge-6,y-3);
-    path(c[7],seam-2,1,edge-2,y-4);
-    path(armour[1],left+1,l,crease,mid,edge-5,y-1,edge+1,y-2);
-    path(c[6],left+5,l-1,crease,mid-2,edge-6,y-3);
-    if(y>17) {
-      line(c[1],-11,8,-5,5);line(c[6],-11,9,-5,6);
-      tile(c[1],edge-5,y-7,1);dot(ferrule[5],edge-5,y-7);
-    }
-    if(cross>.5) {
-      poly(armour[1],crease-3,mid+1,crease+2,mid-10,crease+6,mid+2);
-      line(c[2],-2,2,crease+2,mid-11);
-    }
-  }
+  const chestnut=ramp('200f1a 41202a 64312c 884333 ae5c3e d28252 ffb674 ffe1af');
   function zenSuit(hx,hy,cx,cy,side,back) {
     at(0,0);
-    const c=peachCoat;
-    limb(hx,hy,cx,cy+3,9,10,c,false);
-    if(!back)span(armour[1],cx,cy+2,hx+side,hy-2,7,2);
+    const c=chestnut;
+    // A short leather shell; the diagonal zip follows the ribcage
+    // while the waist band remains anchored to the hips.
+    limb(hx,hy-4,cx,cy+4,8,10,c,false);
+    span(c[3],cx,cy+1,hx,hy-4,11,8);
+    span(c[4],cx-1,cy,hx-2,hy-5,7,4);
     for(const s of [-1,1]) {
-      const x=cx+s*8,u=hx+s*5;
-      span(c[4],x,cy+2,u,hy-3,4,4);
-      span(c[5],x,cy+2,u,hy-4,3,3);
-      if(back)continue;
-      // Notched collar rolled over a dark facing.
-      poly(ink,x+3*s,cy-4,x-4*s,cy+1,hx+side,hy-4,x+2*s,cy+8,x,cy+5);
-      poly(c[3],x+2*s,cy-2,x-3*s,cy+1,hx+side,hy-6,x+s,cy+8,x-s,cy+5);
-      poly(c[6],x+2*s,cy-3,x-3*s,cy+1,hx+side,hy-8,x-s,cy+7,x-3*s,cy+5);
-      line(c[7],x+s,cy-2,x-s,cy+3);
-      tile(c[1],u,hy-7,1);dot(ferrule[4],u,hy-7);
+      line(c[1],cx+s*10,cy+4,hx+s*8,hy-4);
+      line(c[5],cx+s*9,cy+3,hx+s*7,hy-6);
+      line(c[1],hx+s*8,hy-9,hx+s*4,hy-6);
+      line(c[5],hx+s*7,hy-9,hx+s*4,hy-7);
     }
-    at(cx,cy);
     if(back) {
-      poly(c[4],-10,1,9,1,8,8,0,11,-9,8);
-      path(c[6],-9,7,0,10,8,7);
-      tile(c[1],0,8,1);dot(ferrule[5],0,8);
+      at(cx,cy);
+      poly(c[1],-11,0,10,0,9,6,0,9,-10,6);
+      poly(c[4],-9,0,9,0,8,5,0,8,-9,5);
+      path(c[6],-8,1,-3,0,5,0,9,2);
+      path(c[5],-8,6,0,9,8,6);
+      line(c[3],0,10,hx-cx,hy-cy-5);
+      tile(ink,0,0,7,2,1);
     } else {
-      tile(ink,0,1,6,5,4);
-      path(armour[3],-5,1,-3,4,1,5,4,4,5,1);
-      tile(scarlet[2],side,8,2,2,2);dot(scarlet[5],side,7);
+      span(ink,cx+side,cy,hx+4*side,hy-4,7,2);
+      at(cx,cy);
+      const a=(color,...pts)=>poly(color,...pts.map((n,i)=>i%2?n:n*side));
+      const p=(color,...pts)=>path(color,...pts.map((n,i)=>i%2?n:n*side));
+      tile(ink,side,-1,6,5,2);
+      p(armour[3],-3,0,-1,2,3,2,6,0);
+      // Asymmetric notched lapels with nickel snaps.
+      a(ink,-11,2,-7,-5,-4,-5,4,13,-7,7,-9,5,-6,4);
+      a(c[2],-10,1,-7,-4,-5,-3,3,12,-8,6,-5,4);
+      a(c[4],-10,1,-6,-4,0,8,-5,4);
+      a(c[5],-7,5,-4,4,2,11);
+      p(c[6],-9,1,-6,-3,-3,2);
+      p(c[7],-8,1,-6,-1);
+      a(ink,6,-5,9,-4,12,2,9,3,11,5,4,12,6,3);
+      a(c[3],7,-4,9,-3,11,2,8,2,10,5,5,10);
+      a(c[5],8,-3,10,1,7,3);
+      p(c[6],8,-3,10,0);p(c[4],6,8,9,5);
+      for(const [x,y] of [[-5,6],[9,4]]) {
+        tile(c[1],x*side,y,1);dot(white,x*side,y);
+      }
+      at(0,0);
+      const x=cx-5*side,u=hx+5*side;
+      line(ink,x,cy+4,u,hy-3);
+      line(alloy[3],x+side,cy+4,u+side,hy-3);
+      for(let i=0;i<5;i++)dot(white,round(mix(x,u,i/5)),round(mix(cy+4,hy-3,i/5)));
+      tile(alloy[2],u,hy-6,1);line(white,u,hy-6,u,hy-4);
     }
     at(hx,hy);
-    rect(ink,-10,-5,21,6);rect(armour[2],-9,-4,19,4);
-    line(c[2],-9,-4,9,-4);
-    for(const s of [-1,1])rect(c[4],7*s,-5,2,6);
-    tile(ink,side*2,-3,3,3,1);rect(ferrule[3],side*2-2,-5,5,5);
-    rect(armour[1],side*2-1,-4,3,3);line(ferrule[5],side*2-2,-5,side*2+1,-5);
-    dot(ferrule[4],side*2,-3);
+    tile(ink,0,0,9,5,4);tile(armour[1],0,1,8,4,3);
+    path(armour[2],-7,2,-2,4,6,1);
+    rect(ink,-10,-6,21,7);rect(c[2],-9,-5,19,3);
+    line(c[5],-8,-5,8,-5);
+    for(const s of [-1,1])rect(c[4],7*s,-5,2,5);
+    tile(ink,side*2,-2,3,2,1);rect(alloy[4],side*2-2,-4,5,4);
+    rect(ink,side*2-1,-3,3,2);line(white,side*2-2,-4,side*2+1,-4);
   }
   function zenLeg(far,hx,hy,x,y,lift,dir=1) {
     at(0,0);
@@ -5013,25 +4994,27 @@
     const dx=x-sx,dy=y-sy,d=hypot(dx,dy)||1,k=far?0:1;
     const elbow=side*Math.sqrt(max(0,196-d*d*.25));
     const ex=round((x+sx)/2-elbow*dy/d),ey=round((y+sy)/2+elbow*dx/d);
-    const c=peachCoat;
+    const c=chestnut;
     limb(sx,sy,ex,ey,6,5,c,far);
     const sleeve=axis(sx,sy,ex,ey),n=hypot(ex-sx,ey-sy);
-    sleeve(c[k+3],-4,-3,0,-5,n,-4,n-3,4,0,4,-4,2);
-    sleeve(c[k+4],-3,-3,1,-5,n-2,-4,n-6,2,-2,2);
-    sleeve(c[k+5],-3,-3,1,-5,n-2,-4,n-4,-2,1,-1);
-    sleeve(c[k+2],n-6,4,n-4,-1,n-4,2,n-2,-2,n,4);
+    sleeve(c[k+2],-4,-3,0,-5,n,-4,n-3,4,0,4,-4,2);
+    sleeve(c[k+3],-3,-3,1,-5,n-2,-4,n-6,2,-2,2);
+    sleeve(c[k+4],-3,-3,1,-5,n-3,-4,n-5,-3,1,-1);
+    sleeve(c[k+5],-2,-3,1,-5,4,-4,1,-3);
+    sleeve(c[k+1],n-6,4,n-4,-1,n-4,2,n-2,-2,n,4);
     if(!far) {
       line(c[1],sx-4,sy-3,sx+3,sy-2);line(c[6],sx-3,sy-4,sx+3,sy-3);
-      tile(c[1],sx+2,sy-2,1);dot(ferrule[5],sx+2,sy-2);
+      tile(c[1],sx+2,sy-2,1);dot(white,sx+2,sy-2);
     }
     limb(ex,ey,x,y,5,4,c,far);
     const a=axis(x,y,ex,ey);
     const d2=hypot(x-ex,y-ey);
-    a(c[k+4],4,-3,d2,-4,d2+3,0,d2-1,3,5,3);
-    a(c[k+5],6,-3,d2,-4,d2+1,-1,7,0);
+    a(c[k+2],4,-3,d2,-4,d2+3,0,d2-1,3,5,3);
+    a(c[k+3],6,-3,d2,-4,d2+1,-1,7,0);
+    a(c[k+5],8,-3,d2,-4,d2-2,-3,9,-2);
     a(ink,3,-5,8,-5,8,5,3,5);
     a(armour[k+1],4,-4,7,-4,7,4,4,4);
-    a(ferrule[k+2],5,-3,7,-3,7,0,5,0);
+    a(alloy[k+3],5,-3,7,-3,7,0,5,0);
   }
   function zenHand(x,y,open) {
     at(x,y);
@@ -5262,10 +5245,8 @@
     const trail=sweep?ease((k-3)/3)*(1-ease((k-8)/3)):0;
     const gust=grip?.victim?min(wind,.35):air?wind+.46:wind+.19*trail;
     zenHair(cx,cy,t,gust,side);
-    zenHem(hx,hy,t,gust,stride,turn,false);
     zenLeg(true,hx-4,hy,bx-13*trail,by-18*trail,air?4:2*trail,side);
     zenLeg(false,hx+4,hy,fx-9*tuck,fy-19*tuck,air?10:12*tuck,side);
-    zenHem(hx,hy,t,gust,stride,turn,true);
     zenArm(true,cx+7*side,cy+2,u,v,side);
     if(b)zenStaff(b,true);
     zenHand(u,v,grip?.open);
@@ -5287,7 +5268,9 @@
   const chrome=ramp('0b1730 243765 4a6e98 89a9cf badeee ecfcff');
   const tonic=ramp('092b36 0e4656 008a91 16d9c6 7cfdeb e1fff1');
   const canvasVest=ramp('100e1f 211722 392832 5b4140 866357 b18565');
-  const parting=ramp('060618 101025 252743 273378 335abc 7caafa');
+  const parting=ramp('040510 0a0d17 171a26 252936 3d465e 65748c');
+  const oliveTwill=ramp('10141a 1e251e 303b2b 475537 65754a 8e9b64 c0c892');
+  const wireRim=ramp('241e27 554339 99846b e1cd9a ffedd2');
   const bartender=ramp('552133 9e3932 cf6946 f39465 ffba88 ffd9ae fff4da');
   const tuxedo=ramp('070719 141324 262438 403c55 645d72 b1afbc');
   const steveInk={
@@ -5298,17 +5281,17 @@
   // 20 × 22. Reserve a single line of contrast for the eyes and keep
   // the centre part readable in profile, even during the forward roll.
   const steveFace=[
-    '.....0000..00000....',
-    '...00122200233210...',
-    '..0134431101244310..',
-    '.012311021011124210.',
-    '.013101110001102110.',
-    '011214310bcc01101310',
-    '01014210cdeed0101210',
-    '0101210cdeeff0101120',
-    '0110110deeeeee00110.',
-    '.00010cddddeddd0100.',
-    '.0dc0ccaaadeecaac0..',
+    '....00000..00000....',
+    '..0012232002332100..',
+    '.011343211012443210.',
+    '.012210111010123210.',
+    '01231002100011013410',
+    '013101310bcc01011310',
+    '01012310cdeed0101210',
+    '0111210cdeeff0101120',
+    '0102110deeeeee00110.',
+    '010110cddddeddd0100.',
+    '.0dc0ccaaadeecaac10.',
     '..cd1cdeddefddedc0..',
     '..bcccdh10efdh10c...',
     '...abcddeeeefdedc...',
@@ -5334,11 +5317,28 @@
         dot(c,i-10+shift,j-21);
       }
     }
-    const sweep=round(1.4*wind+.45*sin(t)),u=round(lean);
-    path(parting[0],u-2,-18,u-5,-15,u-6-sweep,-10);
-    path(parting[4],u-2,-18,u-4,-16,u-5,-14);
-    path(parting[0],u+3,-17,u+5,-14,u+4,-11);
+    const sweep=round(wind+.3*sin(t)),u=round(lean);
+    path(parting[0],u-1,-18,u-4,-15,u-5-sweep,-10,u-6-sweep,-8);
+    path(parting[4],u-2,-18,u-5,-16,u-6,-14);
+    path(parting[0],u+3,-17,u+5,-14,u+5,-11);
+    path(parting[1],u,-18,u+2,-16,u+1,-13);
+    path(parting[0],u-1,-16,u,-15,u-1,-12);
     dot(parting[5],u-5,-19);dot(parting[5],u+3,-20);
+    // Fine wire frames, clear lenses and a white in-ear monitor.
+    at(x+round(lean*.43),y-9);
+    const m=wireRim;
+    line(m[1],-7,-1,-4,0);
+    for(const i of [-1,5]){
+      path(m[0],i-3,-1,i-2,-2,i+2,-2,i+3,-1,i+3,1,i+1,3,i-1,3,i-3,1,i-3,-1);
+      line(m[1],i-1,3,i+1,3);
+      line(chrome[3],i-2,-1,i,1);
+      dot(white,i-2,0);dot(m[3],i-1,-2);
+      if(!blink)dot(ink,i,0);
+    }
+    line(m[1],1,-1,3,-1);dot(m[3],2,-1);
+    tile(ink,-7,0,2,2,2);
+    tile(chrome[4],-7,0,1);line(white,-8,0,-6,-1);
+    line(chrome[3],-8,0,-8,3);line(white,-7,0,-7,3);dot(chrome[1],-8,-1);
   }
   function silverShaker(x,y,angle,t,part=0) {
     at(0,0);
@@ -5392,37 +5392,35 @@
 
   function fieldVest(hx,hy,cx,cy) {
     at(0,0);
-    // Cut the waistcoat in two over the shirt so the V follows the
-    // ribcage even when he pulls the shaker in from a long throw.
+    const c=oliveTwill;
+    // Two open shirt panels follow the ribcage over a black roll neck.
     limb(hx,hy-3,cx,cy+5,8,11,tuxedo,false);
+    span(tuxedo[0],cx+2,cy-2,hx+2,hy-4,7,5);
     for(const s of [-1,1]) {
-      const x=cx+10*s,u=hx+7*s,midX=round(mix(hx,cx,.45));
-      poly(ink,x+4*s,cy+4,x-2*s,cy-1,midX+2,hy-8,hx+2*s,hy+2,u+3*s,hy-2);
-      poly(canvasVest[2],x+3*s,cy+4,x-s,cy+1,midX+2,hy-7,hx+2*s,hy+1,u+2*s,hy-3);
-      poly(canvasVest[3],x+2*s,cy+5,x-s,cy+2,midX+2,hy-8,u,hy-6);
-      line(canvasVest[4],x-s,cy+3,u,hy-8);
-      // Shoulder webbing and polished square strap adjusters.
-      span(ink,x,cy,u+s,hy-6,3,2);
-      span(tonic[1],x,cy,u+s,hy-7,2,1);
-      line(tonic[3],x,cy,u+s,hy-8);
-      line(ferrule[3],x-2*s,cy+1,u-s,hy-8);
-      tile(ink,x-s,cy+7,3,2,1);rect(ferrule[3],x-s-2,cy+6,5,3);
-      rect(canvasVest[1],x-s-1,cy+7,3,1);dot(ferrule[5],x-s-2,cy+6);
+      const x=cx+10*s,u=hx+8*s,mid=round(mix(hx,cx,.43))+2;
+      poly(ink,x+5*s,cy+4,x-s,cy-2,cx+2,cy+4,mid+2*s,hy-7,hx+2+4*s,hy+2,u+4*s,hy+1);
+      poly(c[2],x+4*s,cy+4,x-s,cy-1,cx+2,cy+6,mid+3*s,hy-6,hx+2+5*s,hy+1,u+3*s,hy);
+      poly(c[3],x+2*s,cy+5,x-s,cy+1,cx+3+2*s,cy+6,mid+4*s,hy-7,u,hy-6);
+      line(c[4],x-2*s,cy+6,mid+4*s,hy-8);
+      line(c[4],u+2*s,hy-3,u,hy-2);
+      line(c[1],u+2*s,hy-1,hx+2+5*s,hy);
+      line(c[1],x-3*s,cy+8,x+1*s,cy+8);
+      line(c[5],x-3*s,cy+7,x+s,cy+7);
+      dot(ferrule[4],x-s,cy+9);
     }
     at(cx,cy);
-    poly(bartender[1],-5,-5,6,-4,7,0,3,8,-4,1);
-    poly(bartender[3],-3,-3,5,-1,6,1,3,7,-2,0);
-    line(bartender[4],4,1,3,5);
-    poly(ink,-9,0,-6,-4,-1,2,3,8,-2,5,-6,8);
-    poly(ink,6,-3,10,0,9,7,6,4,3,8);
-    poly(tuxedo[3],-8,0,-6,-3,1,5,-3,3,-6,6);
-    poly(tuxedo[2],7,-2,9,1,9,5,6,3,4,6);
-    path(tuxedo[4],-8,0,-6,-3,-4,0,0,3);
-    path(tuxedo[4],5,4,7,2,9,4);
-    line(tuxedo[3],2,8,2,14);dot(tuxedo[5],2,9);
-    poly(tonic[2],5,13,8,10,10,13);line(tonic[4],6,12,8,11);
-    path(ferrule[3],-8,7,-5,10,-1,12,4,12,7,9,8,7);
-    for(const [x,y] of [[-6,9],[-3,11],[0,12],[3,12],[6,10]])dot(ferrule[5],x,y);
+    tile(ink,2,-1,6,5,2);
+    line(tuxedo[2],-3,-4,6,-4);
+    path(tuxedo[3],-2,0,1,1,5,1,7,0);
+    path(tuxedo[1],-1,7,1,11,4,13,5,6);
+    for(const s of [-1,1]) {
+      const a=(col,...pts)=>poly(col,...pts.map((v,i)=>i%2?v:v*s+1));
+      a(ink,5,-6,10,-2,13,6,7,4,4,8,6,1);
+      a(c[4],6,-4,9,-2,12,4,7,2,5,6,7,1);
+      a(c[5],6,-4,9,-2,11,2,8,0);
+      line(c[6],1+6*s,-4,1+9*s,-2);
+    }
+    line(c[5],-3,8,-2,14);dot(ferrule[4],-3,9);dot(ferrule[4],-2,13);
     at(hx,hy);
     tile(ink,0,-2,11,3);
     rect(canvasVest[2],-10,-4,21,4);line(canvasVest[4],-10,-4,9,-4);
@@ -5442,10 +5440,12 @@
     const dx=x-sx,dy=y-sy,d=hypot(dx,dy)||1,arc=Math.sqrt(max(0,240-.25*d*d))*bend;
     const ex=round(rest?sx-1:(sx+x)/2-arc*dy/d),ey=round(rest?sy+18:(sy+y)/2+arc*dx/d);
     const sleeve=axis(sx,sy,ex,ey),n=hypot(ex-sx,ey-sy),k=far?0:1;
-    limb(sx,sy,ex,ey,6,5,tuxedo,far);
-    sleeve(tuxedo[k+1],-5,-3,1,-6,n-4,-4,n-7,3,-1,4);
-    sleeve(tuxedo[k+2],-4,-3,0,-5,n-6,-4,n-8,-2,2,-1);
-    sleeve(tuxedo[k+3],-3,-3,0,-5,4,-5,0,-4);
+    const c=oliveTwill;
+    limb(sx,sy,ex,ey,6,5,c,far);
+    sleeve(c[k+2],-5,-3,1,-6,n-4,-4,n-6,4,-1,4);
+    sleeve(c[k+3],-4,-3,0,-5,n-6,-4,n-8,-2,2,-1);
+    sleeve(c[k+4],-3,-3,0,-5,4,-5,0,-4);
+    sleeve(c[k+1],3,3,n-6,-2,n-8,3);
     limb(ex,ey,x,y,4,3,bartender,far);
     if(!far) {
       const d2=hypot(x-ex,y-ey),arm=axis(ex,ey,x,y);
@@ -5454,9 +5454,9 @@
     }
     // Double rolled cuff and an enamel cufflink.
     sleeve(ink,n-7,-6,n-2,-6,n,6,n-5,6);
-    sleeve(tuxedo[k+1],n-6,-5,n-3,-5,n-1,5,n-4,5);
-    sleeve(tuxedo[k+2],n-6,-5,n-5,-5,n-3,5,n-4,5);
-    sleeve(tuxedo[k+3],n-4,-5,n-3,-5,n-2,1,n-3,1);
+    sleeve(c[k+2],n-6,-5,n-3,-5,n-1,5,n-4,5);
+    sleeve(c[k+3],n-6,-5,n-5,-5,n-3,5,n-4,5);
+    sleeve(c[k+4],n-4,-5,n-3,-5,n-2,1,n-3,1);
     sleeve(ferrule[3],n-4,2,n-2,2,n-2,4,n-4,4);
     const band=axis(x,y,ex,ey);
     band(ink,2,-4,6,-4,6,4,2,4);
