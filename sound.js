@@ -848,7 +848,7 @@
 
   const last = {};
   // A held thruster or a noisy distance threshold must not stack voices.
-  const cueGap = {move:.052,flightLaunch:.35,flightThrust:.24,beacon:.42,dock:1.2};
+  const cueGap = {move:.052,flightLaunch:.35,flightThrust:.24,beacon:.42,dock:1.2,steveBeat:0};
   function play(event, fighter) {
     if (!ctx || !enabled || ctx.state === 'closed') return;
     const t = ctx.currentTime;
@@ -1445,25 +1445,56 @@
           tone('sine',pitch,pitch*2.1,.066,.102,.029+i*.037);
         break;
       case 'steveCall':
-        // Three rising glass notes land with the U!C!L! banner.
-        for(const [i,key] of [74,81,86].entries()){
-          voice(dest,t+i*.074,'glass',key,.23,.89);
-          tone('triangle',hz(key-12),hz(key-12),.128,.16,i*.074);
-        }
-        rush(450,3250,.18,.29,.035);
+      case 'steveBeat': {
+        // Follow Steve's clock at 0, 4 and 8. A sweep can freeze the
+        // field right as U! appears, before C! and L! are visible.
+        const i=event==='steveCall'?0:fighter?.index===2?2:1;
+        const key=[74,81,86][i];
+        const out=pan(dest,(i-1)*.42),lastBeat=i===2;
+        voice(out,t,'glass',key,lastBeat?.235:.09,.84);
+        hiss(out,t,.068,.38,4310+i*640,710,.001);
+        note(out,t+.002,pulse,hz(key-12),.085,.152,hz(key-19),.001,.23);
+        note(dest,t+.006,'sine',188+i*23,lastBeat?.235:.109,
+          [.19,.29,.365][i],lastBeat?53:77,.003,.21);
+        if(lastBeat)rush(680,4630,.147,.32,.043);
         break;
+      }
       case 'bottle':
         rush(4200,470,.178,.35,.011);
         tone('sine',973,442,.142,.107);
         break;
       case 'bottleBreak':
-        tone(pulse,320,56,.12,.24);
-        rush(6960,2470,.157,.52,.001);
-        for(const [i,hz] of [2510,4090,1620,3370,2240,4910].entries()){
-          const out=pan(dest,i%2?.37:-.37);
-          note(out,t+i*.018,'sine',hz,.105+i*.019,.084,hz*.85);
+      case 'bottleGuard':
+      case 'bottleDrop': {
+        const hit=event==='bottleBreak',guard=event==='bottleGuard';
+        const mix=hit?dest:gain(dest,guard?.62:.47);
+        // The initial fracture is very bright. Reserve the bass for a
+        // direct hit and let a blocked bottle ring against the guard.
+        hiss(mix,t,.092,.65,8640,2130,.001);
+        hiss(mix,t+.011,.075,.4,3210,7650,.001);
+        note(mix,t+.002,velvet,353,.137,.244,64,.001);
+        if(hit)note(mix,t+.008,'sine',147,.378,.463,42,.004,.17);
+        if(guard)note(mix,t+.005,'triangle',906,.196,.28,641);
+        // Irregular glass fragments fall away to either side. Give each
+        // shard a short click and a longer, nearly fixed resonance.
+        const sides=[pan(mix,-.63),pan(mix,.63)];
+        const rings=[2430,4180,1770,5610,3290,4580,2220,3710];
+        const times=[0,.007,.025,.046,.089,.148,.217,.309];
+        for(let i=0;i<(hit?8:5);i++){
+          const out=sides[i%2],at=t+times[i],pitch=rings[i]*random();
+          hiss(out,at,.035,.195,6940,3570,.001);
+          note(out,at,'sine',pitch,.169+i*.014,.142-i*.012,pitch*.985,.001);
+        }
+        // A broader midrange splash follows the crack. Separate ripples
+        // and rising bubbles stay audible between the last glass taps.
+        hiss(mix,t+.017,.33,.46,2070,320,.033,.52);
+        for(const [i,pitch] of [298,471,362,622,425].entries()){
+          const out=sides[i%2],at=t+.061+i*.035+i*i*.005;
+          hiss(out,at,.119,.27,890,3910,.012,.62);
+          note(out,at,'sine',pitch,.058,.106,pitch*2.31,.005,.16);
         }
         break;
+      }
       case 'shaker':
       case 'shakerRecall':{
         const back=event==='shakerRecall';
@@ -1668,7 +1699,8 @@
       charge:e.charge,stage:e.stage,leg:e.leg,index:e.index});
     const payload=kind==='truck'?'wreck':kind==='ball'&&move==='ultimate'?'detonate':null;
     switch(type) {
-      case 'steveCall':case 'bottleBreak':return contact(type);
+      case 'steveCall':case 'steveBeat':return contact(type);
+      case 'bottleBreak':return contact('bottleDrop');
       case 'glassToss':case 'shakerToss':case 'barReady':
       case 'barLock':case 'shakerRecall':return contact(type);
       case 'hookLatch':case 'hookSpin':case 'zhouHit':case 'zhouLaugh':
@@ -1762,7 +1794,7 @@
         if(e.reflected)contact('reflect');
         return;
       case 'block':
-        if(kind==='bottle')return contact('bottleBreak');
+        if(kind==='bottle')return contact('bottleGuard');
         if(kind==='ruler')return contact('rulerImpact');
         if(payload)cue(payload);
         return cue(e.bulletGuard?'bulletGuard':'block');

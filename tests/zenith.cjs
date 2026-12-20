@@ -82,6 +82,7 @@ try {
       if(mode==='missRoll'){
         assert.equal(events('steveCall').length,0);
         assert.equal(a.steveCD,0);
+        assert.equal(events('steveBeat').length,0);
         continue;
       }
       assert.equal(events('steveCall').length,1);
@@ -108,7 +109,10 @@ try {
       assert.equal(a.steveCD,480);
       play(d.freeze);
       assert.equal(a.steveAssist.age,0);
-      play(15);
+      for(let age=1;age<=15;age++){
+        const beats=tick().filter(e=>e.type==='steveBeat');
+        assert.deepEqual(beats.map(e=>[e.owner,e.index]),age===4||age===8?[[side,age/4]]:[]);
+      }
       const bottle=d.projectiles.find(p=>p.kind==='bottle');
       assert(bottle.autonomous&&bottle.vx===11*dir&&bottle.vy<0);
       assert.equal(a.steveCD,465);

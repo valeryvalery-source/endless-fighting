@@ -459,7 +459,7 @@
     titles.set(key,c.canvas);
     return c.canvas;
   }
-  function caption(c,z,t,reduced){
+  function caption(c,z,t,reduced,split){
     if(t< -17||t>19)return;
     const a=c.getTransform();
     const landing=z.startX??z.dest??z.x;
@@ -478,10 +478,16 @@
     const top=round(max(113,min(135,y-133))+(reduced?0:-4*bounce));
     c.save();
     c.setTransform(1,0,0,1,0,0);
-    if(!reduced)speedLines(c,max(2,min(638,round(a.a*(z.x+42*z.face)+a.e))),
-      max(2,min(358,round(a.d*(z.y-44)+a.f))),t,z.hit);
+    if(!reduced){
+      c.save();
+      if(split)c.globalAlpha*=.25;
+      speedLines(c,max(2,min(638,round(a.a*(z.x+42*z.face)+a.e))),
+        max(2,min(358,round(a.d*(z.y-44)+a.f))),t,z.hit);
+      c.restore();
+    }
     c.globalAlpha*=open;
-    c.translate(anchor,top);
+    c.translate(split?480:anchor,split?121:top);
+    if(split)c.scale(.53,.53);
     const tone=reduced?2:t< -5?0:t<4?1:2;
     c.drawImage(lettering(tone),-round(width/2),-round(height/2),width,height);
     if(!reduced){
@@ -498,12 +504,12 @@
     }
     c.restore();
   }
-  function draw(c,z,reduced=false,showText=true){
+  function draw(c,z,reduced=false,showText=true,split=false){
     const t=round(z.age-z.impact),drop=z.mode==='drop';
     if(z.age<0||z.age>=z.length)return;
     c.save();
     c.imageSmoothingEnabled=false;
-    if(showText&&c.canvas.width===640&&c.canvas.height===360)caption(c,z,t,reduced);
+    if(showText&&c.canvas.width===640&&c.canvas.height===360)caption(c,z,t,reduced,split);
     c.translate(round(z.x),round(z.y));c.scale(z.face,1);
     c.globalAlpha*=min(clamp((z.age+1)/4),clamp((z.length-z.age)/9));
     if(z.crowded)c.globalAlpha*=.36;

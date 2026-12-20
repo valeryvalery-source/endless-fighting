@@ -1197,6 +1197,9 @@ function eventFX(e){
   else if(e.move==='special')banner(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill);
   break;
  case 'hit':
+  if(e.kind==='bottle'&&!reduceMotion){
+    zoom=Math.max(zoom,21);focusX=e.x;shake=Math.max(shake,11);flash=Math.max(flash,3);
+  }
   if(e.bladeStagger&&(training()||!callout[p]))banner(pick('硬直 +','Stagger +')+e.bladeStagger+pick(' 帧','F'),25);
   if(e.throughGuard)banner(tr('粒子穿透'),32);
   if(e.bounces||e.rangeBonus){
@@ -1218,6 +1221,9 @@ function eventFX(e){
    tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
  case 'reloadCancel':banner(pick('装填中断','Reload interrupted'),42);break;
  case 'reload':banner(tr('更换弹匣'),28);break;
+ case 'steveCall':
+  if(!reduceMotion){zoom=Math.max(zoom,15);focusX=f.x;shake=Math.max(shake,5)}
+  break;
  case 'zhouCall':
   if(!reduceMotion){zoom=17;focusX=e.x;shake=Math.max(shake,6)}
   break;
@@ -1602,6 +1608,11 @@ function frameAction(entering){
   const front=underRapiers?108:staff?f.variant==='poleThrust'?144:102:spin?94:sword?112:f.rapier?78:f.beast||haul?85:72;
   minX=Math.min(minX,f.x-(f.face===1?rear:front));
   maxX=Math.max(maxX,f.x+(f.face===1?front:rear));
+  if(f.steveAssist){
+    const {mark,face}=f.steveAssist;
+    minX=Math.min(minX,Math.max(0,mark-(face>0?68:48)));
+    maxX=Math.max(maxX,Math.min(640,mark+(face>0?48:68)));
+  }
  }
  const inset=6;
  fit=Math.min(fit,(640-inset*2)/(maxX-minX+1));

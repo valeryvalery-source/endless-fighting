@@ -6,7 +6,7 @@ atlas.src='portraits.webp';
 const portraits={fei:new Image(),zenith:new Image(),steve:new Image()};
 portraits.fei.src='fei.webp?v=deck2';
 portraits.zenith.src='zenith.webp?v=leather1';
-portraits.steve.src='steve.webp?v=leather1';
+portraits.steve.src='steve.webp?v=ucl1';
 const lines={
  fei:'飞吧！飞吧！飞吧',zenith:'消失吧！雪花！',
  leo:'谈判结束。全队，开火！', tony:'把水槽的电压调到最高。',
@@ -119,12 +119,13 @@ function draw(c,{h,p,t},still){
      }
    }
    c.restore();
-   // These portraits face left in the source. Show the whole solar
-   // shoulder patch so the mark remains legible from either side.
+   // Keep the peak of Steve's cap inside the cut-in as he moves in.
    if(art.naturalWidth){
-     const size=(h.id==='steve'?220:246)+(still?5:Math.floor(tick/6));
-     c.save();c.translate(158-drift,177);c.scale(-1,1);
-     c.drawImage(art,-Math.floor(size/2),-Math.floor(size*.53),size,size);
+     const steve=h.id==='steve';
+     const size=(steve?209:246)+(still?5:Math.floor(tick/6));
+     c.save();c.translate(158-drift,steve?78:177);
+     if(!steve)c.scale(-1,1);
+     c.drawImage(art,-Math.floor(size/2),steve?0:-Math.floor(size*.53),size,size);
      c.restore();
    }
  }else if(atlas.naturalWidth){

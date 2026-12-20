@@ -2726,6 +2726,7 @@
       const guest=f.steveAssist,k=++guest.age;
       if(k>=guest.length) {f.steveAssist=null;return}
       guest.x=guest.mark-56*guest.face*Math.max(0,(12-k)/12,(k-30)/12);
+      if(k===4||k===8)this.emit('steveBeat',f,guest.x,guest.y,{index:k/4});
       if(k===15)this.fire(f,target,shot(k,'bottle',4,{vy:-3.6,stun:0,push:0,lift:0}),guest);
     }
 

@@ -5267,78 +5267,66 @@
   // the drinks overhead. Its cap is always 16 px ahead of its centre.
   const chrome=ramp('0b1730 243765 4a6e98 89a9cf badeee ecfcff');
   const tonic=ramp('092b36 0e4656 008a91 16d9c6 7cfdeb e1fff1');
-  const canvasVest=ramp('100e1f 211722 392832 5b4140 866357 b18565');
-  const parting=ramp('040510 0a0d17 171a26 252936 3d465e 65748c');
-  const oliveTwill=ramp('10141a 1e251e 303b2b 475537 65754a 8e9b64 c0c892');
-  const wireRim=ramp('241e27 554339 99846b e1cd9a ffedd2');
+  const canvasVest=ramp('080916 14162b 262946 414469 626e91 b1c0d3');
+  const capBlack=ramp('04050c 0d0d1a 1c1b2e 303048 545779 9397ba');
+  const stormShell=ramp('07091b 101129 1c2044 303967 474f88 646bbc a6aff7');
+  const piping=ramp('04327c 0077c7 00bee3 26f3fb a5faff');
+  const toggles=ramp('712338 c5421e ff681c ff9b27 ffd58b');
   const bartender=ramp('552133 9e3932 cf6946 f39465 ffba88 ffd9ae fff4da');
-  const tuxedo=ramp('070719 141324 262438 403c55 645d72 b1afbc');
+  const tuxedo=ramp('070719 101326 1d2643 37415e 606c87 b1afbc');
   const steveInk={
-    0:parting[0],1:parting[1],2:parting[2],3:parting[3],4:parting[4],5:parting[5],
+    0:capBlack[0],1:capBlack[1],2:capBlack[2],3:capBlack[3],
     a:bartender[0],b:bartender[1],c:bartender[2],d:bartender[3],
     e:bartender[4],f:bartender[5],h:bartender[6]
   };
-  // 20 × 22. Reserve a single line of contrast for the eyes and keep
-  // the centre part readable in profile, even during the forward roll.
+  // A lean jaw under the visor. The cheek mark stays in place as he blinks.
   const steveFace=[
-    '....00000..00000....',
-    '..0012232002332100..',
-    '.011343211012443210.',
-    '.012210111010123210.',
-    '01231002100011013410',
-    '013101310bcc01011310',
-    '01012310cdeed0101210',
-    '0111210cdeeff0101120',
-    '0102110deeeeee00110.',
-    '010110cddddeddd0100.',
-    '.0dc0ccaaadeecaac10.',
-    '..cd1cdeddefddedc0..',
-    '..bcccdh10efdh10c...',
-    '...abcddeeeefdedc...',
-    '....bcdeffeefeedb...',
-    '.....bdeeeedfeecb...',
-    '.....bcdeeedcdec....',
-    '......cdeedeedec....',
-    '......bcdecbbcd.....',
-    '.......cdeeeedb.....',
-    '........cdeedb......',
-    '.........bccb.......'
+    '.0111100000000000..',
+    '.01011bcdddddcccb..',
+    '.0110bcdeeeddddcb..',
+    '.0101c001dddec100..',
+    '.0c10cdd00ded10db..',
+    '..ec0cdccddeedccb..',
+    '..cd1ceh00efeh00b..',
+    '..bcbddeeeefeddeb..',
+    '...abdeeeefffeeeb..',
+    '....bd1eeeedfeedb..',
+    '....bcdeeedcaddc...',
+    '.....cdeeeeddddc...',
+    '.....bcdeecbbbdb...',
+    '......bcddeedec....',
+    '.......bcdeeedb....',
+    '........bcdeec.....',
+    '.........bccc......'
   ].map(row=>Array.from(row,c=>steveInk[c]));
   function steveHead(x,y,t,wind,hurt,lean) {
     at(x,y);
     const blink=hurt||sin(t*.47)>.994;
     for(let j=0;j<steveFace.length;j++){
-      const shift=round((21-j)*lean/21);
+      const shift=round((16-j)*lean/22);
       for(let i=0;i<steveFace[j].length;i++) {
         let c=steveFace[j][i];
         if(!c)continue;
-        if(blink&&j===12&&(i>=7&&i<=9||i===13||i===14))c=bartender[1];
-        if(hurt&&j===18&&i>=9&&i<=14)c=bartender[3];
-        dot(c,i-10+shift,j-21);
+        if(blink&&j===6&&(i>=7&&i<=9||i>=13&&i<=15))c=bartender[1];
+        if(hurt&&j===12&&i>=9&&i<=14)c=bartender[3];
+        dot(c,i-9+shift,j-16);
       }
     }
-    const sweep=round(wind+.3*sin(t)),u=round(lean);
-    path(parting[0],u-1,-18,u-4,-15,u-5-sweep,-10,u-6-sweep,-8);
-    path(parting[4],u-2,-18,u-5,-16,u-6,-14);
-    path(parting[0],u+3,-17,u+5,-14,u+5,-11);
-    path(parting[1],u,-18,u+2,-16,u+1,-13);
-    path(parting[0],u-1,-16,u,-15,u-1,-12);
-    dot(parting[5],u-5,-19);dot(parting[5],u+3,-20);
-    // Fine wire frames, clear lenses and a white in-ear monitor.
-    at(x+round(lean*.43),y-9);
-    const m=wireRim;
-    line(m[1],-7,-1,-4,0);
-    for(const i of [-1,5]){
-      path(m[0],i-3,-1,i-2,-2,i+2,-2,i+3,-1,i+3,1,i+1,3,i-1,3,i-3,1,i-3,-1);
-      line(m[1],i-1,3,i+1,3);
-      line(chrome[3],i-2,-1,i,1);
-      dot(white,i-2,0);dot(m[3],i-1,-2);
-      if(!blink)dot(ink,i,0);
-    }
-    line(m[1],1,-1,3,-1);dot(m[3],2,-1);
-    tile(ink,-7,0,2,2,2);
-    tile(chrome[4],-7,0,1);line(white,-8,0,-6,-1);
-    line(chrome[3],-8,0,-8,3);line(white,-7,0,-7,3);dot(chrome[1],-8,-1);
+    // Plain six-panel cap, a curved peak and a dark underside.
+    at(x+round(lean*.77),y);
+    const h=capBlack,dip=round(min(1,wind));
+    poly(h[0],-10,-12,-10,-17,-8,-21,-4,-23,3,-23,7,-20,9,-15,7,-14,-4,-14);
+    poly(h[2],-9,-14,-9,-18,-7,-21,-4,-22,2,-22,6,-20,8,-15,0,-16);
+    poly(h[1],-6,-14,-4,-20,0,-22,3,-21,6,-20,8,-15,1,-16);
+    path(h[3],-9,-18,-7,-20,-4,-21,-1,-21);
+    path(h[3],1,-21,3,-19,4,-16);
+    line(h[4],-8,-20,-6,-21);line(h[3],-1,-23,1,-23);
+    dot(h[0],-6,-18);dot(h[0],0,-19);
+    poly(h[0],-6,-15,4,-18,10,-18,15,-15,16,-12+dip,14,-11+dip,8,-14,4,-15,-5,-13);
+    poly(h[3],-5,-15,5,-18,11,-17,15,-14+dip,8,-16);
+    path(h[4],-3,-15,5,-18,10,-18,14,-15,15,-13+dip);
+    path(h[5],2,-17,6,-18,8,-18);
+    line(h[1],-1,-15,5,-16);
   }
   function silverShaker(x,y,angle,t,part=0) {
     at(0,0);
@@ -5392,87 +5380,111 @@
 
   function fieldVest(hx,hy,cx,cy) {
     at(0,0);
-    const c=oliveTwill;
-    // Two open shirt panels follow the ribcage over a black roll neck.
+    const c=stormShell;
     limb(hx,hy-3,cx,cy+5,8,11,tuxedo,false);
-    span(tuxedo[0],cx+2,cy-2,hx+2,hy-4,7,5);
+    span(tuxedo[0],cx+1,cy-3,hx+2,hy-4,8,5);
     for(const s of [-1,1]) {
-      const x=cx+10*s,u=hx+8*s,mid=round(mix(hx,cx,.43))+2;
-      poly(ink,x+5*s,cy+4,x-s,cy-2,cx+2,cy+4,mid+2*s,hy-7,hx+2+4*s,hy+2,u+4*s,hy+1);
-      poly(c[2],x+4*s,cy+4,x-s,cy-1,cx+2,cy+6,mid+3*s,hy-6,hx+2+5*s,hy+1,u+3*s,hy);
-      poly(c[3],x+2*s,cy+5,x-s,cy+1,cx+3+2*s,cy+6,mid+4*s,hy-7,u,hy-6);
-      line(c[4],x-2*s,cy+6,mid+4*s,hy-8);
-      line(c[4],u+2*s,hy-3,u,hy-2);
-      line(c[1],u+2*s,hy-1,hx+2+5*s,hy);
-      line(c[1],x-3*s,cy+8,x+1*s,cy+8);
-      line(c[5],x-3*s,cy+7,x+s,cy+7);
-      dot(ferrule[4],x-s,cy+9);
+      const x=cx+11*s,u=hx+9*s,m=round(mix(hx,cx,.45))+2;
+      // Open bomber shell. The side folds meet the cropped waist band.
+      poly(ink,x+5*s,cy+4,x-s,cy-3,cx+2+5*s,cy+1,m+3*s,hy-7,hx+2+4*s,hy,u+4*s,hy-1,u+6*s,hy-9);
+      poly(c[2],x+4*s,cy+4,x-s,cy-2,cx+2+6*s,cy+2,m+4*s,hy-7,hx+2+5*s,hy-2,u+3*s,hy-2,u+5*s,hy-9);
+      poly(c[3],x+3*s,cy+3,x-s,cy,cx+2+6*s,cy+4,m+5*s,hy-7,u+2*s,hy-8);
+      poly(c[1],u+4*s,hy-12,m+5*s,hy-7,u+5*s,hy-8);
+      line(c[4],x-2*s,cy+6,m+4*s,hy-7);
+      line(c[4],u+2*s,hy-4,u,hy-3);
+      line(c[1],u+2*s,hy-2,hx+2+5*s,hy-2);
+      line(c[0],x-3*s,cy+8,x+2*s,cy+8);
+      line(c[5],x-3*s,cy+7,x+2*s,cy+7);
+      rect(toggles[2],x-s-1,cy+8,3,3);line(toggles[4],x-s-1,cy+8,x-s,cy+8);
     }
+    // Silver cable chain hanging to a point on the black roll neck.
+    const pendant=round(mix(cx,hx,.68))+2;
+    for(const s of [-1,1]) {
+      const n=cx+2+5*s;
+      line(chrome[3],n,cy+2,pendant,hy-7);
+      for(const v of [.15,.4,.66,.88])dot(white,round(mix(n,pendant,v)),round(mix(cy+2,hy-7,v)));
+    }
+    line(white,pendant,hy-8,pendant,hy-6);
     at(cx,cy);
     tile(ink,2,-1,6,5,2);
-    line(tuxedo[2],-3,-4,6,-4);
-    path(tuxedo[3],-2,0,1,1,5,1,7,0);
-    path(tuxedo[1],-1,7,1,11,4,13,5,6);
+    path(tuxedo[2],-2,0,1,1,5,1,7,0);
+    // High flared collar, backlit on the upper seam and along the lapels.
     for(const s of [-1,1]) {
       const a=(col,...pts)=>poly(col,...pts.map((v,i)=>i%2?v:v*s+1));
-      a(ink,5,-6,10,-2,13,6,7,4,4,8,6,1);
-      a(c[4],6,-4,9,-2,12,4,7,2,5,6,7,1);
-      a(c[5],6,-4,9,-2,11,2,8,0);
-      line(c[6],1+6*s,-4,1+9*s,-2);
+      const p=(col,...pts)=>path(col,...pts.map((v,i)=>i%2?v:v*s+1));
+      a(ink,5,-5,14,-9,16,-7,13,1,16,3,7,12,5,7,7,1);
+      a(c[3],6,-4,14,-8,12,0,8,7,6,8,8,1);
+      a(c[1],6,-4,13,-7,10,-1,8,2);
+      a(c[4],13,1,15,3,7,10,7,7);
+      p(piping[1],6,-4,14,-8,12,0,8,8);
+      p(piping[3],6,-5,14,-9,12,-1,9,5);
+      p(piping[4],10,-7,14,-9,13,-6);
+      p(piping[2],13,3,9,7);
+      p(toggles[2],12,1,15,2);p(toggles[4],13,0,15,1);
     }
-    line(c[5],-3,8,-2,14);dot(ferrule[4],-3,9);dot(ferrule[4],-2,13);
     at(hx,hy);
     tile(ink,0,-2,11,3);
     rect(canvasVest[2],-10,-4,21,4);line(canvasVest[4],-10,-4,9,-4);
-    rect(ink,1,-5,7,6);rect(ferrule[3],2,-4,5,4);rect(ink,3,-3,3,2);dot(ferrule[5],3,-4);
-    path(ferrule[3],5,0,8,4,11,3);
+    rect(ink,1,-5,7,6);rect(toggles[2],2,-4,5,4);rect(ink,3,-3,3,2);dot(toggles[4],3,-4);
+    path(chrome[3],5,0,8,4,11,3);
     tile(ink,-8,0,7,7,2);
     for(const [i,pal] of [[0,tonic],[1,gold],[2,rose]]) {
       const x=-13+4*i;
       rect(pal[2],x,-3,3,6);rect(pal[4],x,-3,2,5);
       rect(chrome[4],x+1,-6,1,4);rect(ferrule[3],x,-7,3,1);dot(white,x,-3);
     }
-    rect(rigging[2],-14,1,13,5);rect(rigging[4],-13,1,11,1);rect(ferrule[4],-9,2,2,2);
+    rect(canvasVest[2],-14,1,13,5);rect(canvasVest[4],-13,1,11,1);rect(toggles[2],-9,2,2,2);
     line(canvasVest[1],-13,5,-3,5);
   }
-  function steveArm(far,sx,sy,x,y,bend=1,rest=false) {
+  function steveArm(far,sx,sy,x,y,pole) {
     at(0,0);
-    const dx=x-sx,dy=y-sy,d=hypot(dx,dy)||1,arc=Math.sqrt(max(0,240-.25*d*d))*bend;
-    const ex=round(rest?sx-1:(sx+x)/2-arc*dy/d),ey=round(rest?sy+18:(sy+y)/2+arc*dx/d);
+    // A soft bend pole lets the elbow pass behind the upper arm instead
+    // of instantly changing sides when a wrist crosses the shoulder.
+    const dx=x-sx,dy=y-sy,d=max(1,hypot(dx,dy));
+    const out=far?1:-1,flex=Math.sqrt(max(0,256-.25*d*d));
+    const bend=2*ease((dx-.83*out*dy+8)/16)-1,bias=1-abs(bend);
+    const elbowX=(sx+x)/2+flex*(out*.48*bias-dy*bend/d);
+    const elbowY=(sy+y)/2+flex*(.65*bias+dx*bend/d);
+    const ex=round(pole?mix(elbowX,pole[0],pole[2]??1):elbowX);
+    const ey=round(pole?mix(elbowY,pole[1],pole[2]??1):elbowY);
     const sleeve=axis(sx,sy,ex,ey),n=hypot(ex-sx,ey-sy),k=far?0:1;
-    const c=oliveTwill;
-    limb(sx,sy,ex,ey,6,5,c,far);
-    sleeve(c[k+2],-5,-3,1,-6,n-4,-4,n-6,4,-1,4);
-    sleeve(c[k+3],-4,-3,0,-5,n-6,-4,n-8,-2,2,-1);
-    sleeve(c[k+4],-3,-3,0,-5,4,-5,0,-4);
-    sleeve(c[k+1],3,3,n-6,-2,n-8,3);
-    limb(ex,ey,x,y,4,3,bartender,far);
-    if(!far) {
-      const d2=hypot(x-ex,y-ey),arm=axis(ex,ey,x,y);
-      arm(bartender[4],1,-3,d2-5,-3,d2-7,0,4,1);
-      arm(bartender[5],2,-3,d2-6,-3,d2-8,-2,5,-1);
+    const c=stormShell;
+    limb(sx,sy,ex,ey,7,6,c,far);
+    sleeve(c[k+1],-6,-4,1,-7,n-2,-5,n-3,5,-1,5);
+    sleeve(c[k+2],-5,-4,1,-6,n-4,-5,n-7,1,1,2,-5,0);
+    sleeve(c[k+3],-4,-4,0,-6,7,-5,10,-3,2,-3);
+    sleeve(c[k+1],4,4,n-5,-1,n-8,4);
+    sleeve(c[k+3],n-8,2,n-3,-3,n-3,-2,n-6,2);
+    sleeve(piping[k+1],-2,-6,3,-7,9,-6,7,-5,2,-6,-1,-5);
+    if(!far){
+      sleeve(ink,0,-3,4,-3,5,3,1,3);
+      sleeve(toggles[2],1,-2,3,-2,4,2,2,2);
+      sleeve(toggles[4],1,-2,3,-2,3,-1,1,-1);
     }
-    // Double rolled cuff and an enamel cufflink.
-    sleeve(ink,n-7,-6,n-2,-6,n,6,n-5,6);
-    sleeve(c[k+2],n-6,-5,n-3,-5,n-1,5,n-4,5);
-    sleeve(c[k+3],n-6,-5,n-5,-5,n-3,5,n-4,5);
-    sleeve(c[k+4],n-4,-5,n-3,-5,n-2,1,n-3,1);
-    sleeve(ferrule[3],n-4,2,n-2,2,n-2,4,n-4,4);
+    const arm=axis(ex,ey,x,y),d2=hypot(x-ex,y-ey);
+    limb(ex,ey,x,y,6,4,c,far);
+    arm(c[k+2],-3,-4,2,-6,d2-3,-4,d2-5,2,3,3);
+    arm(c[k+3],-3,-3,2,-5,d2-5,-4,d2-8,-2,3,-2);
+    arm(c[k+1],2,4,6,-3,5,3,10,-2,10,4);
+    arm(piping[k+1],3,-5,d2-7,-4,d2-8,-3,2,-4);
     const band=axis(x,y,ex,ey);
-    band(ink,2,-4,6,-4,6,4,2,4);
-    band(chrome[k+1],3,-4,5,-4,5,3,3,3);
-    band(tonic[k+3],3,-3,5,-3,5,-1,3,-1);
+    band(ink,2,-5,7,-5,7,5,2,5);
+    band(c[k+1],3,-4,5,-4,5,4,3,4);
+    band(piping[k+2],5,-4,6,-4,6,2,5,2);
   }
-  function stevePalm(x,y,open,far=false) {
+  function stevePalm(x,y,open,far=false,tilt=0) {
     at(x,y);
     const k=far?0:1,s=bartender;
     tile(ink,0,0,4,4,2);tile(s[k+1],0,0,3);
     tile(s[k+2],0,-1,3,2,1);
-    for(const i of [-1,0,1])line(s[k+3],1,i*2,open?7:3,open?4*i:2*i);
+    for(const i of [-1,0,1]) {
+      const l=open?(i===0?8:6):3,w=i*(open?3:2);
+      line(s[k+3],1,i*2,l*cos(tilt)-w*sin(tilt),l*sin(tilt)+w*cos(tilt));
+    }
     path(s[k+3],-2,-2,-1,-3,2,-3);
     dot(s[k+4],0,-3);
   }
-  function steveLeg(far,hx,hy,x,y,kx,ky) {
+  function steveLeg(far,hx,hy,x,y,kx,ky,moving=false) {
     at(0,0);
     const k=far?0:1;
     limb(hx,hy,kx,ky,7,5,tuxedo,far);
@@ -5486,34 +5498,68 @@
     boot(ink,-2,-5,9,-5,11,5,0,5);
     boot(canvasVest[k],-1,-4,8,-4,10,4,-1,4);
     boot(canvasVest[k+2],2,-4,8,-4,9,-1,5,-2);
-    boot(rigging[k+1],6,-5,8,-5,10,5,8,5);
-    boot(ferrule[k+2],6,-4,8,-4,8,-2,6,-2);
+    boot(stormShell[k+1],6,-5,8,-5,10,5,8,5);
+    boot(toggles[k+1],6,-4,8,-4,8,-2,6,-2);
     at(x,y);
-    const s=far?-1:1,r=far?7:11;
+    const s=far&&!moving?-1:1,r=far?7:11;
     poly(ink,-4*s,-2,4*s,-4,6*s,-1,r*s,0,(r+1)*s,5,-5*s,5);
     poly(canvasVest[k],-4*s,-2,3*s,-3,5*s,0,r*s,1,r*s,3,-4*s,3);
     path(tuxedo[k+3],1*s,-2,5*s,0,(r-1)*s,1);
-    line(rigging[k+1],-3*s,3,r*s,3);
+    line(piping[k],-3*s,3,r*s,3);
   }
   // Tick, hip, collar, shaker wrist, free palm, tilt, projected length,
   // step and loose fringe. Only the cap and upper cone spring forward.
-  const barReady=[0,-1,-40,2,-64,-24,-52,22,-44,-76,5,0,.06];
+  const barReady=[0,-2,-39,2,-63,-12,-46,23,-51,-103,5,0,.06];
+  // Run in, plant the lead boot, wind the hips, then sling the bottle
+  // upwards with a low sidearm release. A second step takes him offstage.
+  const serviceThrow=[
+    [0,0,-34,8,-55,-14,-44,25,-60,-81,2,0,.94],
+    [3,-2,-39,5,-61,-12,-47,20,-48,-66,2,0,1.12],
+    [6,-3,-34,-1,-56,-18,-47,19,-42,-91,2,0,.98],
+    [9,-6,-37,-10,-59,-34,-52,22,-56,-123,2,0,.86],
+    [11,-8,-34,-13,-54,-40,-50,19,-54,-112,2,0,.91],
+    [12,-6,-31,-7,-51,-31,-38,21,-52,-86,2,0,.94],
+    [13,-3,-32,2,-53,-13,-31,18,-46,-59,2,0,1.08],
+    [14,3,-34,10,-55,11,-34,9,-41,-38,2,0,1.19],
+    [15,8,-35,17,-55,33,-42,1,-45,-22,2,0,1.28],
+    [16,11,-35,22,-54,46,-52,-4,-49,-17,2,0,1.41],
+    [18,12,-34,24,-54,49,-60,-8,-55,-11,2,0,1.38],
+    [21,11,-34,21,-54,42,-59,-7,-52,-7,2,0,1.12],
+    [25,5,-37,9,-60,24,-48,2,-40,-19,2,0,.69],
+    [29,-1,-36,1,-58,4,-43,23,-54,-28,2,0,.32],
+    [32,-3,-36,-5,-58,-9,-46,25,-51,-51,2,0,.65],
+    [36,-3,-32,-6,-54,-17,-41,19,-43,-62,2,0,.87],
+    [39,-4,-37,-7,-59,-13,-45,22,-55,-67,2,0,1.1],
+    [41,-4,-34,-7,-56,-8,-41,25,-57,-68,2,0,1.02]
+  ];
+  const serviceElbow=[
+    [0,-15,-32],[3,-19,-44],[6,-23,-39],[9,-34,-41],[11,-34,-37],
+    [12,-28,-33],[13,-17,-36],[14,-4,-38],[15,15,-41],
+    [16,30,-46],[18,34,-52],[21,30,-49],[25,14,-41],
+    [29,-10,-40],[32,-22,-40],[36,-28,-37],[39,-26,-44],[41,-23,-38]
+  ];
+  const counterElbow=[
+    [0,29,-44],[4,26,-37],[7,21,-36],[10,9,-42],[12,11,-38],
+    [14,13,-39],[16,6,-48],[18,6,-56],[21,5,-52],[25,8,-40],
+    [29,15,-41],[33,12,-43],[36,9,-37],[41,14,-44]
+  ];
   const cocktailPose=[
     [0,0,-38,2,-60,-18,-40,25,-40,-51,4,-2,.17],
     [3,0,-35,3,-56,-19,-39,25,-39,-50,4,-2,.17],
     [6,-4,-26,0,-47,-21,-28,24,-28,-48,4,-1,.4],
     [10,2,-45,3,-68,-23,-70,28,-70,-61,4,4,.93],
     [13,0,-44,2,-66,-21,-85,27,-80,-72,4,5,.6],
-    [18,-5,-37,-8,-59,-24,-41,24,-55,-26,6,1,.32],
-    [21,-7,-31,-11,-52,-25,-33,20,-47,-162,6,-3,.64],
-    [23,0,-41,2,-66,19,-55,2,-34,-38,6,4,1.13],
+    [17,-3,-37,-4,-59,-18,-45,24,-55,-81,6,1,.32],
+    [20,-7,-31,-9,-52,-24,-34,22,-47,-93,6,-2,.64],
+    [22,-3,-35,-2,-59,-6,-38,15,-41,-52,6,0,.88],
+    [23,0,-41,2,-66,12,-57,5,-37,-58,6,4,1.13],
     [24,5,-45,6,-68,22,-81,-9,-39,-75,6,7,1.26],
     [27,6,-46,7,-70,19,-95,-15,-49,-86,6,9,1.34],
-    [35,3,-38,6,-61,25,-59,9,-39,-45,6,4,.52],
-    [43,-3,-38,-2,-61,-19,-44,23,-60,-37,6,1,.28],
-    [54,1,-40,2,-64,-24,-67,26,-52,-72,6,2,.7],
-    [64,4,-34,10,-56,21,-48,13,-36,-30,6,6,.5],
-    [74,-2,-37,-2,-61,4,-43,18,-59,-49,6,-1,.25],
+    [35,3,-38,6,-61,27,-68,8,-39,-45,6,4,.52],
+    [44,-3,-38,-2,-61,1,-46,29,-64,-37,6,1,.28],
+    [54,1,-40,2,-64,-16,-49,33,-63,-72,6,2,.7],
+    [64,4,-37,9,-61,-11,-57,29,-72,-30,6,2,.5],
+    [74,-2,-37,-2,-61,7,-49,19,-50,-49,6,1,.25],
     [81,3,-41,7,-64,24,-70,4,-40,-74,6,3,.39],
     [83,2,-37,6,-60,20,-54,5,-41,-75,6,4,.5],
     [87,5,-30,11,-50,21,-32,4,-33,5,6,8,.68],
@@ -5532,6 +5578,7 @@
     const v=f.variant||def?.variant;
     const cast=route==='U'||pose==='ultimate'||v==='cocktails';
     const end=(def?.length??(cast?95:pose==='special'?49:pose==='heavy'?30:21))-1;
+    if(f.assistBottle)return shearPose(serviceThrow[0],serviceThrow,k,41);
     if(cast)return shearPose(barReady,cocktailPose,k,94);
     if(route==='P'||v==='cast')return shearPose(barReady,[
       [5,-3,-34,-6,-54,-14,-40,18,-50,-37,5,-2,.4],
@@ -5542,42 +5589,52 @@
     if(v==='pour'||v==='charge'||route==='K'||(pose==='heavy'&&!route)) {
       // The wrists stay at opposite ends while the drink is shaken.
       const holding=v==='charge',load=ease((f.charge||0)*4);
-      const shake=holding?sin((f.clock??k)*.96):sin(k*.96)*(1-ease(k/7));
-      const s=5*shake;
+      const s=3.8*sin((f.clock??k)*.79)*(holding?1:1-ease(k/6));
       const time=holding?5*load:max(k,load*5);
       return shearPose(barReady,[
-        [5,-5,-35,-6,-56,-10+s,-34-s,6+s,-46-s,-37,7,-3,.55],
-        [7,-1,-37,4,-59,5,-39,18,-51,-43,7,3,.65],
-        [10,9,-31,20,-50,31,-43,-8,-35,0,6,15,1.3],
-        [13,11,-28,24,-44,34,-37,-7,-41,17,6,17,1.36],
-        [17,7,-32,16,-51,23,-42,9,-32,30,6,9,1.03],
-        [23,3,-34,9,-56,11,-35,20,-46,-37,5,5,.46]
+        [5,-6,-34,-6,-56,-9+s,-42-s,5+s,-53-s,-38,7,0,.55],
+        [7,-2,-33,2,-55,1,-40,16,-50,-34,7,3,.72],
+        [9,5,-34,13,-54,19,-44,12,-42,-10,6,11,1.08],
+        [10,9,-32,20,-51,31,-43,1,-38,0,6,13,1.3],
+        [13,11,-30,24,-47,37,-40,-4,-39,9,6,13,1.36],
+        [17,7,-34,14,-54,27,-43,4,-37,4,6,13,1.03],
+        [22,3,-35,7,-57,11,-39,22,-49,-36,5,9,.46],
+        [26,-1,-37,3,-60,-5,-42,23,-50,-78,5,2,.21]
       ],time,end);
     }
     if(v==='shaker'||route==='L'||(pose==='special'&&!route))return shearPose(barReady,[
-      [4,-7,-33,-13,-56,-37,-68,25,-47,-141,6,-4,.71],
-      [6,-2,-41,-1,-64,-13,-88,29,-52,-82,6,2,1.01],
-      [7,3,-40,8,-63,24,-73,18,-38,-36,6,7,1.15],
+      [3,-7,-35,-11,-58,-31,-54,22,-52,-119,6,0,.65],
+      [5,-6,-37,-9,-60,-32,-74,21,-54,-111,6,1,.85],
+      [6,-2,-40,-1,-63,-18,-84,23,-53,-89,6,3,1.01],
+      [7,3,-40,8,-63,5,-91,17,-44,-55,6,7,1.15],
+      [8,6,-37,15,-59,28,-65,5,-38,-16,6,12,1.24],
       [9,8,-33,20,-51,31,-43,-6,-36,0,6,15,1.33],
-      [12,11,-29,26,-45,47,-44,-5,-48,6,6,19,1.48],
-      [17,9,-32,21,-50,42,-38,-5,-34,-16,6,16,1.02],
-      [25,1,-39,4,-62,18,-34,24,-49,-38,6,7,.45],
-      [end-10,-4,-38,-7,-61,-12,-39,21,-55,-47,6,-1,.24],
-      [end-4,4,-38,10,-59,31,-48,9,-36,-27,6,7,.5],
-      [end-1,4,-35,11,-56,21,-41,14,-39,-55,6,8,.65]
+      [12,11,-31,24,-49,45,-42,-4,-41,5,6,15,1.48],
+      [17,8,-34,18,-54,40,-36,-5,-38,16,6,15,1.02],
+      [25,1,-37,6,-60,17,-39,18,-48,-15,6,10,.45],
+      [31,-3,-37,-3,-60,3,-37,22,-53,-40,6,3,.25],
+      [35,1,-37,6,-59,22,-42,15,-40,-27,6,4,.5],
+      [38,2,-35,7,-57,14,-41,10,-36,-28,6,4,.58],
+      [end-2,-1,-37,3,-61,-8,-41,22,-51,-82,5,1,.28]
     ],k,end);
     const up=v==='rising'||route==='M',air=v==='air'||route==='AJ'||route==='AK';
     const reverse=route==='JJ'||up,finish=route==='JJJ'||route==='JK'||route==='KJJL';
     const start=hit?.start??(finish?8:6),reach=hit?.reach??77;
     const time=k<start?10*k/start:10+20*(k-start)/(end-start);
-    return shearPose(barReady,[
-      [5,-4,reverse?-28:-34,-7,reverse?-50:-56,-20,reverse?-26:finish||air?-68:-40,13,-38,reverse?21:finish||air?-97:-25,5,-2,.62],
-      [8,1,-35,7,-55,13,reverse?-32:air?-60:-43,2,-35,reverse?13:-18,11,5,1.04],
+    const loaded=route?.length>1&&route.startsWith('J');
+    const ready=loaded?[0,5,-35,11,-56,22,-42,5,-38,-13,6,8,.73]:barReady;
+    const keys=[
+      [4,-4,reverse?-30:-35,-7,reverse?-52:-57,loaded?1:-18,reverse?-31:finish||air?-60:-43,
+        19,-44,reverse?10:finish||air?-73:-45,5,loaded?7:0,.62],
+      [7,1,-35,7,-55,11,reverse?-33:air?-57:-44,13,-40,reverse?7:-17,8,6,1.04],
       [10,8,-34,17,-52,34,up?-34:air?-48:-43,4,-35,0,reach-50,11,1.38],
       [12,8,-34,17,-52,35,up?-44:-42,2,-35,up?-19:air?22:0,reach-51,12,1.16],
       [15,7,up?-43:-35,15,up?-64:-55,31,up?-63:-42,2,-35,up?-56:air?24:-13,8,10,.93],
-      [20,3,-34,10,-54,19,reverse?-46:-36,15,-34,-35,5,7,.58]
-    ],time,30);
+      [20,3,-35,10,-56,19,reverse?-46:-39,15,-37,-32,5,8,.58],
+      [25,-1,-37,3,-61,-2,-42,21,-47,-66,5,2,.28],
+      [30,...barReady.slice(1)]
+    ];
+    return shearPose(ready,keys,time,30);
   }
   function shakerPoint(frame) {
     const x0=round(frame[5]),y0=round(frame[6]),angle=frame[9]*PI/180,depth=frame[10];
@@ -5587,19 +5644,36 @@
   }
   window.shakerTip=(f,k)=>shakerPoint(mixPose(f,k));
 
+  // The planted boot travels at stage speed in local space. Twelve
+  // ticks of the entrance cover exactly 56 pixels, then run in reverse.
+  function barStride(tick,assist,speed) {
+    const beat=assist?6:10,d=assist?28:beat*speed;
+    const time=assist?min(12,tick,42-tick):((tick%20)+20)%20;
+    const lead=time>=beat,q=clamp(time/beat-(lead?1:0));
+    const planted=d*(.5-q),swing=d*(ease(q)-.5),lift=sin(q*PI)*(assist?13:9);
+    return {
+      bx:(lead?planted:swing)-(assist?2:0),by:lead?-5:-5-lift,
+      fx:(lead?swing:planted)+(assist?4:0),fy:lead?-5-lift:-5
+    };
+  }
   function drawSteve(pose,tick,p,f,grip) {
     const active=pose==='ultimate'||strikes.includes(pose);
-    const t=tick*PI/33,bob=sin(t),walk=pose==='walk',step=walk?sin(tick*PI/10):0,lift=walk?cos(tick*PI/10):0;
+    const t=tick*PI/38,bob=sin(t),walk=pose==='walk',assist=!!f.assistBottle;
+    const dir=((Number(!!f.held?.right)-Number(!!f.held?.left))*f.face)||1;
+    const beat=dir*tick*PI/10,step=walk?cos(beat):0,lift=walk?abs(sin(beat)):0;
     const air=pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
     const fall=pose==='ko',hurt=pose==='hurt'||fall||grip?.victim,daze=pose==='daze'&&dazeMotion(p);
     const cast=pose==='ultimate',def=f.action?.def,v=f.variant||def?.variant;
     const end=(def?.length??(cast?95:pose==='special'?49:pose==='heavy'?30:21))-1;
     const k=f.action?.time??round(p*end);
-    const toss=active&&(v==='shaker'||f.route==='L'||pose==='special'&&!f.route);
-    const released=toss&&k>=9&&k<end-1||cast&&k>=24&&k<83;
+    const toss=!assist&&active&&(v==='shaker'||f.route==='L'||pose==='special'&&!f.route);
+    const released=assist&&k>=15||toss&&k>=9&&k<38||cast&&k>=24&&k<83;
     const glasses=cast&&k<10;
-    let frame=[0,-1+cos(t),-40+bob+abs(step)*2,2+cos(t)+(walk?5:0),-64+2*bob+abs(step)*2,
-      -24+step*5,-52+2*bob,22-6*step,-44+bob-3*step,-76+cos(t)*5+step*10,5,0,walk?.71:.09];
+    let frame=walk?
+      [0,-1,-36-3*lift,3+dir*2,-59-3*lift,-12-7*step,-45-4*lift,23+6*step,-49-4*step,
+        -92-16*step,5,0,.58+.24*lift]:
+      [0,-2+cos(t),-39+bob,2+cos(t),-63+1.6*bob,
+        -12+cos(t+.6),-46+1.5*bob,23+sin(t+.6),-51+bob,-103+cos(t)*3,5,0,.09];
     if(grip)frame=[0,grip.hx,grip.hy,grip.cx,grip.cy,grip.x,grip.y,grip.u,grip.v,0,0,0,grip.wind];
     else if(active)frame=mixPose(f,k,pose);
     else if(daze) {
@@ -5616,26 +5690,40 @@
       [8,-5,-34,-7,-56,-20,-44,16,-41,-88,5,-1,.42],
       [16,2,-43,4,-65,-17,-81,13,-41,-113,6,5,1.16],
       [24,0,-39,3,-61,21,-57,10,-38,-60,5,2,.5],
-      [34,1,-39,3,-62,23,-53,16,-39,-69,5,0,.24]
+      [30,0,-38,2,-61,4,-45,17,-39,-69,5,0,.24],
+      [34,...barReady.slice(1)]
     ],p*34,34);
     const [,hx,hy,cx,cy,x,y,u,w,,,stride,wind]=frame;
-    const windup=toss?ease((k-1)/3)*(1-ease((k-5)/4)):0;
+    const windup=toss?ease(k/4)*(1-ease((k-4)/5)):0;
     const reach=cast?ease((k-22)/3)*(1-ease((k-27)/7)):0;
-    const bx=grip?grip.bx:walk?-17*step:air?-19:-15-stride*.18+5*reach;
-    const by=grip?grip.by:air?-17:-5-12*max(0,-lift)-10*reach;
-    const fx=grip?grip.fx:walk?17*step:air?9:14+stride-3*windup;
-    const fy=grip?grip.fy:air?-18:-5-12*max(0,lift)-11*windup;
-    steveLeg(true,hx-4,hy,bx,by,(hx+bx)/2+(walk||air?7:-2),(hy+by)/2);
-    steveLeg(false,hx+4,hy,fx,fy,(hx+fx)/2+(air?17:9+6*windup),(hy+fy)/2-(air?14:3+11*windup));
-    steveArm(true,cx+10,cy+3,u,w,u<cx?-1:1);
+    const feet=grip||(assist||walk?barStride(assist?k:tick*dir,assist,f.s?.speed||3.11):null);
+    const bx=feet?feet.bx:air?-19:-16+5*reach;
+    const by=feet?feet.by:air?-17:-5-10*reach;
+    const advance=clamp(stride/13);
+    const fx=feet?feet.fx:air?9:16+12*advance-3*windup;
+    const fy=feet?feet.fy:air?-18:-5-4*sin(advance*PI)-11*windup;
+    const trail=walk||assist?max(0,-5-by):0,raise=walk||assist?max(0,-5-fy):0;
+    steveLeg(true,hx-4,hy,bx,by,(hx+bx)/2+(walk||air?5:-1)+.81*trail,(hy+by)/2-.5*trail,walk||assist);
+    steveLeg(false,hx+4,hy,fx,fy,(hx+fx)/2+(air?17:8+6*windup+.59*raise),
+      (hy+fy)/2-(air?14:3+9*windup+.6*raise));
+    const torque=grip?0:assist?ease((k-11)/5)*(1-ease((k-21)/9)):
+      ease((x-cx+5)/23)*ease((wind+.1)/1.1);
+    const drive=cx-11+13*torque;
+    const relaxed=!grip&&(walk||pose==='idle');
+    const settle=relaxed?1:active?1-ease((hypot(x-cx+14,y-cy-17)-2)/13):0;
+    const counter=assist?shearPose(counterElbow[0],counterElbow,k,41).slice(1):
+      settle?[cx+13+5*step,cy+18+3*step,settle]:null;
+    steveArm(true,cx+10-13*torque,cy+3,u,w,counter);
     const braced=glasses||pose==='guard'||!grip&&active&&(v==='charge'||v==='pour'&&k<9);
-    if(!braced)stevePalm(u,w,grip?.open||cast||toss&&k<21,true);
+    if(!braced)stevePalm(u,w,grip?.open||cast||toss&&k<21||assist&&k<23,true,assist&&k>=15?PI:-.4);
     fieldVest(round(hx),round(hy),round(cx),round(cy));
     // The pouring arm passes behind the head at the apex of the toss.
-    const overhead=cast&&k>=23&&k<=31||toss&&k>=4&&k<=7;
-    if(overhead)steveArm(false,cx-11,cy+3,x,y,-1);
+    const overhead=cast&&k>=23&&k<=31||toss&&k>=4&&k<=8;
+    const pole=assist?shearPose(serviceElbow[0],serviceElbow,k,41).slice(1):
+      settle?[cx-21-step*5,cy+19-step*2,settle]:null;
+    if(overhead)steveArm(false,drive,cy+3,x,y,pole);
     steveHead(cx+2,cy-3+round(daze?daze.drop*3:0),t,wind,hurt||daze,(cx-hx)*.16);
-    if(!overhead)steveArm(false,cx-13,cy+4,x,y,1,!grip&&(pose==='idle'||walk));
+    if(!overhead)steveArm(false,drive,cy+3,x,y,pole);
     if(!grip&&!fall&&!released&&!glasses&&!f.assistBottle&&(!cast||k>=16)) {
       const {cx:sx,cy:sy,angle,x:tipX,y:tipY}=shakerPoint(frame);
       const gap=frame[10]-6;
@@ -5648,7 +5736,8 @@
       if(pose==='heavy')chargeGlint(tipX,tipY,t,tonic,heavyCoil(f));
     }
     if(braced)stevePalm(u,w,glasses,true);
-    stevePalm(x,y,grip?.open||released||glasses||cast&&k<16);
+    const flourish=assist&&k<27||released&&toss&&k<18?frame[9]*PI/180:cast&&released?-.8:0;
+    stevePalm(x,y,grip?.open||released&&(!assist||k<=26)||glasses||cast&&k<16,false,flourish);
     if(glasses) {
       // Gold rails under the two racks, released with the toss.
       if(k<9)for(const [px,s] of [[x,-1],[u,1]]) {
