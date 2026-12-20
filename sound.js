@@ -284,6 +284,24 @@
       case 'select': riff([74,81], 0.053, 0.145, 0.20); break;
       case 'back': riff([69,62], 0.055, 0.12, 0.17); break;
       case 'start': riff([62,69,74,77,81], 0.069, 0.28, 0.18); break;
+      case 'grab':
+        rush(1850,410,.08,.28);
+        tone('triangle',245,91,.1,.36);
+        tone('square',730,588,.045,.055,.042);
+        break;
+      case 'throw':
+        rush(440,3250,.16,.47,.028);
+        tone(velvet,123,349,.18,.22);
+        break;
+      case 'chicken':
+        rush(670,2150,.145,.25);
+        tone('triangle',220,536,.095,.23);
+        tone('triangle',415,280,.096,.19,.067);
+        break;
+      case 'salamander':
+        rush(2480,440,.28,.23);
+        for(let i=0;i<3;i++)tone('sine',340+i*73,663+139*i,.085,.18,i*.038);
+        break;
       case 'jump':
         tone('triangle', 206, 690, 0.22, 0.17);
         rush(520, 2700, 0.23, 0.23, 0.04);
@@ -617,6 +635,7 @@
       case 'attack':
         if(move==='ultimate')return cue('ultimate');
         if(route==='P')return cue('power');
+        if(e.variant==='toss')return cue('grab');
         if(e.variant==='knee')return cue('knee');
         if(route==='Q')return; // Slip has its own event.
         if(route==='M')return cue('motion');
@@ -630,6 +649,7 @@
         if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
         return cue(e.damage>=12?'smash':'hit');
       case 'fire':
+        if(kind==='chicken'||kind==='salamander')return cue(kind);
         if(kind==='trap')return cue('trap');
         if(f?.id==='leo'&&kind==='bullet')return cue('rifle');
         if(f?.id==='tony')return cue('needle');
@@ -652,7 +672,7 @@
         if(payload)cue(payload);
         return cue('block');
       case 'explode':return cue(payload||'detonate');
-      case 'mute':case 'bind':case 'pulse':
+      case 'mute':case 'bind':case 'pulse':case 'grab':case 'throw':
       case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':case 'silence':
       case 'blink':case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':
         return cue(type);

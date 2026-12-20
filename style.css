@@ -278,26 +278,43 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 .result{min-width:21em;gap:.8em}
 #touch{display:none}
 @media(pointer:coarse),(max-aspect-ratio:11/10){
- #touch{display:flex;justify-content:space-between;align-items:center;width:100%;position:absolute;bottom:2.5dvh;pointer-events:none;padding:0 2vw;--btn:min(7.3vw,12dvh)}
+ #touch{display:flex;align-items:center;justify-content:space-between;gap:6vw;width:100%;position:absolute;bottom:max(2dvh,env(safe-area-inset-bottom));pointer-events:none;--side:max(2vw,env(safe-area-inset-left),env(safe-area-inset-right));padding:0 var(--side);--btn:min(8.5vw,12.4dvh,76px);--pad-gap:min(1.1vw,1.35dvh,8px)}
+ #touch.two{--pad-gap:min(.5vw,1.1dvh,6px);--btn:min(calc((94vw - 2 * var(--side) - 12 * var(--pad-gap)) / 14),11.9dvh,68px)}
  #keys{display:none}
- .pad{display:grid;grid-template-columns:repeat(4,var(--btn));gap:.6vw;position:relative}
- .one .pad{width:100%;grid-template-columns:var(--btn) var(--btn) 1fr var(--btn) var(--btn)}
- .pad button{pointer-events:auto;display:grid;place-items:center;background:#0b1133bb;color:white;border:2px solid var(--blue);font-size:calc(.45 * var(--btn));width:var(--btn);height:var(--btn);border-radius:18%;touch-action:none;-webkit-touch-callout:none}
- .pad1 button{border-color:var(--pink)}
- .pad button.down{color:var(--deep);background:var(--blue)}
- .pad1 button.down{background:var(--pink)}
- .pad button:nth-child(6){color:var(--gold);border-color:var(--gold)}
- .pad button:nth-child(6).down{background:var(--gold);color:var(--deep)}
- .pad button:nth-child(3){grid-area:2/1}
- .pad button:nth-child(4){grid-area:2/2}
- .one .pad button:nth-child(5){grid-area:1/4}
- .one .pad button:nth-child(7){grid-area:2/4}
+ /* Raised side arrows let the thumb roll through down-forward without reaching the action keys. */
+ .pad{--pad-color:var(--blue);display:grid;flex:1;min-width:0;grid-template-columns:repeat(3,var(--btn)) minmax(var(--btn),1fr) repeat(3,var(--btn));grid-template-rows:repeat(2,var(--btn));gap:var(--pad-gap);position:relative;pointer-events:none}
+ .pad1{--pad-color:var(--pink)}
+ .pad button{--rim:var(--pad-color);pointer-events:auto;display:grid;place-items:center;background:linear-gradient(#293467de,#101532ed);color:white;border:2px solid var(--rim);box-shadow:inset 0 -.15em #04092966,0 2px #05061fa6;font-size:calc(.44 * var(--btn));width:var(--btn);height:var(--btn);border-radius:24%;touch-action:none;-webkit-touch-callout:none;white-space:nowrap;line-height:1}
+ .pad .t0,.pad .t1{grid-row:1/3;align-self:center;height:calc(var(--btn) * 1.28);font-size:calc(.56 * var(--btn))}
+ .pad .t0{grid-column:1}
+ .pad .t1{grid-column:3}
+ .pad .t2{grid-area:1/2}
+ .pad .t3{grid-area:2/2}
+ .pad .t4{grid-area:2/6}
+ .pad .t5{grid-area:2/7}
+ .pad .t4,.pad .t5{background:linear-gradient(#344b82ed,#20255ded);border-radius:50%}
+ .pad .t6{grid-area:1/6}
+ .pad .t7{grid-area:1/7;--rim:var(--gold);color:var(--gold);background:#371c39e6}
+ .pad .t8{grid-area:1/5}
+ .pad .t9,.pad .t10{grid-area:1/4;justify-self:end}
+ .pad .t8,.pad .t9,.pad .t10,.pad.archer .t5{font-size:calc(.33 * var(--btn))}
+ .pad.archer .t5{position:relative}
+ .pad.archer .t5:before,.pad.archer .t5:after{content:"";position:absolute;width:.55em;height:.25em;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
+ .pad.archer .t5:before{top:8%}
+ .pad.archer .t5:after{bottom:8%;transform:rotate(180deg)}
+ .pad .t8,.pad .t9,.pad .t10{color:var(--rim);background:#101536ef}
+ .pad .t11{grid-area:2/5}
+ .pad .t11.available{--rim:var(--gold);color:var(--gold);background:#563229ec}
+ .pad button.down{color:var(--deep);background:var(--rim);box-shadow:inset 0 .13em #17133440}
+ #touch.two .pad:after{content:'1P';grid-area:2/4;place-self:center;color:var(--pad-color);font-size:calc(.34 * var(--btn))}
+ #touch.two .pad1:after{content:'2P'}
  .pause-btn{font-size:3.15em}
 }
 @media(max-aspect-ratio:11/10){
- #touch{position:relative;bottom:auto;--btn:min(10.5vw,8dvh);padding:2vw 2.5vw}
- #touch.one{--btn:min(14vw,10dvh)}
- .pad{gap:1.2vw}
+ #touch{position:relative;bottom:auto;flex:none;--pad-gap:min(1.45vw,8px);--btn:min(12vw,10dvh,78px);padding:1.6vw 2.5vw max(1.6vw,env(safe-area-inset-bottom))}
+ #touch.two{flex-direction:column;gap:min(3dvh,5vw);--pad-gap:min(1.4vw,1dvh,8px);--btn:min(12vw,6.6dvh,68px)}
+ #touch .pad{width:100%}
+ #touch .pad :is(.t9,.t10){justify-self:center}
  #battle{gap:4dvh;background:linear-gradient(#0c0b27,#1c1441,#0a0822)}
  .pause-btn{width:2em;height:1.8em;bottom:0;font-size:3.5em}
  .skills{font-size:1.66em}
@@ -305,7 +322,8 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
  .location{font-size:1.84em;top:5.5em}
 }
 @media(pointer:coarse) and (orientation:landscape) and (min-aspect-ratio:11/10){
- #view{--px:min(1vw,1.55dvh)}
+ /* Feet sit 303/640 of the arena width from its top. Keep them above the pad. */
+ #view{--px:min(1vw,calc(1.5dvh - max(0px,env(safe-area-inset-bottom) - 2dvh) / 47.34))}
  #battle{justify-content:flex-start}
 }
 
@@ -356,8 +374,6 @@ button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:cen
 .duo .tabs{margin-bottom:1em}
 .fighter-card .demo{width:15.4em}
 .fighter-card .moves{font-size:.86em}
-.one .pad button:nth-child(6){grid-area:1/5}
-.one .pad button:nth-child(8){grid-area:2/5}
 .panel.lab{width:52em;gap:.94em;padding:1.4em 1.55em}
 .lesson{display:grid;width:100%;grid-template-columns:1.24fr 1fr;gap:1.45em;align-items:center}
 .training{position:relative;background:radial-gradient(ellipse 68% 80% at 50% 72%,#38387c,#141237 93%);box-shadow:inset 0 0 0 .12em #7368a2}
@@ -591,15 +607,70 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 .coach-head h2{font-size:1.45em;margin:0}
 .coach-head button{padding:.52em .78em;border:.1em solid #978dc7;background:#211e4c;font-size:.89em;color:var(--blue)}
 .coach-head button:hover{color:var(--gold);border-color:var(--gold)}
-.panel.help{gap:.48em;font-size:min(3.65vw,2.32dvh)}
+.panel.help{width:56em;gap:1em;font-size:clamp(14px,min(3.75vw,2.32dvh),23px);max-height:92dvh}
+.panel.help .help-content{display:grid;grid-template-columns:19em 1fr;gap:2em;min-height:0;overflow:auto;overscroll-behavior:contain;width:100%;padding-right:.45em}
+.help .bindings{align-self:start;position:sticky;top:0}
+.help .instructions{display:grid;align-content:start;gap:.65em}
+.help .instructions strong{color:var(--gold);font-weight:normal}
+.panel.help h2{font-size:1.38em;margin:0}
+.panel.help .primary{font-size:1em}
+@media(max-width:740px){
+ .panel.help{padding:.85em .9em 1.12em}
+ .panel.help .help-content{display:flex;flex-direction:column;gap:1.2em}
+ .help .bindings{position:static}
+}
+@media(pointer:coarse){
+ .help .bindings{order:1}
+ .panel.help .instructions p{font-size:1em}
+}
+@media(max-height:480px){
+ .panel.help{gap:.6em;padding:.7em 1em 1em}
+}
+.profile .bio{display:block;width:100%}
+.profile .bio svg{color:var(--accent);float:right;margin:.18em .1em .22em .48em}
+.profile .bio:hover,.profile .bio:focus-visible{color:white;border-color:var(--accent)}
+.panel.dossier{width:35em;padding:1.5em;gap:1.15em;font-size:clamp(15px,min(4.15vw,2.6dvh),25px)}
+.dossier article{text-align:left;width:100%}
+.dossier header{display:flex;align-items:center;gap:1.1em;margin-bottom:1.1em}
+.dossier header .face{width:6.7em;flex-shrink:0;outline:2px solid var(--accent);box-shadow:0 .4em #0c0926}
+.dossier small{letter-spacing:.09em;color:var(--accent)}
+.dossier h3{font-size:1.6em;margin:.12em 0 .24em}
+.dossier span{font-size:.91em;color:#cbcbee}
+.dossier article p{border-top:2px solid #59538c;padding-top:.86em;font-size:1.04em;line-height:1.8;color:#eeedff}
+.dossier nav{display:flex;justify-content:space-between;gap:.7em;align-items:center;width:100%}
+.dossier nav button{padding:.58em .28em}
+.dossier nav button:hover{color:var(--blue)}
+.dossier nav .primary{min-width:7em;font-size:1em;color:var(--deep)}
+@media(max-width:450px){
+ .panel.dossier{padding:1.25em 1em}
+ .dossier header .face{width:5em}
+ .dossier h3{font-size:1.3em}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .panel.dossier{width:44em;gap:.75em;padding:1em 1.35em}
+ .dossier article{display:grid;grid-template-columns:10.6em auto;gap:1em;align-items:center}
+ .dossier header{display:grid;justify-items:center;text-align:center;gap:.6em;margin:0}
+ .dossier header .face{width:5em}
+ .dossier h3{font-size:1.22em}
+ .dossier article p{border:0;padding:0;line-height:1.63}
+ .dossier nav{justify-content:center;gap:3.5em}
+}
+@media(min-aspect-ratio:11/10){
+ #game[data-page=archive] .profile .demo{width:11em}
+ #game[data-page=archive] .demo-title{display:none}
+ #game[data-page=archive] .profile .moves{margin:.52em 0}
+}
+@media(max-aspect-ratio:11/10){
+ #game[data-page=archive] .choose .solo{gap:.7em}
+ #game[data-page=archive] .solo .pick-center{width:min(21em,33dvh)}
+ #game[data-page=archive] .profile .bio{font-size:max(11px,.87em);line-height:1.48}
+ #game[data-page=archive] .choose .foot{margin-top:.6em}
+}
 .help .bindings>div{padding:.18em 0}
 .help p{font-size:.88em;text-align:left;width:100%}
 #keys{font-size:1.03em}
 #keys span[data-q]{color:var(--gold)}
 #keys kbd{margin-left:.46em}
-.pad .t8,.pad .t9,.pad .t3,.pad .t10{font-size:calc(.32 * var(--btn))}
-.pad .t8,.pad .t9{background:#1d164bdf;border-color:var(--gold);color:var(--gold)}
-.pad .t8.down,.pad .t9.down{background:var(--gold);color:var(--deep)}
 /* Air drills share the real battle input map and a private sparring partner. */
 .panel.dojo{width:56em;padding:1.36em 1.55em;gap:0}
 .dojo-body{width:100%}
@@ -629,17 +700,8 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 .air-notes p{font-size:.85em;margin-top:.9em;text-align:left}
 .drill-pad{display:none}
 @media(pointer:coarse),(max-aspect-ratio:11/10){
- #touch.two{--btn:min(7.2vw,11.8dvh)}
- #touch.two .pad{grid-template-columns:repeat(6,var(--btn))}
- .pad .t8{grid-area:1/6}
- .pad .t9{grid-area:2/6}
- .pad .t10{grid-area:1/3/3/4;height:100%;align-content:space-evenly;justify-self:start}
- .pad .t10:before{content:'↑'}
- .pad .t10:after{content:'↓'}
- #touch.one .pad .t8{grid-area:1/3;justify-self:end}
- #touch.one .pad .t9{grid-area:2/3;justify-self:end}
- .drill-pad{display:block;--btn:min(8vw,9dvh);margin:.68em auto}
- .drill-pad .pad{grid-template-columns:repeat(6,var(--btn));justify-content:center}
+ .drill-pad{display:block;--btn:min(7.8vw,8.5dvh);--pad-gap:min(1vw,1dvh,7px);margin:.68em auto}
+ .drill-pad .pad{max-width:calc(8 * var(--btn));margin-inline:auto}
  .drill-pad .pad button{border-width:1px}
 }
 @media(max-aspect-ratio:11/10){
@@ -673,8 +735,7 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  .air-notes p{margin-bottom:0}
  .air-commands{gap:.38em;margin-top:.45em}
  .air-commands button{font-size:.87em}
- .drill-pad{--btn:min(10vw,5.5dvh)}
- #touch.two{--btn:min(6.7vw,8dvh)}
+ .drill-pad{--btn:min(10.7vw,5.5dvh)}
 }
 @media(max-height:540px) and (orientation:landscape){
  .panel.dojo{font-size:2.78dvh;padding:.97em 1.3em;width:61em}
@@ -684,14 +745,9 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  .air-step{padding:.28em .56em .42em}
  .air-short{margin:.64em 0}
  .air-commands{margin-top:.4em}
- .drill-pad{--btn:min(7vw,8.75dvh);margin:.5em 0 0}
- .drill-pad .pad{grid-template-columns:repeat(11,var(--btn));gap:.4em;justify-content:flex-start}
- .drill-pad .pad .pad-key{grid-area:auto}
- .drill-pad .pad .t10:before,.drill-pad .pad .t10:after{content:none}
- .drill-pad .pad .t0{order:-4}
- .drill-pad .pad .t1{order:-3}
- .drill-pad .pad .t2{order:-2}
- .drill-pad .pad .t3{order:-1}
+ .drill-pad{--btn:min(calc((92vw - 55.6dvh) / 11),10.1dvh);margin:.5em 0 0}
+ .drill-pad .pad{grid-template-columns:repeat(11,var(--btn));grid-template-rows:var(--btn);max-width:none;gap:.4em;justify-content:flex-start}
+ .drill-pad .pad .pad-key{grid-area:auto;height:var(--btn)}
  .dojo-body:has(.drill-pad) .drill-foot{margin:.6em 0}
 }
 @media(max-height:540px) and (orientation:landscape) and (pointer:coarse){
@@ -806,6 +862,25 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 }
 /* Place the meters in their own space on tall screens. */
 @media(max-aspect-ratio:2/3){
+ #battle:not(.station,.theater){padding-top:33vw}
+ #battle:not(.station,.theater) #view{overflow:visible}
+ #battle:not(.station) #hud{background:none}
+ #battle:not(.station) .status{top:-29vw;width:42%;gap:1.3vw}
+ #battle:not(.station) .status .face{width:10.5vw;height:10.5vw;flex-basis:10.5vw}
+ #battle:not(.station) .name{font-size:3vw;gap:.28em;letter-spacing:0;white-space:nowrap;margin-bottom:1.3vw}
+ #battle:not(.station) .name .wins{font-size:2.35vw}
+ #battle:not(.station) .health{height:3.3vw}
+ #battle:not(.station) .gauge{height:1.2vw;margin-top:1.4vw}
+ #battle:not(.station) .skills{position:absolute;top:11.9vw;left:0;width:100%;font-size:2.65vw;margin:0;background:none}
+ #battle:not(.station) .reserve{position:absolute;top:4.3vw;padding-inline:0}
+ #battle:not(.station) .power-name{position:absolute;top:16.5vw;font-size:2.48vw}
+ #battle:not(.station) .side0 .power-name{right:0}
+ #battle:not(.station) .side1 .power-name{left:0}
+ #battle:not(.station) .combo{top:31vw;font-size:4.3vw}
+ #battle:not(.station) .move{top:22vw;font-size:3.12vw}
+ #hud #timer{top:-26vw;font-size:6.2vw}
+ #hud .location{top:-35vw;font-size:2.9vw;padding:.1em;background:none;color:var(--blue)}
+ #hud .pause-btn{width:10.5vw;height:10.5vw;font-size:5vw;top:-14.7vw}
  #battle.station{padding-top:43vw}
  .station #view{overflow:visible}
  .station #hud{background:none}

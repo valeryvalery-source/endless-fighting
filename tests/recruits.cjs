@@ -89,11 +89,11 @@ for(const lead of [0,1]){
 for(const side of [0,1]){
   const d=side?new Duel('pan','lily',0,0):new Duel('lily','pan',0,0);
   const a=d.fighters[side],b=d.fighters[1-side];
-  a.x=side?600:40;b.x=a.x+a.face*180;
+  a.x=side?520:120;b.x=a.x+a.face*400;
   const step=keys=>side?d.step({},keys):d.step(keys);
-  for(let t=0;t<43;t++)step({heavy:true,aimAngle:.35});
+  for(let t=0;t<43;t++)step({heavy:true,aimAngle:-Math.PI/6});
   const {points,bounces}=aimGuide(a);
-  assert.equal(bounces[0].element.kind,'spring');
+  assert.equal(bounces[0].element.kind,'mirror');
   let rebounded=false;
   for(let t=0;t<60;t++){
     if(step({}).some(e=>e.type==='bounce'))rebounded=true;
@@ -101,5 +101,28 @@ for(const side of [0,1]){
     if(p)assert.deepEqual({x:p.x,y:p.y},points[p.age]);
   }
   assert(rebounded&&b.hp<b.maxHp);
+}
+// Leoni keeps his blade combo routes but now throws two separate projectiles.
+// The arcing first one drops before full-screen range. Only the second mutes.
+for(const side of [0,1])for(const gap of [44,260,556]){
+  const d=side?new Duel('pan','leoni'):new Duel('leoni','pan');
+  const a=d.fighters[side], b=d.fighters[1-side];
+  a.x=side?614:26;b.x=a.x+a.face*gap;
+  const events=[];
+  for(let frame=0;frame<120;frame++){
+    const key={special:frame===0};
+    const tick=side?d.step({},key):d.step(key);
+    for(const e of tick){
+      if(e.type==='fire')assert.equal(a.action.time,e.kind==='chicken'?9:24);
+      if(e.type==='hit'&&e.kind==='chicken')assert(!b.mute);
+    }
+    events.push(...tick);
+  }
+  const both=['chicken','salamander'];
+  const kinds=type=>events.filter(e=>e.type===type).map(e=>e.kind);
+  assert.deepEqual(kinds('fire'),both);
+  assert.deepEqual(kinds('hit'),gap<500?both:['salamander']);
+  assert.equal(events.filter(e=>e.type==='mute'&&e.duration===90).length,1);
+  assert(!events.some(e=>e.type==='blink'));
 }
 console.log('Recruit checks passed');

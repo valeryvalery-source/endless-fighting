@@ -159,11 +159,11 @@
     const land=f.landedAt!=null?max(0,tick-f.landedAt):100;
     const shock=clamp(1-age/16)**2, force=clamp((f.impact??abs(f.vx||0)*2)/16);
     const recoil=shock*(.16+.25*force)*(guard ? .28 : 1);
-    const air=clamp((303-(f.y??303))/32);
+    const air=f.grabbed?1:clamp((303-(f.y??303))/32);
     const bob=round(sin(t*.09));
     const flex=sin(land*.49)*clamp(1-land/12);
     const tilt=(reduced ? .3 : 1)*(
-      -recoil*(.8+.4*cos(age*.47))-air*(.21-.025*(f.vy||0))+
+      -recoil*(.8+.4*cos(age*.47))-air*(.21-.025*(f.vy||0))+(f.grabbed?.43:0)+
       (daze ? .18*sin(t*.26) : .018*sin(t*.08))+.09*flex);
     const stagger=reduced?0:round((2+force*2)*shock*sin(age*2.4));
     const lift=round(4*flex+3*shock)+(daze?3:0);

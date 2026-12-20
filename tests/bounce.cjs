@@ -5,9 +5,12 @@ require('../combat.js');
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' != '+b);
 
 assert.equal(new Duel('jessie','pan').elements.length,0);
-for(let stage=0;stage<6;stage++){
-  const {elements}=new Duel('jessie','pan',0,stage);
-  assert(elements.some(e=>e.kind==='mirror'&&e.y>0&&e.y<303));
+for(let stage=0;stage<=6;stage++){
+  const {elements}=new Duel('jessie','pan',0,stage).enablePlatforms();
+  const mirrors=elements.filter(e=>e.kind==='mirror');
+  assert(mirrors.some(e=>!e.vertical&&e.y>0&&e.y<180));
+  assert(mirrors.some(e=>e.vertical&&e.x<40));
+  assert(mirrors.some(e=>e.vertical&&e.x>600));
   assert(elements.some(e=>e.kind==='spring'&&e.y===303));
   assert(elements.every(e=>e.half>0&&e.x>0&&e.x<640));
 }
@@ -31,33 +34,27 @@ for(const id of Object.keys(FightGuide)){
 }
 
 // Controlled geometry makes the same shots possible in both directions.
-function shoot(side,angle,elements,distance=180,id='jessie'){
-  const d=side?new Duel('pan',id,0,0):new Duel(id,'pan',0,0);
+function shoot(side,angle,elements,distance=180){
+  const d=side?new Duel('pan','jessie',0,0):new Duel('jessie','pan',0,0);
   const a=d.fighters[side], b=d.fighters[1-side];
   a.x=side?600:40;
   b.x=a.x+a.face*distance;
   if(elements)d.elements.splice(0,d.elements.length,...elements);
   const step=keys=>side?d.step({},keys):d.step(keys);
-  for(let t=0;t<43;t++)step({aim:true,aimAngle:angle,heavy:id==='jessie'});
+  for(let t=0;t<43;t++)step({aim:true,aimAngle:angle,heavy:true});
   const {points,bounces}=aimGuide(a);
   const actual=[];
-  let crossed=false;
   for(let t=0;t<80;t++){
-    const events=step(id!=='jessie'&&!t?{aim:true,heavy:true}:{});
+    const events=step({});
     const p=d.projectiles[0];
     for(const e of events)if(e.type==='bounce'){
       assert.equal(p.age,bounces[actual.length].index);
       actual.push(e);
     }
-    if(!p)continue;
-    if(p.kind==='bullet'){
-      if(p.y<elements[0].y)crossed=true;
-      continue;
-    }
+    if(!p||p.y>=303)continue;
     near(p.x,points[p.age].x);
     near(p.y,points[p.age].y);
   }
-  if(id==='sample')assert(crossed);
   assert.equal(actual.length,bounces.length);
   for(const [i,e] of actual.entries()){
     const hit=bounces[i];
@@ -73,33 +70,47 @@ function shoot(side,angle,elements,distance=180,id='jessie'){
 const mirror={kind:'mirror',x:320,y:225,half:320};
 const spring={kind:'spring',x:320,y:303,half:320};
 for(const side of [0,1]){
-  for(const [angle,elements] of [[-.45,[mirror]],[.35,[{...mirror,y:285}]],[.35]]){
+  for(const [angle,elements] of [[-.45,[mirror]],[.35,[{...mirror,y:285}]]]){
     const {bounces,damage}=shoot(side,angle,elements);
     assert.equal(bounces.length,1);
     assert(damage>0);
   }
-  const corridor=shoot(side,-.7,[mirror,spring],540);
+  const corridor=shoot(side,-.7,[mirror,{...mirror,y:292}],540);
   assert.equal(corridor.bounces.length,2);
   near(corridor.end.y,mirror.y); // Absorbed on the third crossing.
   assert.equal(corridor.damage,0);
   assert.equal(shoot(side,-.45,[{...mirror,half:10}]).bounces.length,0);
-  assert.equal(shoot(side,-.45,[mirror],180,'sample').bounces.length,0);
+  assert.equal(shoot(side,-.45,[{...mirror,kind:'platform'}]).bounces.length,0);
+  assert.equal(shoot(side,.35,[spring]).bounces.length,0);
 
   // Reproduce both shots printed in the practice room with the keyboard.
-  for(const [degrees,count] of [[30,1],[34.5,2]]){
-    const d=side?new Duel('pan','jessie',0,0):new Duel('jessie','pan',0,0);
+  for(const id of ['jessie','lily'])for(const [degrees,count] of [[30,1],[25.5,2]]){
+    const d=side?new Duel('pan',id,0,0):new Duel(id,'pan',0,0);
     d.fighters[0].x=120;
     d.fighters[1].x=520;
     const events=[];
+    let guide;
     for(let t=0;t<110;t++){
       const input={heavy:t<55,jump:t<degrees/1.5};
+      if(t===55)guide=aimGuide(d.fighters[side]);
       events.push(...(side?d.step({},input):d.step(input)));
+      for(const p of d.projectiles){
+        near(p.x,guide.points[p.age].x);
+        near(p.y,guide.points[p.age].y);
+      }
     }
     const hit=events.find(e=>e.type==='hit');
     assert(hit&&hit.damage>0&&hit.owner===side);
     assert.equal(hit.bounces,count);
-    assert.deepEqual(events.filter(e=>e.type==='bounce').map(e=>e.element.kind),
-      ['mirror','spring'].slice(0,count));
+    assert.equal(hit.damage,count===1?20:23);
+    assert.equal(hit.rangeBonus,count===1?40:60);
+    assert.equal(hit.face,(side?-1:1)*(count===1?1:-1));
+    const bounces=events.filter(e=>e.type==='bounce');
+    assert.equal(bounces.length,count);
+    for(const [i,e] of bounces.entries()){
+      assert(e.element.kind==='mirror'&&!!e.element.vertical===(i===1));
+      near(e.x,guide.bounces[i].x);near(e.y,guide.bounces[i].y);
+    }
   }
 }
 console.log('Bounce checks passed');

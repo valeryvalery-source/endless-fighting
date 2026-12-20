@@ -21,7 +21,7 @@ class Dojo {
    '<div class="air-title"><strong>'+power.name+'</strong><span>'+power.cd/60+' 秒冷却</span></div>'+
    '<div class="air-short">按 '+kb(r[8])+' 或点「异能」施放</div>'+
    '<p>'+power.desc+' 此招不消耗星轨。星轨会自动积蓄，按 '+kb(r[6])+' 施展'+h.skill+'时一同释放。</p>'+
-   '<p>使用 '+kb(r[10])+' 配合上下方向瞄准。再次选择「练异能」重置冷却。</p></div>':
+   '<p>可以先施放异能，再接普通技能或必杀。再次选择「练异能」重置冷却。</p></div>':
    h.id==='nikolaos'?'<div class="air-notes power-notes" hidden>'+
    '<div class="air-title"><strong>膝巨</strong><span>近身重击</span></div>'+
    '<div class="air-short">在地面按 '+kb(r[5])+' 膝顶，按 '+kb(r[4])+' 追打。</div>'+
@@ -30,8 +30,8 @@ class Dojo {
    '<div class="air-title"><strong>反弹射击</strong><span>废弃方舟</span></div>'+
    '<div class="air-short">在起点拉满弓，试试这两个角度。</div>'+
    '<div class="air-rows"><div class="air-step"><b>01</b><span>空中反射板</span>'+kb('+30°')+'</div>'+
-   '<div class="air-step"><b>02</b><span>反射板＋弹跳板</span>'+kb('+34.5°')+'</div></div>'+
-   '<p>菱形标记是反弹点。先看空中，再看对手脚下的弹跳板。再次选择「练瞄准」回到起点。</p></div>':
+   '<div class="air-step"><b>02</b><span>上方＋侧面反射板</span>'+kb('+25.5°')+'</div></div>'+
+   '<p>手机按住重击上下滑动，松手发箭。菱形标记是反弹点。箭飞得越远，伤害越高。再选「练瞄准」可复位。</p></div>':
    h.id==='leo'?'<div class="air-notes trap-notes" hidden>'+
    '<div class="air-title"><strong>硫磺陷阱</strong><span>被动 · 长谈</span></div>'+
    '<div class="air-short">这次练习中，里奥以较低生命值开局。</div>'+
@@ -120,7 +120,7 @@ class Dojo {
   const dir=(pad.guard||pad.down?2:5)+Number(!!pad.right)-Number(!!pad.left);
   if(this.lastDir!==dir&&dir!==5)this.history.push(arrow[dir]);
   this.lastDir=dir;
-  for(const [i,k] of ['jump','light','heavy','special','ultimate','parry','switchWeapon','aim'].entries()){
+  for(const [i,k] of ['jump','light','heavy','special','ultimate','parry','switchWeapon','aim','interact'].entries()){
    if(pad[k]&&!this.prev[k])this.history.push(this.hints[i?i+3:2]);
   }
   if(this.history.length>9)this.history=this.history.slice(-9);
@@ -184,7 +184,7 @@ class Dojo {
   c.fillStyle='#06041c9c';
   for(const f of [a,b]){c.beginPath();c.ellipse(Math.round(f.x),304,26,4,0,0,Math.PI*2);c.fill()}
   this.fx.draw(c,this.d,false);
-  for(const f of [b,a]){
+  for(const f of b.carry?[a,b]:[b,a]){
    c.save();c.translate(Math.round(f.x),Math.round(f.y));c.scale(f.face,1);
    drawFighter(c,f.id,f.pose,t,f.progress,f);c.restore();
   }
@@ -197,6 +197,7 @@ class Dojo {
     a.powerCD?'异能冷却 '+Math.ceil(a.powerCD/60)+'s':a.reload?'装填中':a.gunMode||a.system==='gun'?'弹药 '+a.ammo+'/'+a.mag:this.lastInfo):
     damage?this.hits+' HIT　'+damage+' 伤害':'';
   asText($('.air-status span'),message);asText($('.air-status b'),stats);
+  window.updateInteractPad?.(this.d,this.p);
   this.steps.forEach((el,i)=>{
     el.classList.toggle('current',!weapon&&i===this.step);
     el.classList.toggle('done',!weapon&&i<this.step);

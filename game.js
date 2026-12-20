@@ -11,13 +11,13 @@ const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓
 const guide=h=>window.FightGuide[h.id];
 const category=h=>classes[guide(h).system];
 const stages=[
- ['废弃方舟',5,'方舟信号唤醒了船坞。人马营封锁出口，托尼率先摆开拳架。'],
- ['奇迹海沟',4,'海底站里，一支蓝箭从空无一物的墙面射出。小型星门还在运转。'],
- ['许氏重工',1,'引力引擎点火前，佐伊要亲自试试闯入者的身手。'],
- ['损毁星门',6,'星门碎片即将坠落，米多士用最后一匣子弹掩护伤员撤离。'],
- ['星轨幻境',7,'残缺的星图在斯嘉丽指尖重新聚拢。只有一道星轨通向白洞。'],
- ['白洞边缘',8,'戴防毒面具的星际行者拦住了去路。他说，你已经到过这里无数次。'],
- ['大学城',4,'红砖楼里，每隔九秒就响一次上课铃。杰西卡举起星门弓，瞄准了第二次走进校门的你。']
+ ['废弃方舟',5,'废弃船坞收到方舟的呼号。托尼·李率人马营封锁了通往奇迹海沟的入口。'],
+ ['奇迹海沟',4,'杰西卡正在海底站测试小型星门。她射出的箭带回了许氏重工的厂徽。'],
+ ['许氏重工',1,'“重力”号即将首航。登船前，佐伊要亲自考核搜救队员的近身格斗能力。'],
+ ['损毁星门',6,'星门碎片堵住航道。米多士守在气闸前，坚持让运送伤员的民船先走。'],
+ ['星轨幻境',7,'斯嘉丽用六颗卫星铺设引力航道。穿过这条航道，就能抵达白洞边缘。'],
+ ['白洞边缘',8,'艾克斯拦住了搜救队。他的面罩里存着十七份撤离记录，每份都有你的名字。'],
+ ['大学城',4,'红砖楼里每九秒就响一次上课铃。杰西卡举起星门弓，瞄准第二次走进校门的你。']
 ];
 // Keep the optional campus victory separate from the six-stage campaign save.
 const campusStage=6;
@@ -48,10 +48,10 @@ const portrait=(i,cls='')=>{
 };
 const heroName=i=>heroes[i].name;
 const backBtn=$('.back');
-const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE','KeyI'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit0']];
-const names=['left','right','jump','guard','light','heavy','special','ultimate','parry','switchWeapon','aim'];
-const labels=['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器','上下拖动瞄准'];
-const hints=[['A','D','W','S','J','K','L','U','Q','E','I'],['←','→','↑','↓','1','2','3','4','5','6','0']];
+const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE','KeyI','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit0','Digit7']];
+const names=['left','right','jump','guard','light','heavy','special','ultimate','parry','switchWeapon','aim','interact'];
+const labels=['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器','上下拖动瞄准','抓人或拿箱'];
+const hints=[['A','D','W','S','J','K','L','U','Q','E','I','H'],['←','→','↑','↓','1','2','3','4','5','6','0','7']];
 function weaponAction(h,gun=false){
  return gun?'换弹':({blade:'弹反',fist:'闪步',gun:'换弹',bow:'收弓',orbit:'异能'})[guide(h).system]||'';
 }
@@ -94,11 +94,11 @@ const preview=(h,p)=>'<canvas class="demo" data-i="'+h.i+'" data-p="'+p+'" width
 const sigil=n=>n<0?'':'<canvas class="seal" data-seal="'+n+'" width="64" height="64" aria-hidden="true"></canvas>';
 const faction=h=>Factions.names.indexOf(h.faction);
 const factionNotes=[
- '阿特拉斯联邦靠五座星门连接五个星区。大学城的上课铃一响，数千名孩子就能从不同的行星走进同一间教室。直到那天，铃声每九秒响一次。',
- '在艾克努阿斯皇朝，许氏重工的引力技术让一支私人探险队有了飞往白洞的机会。',
- '旧共和国封锁了边境的氧气航线。最先升起起义军旗帜的是一艘医院船。此后，边境每一座军港都为伤员留着一个无须口令的泊位。',
- '太阳兄弟会世代生活在没有恒星的黑暗航道上。他们把反应堆改成灯塔，让迷路的船有光可循。旅人相遇时，总会互道一句“愿阳光普照汝。”',
- '异星联盟的第一份条约刻在一块活珊瑚上。月庭的居民给它读诗，海沟的居民教它唱歌。几百年过去，它还记得每一种已经消失的语言。'
+ '阿特拉斯联邦由五个星区组成，居民通过五座星门往来。大学城事故后，联邦派人马营进驻白洞边境，协助研究人员寻找方舟上的初代星门图纸。',
+ '艾克努阿斯皇朝由摄政王里奥主持朝政。王庭希望掌握白洞星门的通行权，许氏重工则出资组建私人搜救队，以“重力”号试航为契机寻找失踪船员。',
+ '旧共和国封锁了运送氧气的航线，边境驻军随即脱离共和国，在一艘医院船上升起起义军的旗帜。起义军控制的各处军港都为医疗船保留专用泊位。',
+ '太阳兄弟会是白洞星系的游猎部族，在没有恒星的航道上建造灯塔，接应失联船只。侦察员常驻外港，负责联络船队。成员见面时互道“愿阳光普照汝。”',
+ '异星联盟由白洞之外的多个种族在战时缔结。月庭与奇迹海沟的居民把第一份互助条约刻在活珊瑚上。如今，成员遇险时仍可通过珊瑚向联盟求援。'
 ];
 function seals(n){
  return '<nav class="crests" aria-label="阵营">'+Factions.names.map((name,i)=>
@@ -149,8 +149,21 @@ const keyRow=(code,p)=>playerKeys(code,p).map(kb).join('<i>›</i>');
 function soloDetail(h,book){
  return '<article class="profile" style="--accent:'+h.color+'">'+preview(h,0)+
  '<div class="demo-title">'+h.skill+'</div>'+desc(h)+
- (book?'<p class="bio">'+h.bio+'</p>':'<p class="perk">'+abilityNotes(h)+'</p>')+
+ (book?'<button class="bio" data-action="readBio" aria-label="展开'+h.name+'的档案">'+icon('full')+h.bio+'</button>':'<p class="perk">'+abilityNotes(h)+'</p>')+
  '<div class="try">'+tag('preview','演示必杀')+guideButton(0)+'</div></article>';
+}
+function readBio(offset=0){
+ clearTimeout(speakerTimer);opening.stop();
+ if(offset){
+  selected[0]=(selected[0]+offset+heroes.length)%heroes.length;
+  put('fighter',heroes[selected[0]].id);
+  roster();
+ }
+ const h=heroes[selected[0]];
+ showModal('dossier','<article style="--accent:'+h.color+'"><header>'+
+  portrait(h.i)+'<div><small>'+h.en+'</small><h3>'+h.name+'</h3><span>'+h.faction+'　/　'+h.weapon+'</span></div>'+
+  '</header><p>'+h.bio+'</p></article><nav>'+tag('bioPrev','上一位')+tag('close','返回图鉴','primary')+tag('bioNext','下一位')+'</nav>');
+ if(offset)overlay.querySelector('[data-action='+(offset<0?'bioPrev':'bioNext')+']').focus({preventScroll:true});
 }
 let demos=[],lab=null,dojo=null,speakerTimer=0;
 function demo(t){
@@ -324,20 +337,22 @@ function openDojo(p){
  dojo=new Dojo(opts);
 }
 function help(){
- showModal('help','<h2>操作说明</h2><div class="bindings"><div class="head"><span>动作</span><span class="cyan">1P</span><span class="pink">2P</span></div>'+
- ['移动','跳跃 / 追击','下 / 防御','轻击','重击','技能','必杀','武器动作','艾克斯切换','按住瞄准'].map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>'<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('')+
- '</div><p>按住瞄准键，用 W / S 或 ↑ / ↓ 调整角度再出招。触屏可上下拖动「瞄准」。</p>'+
- '<p>弓手按住重击拉弓，上下调角，松开发箭。按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。</p>'+
+ showModal('help','<h2>操作说明</h2><div class="help-content"><div class="bindings"><div class="head"><span>动作</span><span class="cyan">1P</span><span class="pink">2P</span></div>'+
+ ['移动','跳跃 / 追击','下 / 防御','轻击','重击','技能','必杀','武器动作','艾克斯切换','弓手瞄准','抓 / 拿 / 抛'].map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>'<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('')+
+ '</div><div class="instructions"><p><strong>抓投</strong>　靠近对手点「抓」，靠近货箱点「拿」。选好方向后再点「抛」。左右换向，上高抛，下低抛。超时会自动投出。键盘用 H 或 7。</p>'+
+ '<p><strong>弓箭</strong>　按住「拉弓」，手指上下滑动调角，松手发箭。单独按住「瞄准」也可调整技能方向。键盘按住重击，用 W / S 或 ↑ / ↓ 调角。</p>'+
+ '<p>箭飞得越远，伤害越高，最多增加 60%。上方和两侧的反射板可让箭反弹两次，反弹前后的路程合并计算。</p>'+
+ '<p><strong>武器动作</strong>　按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。</p>'+
  '<p>士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。</p>'+
  '<p>攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。艾克斯按当前武器计算。</p>'+
  '<p>禁言会封锁技能、必杀和异能，仍可普攻。束缚时无法走动或跳跃，还可以攻击和防御。眩晕时无法行动。</p>'+
- '<p>瞄准空中反射板或地面弹跳板，箭最多反弹两次。站在弹跳板上按跳跃，所有英雄都能跳得更高。</p>'+
+ '<p><strong>场地</strong>　站上地面弹跳板后起跳可跳得更高。弹跳板与移动浮台均不会反射弓箭。</p>'+
  '<p>跳上移动浮台可搭乘，按住防御再跳可下穿。站在浮台或弹跳板上连按两次轻击，释放冲击波并回复 20 点能量。每块板独立冷却 4 秒。</p>'+
  '<p>枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。</p>'+
  '<p>里奥按 L 或 3 放置硫磺陷阱。对手踩中后若生命值仍高于里奥，会触发「长谈」，被感化 2 秒。期间只能移动、跳跃和防御。</p>'+
  '<p>对战选角时按 V 切换电脑和 2P，用方向键选择对手。电脑对战不影响闯关进度。</p>'+
  '<p>修炼空间站不限时，必杀能量常满。R 复位，F 切换远近，G 切换木桩防御，C 选择连招。复位保留最佳成绩和累计伤害，暂停可清空记录或换英雄。</p>'+
- '<p>选角时按 C 查连招，R 练搓招。挑空后起跳，轻击接重击，再接满能量必杀。2P 可用小键盘。Esc 或 P 暂停。</p>'+
+ '<p>选角时按 C 查连招，R 练搓招。挑空后起跳，轻击接重击，再接满能量必杀。2P 可用小键盘。Esc 或 P 暂停。</p></div></div>'+
  tag('close','返回','primary'));
 }
 function pause(){
@@ -351,7 +366,7 @@ function resume(){
 }
 function back(){
  if(theater){leaveTheater();return}
- if(modal==='faction'){hideModal();return}
+ if(modal==='faction'||modal==='dossier'){hideModal();return}
  if(modal==='dojo'){dojo=null;opening.stop();clearInputs()}
  if(modal==='help'||modal==='lab'||modal==='dojo'){
    lab=null;
@@ -412,6 +427,7 @@ function action(a){
  if(/^stage\d$/.test(a)){chooseStage(+a[5]);return}
  sound.play(['close','home','back'].includes(a)?'back':'select');
  switch(a){
+ case 'readBio':case 'bioPrev':case 'bioNext':readBio(a==='readBio'?0:a==='bioNext'?1:-1);break;
  case 'story':case 'versus':case 'station':
   station=a==='station'?{}:null;
   versus=a==='versus';cpuOpponent=false;active=0;
@@ -456,16 +472,25 @@ $$('#modes button,#home .links button').forEach((el,i)=>{
 });
 
 // Input is sampled at a fixed 60 Hz. Preserve brief taps between two frames.
-const held=new Set(),taps=new Set(),pointers=new Map(),aimDrags=new Map();
+const held=new Set(),taps=new Set(),pointers=new Map(),aimDrags=new Map(),releaseAngles=new Map();
 function clearInputs(){
- held.clear();taps.clear();pointers.clear();aimDrags.clear();
+ held.clear();taps.clear();pointers.clear();aimDrags.clear();releaseAngles.clear();
  $$('.pad button.down').forEach(b=>b.classList.remove('down'));
 }
-function gameCode(code){return code.replace(/^Numpad([0-6])$/,'Digit$1')}
+function gameCode(code){return code.replace(/^Numpad([0-7])$/,'Digit$1')}
+const controlledFighter=p=>(modal==='dojo'?dojo.d:duel).fighters[p];
 function input(p){
  const data={};
  keys[p].forEach((key,i)=>data[names[i]]=held.has(key)||taps.has(key));
- for(const drag of aimDrags.values())if(drag.p===p&&drag.angle!==undefined)data.aimAngle=drag.angle;
+ for(const code of pointers.values()){
+  const i=keys[p].indexOf(code);
+  if(i!==-1)data[names[i]]=true;
+ }
+ if(controlledFighter(p).system==='bow'){
+  for(const drag of aimDrags.values())if(drag.p===p&&drag.angle!==undefined)data.aimAngle=drag.angle;
+  if(releaseAngles.has(p)&&taps.has(keys[p][5]))data.aimAngle=releaseAngles.get(p);
+  else releaseAngles.delete(p);
+ }else data.aim=false;
  data.down=data.guard;
  return data;
 }
@@ -474,6 +499,7 @@ document.addEventListener('keydown',e=>{
  const code=gameCode(e.code),isEnter=['Enter','NumpadEnter','Space'].includes(code);
  if(e.repeat){if(code.startsWith('Arrow')||isEnter)e.preventDefault();return}
  if(code==='Tab')return;
+ if(code===keys[0][5]||code===keys[1][5])releaseAngles.delete(code===keys[0][5]?0:1);
  sound.unlock();
  if(code==='Escape'||(code==='KeyP'&&page==='battle')){
   e.preventDefault();back();return;
@@ -488,6 +514,9 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(modal){
+  if(modal==='dossier'&&(code==='ArrowRight'||code==='ArrowLeft')){
+    e.preventDefault();readBio(code==='ArrowRight'?1:-1);return;
+  }
   if(modal==='dojo'){
    if(keys[dojo.p].includes(code)){
     e.preventDefault();held.add(code);taps.add(code);return;
@@ -546,48 +575,87 @@ window.addEventListener('blur',()=>{clearInputs();pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();pause()}});
 const touch=$('#touch');
 function makePad(p,h=team[p]){
- const role=weaponAction(h),extra=role?[8]:[];
+ const role=weaponAction(h),bow=guide(h).system==='bow',extra=role?[8]:[];
  if(h.id==='x')extra.push(9);
- const texts=['←','→','↑','↓防','轻',h.id==='nikolaos'?'膝':'重','技','必',role,'切枪','瞄准'];
- return '<div class="pad pad'+p+'">'+[2,3,0,1,6,7,4,5,...extra,10].map(i=>
-  '<button class="pad-key t'+i+'" data-code="'+keys[p][i]+'" aria-label="'+(p+1)+'P '+(i===8?role:labels[i])+'">'+texts[i]+'</button>').join('')+'</div>';
+ if(bow)extra.push(10);
+ const texts=['←','→','跳','防','轻',bow?'拉弓':h.id==='nikolaos'?'膝':'重','技','必',role,'切枪','瞄准','抓'];
+ return '<div class="pad pad'+p+(bow?' archer':'')+'">'+[0,1,2,3,4,5,6,7,...extra,11].map(i=>{
+   const label=i===8?role:i===5&&bow?'按住拉弓，上下滑动瞄准，松开发箭':labels[i];
+   return '<button class="pad-key t'+i+'" data-code="'+keys[p][i]+'" aria-label="'+(p+1)+'P '+label+'">'+texts[i]+'</button>';
+ }).join('')+'</div>';
 }
+function updateInteractPad(d,p){
+ const f=d.fighters[p],target=f.carry?'throw':d.grabTarget?.(f);
+ const label=target==='throw'?'抛':target==='crate'?'拿':'抓';
+ const prompt=target==='throw'?'投掷':target==='crate'?'拿箱':target==='fighter'?'抓人':'抓/拿';
+ const field=d===duel,button=$((field?'#touch':'.drill-pad')+' .pad'+p+' .t11');
+ if(button){
+  setText(button,label);
+  button.classList.toggle('available',!!target);
+  const title=(p+1)+'P '+(target?prompt:labels[11]);
+  if(button.ariaLabel!==title)button.ariaLabel=title;
+ }
+ const hint=field&&$('[data-interact="'+p+'"]');
+ if(hint)setText(hint,prompt);
+}
+window.updateInteractPad=updateInteractPad;
 function releaseKey(key){
  if(!key||[...pointers.values()].includes(key))return;
- held.delete(key);
  $$('.pad [data-code="'+key+'"]').forEach(btn=>btn.classList.remove('down'));
 }
 function pressTouch(id,btn){
  const key=btn.dataset.code,old=pointers.get(id);
  if(key===old)return;
- pointers.set(id,key);releaseKey(old);held.add(key);taps.add(key);btn.classList.add('down');
+ pointers.set(id,key);releaseKey(old);taps.add(key);btn.classList.add('down');
 }
 document.addEventListener('pointerdown',e=>{
  const btn=e.target.closest('button[data-code]');
  if(!btn||modal&&modal!=='dojo')return;
+ const p=keys[0].includes(btn.dataset.code)?0:1;
+ const fighter=controlledFighter(p),heavy=btn.classList.contains('t5');
+ if(heavy)releaseAngles.delete(p);
  sound.unlock();e.preventDefault();btn.setPointerCapture(e.pointerId);pressTouch(e.pointerId,btn);
- if(btn.classList.contains('t10')){
-  const p=keys[0][10]===btn.dataset.code?0:1;
-  const fighter=(modal==='dojo'?dojo.d:duel).fighters[p];
-  aimDrags.set(e.pointerId,{p,start:e.clientY,base:fighter.aim||0,range:Math.max(55,btn.offsetWidth*1.6)});
+ if(fighter.system==='bow'&&(heavy||btn.classList.contains('t10'))){
+  // A bottom-row thumb has less space below the button than above it.
+  const range=Math.max(70,Math.min(125,btn.offsetWidth*1.9));
+  const down=Math.max(16,Math.min(range*25/55,window.innerHeight-e.clientY-7));
+  aimDrags.set(e.pointerId,{p,heavy,start:e.clientY,base:fighter.aim*180/Math.PI,range,down});
  }
 });
 document.addEventListener('pointermove',e=>{
- // Keep the aiming thumb captured even when it crosses another button.
+ // The drawing thumb stays captured even when it crosses another button.
  const drag=aimDrags.get(e.pointerId);
  if(drag){
-  drag.angle=Math.max(-55,Math.min(25,drag.base*180/Math.PI+(e.clientY-drag.start)*55/drag.range))*Math.PI/180;
+  const dy=e.clientY-drag.start;
+  if(drag.angle===undefined&&Math.abs(dy)<4)return;
+  const delta=Math.sign(dy)*Math.max(0,Math.abs(dy)-4);
+  const pitch=drag.base+delta*(dy>0?25/drag.down:55/drag.range);
+  drag.angle=Math.max(-55,Math.min(25,Math.round(pitch*2)/2))*Math.PI/180;
   return;
  }
- // Allow a thumb to roll down and forward without lifting off the pad.
- if(!pointers.has(e.pointerId))return;
+ // Allow directional rolls, but never sweep across attacks or the other player's pad.
+ const old=pointers.get(e.pointerId);
+ if(!old)return;
+ const row=keys[0].includes(old)?keys[0]:keys[1];
+ if(row.indexOf(old)>3)return;
  const btn=document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-code]');
- if(btn&&!btn.classList.contains('t10')&&btn.closest('.pad')===e.target.closest('.pad'))pressTouch(e.pointerId,btn);
+ if(btn&&row.slice(0,4).includes(btn.dataset.code)&&btn.closest('.pad')===e.target.closest('.pad'))pressTouch(e.pointerId,btn);
 });
 function touchUp(e){
+ const drag=aimDrags.get(e.pointerId);
  aimDrags.delete(e.pointerId);
  const key=pointers.get(e.pointerId);
  if(key){pointers.delete(e.pointerId);releaseKey(key)}
+ if(drag?.heavy&&![...pointers.values()].includes(key)){
+  const fighter=controlledFighter(drag.p);
+  if(e.type==='pointercancel'||e.type==='lostpointercapture'){
+   taps.delete(key);
+   if(fighter.drawing)taps.add(keys[drag.p][8]);
+  }else if(drag.angle!==undefined&&drag.angle!==fighter.aim){
+   // Preserve a final swipe that arrived between simulation ticks.
+   taps.add(key);releaseAngles.set(drag.p,drag.angle);
+  }
+ }
 }
 for(const name of ['lostpointercapture','pointerup','pointercancel'])document.addEventListener(name,touchUp);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.pad'))e.preventDefault()});
@@ -630,7 +698,8 @@ function startMatch(){
  $('#keys').innerHTML=hints.slice(0,localDuel()?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
  kb(row[0])+kb(row[1])+' 移动 '+row.slice(2,8).map((v,i)=>kb(v)+' '+(i===3&&team[p].id==='nikolaos'?'膝巨':labels[i+2])).join(' ')+
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
- (team[p].id==='x'?kb(row[9])+' 切换':'')+kb(row[10])+' 瞄准</div>').join('');
+ (team[p].id==='x'?kb(row[9])+' 切换':'')+(guide(team[p]).system==='bow'?kb(row[10])+' 瞄准':'')+
+ kb(row[11])+' <span data-interact="'+p+'">抓/拿</span></div>').join('');
  beginRound();
 }
 // Keep records for this visit to the station, independent of campaign saves.
@@ -659,14 +728,14 @@ function pinRoute(){
  const row=$('.pin-route');
  const arrowTip=station.far&&guide(team[0]).system==='bow';
  const sequence=matchMedia('(pointer:coarse)').matches?[...q.keys].map(k=>kb(({J:'轻',K:'重',L:'技'})[k])).join('<i>›</i>'):keyRow(q.keys,0);
- row.innerHTML=arrowTip?'<b>满弓反弹</b> ↑ 27° / ↓ 15°':
+ row.innerHTML=arrowTip?'<b>满弓反弹</b> ↑ 33° / ↑ 24°':
    '<b>'+q.name+'</b>'+sequence+'<span></span>';
  station.pin=arrowTip?null:{row,q,steps:$$('.pin-route kbd'),ok:row.querySelector('span')};
 }
 function updateStation(){
  const [user,post]=duel.fighters;
  for(const [key,el] of station.stats)setText(el,String(duel.stats[key]));
- const status=post.silence?'感化 '+remaining(post.silence):controlLabel(post)||
+ const status=post.grabbed?'被抓住':post.silence?'感化 '+remaining(post.silence):controlLabel(post)||
    (post.block?'格挡':post.y<303?'浮空':post.stun?'受击':duel.blocking?'防御中':'木桩');
  setText(station.state,status);
  if(station.pin){
@@ -778,7 +847,10 @@ function eventFX(e){
   else if(e.move==='special')banner(team[p].skill);
   break;
  case 'hit':
-  if(e.bounces)banner(e.bounces===2?'二次反弹命中':'反弹命中');
+  if(e.bounces||e.rangeBonus){
+   const shot=e.bounces===2?'二次反弹':e.bounces?'反弹命中':'远射';
+   banner(shot+(e.rangeBonus?' +'+e.rangeBonus+'%':''),38);
+  }
   if(e.motion)banner(e.motion+' · 挑空');
   if(e.air)banner(e.route==='AJ'?'空中追击':'重击下砸');
   shake=Math.max(shake,e.finisher?13:e.damage>=12?7:e.damage>=5?4:2);
@@ -793,6 +865,8 @@ function eventFX(e){
  case 'slip':banner('闪步',19);break;
  case 'jump':if(e.chase)banner('空中追击');break;
  case 'spring':banner('弹跳板 · 高跳',30);break;
+ case 'throw':banner(e.kind==='crate'?'投掷货箱':'抓投',26);break;
+ case 'drop':callout[p]=0;break;
  case 'pulse':banner('冲击波'+(e.energy?' · 能量 +'+Math.round(e.energy):''),58);break;
  case 'parry':
   banner(e.kind?'弹反 · 反射':'弹反 · 反震');
@@ -888,7 +962,15 @@ function mindRead(foe){
 }
 const remaining=t=>(Math.ceil(t/6)/10).toFixed(1)+'s';
 function controlLabel(f){
+ if(f.grabbed)return '被抓住';
  return [f.daze?'眩晕 '+remaining(f.daze):'',f.bind?'束缚 '+remaining(f.bind):'',f.mute?'禁言 '+remaining(f.mute):''].filter(Boolean).join(' · ');
+}
+function grabHint(f,p) {
+ if(p&&!localDuel())return '';
+ const key=matchMedia('(pointer:coarse)').matches?'':hints[p][11]+' ';
+ if(f.carry)return key+'抛出 '+remaining(f.carry.limit-f.carry.time);
+ const target=duel.grabTarget?.(f);
+ return target?key+(target==='crate'?'拿起货箱':training()?'抓木桩':'抓取对手'):'';
 }
 function padHint(f,p){
  if(!f.pad||p&&!localDuel())return '';
@@ -912,6 +994,7 @@ function updateHUD(){
   life.classList.toggle('low',hp<.25);
   meter.style.width=f.energy+'%';meter.classList.toggle('full',f.energy>=100);
   const cpu=p&&!localDuel();
+  if(!cpu)updateInteractPad(duel,p);
   setText(skill,(cpu?'':hints[p][6]+' ')+team[p].skill+(f.cd?' '+Math.ceil(f.cd/60)+'s':''));
   const sealed=f.silence>0||f.mute>0;
   skill.classList.toggle('cool',f.cd>0||sealed);
@@ -936,7 +1019,8 @@ function updateHUD(){
   const control=controlLabel(f);
   move.classList.toggle('silenced',f.silence>0||!!control);
   const read=f.id==='seer'&&f.orbits&&!cpu&&!f.action?mindRead(other):'';
-  setText(move,f.silence>0?'感化 · 禁攻 '+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:f.chainName)||padHint(f,p));
+  const grab=grabHint(f,p);
+  setText(move,f.carry?grab:f.silence>0?'感化 · 禁攻 '+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:f.chainName)||padHint(f,p)||grab);
   if(f.id==='x'&&!cpu){
     const role=weaponAction(team[p],f.gunMode);
     const q=$('[data-q="'+p+'"]');
@@ -1041,7 +1125,7 @@ function drawBattle(){
  if(entering)BattleFX.drawElements(ctx,duel.stage,duel.elements);
  else fx.draw(ctx,duel,false);
  // Keep the player's hands and weapon in front of the post at close range.
- const order=training()?[1,0]:[0,1];
+ const order=training()||duel.fighters[0].carry?.kind==='fighter'?[1,0]:[0,1];
  order.forEach(p=>{
   const f=duel.fighters[p];
   if(entering){

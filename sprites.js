@@ -3247,7 +3247,154 @@
     }
   }
 
+  // Empty-hand choreography. Keep the wrist targets in arena coordinates
+  // so the same box and collar heights work for the whole cast.
+  const tossKeys=[
+    // The front hand pitches the roast. The other reaches back to the
+    // belt during the follow-through and flicks the salamander underarm.
+    [3,-5,-30,-8,-51,-29,-43,14,-37,0,-3,.35],
+    [6,-6,-36,-4,-58,-24,-73,19,-49,0,2,.52],
+    [8,3,-35,13,-56,18,-47,7,-33,0,10,1],
+    [9,7,-33,17,-53,28,-45,-2,-34,0,12,1.4],
+    [12,9,-30,21,-48,42,-38,-5,-30,0,13,1.5],
+    [16,0,-30,5,-50,19,-33,-14,-33,0,5,.45],
+    [20,-7,-27,-5,-47,14,-41,-22,-28,0,-3,.28],
+    [23,1,-35,9,-56,-6,-34,16,-40,0,8,1],
+    [24,6,-36,14,-56,-10,-34,28,-45,0,11,1.4],
+    [27,10,-35,21,-56,-7,-39,47,-58,0,14,1.65],
+    [33,5,-30,15,-50,-5,-35,36,-40,0,11,.7],
+    [39,0,-35,8,-56,-11,-35,25,-49,0,2,.3]
+  ];
+  function unarmed(id,pose,tick,p,f) {
+    const yang=id==='yang',ape=id==='james';
+    const rig=rigs[id], {hips=39,stride=12,width=7,lean=1}=rig;
+    const t=tick*PI*2/(rig.breath||76), bob=sin(t);
+    const flung=pose==='hurt', victim=pose==='grabbed'||flung;
+    const lift=ease(p);
+    let hx=0,hy=-hips,cx=lean,cy=-hips-(ape?26:22);
+    let bx=-stride,by=-5,fx=stride-4,fy=-5;
+    let x,y,u,v,wind=.08,open=false,prop;
+    if(id==='leoni'&&pose==='special') {
+      const k=f.action?.time??round(43*p);
+      const frame=keyPose(rig,44,tossKeys,k);
+      [,hx,hy,cx,cy,x,y,u,v,,,wind]=frame;
+      fx+=frame[10];
+      open=(k>=9&&k<14)||(k>=24&&k<30);
+      if(k<9)prop={kind:'chicken',x,y:y-6};
+      else if(k>=15&&k<24)prop={kind:'salamander',x:u,y:v-6,age:k-8};
+    } else if(victim) {
+      // The captive clutches the gripping wrist, knees kicking out of
+      // phase. Impact or release frees both arms to trail the fall.
+      const up=flung?1:lift, kick=sin(tick*.42);
+      hx=round(-4*up+kick*2);
+      hy+=round(2*up);
+      cx=hx-round(6*up);
+      cy=hy-21+round(2*kick);
+      bx=round(-stride+up*(6+6*kick));
+      by-=round(up*(8+4*kick));
+      fx=round(stride-7*up-5*kick);
+      fy-=round(up*(9-6*kick));
+      x=flung?19:12; y=flung?-31:-46+round(kick*2);
+      u=flung?9:-21; v=flung?-69:-28+round(5*kick);
+      wind=flung?1.1:.35;
+      open=flung;
+    } else if(pose==='grab') {
+      const reach=ease(p/.32)*(1-ease((p-.48)/.52));
+      hx=round(7*reach);hy+=round(9*reach);
+      cx=round(mix(lean,19,reach));cy+=round(11*reach);
+      x=round(8+32*reach);y=-36-round(8*reach);
+      u=round(18+20*reach);v=-43-round(11*reach);
+      fx+=round(8*reach);
+      open=reach>.3;wind=reach;
+    } else if(pose==='carry') {
+      const crate=f.carry?.kind==='crate';
+      const walk=f.carry?.walk,phase=(f.carry?.time||0)*PI/15;
+      const rock=walk?sin(phase):0;
+      if(walk) {
+        bx=round(-stride*.8*rock);fx=-bx;
+        by-=round(8*max(0,-cos(phase)));
+        fy-=round(8*max(0,cos(phase)));
+      }
+      hx=round(mix(4,-3,lift)+rock);
+      hy=round(mix(-23,-hips+2,lift)+abs(rock)*3);
+      cx=round(mix(12,crate?-3:1,lift)+bob);
+      cy=round(mix(crate?-36:-43,-hips-(ape?24:19),lift)+abs(rock)*2+bob);
+      const target=crate?27:36;
+      const start=f.carry?.offset==null?target:f.carry.offset*(f.face||1);
+      const grip=round(mix(start,target,lift));
+      if(crate) {
+        // Start at the actual box position, supporting its bottom corners
+        // as the load transfers from the floor to shoulder height.
+        x=grip-13;y=round(-11-39*lift);
+        u=grip+12;v=y-2;
+      } else {
+        x=grip-7;y=-47-round(16*lift);
+        u=grip-3;v=y+7;
+      }
+      wind=.16+abs(rock)*.32;
+    } else {
+      const crate=f.thrownKind==='crate',pitch=f.throwPitch||0;
+      const push=ease(p/.18)*(1-ease((p-.31)/.69));
+      const follow=1-ease((p-.38)/.62);
+      hx=round(10*push);hy+=round((6+pitch*4)*push);
+      cx=round(mix(lean,21,push));cy+=round((7+pitch*8)*push);
+      fx+=round(11*push);by-=round(6*push);
+      x=round(4+follow*(crate?10:25)+push*(crate?27:18));
+      y=round(-35-follow*(crate?15:28)+push*((crate?3:12)+pitch*23));
+      u=round(18+(crate?21:15)*follow+15*push);v=y+round(mix(crate?-2:7,-7,push));
+      open=follow>.4;wind=1.45*push;
+    }
+
+    // James braces high behind his broad forearms. Keep his visor visible.
+    if(ape&&!victim)cy-=4;
+    if(yang) {
+      yangLeg(hx-3,hy,bx,by,victim?4:0,true);
+      yangLeg(hx+3,hy,fx,fy,victim?8:0,false);
+    } else {
+      equipment(id,cx,cy,hx,hy,t,wind,true);
+      tails(id,rig,hx,hy,cx,cy,t,wind,false);
+      leg(id,rig,true,hx,hy,round((bx+hx)/2+5),round((by+hy)/2),bx,by);
+      leg(id,rig,false,hx,hy,round((fx+hx)/2+11),round((fy+hy)/2-3),fx,fy);
+      tails(id,rig,hx,hy,cx,cy,t,wind,true);
+    }
+    function arm(far,a,b) {
+      if(yang) {
+        yangArm(cx,cy,a,b,far);
+        at(a,b);tile(ink,0,0,3);tile(silk[3],0,0,2);rect(silk[5],-1,-2,3,3);
+        if(open)for(const n of [-1,0,1])line(silk[5],1,n,6,n*3);
+        return;
+      }
+      const sx=cx+(far?width:-width),sy=cy+2;
+      const dx=a-sx,dy=b-sy,d=hypot(dx,dy)||1,r=ape?20:15;
+      const arc=Math.sqrt(max(0,r*r-.25*d*d));
+      const ex=round((sx+a)*.5-arc*dy/d),ey=round((sy+b)*.5+arc*dx/d);
+      armSegment(id,rig,sx,sy,ex,ey,a,b,far,open,0);
+      if(ape&&open) {
+        at(a,b);
+        for(let i=-1;i<=1;i++) {
+          span(ink,6,i*4,13,i*6,2);
+          span(headGorilla[far?2:3],6,i*4,13,i*6,1);
+          line(headGorilla[4],7,i*4-1,12,i*6-1);
+        }
+      }
+    }
+    arm(true,u,v);
+    if(yang) {
+      yangDress(hx,hy,cx,cy,t,wind,victim?6:0);
+      yangFace(cx+2,cy-1,t,wind,victim);
+    } else {
+      torso(id,rig,hx,hy,cx,cy);
+      at(cx+(id==='sample'?2:id==='pan'||id==='river'?6:4),cy-1);
+      face(id,t,wind,victim);
+    }
+    arm(false,x,y);
+    return prop;
+  }
+
   function drawRig(id,pose,tick,p,f) {
+    if(pose==='grab'||pose==='carry'||pose==='grabbed'||pose==='throw'||
+       (pose==='hurt'&&f.thrown>0)||(id==='leoni'&&pose==='special'&&f.route==='L'&&f.variant==='toss'))
+      return unarmed(id,pose,tick,p,f);
     if(id==='yang')return drawYang(pose,tick,p,f);
     if(pose==='ultimate')return finale(id,p,f);
     if(id==='nikolaos'&&pose==='heavy'&&f.variant==='knee')
@@ -3630,17 +3777,28 @@
       surfaces.set(id,cache);
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
-    const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,f.action?.time,f.aim,f.aiming].join('/');
+    const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
+      f.action?.time,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
+      f.thrownKind,f.throwPitch,f.thrown>0].join('/');
     if(cache.key!==key) {
       base.fill(0);
-      drawRig(id,pose,frame,clamp(progress),f);
+      const prop=drawRig(id,pose,frame,clamp(progress),f);
       expose(pose==='ko'?ease(progress/.68):0,id);
       cache.paint.putImageData(buffer,0,0);
+      if(prop&&window.drawThrownItem)
+        window.drawThrownItem(cache.paint,prop.kind,X+prop.x,Y+prop.y,prop.age);
       cache.key=key;
     }
     const smoothing=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(cache.layer,-X,-Y-1);
+    if(pose==='hurt'&&f.thrown>0) {
+      // Rotate around the suspended body's centre, then level at impact.
+      const roll=ease(progress/.52)*clamp((303-(f.y??283))/20);
+      ctx.save();
+      ctx.translate(0,-39);ctx.rotate(-1.9*roll);
+      ctx.drawImage(cache.layer,-X,-Y+38);
+      ctx.restore();
+    } else ctx.drawImage(cache.layer,-X,-Y-1);
     ctx.imageSmoothingEnabled=smoothing;
   };
 })();

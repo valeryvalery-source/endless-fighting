@@ -169,9 +169,13 @@
     let side=y<128||alternate&&y<275?-1:1;
     const dx=round(34*sin(f.aim))*f.face, dy=-round(34*cos(f.aim));
     // Flip the label across the flight path to leave a nearby surface visible.
-    const overlaps=s=>elements?.some(p=>abs(p.x-x-s*dx)<p.half+27&&abs(p.y-y-s*dy)<23);
+    const overlaps=s=>elements?.some(p=>{
+      const w=p.vertical?0:p.half,h=p.vertical?p.half:0;
+      return abs(p.x-x-s*dx)<w+27&&abs(p.y-y-s*dy)<h+23;
+    });
     if(overlaps(side)&&!overlaps(-side)&&y-side*dy>94&&y-side*dy<309)side=-side;
-    aimLabel(c,x+side*dx,y+side*dy,f.aim,color,charge);
+    const margin=elements?.some(p=>p.vertical)?49:24;
+    aimLabel(c,max(margin,min(640-margin,x+side*dx)),y+side*dy,f.aim,color,charge);
   }
 
   // A ring is cut in half at its depth plane, so a star travels behind the
@@ -1811,6 +1815,122 @@
     arc(c,0,0,r,r,colors.tony,t*.2,5.7,3);
     cross(c,0,0,round(r*.79),crimson);
   }
+
+  // Use the same pixel art at the hand, release point and in flight.
+  function stamp(c,x,y,rows,palette) {
+    for(let j=0;j<rows.length;j++){
+      const row=rows[j];
+      for(let i=0;i<row.length;) {
+        const start=i,token=row[i++];
+        while(row[i]===token)i++;
+        if(token!=='.')box(c,x+start,y+j,i-start,1,palette[token]);
+      }
+    }
+  }
+  const glaze={k:'#2c1122',s:'#671f22',r:'#a83618',a:'#dd5618',o:'#ff8b23',
+    h:'#ffbd42',g:'#ffe788',w:white,b:'#eecda6'};
+  const roast=[
+    '.................kkk...........',
+    '................kwwwkkk........',
+    '................kbwwwwwk.......',
+    '.................kbwwbbk.......',
+    '..............kkkkbwkkk........',
+    '............kkhhhakbk....kkk...',
+    '.......kkkkkkhggohak....kwwwkk.',
+    '.....kkghhhhkkhooak.....kbwwwk.',
+    '....kghgghhhookkakk...kkkbwwbk.',
+    '...kggwwghhoooaakkkkkkhhokbkk..',
+    '..khgwgghhoooooaakkhhgghoakk...',
+    '.khghhhoooohoooaakkhgwghooak...',
+    '.khhhooooaoooaaarkohgghooaak...',
+    'khooooahhoooaarrskohhoooaark...',
+    'koooaashhhaaaarrskhoooaaarrk...',
+    'koaarkoghhhaaarrskooaaarrsk....',
+    'karaaskohhhoraaarsaaarrssk.....',
+    'kararskohhoooarrrsrrrsskk......',
+    '.kraarrkooaaarrsssssksk........',
+    '.ksrrrsskkrrsssssrrssk.........',
+    '..kssrrrsskkkssrrsssk..........',
+    '...kksssssssssssskkk...........',
+    '.....kkkkkkkkkkkk..............'
+  ];
+  const spotted={k:ink,n:'#0b1936',b:'#17365b',c:'#29618d',l:'#58c8d8',
+    h:'#a0fff5',g:'#ffb539',y:'#ffe07a',w:white,r:'#7c2449',p:'#ff6a83'};
+  const newt=[
+    '......kkkkkkkk......',
+    '....kkhhhllylckkk...',
+    '..kkcllygbbbclllckk.',
+    '.kclccggbnnnbcgybck.',
+    '.klcbnbnkkkkbbybnnkk',
+    'khcbnnbkwwkkbnnbnnbk',
+    'kcgybbnkwwkkbnnnnnbk',
+    'kbgbbnnkkkkbnnbbbbck',
+    'kbnbbnnnbbnnnbcllhhk',
+    'kbnnbbppbbblhhkkkkk.',
+    '.kbnnnnbclhkkkrrpk..',
+    '.kcbnbbckkkrrrpppk..',
+    '..kccbbblckpppppk...',
+    '...kccccllhkkkkkck..',
+    '....kkcbcllllhhhk...',
+    '......kkkkkkkkkk....'
+  ];
+  function salamander(c,t) {
+    const wave=sin(t*.39),kick=round(wave*2);
+    // The tail tapers away from the hips and bends progressively more
+    // towards its tip. Each foot has an independent paddling stroke.
+    const tail=i=>2+i*.47*sin(t*.39-i*.17);
+    for(const [w,col] of [[5,ink],[4,spotted.b],[2,spotted.c]]) {
+      for(let i=17;i>=0;i--){
+        const r=max(0,round(w*(1-i/20)));
+        box(c,-7-i,tail(i)-r,2,r*2+1,col);
+      }
+    }
+    for(let i=8;i<17;i++)box(c,-7-i,tail(i)-round(3*(1-i/20)),2,1,spotted.l);
+    for(const i of [10,14])box(c,-7-i,tail(i),2,2,gold);
+    oval(c,-5,1,10,6,ink);oval(c,-5,1,9,5,spotted.b);
+    arc(c,-5,1,9,5,spotted.l,PI,3.15);
+    arc(c,-5,1,9,5,spotted.c,0,PI);
+    for(let i=0;i<4;i++)box(c,-13+i*3,-1+i%2*3,2,2,i%2?gold:spotted.g);
+    for(const s of [-1,1]){
+      const x=-5+s*5,y=s>0?6:4,u=x+s*kick,v=y+4;
+      line(c,x,y-2,u,v,ink,5);line(c,x,y-2,u,v,spotted.c,3);
+      for(let j=-1;j<=1;j++)box(c,u+j*2-1,v,2,2-abs(j),spotted.h);
+    }
+    stamp(c,-3,-9+round(wave),newt,spotted);
+  }
+  const itemFrames=[];
+  window.drawThrownItem=function(c,kind,x,y,age=0) {
+    const frame=kind==='chicken'?0:1+(reduced?0:round(age)&15);
+    if(!itemFrames[frame]){
+      const layer=document.createElement('canvas');
+      layer.width=44;layer.height=32;
+      const b=layer.getContext('2d');
+      b.translate(25,16);
+      if(frame)salamander(b,frame-1);
+      else stamp(b,-14,-12,roast,glaze);
+      itemFrames[frame]=layer;
+    }
+    c.save();
+    c.imageSmoothingEnabled=false;
+    c.drawImage(itemFrames[frame],round(x)-25,round(y)-16);
+    c.restore();
+  };
+  function tossed(c,p) {
+    const fish=p.kind==='salamander',t=reduced?0:p.age;
+    const tint=fish?blue:gold;
+    glow(c,0,0,24,17,tint);
+    for(const s of [-1,1]){
+      const y=s*5;
+      shard(c,-5,y,-30,3*s+2*sin(t*.3+s),4,fish?indigo:ember);
+      shard(c,-5,y,-26,3*s+2*sin(t*.3+s),2,tint);
+      const d=(t*2+12*s+34)%29;
+      if(fish)arc(c,-19-d,s*(8+3*sin(t*.12)),2,2,ice);
+      else diamond(c,-14-d,s*(8+2*sin(t*.24)),2,gold);
+    }
+    if(fish)c.rotate(Math.atan2(p.vy,abs(p.vx))*.55);
+    else c.rotate(.35*sin(t*.31));
+    window.drawThrownItem(c,p.kind,0,0,t);
+  }
   function projectile(c,p,pal,front,t,id) {
     const {kind,r}=p;
     if(!front && kind!=='singularity' && kind!=='gravity' && kind!=='beacon') return;
@@ -1830,7 +1950,9 @@
       }
       arc(c,0,0,12,16,tint,-1.35,2.7,3);
     }
-    if(p.route==='P'&&kind==='orb'){
+    if(kind==='chicken'||kind==='salamander') {
+      tossed(c,p);
+    } else if(p.route==='P'&&kind==='orb'){
       glow(c,0,0,r+12,r+11,flame);
       for(let j=-2;j<=2;j++){
         const h=j*r*.39;
@@ -2342,6 +2464,9 @@
         box(c,x-1,y-5,2,2,white);
       }
     } else {
+      // Side mirrors use the same strip as overhead reflectors, with the
+      // open side of the ricochet glyph facing the arena.
+      if(p.vertical)c.rotate(p.x<320?PI/2:-PI/2);
       glow(c,0,0,r,9,core);
       box(c,-r,-3,w,7,ink);
       box(c,-r,-2,w,5,metal);
@@ -2354,6 +2479,13 @@
         c.save();c.translate(s*(r-3),0);c.scale(s,1);
         emitter(c,stage,t,pal);
         c.restore();
+        if(p.vertical){
+          const q=round(s*r*.58);
+          box(c,q-5,-4,11,9,ink);
+          box(c,q-4,-3,9,7,metal);
+          line(c,q-3,-2,q,1,light,2);line(c,q,1,q+3,-2,light,2);
+          box(c,q-1,0,2,2,white);
+        }
       }
       // Miniature ricochet glyph, readable from either direction.
       for(const s of [-1,1]) {
@@ -2364,6 +2496,142 @@
     }
     if(p.cdMax)padIndicator(c,p,t,pal,fighters);
     c.restore();
+  }
+
+  // Cargo uses a cached 28-pixel silhouette so a spinning box keeps sharp
+  // edges. The centre stays at the physical collision point in every pose.
+  let cargoArt;
+  function cargoPanel() {
+    const layer=document.createElement('canvas');
+    layer.width=layer.height=28;
+    const c=layer.getContext('2d'),wood='#9c4626',light='#ffb249',rim='#8995b7';
+    box(c,0,1,28,26,ink);box(c,1,0,26,28,ink);
+    box(c,2,2,24,24,'#522437');
+    for(let i=0;i<4;i++) {
+      const x=3+6*i;
+      box(c,x,4,5,20,wood);box(c,x,4,1,19,'#d47435');
+      box(c,x+2,i%2?12:8,1,6,'#803123');
+    }
+    for(const s of [1,-1]) {
+      const x=s>0?22:5;
+      line(c,x,5,27-x,22,'#401f2f',5);
+      line(c,x,5,27-x,22,'#e97927',3);
+      line(c,x,4,27-x,21,light);
+    }
+    for(const y of [2,22]) {
+      box(c,2,y,24,4,'#713538');box(c,2,y,24,3,'#d76322');
+      box(c,3,y,22,1,light);
+    }
+    for(const x of [1,21])for(const y of [1,21]){
+      box(c,x,y,6,6,ink);box(c,x,y,5,5,'#505477');
+      box(c,x,y,5,2,rim);box(c,x,y,2,5,rim);
+      box(c,x+2,y+2,2,2,ink);box(c,x+2,y+2,1,1,ice);
+    }
+    box(c,8,1,12,4,ink);box(c,10,2,8,2,blue);
+    box(c,10,2,8,1,white);
+    diamond(c,14,14,6,ink);diamond(c,14,14,4,gold,ink);
+    box(c,13,13,3,3,light);
+    for(let x=9;x<20;x+=4)box(c,x,24,2,1,ice);
+    return layer;
+  }
+  function cargo(c,p,t) {
+    const flying=p.state==='flying',ready=p.state==='ready';
+    if(p.state==='cooldown'&&p.cd>36)return;
+    c.save();
+    c.translate(round(p.x),round(p.y));
+    if(ready||flying) {
+      const h=floor-p.y;
+      oval(c,0,h,ready?19:max(7,18-h*.055),3,'#0504209c');
+    }
+    if(p.state==='cooldown') {
+      const y=round(14-28*(1-p.cd/36));
+      box(c,-14,y,28,1,cyan);
+      for(let i=y+2;i<14;i+=3)box(c,-14,i,28,1,'#71f7ff66');
+      c.restore();
+      return;
+    }
+    if(flying) {
+      const slope=Math.atan2(p.vy,p.vx);
+      c.save();c.rotate(slope);
+      for(let i=-1;i<=1;i++){
+        const length=28+round(5*sin(t*.51+i));
+        shard(c,-10,i*8,-length,2*i,4,i?flame:gold);
+        shard(c,-9,i*8,-length*.77,2*i,2,i?gold:white);
+      }
+      c.restore();
+      if(!reduced)c.rotate(p.face*p.age*.19);
+    }
+    c.imageSmoothingEnabled=false;
+    c.drawImage(cargoArt||(cargoArt=cargoPanel()),-14,-14);
+    if(ready){
+      const y=-19+round(sin(t*.10));
+      for(const s of [-1,1]){
+        line(c,0,y,4*s,y-3,ink,4);
+        line(c,0,y,4*s,y-3,gold,2);
+      }
+      if(t%80<8)star(c,-11,-12,3,3,white);
+    }
+    c.restore();
+  }
+  function splinters(c,e,k) {
+    const fade=1-k;
+    if(k<.46)flare(c,0,0,32*fade,gold,.33,9);
+    for(let i=0;i<(reduced?6:15);i++) {
+      const a=i*2.4,x=(18+i*3)*ease(k)*cos(a);
+      const y=min(floor-e.y-3,(22+i*2)*sin(a)*ease(k)-36*sin(k*PI)+68*k*k);
+      const u=cos(a+6*k),v=sin(a+6*k),w=round(fade*(5+i%5));
+      if(i%4===0) {
+        box(c,x-3,y-3,6,6,ink);box(c,x-2,y-2,4,4,lilac);box(c,x-1,y-1,2,2,ink);
+      } else {
+        line(c,x-u*w,y-v*w,x+u*w,y+v*w,ink,5);
+        line(c,x-u*w,y-v*w,x+u*w,y+v*w,i%2?flame:'#b75021',3);
+        line(c,x-u*w,y-v*w-1,x+u*w,y+v*w-1,gold);
+      }
+    }
+  }
+  function grip(c,e,k) {
+    const d=(e.kind==='crate'?15:19)+(1-ease(k))*15;
+    for(const s of [-1,1])for(const u of [-1,1]) {
+      const x=s*d,y=u*d;
+      for(const w of [4,2]) {
+        const col=w===4?ink:e.color;
+        box(c,x-(s>0?7:0),y-w/2,8,w,col);
+        box(c,x-w/2,y-(u>0?7:0),w,8,col);
+      }
+    }
+  }
+  function launchWake(c,e,k) {
+    c.scale(e.face,1);
+    c.rotate(e.pitch*.52);
+    const w=12*ease(k),h=13+23*ease(k);
+    arc(c,w,0,11,h,e.color,PI*.52,PI*.96,4);
+    arc(c,w,0,11,h,white,PI*.52,PI*.96);
+    for(let j=-2;j<=2;j++){
+      const x=3+18*ease(k),y=h*j*.44;
+      shard(c,x,y,-27*(1-k),y*.26,3,j%2?white:e.color);
+    }
+  }
+  function splash(c,e,k) {
+    const wet=e.kind==='salamander',r=round(11+ease(k)*(wet?32:24));
+    if(wet){
+      arc(c,0,0,r,r*.72,blue,.55+k,4.7,3,-.25);
+      arc(c,0,0,r*.83,r*.56,ice,3.7+k,3.9,2,.28);
+    } else if(k<.6)flare(c,0,0,32*(1-k),flame,.18,9);
+    for(let i=0;i<(reduced?5:11);i++) {
+      const a=i*2.4,dist=r*(.71+i%3*.25);
+      const x=dist*cos(a),y=dist*sin(a)-9*sin(PI*k)+13*k*k;
+      if(wet) {
+        const radius=i%3+2;
+        if(i%2)shard(c,x,y,-12*cos(a),-12*sin(a),5,blue);
+        oval(c,x,y,radius,radius,indigo);
+        arc(c,x,y,radius,radius,cyan);
+        box(c,x-1,y-1,2,2,white);
+      } else {
+        shard(c,x,y,-9*cos(a),-9*sin(a),5,ember);
+        diamond(c,x,y,3,glaze.s,gold);
+        if(i%3===1)star(c,x,y,5,6,glaze.g);
+      }
+    }
   }
 
   class BattleFX {
@@ -2397,6 +2665,11 @@
       for(const f of duel.fighters) {
         const dash=f.action?.def?.dash,t=f.action?.time;
         const color=this.colors[f.side];
+        if(f.thrown&&!duel.freeze&&!reduced&&this.time%2===0) {
+          this.add('spark',f.x,f.y-29+random()*30,9,gold,{
+            dx:-f.vx*.4,dy:-f.vy*.3,gravity:.04,size:2,twinkle:true
+          });
+        }
         if(!duel.freeze && !reduced && dash && dash.speed>4 && t>=dash.start && t<dash.end && !(t%(f.route==='Q'?2:3))) {
           // Freeze variant-sensitive limbs at the time of the echo, not "now".
           this.add('echo',f.x,f.y,10,color,{
@@ -2412,6 +2685,7 @@
       for(const p of duel.projectiles) {
         const {color,light}=this.palettes[p.owner];
         if(p.launched===false) continue;
+        if(p.kind==='chicken'||p.kind==='salamander')continue;
         if(p.kind==='beacon' && p.age>=22) {
           this.add('spark',p.x+random()*84-42,p.y+29,20,pick([lilac,white,rose]),{
             dx:random()*2-1,dy:-random()*3-3,gravity:-.09,size:2
@@ -2431,6 +2705,21 @@
         const finisher=e.finisher||e.route?.length>=3;
         const pos={id,owner,face};
         switch(type) {
+          case 'grab':
+            this.add('grip',x,y,10,kind==='crate'?gold:color,{...pos,kind});
+            this.scatter(x,y,5,[gold,white],2);
+            break;
+          case 'throw':
+            this.add('launchWake',x,y,11,kind==='crate'?gold:color,{...pos,pitch:e.pitch,front:false});
+            this.scatter(x,y,7,[white,gold],4,.12);
+            break;
+          case 'shatter':
+            this.add('splinters',x,y,23,gold,pos);
+            this.scatter(x,y,12,[gold,white,flame],5);
+            break;
+          case 'drop':
+            if(kind==='fighter')this.scatter(x,y,5,[gold,white],3);
+            break;
           case 'bounce': case 'spring': {
             const [light,core]=stageLights[duel.stage]||stageLights[0];
             this.add(type,x,y,reduced?6:14,light,{element:e.element,front:false});
@@ -2458,7 +2747,8 @@
             }
             break;
           case 'attack':
-            if(move==='special'&&e.route!=='Q'&&e.route!=='P')this.add('cast',x,y,10,color,{...pos,front:false,ultra:false});
+            if(move==='special'&&e.variant!=='toss'&&e.route!=='Q'&&e.route!=='P')
+              this.add('cast',x,y,10,color,{...pos,front:false,ultra:false});
             if(e.airSuper) this.add('lift',x,y,18,colors[id],{front:false});
             break;
           case 'slip':
@@ -2516,6 +2806,12 @@
             break;
           case 'fire': {
             if(kind==='gravity'||kind==='beacon') break;
+            if(kind==='chicken'||kind==='salamander'){
+              const wet=kind==='salamander';
+              this.add('launchWake',x,y,10,wet?cyan:gold,{...pos,pitch:wet?-.17:-.78,front:false});
+              this.scatter(x,y,7,wet?[cyan,blue,white]:[gold,flame,white],3);
+              break;
+            }
             if(e.route==='P'&&kind==='singularity'){
               this.add('gravityLock',x,y,15,rose,{front:false});
               break;
@@ -2562,6 +2858,16 @@
               this.scatter(x,y-16,12,[gold,flame,white],5,.15);
               break;
             }
+            if(kind==='chicken'||kind==='salamander') {
+              const wet=kind==='salamander';
+              this.add('splash',x,y,16,wet?cyan:gold,{...pos,kind});
+              this.scatter(x,y,10,wet?[cyan,blue,white]:[gold,flame,white],4);
+              break;
+            }
+            if(kind==='crate') {
+              if(type==='block')this.add('flash',x,y,7,blue,{radius:15});
+              break;
+            }
             const blocked=type==='block', hard=type==='ko'||e.damage>=12||finisher&&!blocked;
             const tint=blocked?blue:hard?gold:color, radius=blocked?12:hard?25:17;
             if(e.motion&&!blocked)this.add('lift',x,y,17,colors[id],{front:false});
@@ -2584,6 +2890,9 @@
     draw(c,duel,front) {
       const t=this.time;
       if(!front&&duel.elements)BattleFX.drawElements(c,duel.stage,duel.elements,t,duel.fighters);
+      if(duel.crates)for(const p of duel.crates) {
+        if((p.state==='held'||p.state==='flying')===front)cargo(c,p,reduced?0:t);
+      }
       let shaded=false;
       for(const f of duel.fighters) {
         if(f.route==='Q'&&f.action)rush(c,f,f.action.time,front);
@@ -2606,6 +2915,16 @@
         c.translate(round(e.x),round(e.y));
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
+          case 'splinters': splinters(c,e,k); break;
+          case 'grip': {
+            const f=duel.fighters[e.owner],target=f.carry?.box||duel.fighters[1-e.owner];
+            if(!f.carry)break;
+            c.translate(round(target.x-e.x),round(target.y-e.y)-(e.kind==='crate'?0:46));
+            grip(c,e,k);
+            break;
+          }
+          case 'launchWake': launchWake(c,e,k); break;
+          case 'splash': splash(c,e,k); break;
           case 'gravityLock': gravityLock(c,12+a); break;
           case 'pulse': {
             const r=e.radius*ease(k+.06);
@@ -2627,7 +2946,9 @@
           case 'bounce': case 'spring': {
             const jump=e.type==='spring',d=reduced?6:round(24*ease(k));
             const p=e.element;
-            const lo=max(-d,p.x-e.x-p.half),hi=min(d,p.x-e.x+p.half);
+            const offset=p.vertical?p.y-e.y:p.x-e.x;
+            if(p.vertical)c.rotate(PI/2);
+            const lo=max(-d,offset-p.half),hi=min(d,offset+p.half);
             box(c,lo,-1,hi-lo+1,3,white);
             if(!reduced)for(const s of [-1,1]) {
               if(jump)line(c,0,-d,s*10,7-d,color,3);

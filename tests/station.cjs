@@ -62,14 +62,14 @@ for(const [id,guide] of Object.entries(FightGuide)){
   assert(a.x<b.x-200&&b.x===home);
 }
 
-for(const id of ['lily','jessie'])for(const [angle,kind] of [[-27,'mirror'],[15,'spring']]){
+for(const id of ['lily','jessie'])for(const [angle,boards] of [[-33,[false]],[-22.5,[true]],[-24,[false,true]]]){
   const d=new TrainingDuel(id,true), [a,b]=d.fighters, home=b.x;
   assert(home-a.x>=320);
   for(let t=0;t<=42;t++)tick(d,{heavy:true,aimAngle:angle*Math.PI/180});
   const events=[];
   for(let t=0;t<150;t++)events.push(...tick(d));
-  assert.equal(events.find(e=>e.type==='bounce').element.kind,kind);
-  assert.equal(events.find(e=>e.type==='hit').bounces,1);
+  assert.deepEqual(events.filter(e=>e.type==='bounce').map(e=>!!e.element.vertical),boards);
+  assert.equal(events.find(e=>e.type==='hit').bounces,boards.length);
   assert.equal(b.x,home);
 }
 const leo=new TrainingDuel('leo');
