@@ -1591,5 +1591,63 @@
   }
 
   window.Duel=Duel;
+
+  // Practice uses the same input queue, weapons and collision rules as a match.
+  class TrainingDuel extends Duel {
+    constructor(heroId,ranged=false) {
+      super(heroId,'pan',0,3);
+      const [player,dummy]=this.fighters;
+      // Center each spring under a side mirror. Both bank shots are
+      // reachable from the long-range mark without moving first.
+      for(const strip of this.elements) {
+        if(strip.x!==320)strip.x=strip.x<320?204:436;
+      }
+      this.home=ranged?408:342;
+      this.blocking=false;
+      this.returning=false;
+      this.stats={hits:0,damage:0,bestHits:0,bestDamage:0,total:0};
+      player.x=ranged?68:this.home-44;
+      player.energy=100;
+      dummy.x=this.home;
+      // Keep enough health after a trap to demonstrate Leo's passive.
+      dummy.hp=dummy.maxHp=200;
+    }
+
+    finish() {} // Neither a KO nor a timeout ends practice.
+
+    step(keys={}) {
+      const events=super.step(keys,{guard:this.blocking});
+      const [player,dummy]=this.fighters;
+      player.energy=100;
+      player.hp=player.maxHp;
+      dummy.hp=dummy.maxHp;
+      for(const e of events) {
+        if(e.owner!==0 || (e.type!=='hit' && e.type!=='block')) continue;
+        this.returning=true;
+        const s=this.stats;
+        s.total+=e.damage;
+        if(e.type==='block') continue;
+        s.hits=e.combo;
+        s.damage=(e.combo===1?0:s.damage)+e.damage;
+        s.bestHits=Math.max(s.bestHits,s.hits);
+        s.bestDamage=Math.max(s.bestDamage,s.damage);
+      }
+
+      // Return to a fixed mark after recovery, leaving space on the same
+      // side of the player. Backing away must still allow long-range shots.
+      if(this.returning && !this.freeze && !player.comboTimer && !dummy.stun &&
+          !dummy.block && !dummy.wakeup && !dummy.juggleLock && dummy.y===FLOOR) {
+        const gap=player.s.width+dummy.s.width+4;
+        const x=dummy.x>player.x ? Math.max(this.home,player.x+gap)
+          : Math.min(this.home,player.x-gap);
+        const goal=clamp(x,LEFT,RIGHT);
+        dummy.vx=0;
+        dummy.x+=clamp(goal-dummy.x,-6,6);
+        this.returning=dummy.x!==this.home;
+      }
+      return events;
+    }
+  }
+  window.TrainingDuel=TrainingDuel;
 })();
 

@@ -1,0 +1,78 @@
+// Run with node tests/station.cjs. No DOM or real-time clock required.
+const assert=require('node:assert/strict');
+global.window=global;
+require('../combat.js');
+const buttons={J:'light',K:'heavy',L:'special'};
+
+function tick(d,keys) {
+  const events=d.step(keys,{light:true,ultimate:true});
+  const [a,b]=d.fighters;
+  assert.equal(a.energy,100);
+  assert.equal(a.hp,a.maxHp);
+  assert.equal(b.hp,b.maxHp);
+  assert.equal(d.winner,null);
+  assert(!b.action&&!events.some(e=>e.type==='ko'||(e.type==='attack'&&e.owner===1)));
+  if(Math.abs(a.y-b.y)<64)assert(Math.abs(a.x-b.x)>=a.s.width+b.s.width+4-1e-7);
+  return events;
+}
+
+for(const [id,guide] of Object.entries(FightGuide)){
+  for(const {keys} of guide.combos){
+    const d=new TrainingDuel(id),hits=[];
+    for(let t=0;t<180;t++){
+      const key=keys[t/10];
+      hits.push(...tick(d,key?{[buttons[key]]:true}:{}).filter(e=>e.type==='hit'));
+    }
+    assert.equal(hits.at(-1)?.route,keys,id+' '+keys);
+    const damage=hits.reduce((sum,e)=>sum+e.damage,0);
+    assert.deepEqual(d.stats,{hits:hits.length,damage,bestHits:hits.length,bestDamage:damage,total:damage});
+  }
+  const d=new TrainingDuel(id),moves=motionDemo(id),hits=[];
+  for(let i=0;i<200;i++)hits.push(...tick(d,moves.get(i)).filter(e=>e.type==='hit'));
+  assert(hits.at(-1).airSuper&&hits.at(-1).finisher,id);
+  assert.equal(d.stats.hits,hits.length);
+  const prior=d.stats.total;
+  for(let t=0;t<1200;t++)tick(d,{ultimate:true});
+  assert(d.stats.total>prior+d.fighters[1].maxHp,id);
+}
+
+// Current numbers survive idle frames, reset on the next clean hit, and
+// exclude chip damage, which still counts toward the session total.
+{
+  const d=new TrainingDuel('pan'), [a,b]=d.fighters;
+  const home=b.x;
+  let airborne=false;
+  for(let t=0;t<150;t++){
+    tick(d,{heavy:t===0});
+    if(b.y<303&&b.x>home)airborne=true;
+  }
+  assert(airborne&&b.x===home);
+  const first=d.stats.damage;
+  d.blocking=true;
+  const events=[];
+  for(let t=0;t<90;t++)events.push(...tick(d,{heavy:t===5}));
+  const chip=events.find(e=>e.type==='block').damage;
+  assert(chip>0&&d.stats.damage===first);
+  d.blocking=false;
+  for(let t=0;t<60;t++)tick(d,{light:t===5});
+  assert(d.stats.damage>0&&d.stats.damage<first);
+  assert.equal(d.stats.bestDamage,first);
+  assert.equal(d.stats.total,first+chip+d.stats.damage);
+  for(let t=0;t<80;t++)tick(d,{left:true});
+  assert(a.x<b.x-200&&b.x===home);
+}
+
+for(const id of ['lily','jessie'])for(const [angle,kind] of [[-27,'mirror'],[15,'spring']]){
+  const d=new TrainingDuel(id,true), [a,b]=d.fighters, home=b.x;
+  assert(home-a.x>=320);
+  for(let t=0;t<=42;t++)tick(d,{heavy:true,aimAngle:angle*Math.PI/180});
+  const events=[];
+  for(let t=0;t<150;t++)events.push(...tick(d));
+  assert.equal(events.find(e=>e.type==='bounce').element.kind,kind);
+  assert.equal(events.find(e=>e.type==='hit').bounces,1);
+  assert.equal(b.x,home);
+}
+const leo=new TrainingDuel('leo');
+for(let t=0;t<18;t++)tick(leo,{special:t===0});
+assert(leo.fighters[1].silence>0&&leo.stats.hits===1);
+console.log('Training station checks passed');

@@ -26,6 +26,8 @@ let page='home',modal='',versus=false,selected=[Math.max(0,heroes.findIndex(h=>h
 stageArt.src='arenas.webp';
 // Custom matches keep the same stages and scoring with either kind of opponent.
 let cpuOpponent=false;
+let station=null;
+const training=()=>!!station&&!theater;
 const localDuel=()=>versus&&!cpuOpponent;
 const sideName=p=>p&&!localDuel()?'CPU':(p+1)+'P';
 const digits=n=>String(n).padStart(2,'0');
@@ -72,7 +74,8 @@ function to(p){
  $('#toolbar').hidden=p==='battle';backBtn.hidden=p==='home'||p==='battle';
  menu.hidden=p==='home'||p==='battle';
  if(p!=='battle')sound.scene('menu');
- if(p==='home'){highlight(versus?1:0);featureHero(selected[0])}
+ if(p==='home'){highlight(station?2:versus?1:0);station=null;featureHero(selected[0])}
+ if(p!=='battle')$('#station-tools').hidden=true;
  if(p==='roster'||p==='archive')roster();
  if(p==='stages')stageMenu();
  clearInputs();
@@ -146,7 +149,7 @@ function demo(t){
 function roster(){
  const book=page==='archive',duo=versus&&!book,h=heroes[selected[0]];
  const current=heroes[selected[duo?active:0]],index=faction(current);
- menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?'英雄图鉴':'选择英雄')+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
+ menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?'英雄图鉴':station?'修炼空间站':'选择英雄')+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
  (duo?playerCard(h,0):portraitCard(h))+'<div class="pick-center">'+
  (duo?'<div class="tabs">'+tag('player0','1P WASD',active?'':'active')+
  tag('player1','2P 方向键',active&&!cpuOpponent?'active':'')+
@@ -157,7 +160,7 @@ function roster(){
   (first&&!book?'<b>1P</b>':'')+(second?'<b class="second">'+sideName(1)+'</b>':'')+'</button>';
  }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,label,guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
  (duo?playerCard(heroes[selected[1]],1):soloDetail(h,book))+
- '</div><div class="foot">'+(book?tag('playHero','使用该英雄闯关','primary'):tag('pick','选择'+(duo?'场地':'关卡')+' '+icon('next'),'primary'))+'</div></div>';
+ '</div><div class="foot">'+(book?tag('playHero','使用该英雄闯关','primary'):tag('pick',(station?'进入木桩修炼':duo?'选择场地':'选择关卡')+' '+icon('next'),'primary'))+'</div></div>';
  const now=performance.now();
  demos=$$('.demo').map(canvas=>{
   const hero=heroes[+canvas.dataset.i],p=+canvas.dataset.p;
@@ -183,9 +186,9 @@ function openGuide(p,fromPause=false){
  '<canvas width="292" height="151"></canvas><div class="sequence"></div><div class="tech"></div><div class="effect"></div><div class="try-input">试招 '+[...'JKL'].map((k,n)=>tag('try'+k,labels[n+4]+' '+hints[p][n+4])).join('')+'</div></div>'+
  '<div class="routes-list"><strong>'+category(h)+'　·　'+h.weapon+'</strong><p>'+g.tip+'</p>'+
  g.combos.map((q,i)=>tag('route'+i,'<span>'+q.name+'</span><span>'+keyRow(q.keys,p)+'</span>')).join('')+
- '</div></div>'+tag('close',fromPause?'返回暂停菜单':'返回选角','primary'));
+ '</div></div>'+(fromPause&&station?'<div class="pin-choice">'+tag('pinCombo','练习这套连招','primary')+tag('close','返回')+'</div>':tag('close',fromPause?'返回暂停菜单':'返回选角','primary')));
  lab={p,h,fromPause,maxKeys:Math.max(...g.combos.map(q=>q.keys.length)),canvas:$('.training canvas'),keys:$('.sequence'),tech:$('.tech'),idx:-1};
- playRoute(0);
+ playRoute(fromPause&&station?station.route:0);
 }
 function playRoute(idx){
  const q=guide(lab.h).combos[idx];
@@ -295,14 +298,15 @@ function help(){
  '<p>枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。</p>'+
  '<p>里奥按 L 或 3 放置硫磺陷阱。对手踩中后若生命值仍高于里奥，会触发「长谈」，被感化 2 秒。期间只能移动、跳跃和防御。</p>'+
  '<p>对战选角时按 V 切换电脑和 2P，用方向键选择对手。电脑对战不影响闯关进度。</p>'+
+ '<p>修炼空间站不限时，必杀能量常满。R 复位，F 切换远近，G 切换木桩防御，C 选择连招。复位保留最佳成绩和累计伤害，暂停可清空记录或换英雄。</p>'+
  '<p>选角时按 C 查连招，R 练搓招。挑空后起跳，轻击接重击，再接满能量必杀。2P 可用小键盘。Esc 或 P 暂停。</p>'+
  tag('close','返回','primary'));
 }
 function pause(){
  if(modal||theater||page!=='battle'||phase==='end')return;
  clearInputs();opening.stop();sound.scene('pause');
- showModal('pause','<h2>已暂停</h2>'+tag('resume','继续战斗','primary')+tag('guide0','1P 连招表')+(versus?tag('guide1',sideName(1)+' 连招表'):'')+tag('help','操作说明')+
- tag('restart',versus?'重开本场':'重试本关')+tag('roster','重选英雄')+tag('home','返回主菜单'));
+ showModal('pause','<h2>'+(station?'修炼空间站':'已暂停')+'</h2>'+tag('resume',station?'继续修炼':'继续战斗','primary')+tag('guide0','1P 连招表')+(versus?tag('guide1',sideName(1)+' 连招表'):'')+tag('help','操作说明')+
+ (station?tag('fresh','清空记录并复位'):tag('restart',versus?'重开本场':'重试本关'))+tag('roster','重选英雄')+tag('home','返回主菜单'));
 }
 function resume(){
  hideModal();clearInputs();sound.scene('battle');last=performance.now();acc=0;
@@ -313,7 +317,11 @@ function back(){
  if(modal==='dojo'){dojo=null;opening.stop();clearInputs()}
  if(modal==='help'||modal==='lab'||modal==='dojo'){
    lab=null;
-   hideModal();if(page==='battle')pause();
+   hideModal();
+   if(page==='battle'){
+    if(station?.fromField){station.fromField=false;resume()}
+    else pause();
+   }
  }else if(modal==='pause')resume();
  else if(modal==='result')to('stages');
  else if(page==='battle')pause();
@@ -366,13 +374,27 @@ function action(a){
  if(/^stage\d$/.test(a)){stage=+a[5];sound.play('move');stageMenu();return}
  sound.play(['close','home','back'].includes(a)?'back':'select');
  switch(a){
- case 'story':case 'versus':
+ case 'story':case 'versus':case 'station':
+  station=a==='station'?{}:null;
   versus=a==='versus';cpuOpponent=false;active=0;
   if(versus&&selected[1]===selected[0])selected[1]=(selected[0]+1)%heroes.length;
   stage=versus?2:Math.min(5,unlocked);to('roster');break;
  case 'archive':active=0;to('archive');break;
  case 'playHero':versus=false;active=0;stage=Math.min(5,unlocked);to('stages');break;
- case 'pick':to('stages');break;
+ case 'pick':if(station)startMatch();else to('stages');break;
+ case 'pinCombo':
+  station.route=lab.idx;lab=null;station.fromField=false;
+  station.completed=0;station.far=false;station.guard=false;
+  resume();resetPost(false);break;
+ case 'stationGuide':
+  clearInputs();sound.scene('pause');station.fromField=true;openGuide(0,true);break;
+ case 'distance':case 'resetPost':case 'fresh':
+  if(a==='distance')station.far=!station.far;
+  if(modal)hideModal();
+  resetPost(a==='fresh');break;
+ case 'guardPost':
+  station.guard=duel.blocking=!duel.blocking;
+  $('#station-tools [data-action=guardPost]').setAttribute('aria-pressed',String(station.guard));break;
  case 'help':help();break;
  case 'back':case 'close':back();break;
  case 'skip':skipIntro();break;
@@ -447,6 +469,10 @@ document.addEventListener('keydown',e=>{
  }
  if(isEnter&&focus?.matches('button:focus-visible')&&(focus.closest('#featured')||focus.closest('#toolbar')||focus===backBtn||focus.closest('#menu')||focus.closest('#hud')))return;
  if(page==='battle'){
+  if(station){
+   const command={KeyR:'resetPost',KeyF:'distance',KeyG:'guardPost',KeyC:'stationGuide'}[code];
+   if(command){e.preventDefault();action(command);return}
+  }
   if(isEnter&&phase==='intro'){e.preventDefault();skipIntro();return}
   if(keys.some(k=>k.includes(code))){
     e.preventDefault();held.add(code);taps.add(code);
@@ -462,8 +488,9 @@ document.addEventListener('keydown',e=>{
  if(dir>=0&&dir<4){
    e.preventDefault();
    if(page==='home'){
-    const num=(choice+([0,2].includes(dir)?3:1))%4;
-    highlight(num);$$('#modes button,#home .links button')[num].focus();sound.play('move');
+    const buttons=$$('#modes button,#home .links button');
+    const num=(choice+([0,2].includes(dir)?-1:1)+buttons.length)%buttons.length;
+    highlight(num);buttons[num].focus();sound.play('move');
    }else if(page==='roster'||page==='archive'){
     const p=versus&&page==='roster'&&b!==-1?1:0;
     pickHero((selected[p]+[-1,1,-rosterCols,rosterCols][dir]+heroes.length)%heroes.length,p);
@@ -561,7 +588,9 @@ function leaveTheater(){
 }
 function startMatch(){
  score=[0,0];round=1;
- team=[heroes[selected[0]],heroes[versus?selected[1]:opponent(stage)]];
+ team=[heroes[selected[0]]];
+ if(station)station={far:false,guard:false,route:0};
+ else team.push(heroes[versus?selected[1]:opponent(stage)]);
  to('battle');sound.play('start');
  touch.className=localDuel()?'two':'one';touch.innerHTML=makePad(0)+(localDuel()?makePad(1):'');
  $('#keys').innerHTML=hints.slice(0,localDuel()?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
@@ -569,6 +598,50 @@ function startMatch(){
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
  (team[p].id==='x'?kb(row[9])+' 切换':'')+kb(row[10])+' 瞄准</div>').join('');
  beginRound();
+}
+// Keep records for this visit to the station, independent of campaign saves.
+function resetPost(fresh){
+ const {bestDamage,bestHits,total}=duel.stats;
+ beginRound();
+ if(!fresh)Object.assign(duel.stats,{bestDamage,bestHits,total});
+ updateHUD();
+}
+function stationPanel(){
+ const tool=(action,key,label)=>tag(action,kb(key)+label);
+ const row=$('#station-tools');
+ row.innerHTML=tool('resetPost','R','复位')+tool('distance','F',station.far?'近身':'拉远')+
+   '<button data-action="guardPost" aria-pressed="'+station.guard+'">'+kb('G')+'木桩防御</button>'+
+   tool('stationGuide','C','连招表')+tag('pause',icon('pause')+' 暂停');
+ station.completed=0;station.damage=[];
+ return '<div class="station-label">'+icon('target')+' 修炼空间站<small>不限时</small></div>'+
+  '<div class="post-stats">'+
+  '<div>连击<b data-stat="hits"></b><span>最高 <strong data-stat="bestHits"></strong></span></div>'+
+  '<div>连段伤害<b data-stat="damage"></b><span>最高 <strong data-stat="bestDamage"></strong></span></div>'+
+  '<div>累计伤害<b data-stat="total"></b><span class="post-state"></span></div></div>'+
+  '<div class="pin-route"></div>';
+}
+function pinRoute(){
+ const q=guide(team[0]).combos[station.route];
+ const row=$('.pin-route');
+ const arrowTip=station.far&&guide(team[0]).system==='bow';
+ const sequence=matchMedia('(pointer:coarse)').matches?[...q.keys].map(k=>kb(({J:'轻',K:'重',L:'技'})[k])).join('<i>›</i>'):keyRow(q.keys,0);
+ row.innerHTML=arrowTip?'<b>满弓反弹</b> ↑ 27° / ↓ 15°':
+   '<b>'+q.name+'</b>'+sequence+'<span></span>';
+ station.pin=arrowTip?null:{row,q,steps:$$('.pin-route kbd'),ok:row.querySelector('span')};
+}
+function updateStation(){
+ const [user,post]=duel.fighters;
+ for(const [key,el] of station.stats)setText(el,String(duel.stats[key]));
+ const status=post.silence?'感化 '+(Math.ceil(post.silence/6)/10).toFixed(1)+'s':post.daze?'眩晕':
+   post.block?'格挡':post.y<303?'浮空':post.stun?'受击':duel.blocking?'防御中':'木桩';
+ setText(station.state,status);
+ if(station.pin){
+  const {q,steps,row,ok}=station.pin,done=clock<station.completed;
+  const length=done?q.keys.length:user.route&&q.keys.startsWith(user.route)?user.route.length:0;
+  steps.forEach((el,i)=>el.classList.toggle('lit',i<length));
+  row.classList.toggle('complete',done);
+  setText(ok,done?'命中！':'');
+ }
 }
  let showcases=[];
  const faceOff=238;
@@ -588,10 +661,20 @@ function startMatch(){
    showcases.forEach(s=>s.render(t));
  }
 function beginRound(){
- const aiLevel=theater||localDuel()?0:versus?3:stage+1;
- clearInputs();duel=new Duel(team[0].id,team[1].id,aiLevel,theater?-1:stage);
- fx=new BattleFX(team.map(h=>h.color));
- duel.fighters[1].mirror=team[0]===team[1];
+ const practice=training();
+ $('#battle').classList.toggle('station',practice);
+ $('#station-tools').hidden=!practice;
+ clearInputs();
+ if(practice){
+   duel=new TrainingDuel(team[0].id,station.far);
+   duel.blocking=station.guard;
+   fx=new BattleFX([team[0].color,'#ffb951']);
+ }else{
+   const aiLevel=theater||localDuel()?0:versus?3:stage+1;
+   duel=new Duel(team[0].id,team[1].id,aiLevel,theater?-1:stage);
+   fx=new BattleFX(team.map(h=>h.color));
+   duel.fighters[1].mirror=team[0]===team[1];
+ }
  clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion?118+faceOff:118);shake=flash=zoom=0;takes=[];
  callout=[0,0];shout=['',''];trail=[1,1];
  last=performance.now();acc=0;
@@ -602,11 +685,16 @@ function beginRound(){
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
  '<div class="combo"></div><div class="move"></div></div>').join('')+
- '<div id="timer">60</div><div class="location">'+(versus?'第 '+round+' 局':'第 '+(stage+1)+' 关')+'　'+stages[stage][0]+'</div>'+
- '<button class="pause-btn" data-action="pause" aria-label="暂停">'+icon('pause')+'</button>';
+ (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(versus?'第 '+round+' 局':'第 '+(stage+1)+' 关')+'　'+stages[stage][0]+'</div>'+
+ '<button class="pause-btn" data-action="pause" aria-label="暂停">'+icon('pause')+'</button>');
  huds=$$('.status').map(el=>['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve'].map(s=>el.querySelector(s)));
  announce.className='';
- if(theater){
+ if(practice){
+   phase='play';delay=0;announce.replaceChildren();
+   station.stats=$$('.post-stats [data-stat]').map(el=>[el.dataset.stat,el]);
+   station.state=$('.post-state');
+   pinRoute();
+ }else if(theater){
    phase='play';delay=0;announce.replaceChildren();
    const wide=['river','lee'].includes(team[theater.p].id);
    duel.fighters[0].x=wide?160:264;duel.fighters[1].x=wide?480:376;
@@ -634,6 +722,15 @@ function skipIntro(){
 function eventFX(e){
  const p=e.owner,f=duel.fighters[p];
  sound.battleEvent(e,f);
+ if(training()){
+   const post=duel.fighters[1];
+   if(e.type==='land'&&p===1)post.landedAt=clock;
+   if((e.type==='hit'||e.type==='block')&&p===0){
+    post.struckAt=clock;post.impact=e.damage;
+    if(e.damage)station.damage.push({x:post.x,y:post.y,t:clock,value:e.damage,dir:e.face,block:e.type==='block'});
+    if(e.type==='hit'&&station.pin&&e.route===station.pin.q.keys)station.completed=clock+80;
+   }
+ }
  function banner(msg,n=44){shout[p]=msg;callout[p]=n}
  switch(e.type){
  case 'attack':
@@ -681,6 +778,9 @@ function simulate(){
    taps.clear();return;
  }
  clock++;
+ if(training()){
+   while(station.damage.length&&clock-station.damage[0].t>38)station.damage.shift();
+ }
  if(phase==='intro'){
    delay--;
    if(delay===118+faceOff-116){announce.dataset.speaker='1';opening.speak(team[1].id,muted)}
@@ -698,11 +798,11 @@ function simulate(){
    if(--delay===0)finishRound();
    return;
  }
- const pads=theater?[{},{}]:[input(0),input(1)];
+ const pads=theater?[{},{}]:[input(0),localDuel()?input(1):{}];
  if(theater?.pending){pads[theater.p].ultimate=true;theater.pending=false}
  const events=duel.step(...pads);
  taps.clear();
- if(!theater&&--timeLeft<=0&&duel.winner===null){
+ if(!theater&&!station&&--timeLeft<=0&&duel.winner===null){
   const [a,b]=duel.fighters;
   const diff=a.hp*b.maxHp-b.hp*a.maxHp;
   duel.finish(diff===0?-1:diff>0?0:1);
@@ -741,9 +841,13 @@ function mindRead(foe){
 }
 function updateHUD(){
  $('#battle').classList.toggle('cinematic',!!takes.length);
- const timer=$('#timer');setText(timer,digits(Math.ceil(timeLeft/60)));
- timer.classList.toggle('warn',timeLeft<=600);
+ if(station)updateStation();
+ else{
+  const timer=$('#timer');setText(timer,digits(Math.ceil(timeLeft/60)));
+  timer.classList.toggle('warn',timeLeft<=600);
+ }
  duel.fighters.forEach((f,p)=>{
+  if(station&&p===1)return;
   const [lost,life,meter,skill,ult,combo,move,reserve]=huds[p];
   const hp=f.hp/f.maxHp;
   trail[p]=Math.max(hp,trail[p]-.004);
@@ -811,18 +915,25 @@ function drawBattle(){
    ctx.translate(Math.round(focusX*(1-k))+dx,Math.round(236*(1-k))+dy);
    ctx.scale(k,k);
  }
- backdrop();
+ if(training())drawStation(ctx,reduceMotion?0:clock);
+ else backdrop();
  if(!entering)for(const f of duel.fighters){
   ctx.fillStyle='#06051b99';ctx.beginPath();ctx.ellipse(Math.round(f.x),304,28-(303-f.y)*.10,5,0,0,Math.PI*2);ctx.fill();
  }
  if(entering)BattleFX.drawElements(ctx,duel.stage,duel.elements);
  else fx.draw(ctx,duel,false);
- duel.fighters.forEach((f,p)=>{
+ // Keep the player's hands and weapon in front of the post at close range.
+ const order=training()?[1,0]:[0,1];
+ order.forEach(p=>{
+  const f=duel.fighters[p];
   if(entering){
     opening.entry(ctx,team[p],f,118-delay);return;
   }
   const x=Math.round(f.x),y=Math.round(f.y);
   ctx.save();ctx.translate(x,y);ctx.scale(f.face,1);
+  if(p===1&&training()){
+   drawDummy(ctx,f,clock);ctx.restore();return;
+  }
   if(p===1&&team[0]===team[1])ctx.filter='hue-rotate(140deg)';
   drawFighter(ctx,f.id,f.pose,clock,f.progress,f);ctx.restore();
   if(theater||f.pose==='ko'||f.pose==='win')return;
@@ -830,6 +941,7 @@ function drawBattle(){
   ctx.fillRect(x-5,y-102,10,2);ctx.fillRect(x-3,y-100,6,2);ctx.fillRect(x-1,y-98,2,2);
  });
  if(!entering)fx.draw(ctx,duel,true);
+ if(training())drawPostDamage(ctx,station.damage,clock);
  if(flash&&!reduceMotion){ctx.fillStyle='rgba(255,245,222,'+flash*.05+')';ctx.fillRect(0,0,640,360)}
  ctx.restore();
  if(takes.length)SuperArts.draw(ctx,takes[0],reduceMotion);
