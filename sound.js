@@ -435,6 +435,29 @@
         riff([71,66,59],.058,.15,.11);
         tone('sine',520,102,.29,.15);
         break;
+      case 'mute':
+        tone(velvet,820,52,.22,.17);
+        tone('sine',970,61,.24,.13,.026);
+        break;
+      case 'bind':
+        for(const dt of [0,.062,.126]){
+          rush(6500,1500,.057,.24,.002,dt);
+          tone(pulse,998,398,.094,.095,dt);
+        }
+        break;
+      case 'pulse':
+        tone('sine',182,41,.41,.36);
+        rush(350,3100,.23,.33,.02);
+        riff([50,57,62,69],.038,.17,.11);
+        break;
+      case 'power':
+        riff(({zoe:[67,62,55],scarlett7:[74,78,81],tony:[76,88,76,88],seer:[58,59,46]})[fighter.id],.046,.17,.12);
+        rush(600,3150,.17,.16,.034);
+        break;
+      case 'knee':
+        rush(800,4500,.12,.29,.035);
+        tone('triangle',197,63,.098,.21,.064);
+        break;
       case 'rifle':
         rush(5900,820,.083,.55);
         tone(pulse,407,61,.112,.19);
@@ -593,6 +616,8 @@
         return;
       case 'attack':
         if(move==='ultimate')return cue('ultimate');
+        if(route==='P')return cue('power');
+        if(e.variant==='knee')return cue('knee');
         if(route==='Q')return; // Slip has its own event.
         if(route==='M')return cue('motion');
         if((f?.gunMode&&(route==='J'||route==='K'))||
@@ -627,6 +652,7 @@
         if(payload)cue(payload);
         return cue('block');
       case 'explode':return cue(payload||'detonate');
+      case 'mute':case 'bind':case 'pulse':
       case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':case 'silence':
       case 'blink':case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':
         return cue(type);

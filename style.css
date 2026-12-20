@@ -113,6 +113,19 @@ h3{font-size:1.67em;font-weight:400;text-shadow:0 .08em #68358c;-webkit-text-str
 .moves{display:grid;gap:.45em;text-align:left;margin-top:1.35em;font-size:.97em}
 .moves>div{display:flex;align-items:center;gap:.6em}
 .moves strong{font-weight:400;color:var(--accent)}
+.choose .moves:has(.extra-power){flex-wrap:wrap;row-gap:.46em}
+.moves .extra-power{width:100%;justify-content:center}
+.moves .extra-power strong,.perk strong{color:var(--gold);font-weight:400}
+.name .power-name{color:var(--gold);font-size:.72em;letter-spacing:0;white-space:nowrap}
+.name .power-name.waiting{color:#c7c8e9}
+.pad button.cool{color:#bbc1d7;border-color:#7c90aa;background:#110e29d0}
+.status .move:not(:empty){background:#0b0827bf;padding:.18em .36em .26em;white-space:nowrap}
+.status .skills{background:linear-gradient(90deg,transparent,#0a08289e 6% 94%,transparent)}
+@media(max-aspect-ratio:11/10){
+ .name .power-name{font-size:.66em}
+ .status:has(.power-name) .name{font-size:1.86em}
+ .choose .duo .moves:has(.extra-power){font-size:.68em}
+}
 .moves span{margin-left:auto;color:#c6c7ed;font-size:.9em}
 kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-align:center;color:#f5f5ff;background:#33325f;border:1px solid #9795ce;box-shadow:0 2px #59579b;font-family:inherit}
 .bio{margin:.95em 0 0;text-align:justify;color:#efedff;line-height:1.55;font-size:.95em;border-top:2px solid #7273ad80;padding-top:.8em}
@@ -195,6 +208,24 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 
 
 .details{width:100%}
+/* The seventh arena gets a tall campus panel or a full-width strip on mobile. */
+.routes .stage-grid{width:min(62em,92vw);grid-template-columns:repeat(3,minmax(0,1fr)) 1.22fr}
+.routes .campus{grid-area:1/4/3/5;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.routes .campus .landscape{aspect-ratio:auto;overflow:hidden;background:url(campus.webp) center/cover no-repeat}
+.routes .campus canvas{inset:0 auto auto 50%;width:auto;transform:translateX(-50%)}
+.routes .campus:not(.active):not(:hover){outline-color:var(--blue)}
+.routes .campus:not(.active):not(:hover) b{background:var(--blue);color:var(--deep)}
+.routes .campus:not(.active):not(:hover) .caption{border-color:var(--blue);color:var(--blue)}
+.routes .stage:focus-visible{outline-color:#fff;outline-offset:.18em}
+@media(max-aspect-ratio:11/10){
+ .screen.routes{height:97dvh;font-size:min(3.72vw,1.86dvh);padding-bottom:.6em;overflow-y:auto}
+ .routes>*{flex-shrink:0}
+ .routes .stage-grid{width:24em;grid-template-columns:repeat(2,minmax(0,1fr));gap:.84em}
+ .routes .campus{grid-area:4/1/5/3}
+ .routes .campus .landscape{height:6.3em;background-position:center 39%}
+ .routes .campus canvas{inset:39% auto auto 0;width:100%;height:auto;transform:translateY(-39%)}
+ .routes .details{min-height:4.25em}
+}
 /* Play field. UI is scaled to the same 16:9 viewport as the simulation. */
 #battle{background:#06051a;display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:none}
 #view{position:relative;width:calc(var(--px) * 100);aspect-ratio:16/9;flex-shrink:0;font-size:var(--px);overflow:hidden;container-type:inline-size}

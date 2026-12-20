@@ -7,17 +7,26 @@ const mirror={1:3,3:1,4:6,6:4};
 const buttons={J:4,K:5,L:6};
 const asText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
 const dirs=(m,p)=>[...m].map(n=>p&&mirror[n]?mirror[n]:+n);
-const weight={blade:'弹反',fist:'闪步',gun:'换弹',bow:'练瞄准',orbit:'练瞄准'};
+const weight={blade:'弹反',fist:'闪步',gun:'换弹',bow:'练瞄准',orbit:'练异能'};
 class Dojo {
  static template({h,p,hints:r,kb,tag,pad}){
-  const {motion:m,system}=FightGuide[h.id];
-  const weapon=h.id==='x'?'弹反 / 切换':h.id==='leo'?'练陷阱':weight[system];
+  const {motion:m,system,power}=FightGuide[h.id];
+  const weapon=h.id==='x'?'弹反 / 切换':h.id==='leo'?'练陷阱':h.id==='nikolaos'?'练膝巨':weight[system];
   const press=r[buttons[m.key]];
   const shortcut=dirs(m.short,p).map(n=>({4:r[0],2:r[3],6:r[1]})[n]).concat(press);
   const moves=dirs(m.dirs,p).map(n=>arrow[n]).join(' ')+' + '+press;
   const steps=[['挑空',moves],['起跳',r[2]],['空中轻击',r[4]],['空中重击',r[5]],['满能量必杀',r[7]]];
   const rows=steps.map(([name,code],i)=>'<div class="air-step"><b>0'+(i+1)+'</b><span>'+name+'</span>'+kb(code)+'</div>').join('');
-  const weaponNotes=system==='bow'?'<div class="air-notes bow-notes" hidden>'+
+  const weaponNotes=power?'<div class="air-notes power-notes" hidden>'+
+   '<div class="air-title"><strong>'+power.name+'</strong><span>'+power.cd/60+' 秒冷却</span></div>'+
+   '<div class="air-short">按 '+kb(r[8])+' 或点「异能」施放</div>'+
+   '<p>'+power.desc+' 此招不消耗星轨。星轨会自动积蓄，按 '+kb(r[6])+' 施展'+h.skill+'时一同释放。</p>'+
+   '<p>使用 '+kb(r[10])+' 配合上下方向瞄准。再次选择「练异能」重置冷却。</p></div>':
+   h.id==='nikolaos'?'<div class="air-notes power-notes" hidden>'+
+   '<div class="air-title"><strong>膝巨</strong><span>近身重击</span></div>'+
+   '<div class="air-short">在地面按 '+kb(r[5])+' 膝顶，按 '+kb(r[4])+' 追打。</div>'+
+   '<p>膝击不耗弹。要在远处开火，跳起按重击使出三连射，或按 '+kb(r[6])+' 点射。按 '+kb(r[8])+' 装填弹匣。</p></div>':
+   system==='bow'?'<div class="air-notes bow-notes" hidden>'+
    '<div class="air-title"><strong>反弹射击</strong><span>废弃方舟</span></div>'+
    '<div class="air-short">在起点拉满弓，试试这两个角度。</div>'+
    '<div class="air-rows"><div class="air-step"><b>01</b><span>空中反射板</span>'+kb('+30°')+'</div>'+
@@ -57,7 +66,7 @@ class Dojo {
   this.modeButtons();
  }
  modeButtons(){
-  const weaponNotes=$(this.h.id==='leo'?'.trap-notes':'.bow-notes');
+  const weaponNotes=$(this.h.id==='leo'?'.trap-notes':this.h.id==='nikolaos'||FightGuide[this.h.id].power?'.power-notes':'.bow-notes');
   if(weaponNotes) {
    weaponNotes.hidden=this.mode!=='weapon';
    $('.air-notes').hidden=!weaponNotes.hidden;
@@ -76,11 +85,12 @@ class Dojo {
   const other=window.endlessCast[this.incoming?3:h.i===0?8:0];
   this.team=p?[other,h]:[h,other];
   this.d=new Duel(...this.team.map(a=>a.id),0,mode==='weapon'?0:-1);
-  const drillGap=FightGuide[h.id].system==='bow'?400:h.id==='leo'?91:192;
+  const drillGap=FightGuide[h.id].system==='bow'?400:h.id==='leo'?91:h.id==='nikolaos'?44:h.id==='tony'?70:192;
   const gap=this.incoming?270:mode==='weapon'?drillGap:44;
   this.d.fighters[0].x=320-gap/2;this.d.fighters[1].x=320+gap/2;
   this.a=this.d.fighters[p];this.b=this.d.fighters[1-p];this.a.energy=100;
   if(mode==='weapon'&&h.id==='leo')this.a.hp=this.b.hp-24;
+  if(mode==='weapon'&&h.id==='tony')this.a.hp-=15;
   this.fx=new BattleFX(this.team.map(a=>a.color));
   this.steps.forEach(s=>s.classList.remove('done','current'));
   this.modeButtons();
@@ -88,8 +98,9 @@ class Dojo {
   const r=this.hints;
   const instructions={blade:r[8]+' 迎弹反射',fist:r[8]+' 闪身近敌',gun:r[5]+' 开火 · '+r[8]+' 换弹',
    bow:'按住 '+r[5]+'，'+r[2]+' / '+r[3]+' 瞄准反射板，松开发箭',
-   orbit:'按住 '+r[10]+'，'+r[2]+' / '+r[3]+' 调角，'+r[6]+' 放技能'};
+   orbit:r[8]+' '+(FightGuide[h.id].power?.name||'异能')+' · '+r[6]+' '+h.skill};
   this.weaponHelp=h.id==='x'?r[9]+' 切换 · '+r[8]+' 弹反或换弹':
+   h.id==='nikolaos'?r[5]+' 膝巨 · '+r[6]+' 点射 · '+r[8]+' 换弹':
    h.id==='leo'?r[6]+' 布陷阱 · '+r[5]+' 射击 · '+r[8]+' 换弹':instructions[FightGuide[h.id].system];
  }
  tick(raw){
@@ -182,7 +193,8 @@ class Dojo {
   const demo=this.mode==='demo',weapon=this.mode==='weapon';
   const message=weapon?this.weaponHelp:this.step===5?(this.shot?'接入必杀':'空追必杀成功'):demo?'演示中 · 可直接按键':this.history.length?this.history.join(' '):'满能量 · 按方向起手';
   const damage=b.maxHp-b.hp;
-  const stats=weapon?(b.silence?'感化 · 禁攻':a.reload?'装填中':a.gunMode||a.system==='gun'?'弹药 '+a.ammo+'/'+a.mag:this.lastInfo):
+  const stats=weapon?(b.silence?'感化 · 禁攻':b.bind?'束缚':b.mute?'禁言':b.daze?'眩晕':
+    a.powerCD?'异能冷却 '+Math.ceil(a.powerCD/60)+'s':a.reload?'装填中':a.gunMode||a.system==='gun'?'弹药 '+a.ammo+'/'+a.mag:this.lastInfo):
     damage?this.hits+' HIT　'+damage+' 伤害':'';
   asText($('.air-status span'),message);asText($('.air-status b'),stats);
   this.steps.forEach((el,i)=>{

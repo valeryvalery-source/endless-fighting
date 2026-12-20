@@ -253,7 +253,12 @@
     '.kkk...kkk.'
   ];
   const starlight={k:'#251132',a:'#ff8820',g:'#ffdf31',w:'#fffdeb'};
-  function dazed(c,f,age) {
+  function durationBar(c,y,ratio,color) {
+    box(c,-9,y-1,19,4,ink);
+    box(c,-8,y,17,2,'#554471');
+    box(c,-8,y,17*clamp(ratio),2,color);
+  }
+  function dazed(c,f,age,duration) {
     if(!f.daze||f.pose==='ko'||f.pose==='win')return;
     // The player marker occupies y -102..-97. Even the topmost glint of
     // this shallow ellipse stays below it. A new hit can end the orbit early.
@@ -284,28 +289,64 @@
       star(c,x,y,8-age,7-age,gold);
       star(c,x,y,5-age*.6,5-age*.6,white);
     }
+    durationBar(c,-10,f.daze/(duration||f.daze+age),gold);
     c.restore();
   }
-  function silence(c,f) {
-    // Long Talk's heart speech bubble and draining duration bar.
-    const x=f.x<33?23:f.x>607?-23:-23*f.face;
+  function quiet(c,x,y) {
+    box(c,x-7,y-5,15,10,white);
+    box(c,x-6,y-4,13,8,ink);
+    box(c,x+3,y+5,3,2,white);
+    box(c,x-5,y-2,2,2,white);box(c,x+3,y,2,2,white);
+    line(c,x-7,y+6,x+7,y-6,ink,4);
+    line(c,x-7,y+6,x+7,y-6,crimson,3);
+    line(c,x-7,y+5,x+7,y-7,'#ff9f6a');
+  }
+  function silence(c,f,span) {
+    // A barred speech bubble is a spell lock. Long Talk keeps its heart.
+    const d=f.daze?35:24,x=f.x<d+10?d:f.x>630-d?-d:-d*f.face;
     c.save();
     c.translate(round(f.x)+x,round(f.y)-78);
     box(c,-10,-8,21,16,ink);
     box(c,-8,-9,17,18,ink);
+    if(f.mute) {
+      quiet(c,0,-1);
+      durationBar(c,7,f.mute/(span.mute||120),crimson);
+      c.restore();
+      return;
+    }
     box(c,-8,-7,17,11,gold);
     box(c,-7,-6,15,9,ink);
     box(c,-5,-5,4,2,crimson);box(c,1,-5,4,2,crimson);
     for(let j=0;j<6;j++)box(c,j-5,j-3,11-2*j,1,crimson);
     box(c,-4,-4,2,2,white);
     shard(c,-4,8,-2,4,3,ink);
-    box(c,-8,6,17,2,'#554471');
-    box(c,-8,6,17*clamp(f.silence/120),2,gold);
+    durationBar(c,6,f.silence/120,gold);
+    c.restore();
+  }
+  function bound(c,f,span,t) {
+    // Animated shackles stay on the ankles, clear of the face and weapon.
+    const left=f.bind/(span.bind||90),swing=reduced?0:sin(t*.13);
+    const w=21+12*clamp((f.bind-(span.bind||90)+6)/6);
+    c.save();c.translate(round(f.x),round(f.y)-16);
+    c.globalAlpha*=clamp(f.bind/5);
+    for(const s of [-1,1]){
+      const x=w*s,y=s*3*swing;
+      line(c,x,y,0,0,ink,6);
+      line(c,x,y,0,0,rose,2);
+      for(let i=1;i<4;i++) {
+        const u=x*i/3,v=y*i/3;
+        box(c,u-4,v-3,8,6,ink);box(c,u-3,v-2,6,4,lilac);
+        box(c,u-2,v-1,4,2,ink);box(c,u-3,v-2,3,1,white);
+      }
+    }
+    for(const col of [ink,white])arc(c,0,-3,4,5,col,PI,PI,col===ink?6:2);
+    box(c,-7,-4,15,11,ink);box(c,-5,-3,11,8,rose);box(c,-5,-3,11,1,white);
+    box(c,-1,-1,3,3,ink);box(c,0,2,1,2,ink);
+    durationBar(c,7,left,rose);
     c.restore();
   }
   function actor(c,f,pal,t,front) {
     if(f.pose==='ko') return;
-    if(front&&f.silence)silence(c,f);
     c.save();
     c.translate(round(f.x),round(f.y)-42);
     c.scale(f.face,1);
@@ -836,6 +877,82 @@
       const x=-5-(t*9+i*31+96)%47,y=8*i;
       shard(c,x,y,-58-19*cos(t+i),-y*.27,8,base);
       shard(c,x,y,-39-14*cos(t+i),-y*.22,4,col);
+    }
+    c.restore();
+  }
+  // The spell gestures and their preparation effects share the action clock.
+  // Capture the impact separately so the lock stays where it was cast.
+  function gravityLock(c,t) {
+    const r=t<12?41+18*(1-ease(t/12)):41*(1-ease((t-12)/16));
+    glow(c,0,0,r+10,r+10,violet);
+    for(let i=0;i<4;i++) {
+      const a=i*PI/2+.04*t;
+      arc(c,0,0,r,r,ink,a,.91,5);
+      arc(c,0,0,r,r,rose,a,.91,3);
+      arc(c,0,0,r,r,white,a,.53);
+      const u=r*cos(a),v=r*sin(a);
+      diamond(c,u,v,5,ink);
+      diamond(c,u,v,4,rose);
+    }
+    for(const s of [-1,1]){
+      arc(c,0,0,r*1.19,r*.31,lilac,.2,TAU,2,s*.49);
+      star(c,s*r*1.19,s*r*.58,5,5,white);
+    }
+  }
+  function orbitPower(c,f,enemy) {
+    const {id,action,face}=f,t=action.time;
+    c.save();
+    c.translate(round(f.x),round(f.y)-42);
+    c.scale(face,1);
+    if(id==='zoe') {
+      c.globalAlpha*=pulse(t+1,0,24,5);
+      if(t<12){
+        c.save();
+        c.translate(round((enemy.x-f.x)*face),round(enemy.y-f.y-4));
+        gravityLock(c,t);
+        c.restore();
+      }
+      const r=41-31*ease(t/12);
+      for(let i=0;i<6;i++){
+        const a=t*.19+i*PI/3;
+        shard(c,31+r*cos(a),r*sin(a),10*cos(a-.8),10*sin(a-.8),4,i%2?rose:lilac);
+      }
+    } else if(id==='scarlett7') {
+      c.globalAlpha*=pulse(t+1,0,33,6);
+      const r=round(54*ease(t/8));
+      arc(c,0,-6,r,r*.86,cyan,PI,PI,2);
+      arc(c,0,-6,r+5,r*.86+5,gold,PI+.25,PI-.5);
+      for(const s of [-1,1]){
+        for(let j=0;j<4;j++) {
+          const u=s*(22+j*6),v=-37+j*13;
+          shard(c,u,v,s*(19-j*2),-11,4,j%2?cyan:gold);
+          diamond(c,u+s*(19-j*2),v-11,3,ice);
+        }
+      }
+      for(let i=0;i<3;i++){
+        const k=clamp((t-6-i*6)/4);
+        if(k===1)continue;
+        const x=34*k+42*(i-1)*(1-k),y=(i===1?-69:-51)*(1-k);
+        flare(c,x,y,10,gold,.27*t,6);
+      }
+    } else if(id==='tony') {
+      c.globalAlpha*=pulse(t+1,0,26,6);
+      const r=t<10?45-34*ease(t/10):11+50*ease((t-10)/16);
+      for(const s of [-1,1]) {
+        const y=-10+22*sin(t*.14);
+        cross(c,12+s*r,y,7,crimson);
+        bolt(c,12+s*r,y,12,-7,t+s,crimson);
+      }
+    } else if(id==='seer') {
+      c.globalAlpha*=pulse(t+1,0,20,5);
+      const r=51-27*ease(t/9);
+      for(let i=0;i<8;i++){
+        const a=i*PI/4+t*.12;
+        arc(c,11,-7,r,r,ember,a,.54,4);
+        arc(c,11,-7,r-1,r-1,gold,a,.38,2);
+        shard(c,11+r*cos(a),-7+r*sin(a),6*sin(a),-11,4,flame);
+      }
+      for(let i=0;i<3;i++)arc(c,23,-14,8+i*6,10+i*8,flame,-.87,1.74,2);
     }
     c.restore();
   }
@@ -1713,7 +1830,16 @@
       }
       arc(c,0,0,12,16,tint,-1.35,2.7,3);
     }
-    if(id==='leo'&&(kind==='bullet'||kind==='shell'||kind==='blast')) {
+    if(p.route==='P'&&kind==='orb'){
+      glow(c,0,0,r+12,r+11,flame);
+      for(let j=-2;j<=2;j++){
+        const h=j*r*.39;
+        shard(c,0,h,-27+7*sin(t*.34+j),h*.5,7,j%2?flame:crimson);
+      }
+      oval(c,0,0,r+1,r+1,ink);
+      arc(c,0,0,r,r,gold,t*.14,5.8,2);
+      quiet(c,0,0);
+    } else if(id==='leo'&&(kind==='bullet'||kind==='shell'||kind==='blast')) {
       const r=p.r;
       glow(c,-8,0,r*2+8,r,gold);
       shard(c,0,0,-22-2*r,0,r*1.24,flame);
@@ -1951,6 +2077,28 @@
     if(e.route==='M') return launcher(c,e,k);
     c.scale(e.face,1);
     if(e.aim)c.rotate(e.aim);
+    if(e.variant==='knee'){
+      const x=48-4*ease(k),y=-11*ease(k*3);
+      crescent(c,8,2,48,34,1.41,-2.03,4,k,mint,white);
+      for(let i=0;i<2;i++) {
+        const u=x-4*i,v=y+6+4*i;
+        shard(c,u,v,-13,21,3,i?mint:gold);
+      }
+      star(c,x+3,y,10*(1-k),12*(1-k),white);
+      return;
+    }
+    if(e.route==='P'&&e.id==='tony'){
+      const r=16+(e.reach-16)*ease(k*2);
+      for(let i=-2;i<=2;i++) {
+        const a=i*.42;
+        const x=r*cos(a),y=r*.68*sin(a);
+        bolt(c,16,-7,x,y,e.age+i,crimson);
+        if(i%2===0)cross(c,x,y,6,crimson);
+      }
+      arc(c,0,0,r,r*.68,crimson,-1.1,2.2,3);
+      arc(c,0,0,r,r*.68,white,-1.1,2.2);
+      return;
+    }
     if(e.route==='AJ'||e.route==='AK') {
       const strong=e.route==='AK',col=colors[e.id];
       const a=strong?-1.73:1.65;
@@ -2032,7 +2180,8 @@
   const stageLights=[
     ['#ffb739','#d45413','#673e48'], ['#63ffff','#0099d9','#13508c'],
     ['#fff158','#f66a27','#863961'], ['#78caff','#425cf3','#304683'],
-    ['#92ffad','#00bc82','#116452'], ['#ffc4ff','#cb49ff','#752882']
+    ['#92ffad','#00bc82','#116452'], ['#ffc4ff','#cb49ff','#752882'],
+    ['#72ffeb','#008abf','#25427d']
   ];
   function emitter(c,stage,t,pal) {
     const [light,core,metal]=pal;
@@ -2061,6 +2210,17 @@
       box(c,-1,-2,3,3,white);
       const age=t%47;
       arc(c,1+2*cos(t*.14),-10-age*.27,1,1,light);
+    } else if(stage===6) {
+      // Mortarboard beacons against the bright campus sky.
+      box(c,-6,-2,13,9,ink);box(c,-4,0,9,5,metal);
+      box(c,-3,2,7,2,light);
+      for(let j=-4;j<=4;j++) {
+        const w=9-2*abs(j);
+        box(c,-w,j-3,2*w+1,1,ink);
+        if(w>2)box(c,2-w,j-3,2*w-3,1,j<0?light:core);
+      }
+      line(c,0,-3,7,-2,gold);line(c,7,-2,7,3,gold);
+      box(c,6,3,4,5,ink);box(c,7,4,2,3,gold);
     } else {
       diamond(c,0,0,7,ink);
       diamond(c,0,0,5,core,light);
@@ -2075,12 +2235,87 @@
       star(c,0,0,2,3,white);
     }
   }
-  function stageElement(c,stage,p,t) {
+  // A rail and twin lift jets distinguish walkable decks from reflectors.
+  function liftDeck(c,p,t,pal) {
+    const [light,core,metal]=pal,r=p.half;
+    if(p.travel) {
+      const start=p.home-round(p.x)-p.travel,end=start+p.travel*2,alpha=c.globalAlpha;
+      c.globalAlpha*=.56;
+      for(let x=start;x<=end;x+=9) {
+        box(c,x,3,5,3,ink);box(c,x+1,4,3,1,light);
+      }
+      for(const x of [start,end])diamond(c,x,4,3,ink,light);
+      c.globalAlpha=alpha;
+    }
+    for(let y=-2;y<12;y++){
+      const w=r-max(0,y-3);
+      box(c,-w,y,w*2+1,1,ink);
+      if(y>=2&&y<10)box(c,2-w,y,w*2-3,1,y<4?'#797a9b':metal);
+    }
+    box(c,1-r,0,r*2-1,2,core);
+    box(c,1-r,0,r*2-1,1,light);
+    for(const s of [-1,1]) {
+      const x=(r-15)*s,jet=7+round(2*sin(t*.31+s));
+      box(c,x-7,8,14,6,ink);box(c,x-5,10,10,2,light);
+      glow(c,x,15,10,10,core);
+      for(let i=-1;i<=1;i++)shard(c,x+3*i,14,0,jet-abs(i)*4,3,i?core:light);
+      box(c,x-1,14,2,3,white);
+      for(let i=0;i<3;i++) {
+        const u=s*(r-8-i*5);
+        line(c,u,5,u-2*s,8,ink,3);
+        line(c,u,5,u-2*s,8,i===1?gold:light);
+      }
+      for(let i=0;i<2;i++)box(c,s*(r-4-i*7)-2,-1,4,2,white);
+    }
+  }
+  function glove(c,x,y,col) {
+    // Tiny upright fist for the light-attack button on both input schemes.
+    box(c,x-4,y-1,9,4,col);box(c,x-2,y+3,6,1,col);
+    for(let j=-1;j<=1;j++)box(c,x-1+3*j,y-4,2,3,col);
+    const crease=col===ink?gold:ink;
+    box(c,x-4,y,4,1,crease);box(c,x-1,y+1,1,1,crease);
+    box(c,x+4,y-3,1,2,col);
+  }
+  function padIndicator(c,p,t,pal,fighters) {
+    const [light,core,metal]=pal;
+    const y=p.kind==='spring'?13:9;
+    const standing=fighters.find(f=>f.pad===p&&f.padTimer)||fighters.find(f=>f.pad===p);
+    const timer=standing?.padTimer||0,ready=!p.cd;
+    const rim=ready&&standing?timer?gold:light:metal;
+    box(c,-17,y-6,35,12,ink);
+    box(c,-15,y-7,31,15,ink);
+    box(c,-15,y-6,31,1,rim);
+    if(ready) {
+      const col=standing?white:light;
+      if(timer)box(c,-13,y-4,11,9,gold);
+      glove(c,-7,y,timer?ink:col);
+      glove(c,8,y,timer&&t%10<5?gold:col);
+      for(const s of [-1,1])line(c,-1,y+2*s,1,y,standing?gold:core,2);
+      if(standing)for(const s of [-1,1]) {
+        const x=s*(19+round(2+2*sin(t*.26)));
+        for(const v of [-1,1]){
+          line(c,x,y,x+s*4,y+v*3,ink,4);
+          line(c,x,y,x+s*4,y+v*3,timer?gold:light,2);
+        }
+      }
+    } else {
+      arc(c,0,y,4,4,metal);
+      arc(c,0,y,4,4,light,-PI/2,TAU*(1-p.cd/p.cdMax));
+      line(c,0,y,0,y-2,white);box(c,0,y,3,1,white);
+      for(const s of [-1,1])box(c,s*10-1,y,3,1,metal);
+    }
+    const progress=ready?(timer?timer/24:1):1-p.cd/p.cdMax;
+    box(c,-14,y+5,29,2,metal);
+    box(c,-14,y+5,29*progress,2,timer?gold:standing?light:core);
+  }
+  function stageElement(c,stage,p,t,fighters) {
     const pal=stageLights[stage]||stageLights[0], [light,core,metal]=pal;
     const r=p.half, w=r*2;
     c.save();
     c.translate(round(p.x),round(p.y));
-    if(p.kind==='spring') {
+    if(p.kind==='platform') {
+      liftDeck(c,p,t,pal);
+    } else if(p.kind==='spring') {
       // Recess the jump pad into the common deck, with a running light
       // on the lip and three upward chevrons visible beyond a fighter's feet.
       oval(c,0,3,r+5,6,'#08071dbb');
@@ -2127,12 +2362,13 @@
       }
       diamond(c,0,0,3,light);
     }
+    if(p.cdMax)padIndicator(c,p,t,pal,fighters);
     c.restore();
   }
 
   class BattleFX {
-    static drawElements(c,stage,elements,t=0) {
-      for(const p of elements)stageElement(c,stage,p,reduced?0:t);
+    static drawElements(c,stage,elements,t=0,fighters=[]) {
+      for(const p of elements)stageElement(c,stage,p,reduced?0:t,fighters);
     }
 
     constructor(colors) {
@@ -2140,6 +2376,7 @@
       this.palettes=colors.map(palette);
       this.items=[];
       this.dazeAt=[0,0];
+      this.controlSpan=[{},{}];
       this.time=0;
     }
     add(type,x,y,life,color,extra={}) {
@@ -2200,8 +2437,16 @@
             this.scatter(x,y,6,[light,core,white],3,.1);
             break;
           }
-          case 'daze':
-            this.dazeAt[owner]=this.time;
+          case 'pulse': {
+            const [light,core]=stageLights[duel.stage]||stageLights[0];
+            this.add(type,x,y,19,light,{core,radius:e.radius,front:false});
+            this.scatter(x,y,12,[light,white,gold],4,-.12);
+            break;
+          }
+          case 'daze': case 'mute': case 'bind':
+            this.controlSpan[owner][type]=e.duration;
+            if(type==='daze')this.dazeAt[owner]=this.time;
+            else this.scatter(f.x,f.y-(type==='mute'?74:15),7,[type==='mute'?crimson:rose,white],3,.04);
             break;
           case 'jump':
           case 'land':
@@ -2213,7 +2458,7 @@
             }
             break;
           case 'attack':
-            if(move==='special'&&e.route!=='Q') this.add('cast',x,y,10,color,{...pos,front:false,ultra:false});
+            if(move==='special'&&e.route!=='Q'&&e.route!=='P')this.add('cast',x,y,10,color,{...pos,front:false,ultra:false});
             if(e.airSuper) this.add('lift',x,y,18,colors[id],{front:false});
             break;
           case 'slip':
@@ -2271,6 +2516,10 @@
             break;
           case 'fire': {
             if(kind==='gravity'||kind==='beacon') break;
+            if(e.route==='P'&&kind==='singularity'){
+              this.add('gravityLock',x,y,15,rose,{front:false});
+              break;
+            }
             const aim=f.aim||0;
             const barrel=id==='leo'?53:41;
             const mx=f.x+face*barrel*cos(aim),my=f.y-42+barrel*sin(aim);
@@ -2334,10 +2583,11 @@
 
     draw(c,duel,front) {
       const t=this.time;
-      if(!front&&duel.elements)BattleFX.drawElements(c,duel.stage,duel.elements,t);
+      if(!front&&duel.elements)BattleFX.drawElements(c,duel.stage,duel.elements,t,duel.fighters);
       let shaded=false;
       for(const f of duel.fighters) {
         if(f.route==='Q'&&f.action)rush(c,f,f.action.time,front);
+        if(!front&&f.route==='P'&&f.action)orbitPower(c,f,duel.fighters[1-f.side]);
         if(f.action?.name!=='ultimate') continue;
         if(!front&&!shaded) {
           const k=pulse(f.action.time+1,0,f.action.def.length,9);
@@ -2356,6 +2606,24 @@
         c.translate(round(e.x),round(e.y));
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
+          case 'gravityLock': gravityLock(c,12+a); break;
+          case 'pulse': {
+            const r=e.radius*ease(k+.06);
+            c.globalAlpha*=fade;
+            arc(c,0,0,r,r*.19,e.core,0,TAU,5);
+            arc(c,0,0,r,r*.19,white,0,TAU,2);
+            for(const s of [-1,1]) {
+              c.save();c.scale(s,1);
+              arc(c,0,0,r,r*.69,color,-1.36,1.39,4);
+              arc(c,0,0,r-2,r*.69,white,-1.28,1.19,2);
+              if(!reduced)for(let j=0;j<4;j++) {
+                const x=r*cos(j*.25),y=-r*.69*sin(j*.25);
+                shard(c,x,y,-27*fade,7*j*fade,4,color);
+              }
+              c.restore();
+            }
+            break;
+          }
           case 'bounce': case 'spring': {
             const jump=e.type==='spring',d=reduced?6:round(24*ease(k));
             const p=e.element;
@@ -2570,7 +2838,11 @@
         c.restore();
       }
       if(front)for(const f of duel.fighters) {
-        if(f.daze)dazed(c,f,t-this.dazeAt[f.side]);
+        if(f.daze)dazed(c,f,t-this.dazeAt[f.side],this.controlSpan[f.side].daze);
+        if(f.pose!=='ko'&&f.pose!=='win') {
+          if(f.bind)bound(c,f,this.controlSpan[f.side],t);
+          if(f.mute||f.silence)silence(c,f,this.controlSpan[f.side]);
+        }
         if(f.aiming)sight(c,f,t,f.side===1&&duel.fighters[0].aiming,duel.elements);
       }
     }
