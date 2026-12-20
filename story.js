@@ -18,11 +18,11 @@ window.campaignText=()=>{
    '斯佳丽曾改变一颗卫星的轨道，救下整座城市。如今她在模拟舱里重建了白洞的引力场。你能在她改变星轨时守住对接口吗？',
    'Scarlett once saved a city by changing a satellite\'s orbit. In a simulation of the White Hole, defend the docking port as she shifts the orbits around you.')],
   ['白洞边缘',8,pick(
-   '救生舱的防卫机器人拒绝对接。它认得佐伊，还会用她表哥艾克斯的招式。舱外的检修口上，印着「方舟意识芯片」的标记。',
-   'The pod\'s sentry refuses to dock. It recognizes Zoe and fights just like her cousin Eikks. A service panel bears the words “Ark Consciousness Chip.”')],
+   '救生舱的防卫机器人拒绝对接。它认得佐伊，还会用她表哥X的招式。舱外的检修口上，印着「方舟意识芯片」的标记。',
+   'The pod\'s sentry refuses to dock. It recognizes Zoe and fights just like her cousin X. A service panel bears the words “Ark Consciousness Chip.”')],
   ['大学城',4,pick(
-   '艾克斯失踪前，曾借走两台计时器测试意识芯片。杰西卡把它们装在箭靶两侧，请你帮她复核当年的数据。',
-   'Eikks borrowed two timers to test the consciousness chip before he vanished. Jessica has mounted them beside the targets at Atlas University. Help her check his readings.')]
+   'X失踪前，曾借走两台计时器测试意识芯片。杰西卡把它们装在箭靶两侧，请你帮她复核当年的数据。',
+   'X borrowed two timers to test the consciousness chip before he vanished. Jessica has mounted them beside the targets at Atlas University. Help her check his readings.')]
  ].map(([name,foe,story])=>[t(name),foe,story]);
  const alternateStories=pick([
   '托尼·李奉命清空船坞，给搜救队腾出泊位。凯恩斯的回收设备还没卸完，他挡在吊车前要求再给五分钟。',
@@ -30,7 +30,7 @@ window.campaignText=()=>{
   '「重力」号准备试航。约翰·潘负责登船演练，他要试试船员能否在狭窄的气闸里挡住闯入者。',
   '医院船正在过门。山姆波尔要求优先放行一船救援物资，米多士没有让开。',
   '斯佳丽发现两条航迹都经过陨石带。凯恩斯在模拟舱里扮演受困的船员，测试遭遇撞击时能否安全脱身。',
-  '救生舱的防卫机器人拒绝让人接近。潘调出艾克斯教授留下的训练程序，与模拟对手交手，寻找防卫程序的弱点。',
+  '救生舱的防卫机器人拒绝让人接近。潘调出X教授留下的训练程序，与模拟对手交手，寻找防卫程序的弱点。',
   '莉莉带来了海沟的观测记录。她和杰西卡约在大学操场对射，让两套计时器同时记录箭矢落地的瞬间。'
  ],[
   'Tony Lee has orders to clear a berth for the rescue ships. Cairns still has equipment to unload. He plants himself in front of the crane and asks for five more minutes.',
@@ -38,7 +38,7 @@ window.campaignText=()=>{
   'The Gravity is about to launch. John Pan is running a boarding drill. Can the crew stop an intruder in a narrow airlock?',
   'The hospital ship is entering the gate. Samplè demands priority for a freighter carrying relief supplies. Mitos holds his ground.',
   'Both routes cross an asteroid belt. Cairns plays a stranded sailor in Scarlett\'s simulator. Can he break free after a collision?',
-  'The sentry will not let anyone near the pod. Pan loads Professor Eikks\'s training program. A bout against the simulation might reveal a weakness.',
+  'The sentry will not let anyone near the pod. Pan loads Professor X\'s training program. A bout against the simulation might reveal a weakness.',
   'Lily brought the trench logs to campus. She and Jessica will shoot at the same target while two timers record the moment the arrows strike.'
  ]);
  const factionNotes=pick([

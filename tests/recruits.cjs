@@ -11,7 +11,9 @@ function play(id,side,foe,moves,gap=44) {
   a.energy=100;
   b.x=a.x+a.face*gap;
   const hits=[];
-  for(let t=0;t<165;t++){
+  // Leoni's aerial follow-up now includes six floor passes before the slam.
+  const duration=id==='leoni'?215:165;
+  for(let t=0;t<duration;t++){
     const keys=moves.get(t)||{};
     const events=side?d.step({},{...keys,left:keys.right,right:keys.left}):d.step(keys);
     for(const e of events)if(e.type==='hit')hits.push(e);

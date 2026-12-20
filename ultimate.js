@@ -71,6 +71,26 @@ function draw(c,{h,p,t},still){
  fade.addColorStop(0,'#030218');fade.addColorStop(1,'#08052300');
  rect(0,75,84,212,fade);
  for(let k=0;k<5;k++)rect((k*71+tick*6)%410-91,89+k*43,78,1,accent+'44');
+ if(h.id==='leoni') {
+   // A shoal breaking the surface foreshadows the giant fish.
+   shape('#09396cd9',0,250,58,268,145,262,211,274,299,232,299,285,0,285);
+   for(let i=0;i<3;i++){
+     const x=((tick*4+337-49*i)%360)-44;
+     const y=263+i*6-12*Math.sin(x*.028);
+     c.save();c.translate(Math.round(x),Math.round(y));
+     c.rotate(-.32*Math.cos(x*.028));c.scale(1-i*.22,1-i*.22);
+     shape(accent,-20,-8,-8,-3,1,-8,16,-6,23,0,15,6,1,7,-8,3,-20,8,-16,0);
+     shape('#a0ffff',-9,0,7,-5,18,-4,22,0,12,-1,6,2);
+     shape('#2272bc',-8,1,1,3,15,2,8,6,3,6,-3,10,-2,5);
+     rect(14,-3,3,3,'#091437');
+     rect(-32,0,10,1,'#c9ffff');rect(-26,-5,4,2,'#5cccf9');
+     c.restore();
+   }
+   for(let k=0;k<19;k++) {
+     const x=(17*k+tick*2)%302;
+     rect(x,278+4*Math.sin(x*.051),6+k%11,1+k%2,k%3?'#30bce0':'#a5fffd');
+   }
+ }
  if(!still&&t<13)rect(0,75,360,210,'rgba(255,248,255,'+clamp((13-t)/14)+')');
  c.restore();
  shape(accent,345,75,354,75,282,285,273,285);

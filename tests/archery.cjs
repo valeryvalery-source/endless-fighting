@@ -34,7 +34,7 @@ for(const id of ['jessie','lily']){
   const parried=draw(id,220,'parry');
   assert(parried.some(e=>e.type==='parry'));
   const returned=parried.find(e=>e.type==='hit');
-  assert(returned.owner===1&&returned.damage===14&&!returned.rangeBonus);
+  assert(returned.owner===1&&returned.damage===20&&returned.returns===1&&!returned.rangeBonus);
 }
 
 // A high arc can return from above the screen and bank off a side mirror.

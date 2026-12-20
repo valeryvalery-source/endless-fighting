@@ -23,9 +23,9 @@ const num=(key,max,def=0)=>Math.max(0,Math.min(max,parseInt(get(key,def),10)||0)
 let campusCleared=get('campusCleared','0')==='1',campusFrom=0;
 let page='home',modal='',versus=false,selected=[Math.max(0,heroes.findIndex(h=>h.id===get('fighter','pan'))),1],active=0,unlocked=num('cleared',6),
  stage=0,choice=0,muted=get('muted','0')==='1',stageArt=new Image(), clock=0,toastTimer;
-stageArt.src='arenas.webp';
+stageArt.src='arenas.webp?v=ac2de';
 const campusArt=new Image();
-campusArt.src='campus.webp';
+campusArt.src='campus.webp?v=ac2de';
 // Custom matches keep the same stages and scoring with either kind of opponent.
 let cpuOpponent=false;
 let station=null;
@@ -129,6 +129,12 @@ function abilityNotes(h){
  const {tip,power}=guide(h);
  return tr(tip)+(power?'<br><strong>'+tr(power.name)+' · '+power.cd/60 +pick(' 秒冷却','s cooldown')+'</strong> '+tr(power.desc):'');
 }
+function linkNotes(h,p=0,replay=false){
+ const link=SkillLinks[h.id],actions='JKLUQE';
+ const local=s=>s.replace(/\b[JKLUQE]\b/g,k=>hints[p][4+actions.indexOf(k)]);
+ return '<section class="link-notes">'+(replay?tag('linkDemo',pick('演示','Play')+icon('next'),'link-play'):'')+'<strong>'+pick(...link.name)+'</strong> '+
+   '<b>'+local(link.keys)+'</b><p>'+local(pick(...link.desc))+'</p></section>';
+}
 const playerKeys=(code,p)=>[...code].map(k=>hints[p][4+'JKLU'.indexOf(k)]);
 const keyRow=(code,p)=>playerKeys(code,p).map(kb).join('<i>›</i>');
 function soloDetail(h,book){
@@ -203,13 +209,24 @@ function openGuide(p,fromPause=false,ruler=fromPause&&duel.fighters[p].rulerMode
  const weapon=base.ruler?(ruler?pick('长钢尺','Steel Ruler'):pick('指令手枪','Command Pistol')):h.weapon;
  showModal('lab','<header class="coach-head"><h2>'+h.name+'</h2>'+swap+tag('air'+p,pick('搓招与空追 ','Air combos ')+icon('next'),'air-link')+'</header><div class="lesson" style="--accent:'+h.color+'"><div class="training">'+
  '<canvas width="292" height="151"></canvas><div class="sequence"></div><div class="tech"></div><div class="effect"></div><div class="try-input">'+pick('试招 ','Try ')+[...'JKL'].map((k,n)=>tag('try'+k,labels[n+4]+' '+hints[p][n+4])).join('')+'</div></div>'+
- '<div class="routes-list"><strong>'+(ruler?tr('兵器'):category(h))+'　·　'+weapon+(g.power?'　'+kb(hints[p][8])+' '+tr('异能'):'')+'</strong><p>'+abilityNotes(h)+'</p>'+
+ '<div class="routes-list"><strong>'+(ruler?tr('兵器'):category(h))+'　·　'+weapon+(g.power?'　'+kb(hints[p][8])+' '+tr('异能'):'')+'</strong><p>'+abilityNotes(h)+'</p>'+linkNotes(h,p,true)+
  g.combos.map((q,i)=>tag('route'+i,'<span>'+tr(q.name)+'</span><span>'+keyRow(q.keys,p)+'</span>')).join('')+
  '</div></div>'+(fromPause&&station?'<div class="pin-choice">'+tag('pinCombo',tr('练习这套连招'),'primary')+tag('close',tr('返回'))+'</div>':tag('close',fromPause?tr('返回暂停菜单'):tr('返回选角'),'primary')));
  lab={p,h,g,ruler,fromPause,maxKeys:Math.max(...g.combos.map(q=>q.keys.length)),canvas:$('.training canvas'),keys:$('.sequence'),tech:$('.tech'),idx:-1};
- playRoute(route);
+ if(fromPause&&station?.link&&!ruler)playLink();
+ else playRoute(route);
+}
+function playLink(){
+ const {h,p}=lab;
+ lab.manual=false;lab.link=true;lab.started=performance.now();
+ lab.display=new Exhibition(lab.canvas,h,{combo:'link',link:true,period:155});
+ lab.keys.innerHTML=LinkReplays[h.id].slice(1).map(([k])=>kb(hints[p][4+'JKLUQE'.indexOf(k)])).join('<i>›</i>');
+ lab.steps=$$('.sequence kbd');
+ $('.effect').textContent=pick('按键亮起时出招','Watch the highlighted inputs');
+ $$('.routes-list button').forEach(el=>el.classList.toggle('active',el.dataset.action==='linkDemo'));
 }
 function playRoute(idx){
+ lab.link=false;
  const q=lab.g.combos[idx];
  lab.manual=false;lab.idx=idx;lab.started=performance.now();
  lab.display=new Exhibition(lab.canvas,lab.h,{combo:q.keys,ruler:lab.ruler,period:155});
@@ -222,9 +239,10 @@ function displayKeys(idx){
  lab.steps=$$('.sequence kbd');
  lab.tech.textContent=tr(q.name);
  $('.effect').textContent=tr(q.desc);
- $$('.routes-list button').forEach((el,n)=>el.classList.toggle('active',idx===n));
+ $$('.routes-list button').forEach(el=>el.classList.toggle('active',el.dataset.action==='route'+idx));
 }
 function tryStrike(k){
+ if(lab.link)playRoute(Math.max(0,lab.idx));
  const t=performance.now();
  if(!lab.manual||t-lab.lastTap>710||lab.complete||lab.typed.length>=lab.maxKeys){
    lab.manual=true;lab.hits=0;lab.typed='';lab.complete='';lab.started=t;
@@ -245,6 +263,14 @@ function labFrame(t){
  const [f,target]=lab.display.duel.fighters,route=lab.g.combos[lab.idx];
  const damage=target.maxHp-target.hp;
  const stats=damage?'　'+damage+pick(' 伤害',' DMG'):'';
+ if(lab.link){
+  const frames=LinkReplays[lab.h.id];
+  lab.steps.forEach((el,n)=>el.classList.toggle('lit',tick>=17+frames[n+1][1]));
+  setText(lab.tech,pick(...SkillLinks[lab.h.id].name)+stats);
+  if(lab.display.linked)setText($('.effect'),pick('联动成功','Linked!'));
+  else setText($('.effect'),pick('按键亮起时出招','Watch the highlighted inputs'));
+  return;
+ }
  if(!manual){
   lab.steps.forEach((el,n)=>el.classList.toggle('lit',tick>=17+n*10));
   setText(lab.tech,tr(route.name)+(f.combo>0?'　'+f.combo+' HIT':'')+stats);
@@ -310,6 +336,9 @@ function stageMenu(){
  '<strong>'+(campus?tr('支线对手'):stage===5?tr('最终对手'):tr('对手'))+'　'+heroName(opponent(stage))+'</strong><p>'+story+'</p>')+
  '</div><div class="foot">'+tag('start',pick('开始战斗 ','Fight ')+icon('next'),'primary')+'</div></div>';
  $$('.landscape canvas').forEach((canvas,i)=>{
+  const wall=Bumpers.data[i],button=canvas.closest('button');
+  button.title=stages[i][0]+' · '+pick(wall[0]+'（'+wall[2]+'）',wall[1]+' ('+wall[3]+')');
+  button.setAttribute('aria-label',button.title);
   BattleFX.drawElements(canvas.getContext('2d'),i,Duel.stageElements(i,true));
  });
 }
@@ -317,6 +346,31 @@ function showModal(type,content){
  modal=type;overlay.hidden=false;overlay.innerHTML='<div class="panel '+type+'">'+content+'</div>';
  for(let item of [menu,$('#battle'),$('#home'),backBtn,$('#toolbar')])item.inert=true;
  const focus=overlay.querySelector('button');if(focus)focus.focus({preventScroll:true});
+}
+let disc=0,playing=false;
+function showMusic(){
+ clearTimeout(speakerTimer);opening.stop();
+ showModal('jukebox','<header><h2>'+tr('战斗曲库')+'</h2>'+tag('close',icon('back')+tr('返回'))+'</header>'+
+  '<div class="mix"><div class="album"><div class="sleeve"></div><div class="liner"></div></div>'+
+  '<div class="track-grid">'+heroes.map(h=>'<button data-action="disc'+h.i+'" aria-label="'+h.name+'" title="'+h.name+'">'+
+   portrait(h.i)+'<small>'+digits(h.i+1)+'</small></button>').join('')+'</div></div>'+
+  '<div class="listen">'+tag('rewind',icon('back')+tr('上一位'))+tag('listen','')+tag('forward',tr('下一位')+icon('next'))+'</div>');
+ selectDisc(selected[0],!muted);
+}
+function selectDisc(index,start=true){
+ disc=(index+heroes.length)%heroes.length;playing=start;
+ const h=heroes[disc],track=sound.music[h.id],panel=$('.jukebox');
+ panel.style.setProperty('--accent',h.color);
+ panel.classList.toggle('playing',start);
+ $$('.track-grid button').forEach((el,i)=>el.setAttribute('aria-pressed',i===disc));
+ $('.sleeve').innerHTML=portrait(h.i)+'<div class="vinyl"><i></i></div>';
+ $('.liner').innerHTML='<small>TRACK '+digits(disc+1)+'　/　'+track.bpm+' BPM</small><strong>'+pick(track.zh,track.en)+'</strong>'+
+  '<span>'+h.name+'</span>'+linkNotes(h);
+ $('[data-action=listen]').innerHTML=start?icon('pause')+tr('暂停'):icon('sound')+pick('试听','Play');
+ if(start){
+  if(muted){sound.enable(true);sound.unlock()}
+  sound.scene('preview',h.id);
+ }else sound.scene('off');
 }
 function hideModal(){
  overlay.hidden=true;modal='';overlay.innerHTML='';
@@ -335,11 +389,17 @@ function help(){
   ['Move','Jump / Chase','Down / Guard','Light','Charge Heavy','Skill','Super','Weapon','Swap weapon','Bow aim','Grab / Throw']);
  const notes=[
   pick(
-   "<strong>弹反</strong>　用刀剑、巨剪或长钢尺，在受击前按 Q 或 5。弹反成功会击晕对方 0.5 秒，按重击可追击。被弹回的投掷物沿原路飞回，连反射板上的折角也会保留。",
-   "<strong>Parry</strong> With a blade, shears or ruler, press Q or 5 just before impact to stun the attacker for 0.5s. Follow with Heavy. Projectiles retrace their flight, including any bounces."),
+   "<strong>连续弹反</strong>　第一次用刀剑、巨剪或钢尺，受击前按 Q 或 5。成功后对手眩晕 0.5 秒，投掷物沿原路返回。从第二次起，所有人都能在回弹物抵达前按 Q 或 5 再弹回，即使还在弹反眩晕中。每次增加初速的 25% 和基础伤害的 20%，至少多 1 点伤害。",
+   "<strong>Volley</strong> Press Q or 5 with a blade, shears or ruler just before impact. A parry stuns for 0.5s. Returning objects retrace their path. Any fighter can parry one back, even during parry stun. Each return adds 25% of base speed and 20% of base damage, at least 1 HP."),
   pick(
-   "<strong>艾克斯</strong>　按 E 或 6 切换星陨巨剑和手枪。巨剑出招慢、距离远，轻击突刺，重击劈砍。剑身无法被弹反，命中防御时有 75% 概率破盾并击晕 0.5 秒。手枪轻击单发，重击散射。",
-   "<strong>Eikks</strong> E or 6 swaps between the Starfall Greatsword and pistol. The slow, long-reaching thrust and cleave cannot be parried. Each sword hit has a 75% chance to break guard and stun for 0.5s. The pistol fires single shots or a heavy spread."),
+   "<strong>场边装置</strong>　重击或把人平抛到墙上，撞碎装置可追加伤害，反弹后能追击。撞墙前 8 帧内重新点防御可以受身，眩晕或束缚时除外。贴墙且抓不到人或箱子时，按 H 或 7 蹬墙。",
+   "<strong>Breakaway walls</strong> Smash rivals into a wall with a Heavy or horizontal throw. Chase the bounce. Tap Guard in the last 8 frames before impact to recover unless stunned or bound. Use H or 7 by a wall with nothing to grab to vault off it."),
+  pick(
+   "<strong>场地差异</strong>　每侧独立修复，耗时 6 秒。"+Bumpers.data.map((v,i)=>stages[i][0]+' · '+v[0]+'（'+v[2]+'）').join('。')+'。',
+   "<strong>Wall bonuses</strong> Each side repairs in 6s. "+Bumpers.data.map((v,i)=>stages[i][0]+' · '+v[1]+'  '+v[3]).join('. ')+'.'),
+  pick(
+   "<strong>X</strong>　按 E 或 6 切换星陨巨剑和手枪。巨剑出招慢、距离远，轻击突刺，重击劈砍。剑身无法被弹反，命中防御时有 75% 概率破盾并击晕 0.5 秒。手枪轻击单发，重击散射。",
+   "<strong>X</strong> E or 6 swaps between the Starfall Greatsword and pistol. The slow, long-reaching thrust and cleave cannot be parried. Each sword hit has a 75% chance to break guard and stun for 0.5s. The pistol fires single shots or a heavy spread."),
   pick(
    "<strong>山姆波尔</strong>　按 E 或 6 切换指令手枪和长钢尺。两种武器共用头像下的三格油彩，每命中一招点亮一格，连射只算一招。集满后钢尺从天而降，看到落点标记可走开、防御或弹反。",
    "<strong>Samplè</strong> E or 6 swaps between pistol and steel ruler. Both fill the three paint marks on her portrait. Each landed move counts once, even a burst. When full, a ruler drops on the marked spot. Step away, block or parry it."),
@@ -365,8 +425,8 @@ function help(){
    "士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。",
    "Mitos uses a close-range Knee Strike on the ground without spending ammo. Psyche fighters have a unique power on Q or 5. It costs no Stars."),
   pick(
-   "攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。艾克斯按当前武器计算。",
-   "Dealing or taking damage builds Super meter 25% faster for Psyche fighters and 25% slower for gunners. For Eikks, this depends on his weapon."),
+   "攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。X按当前武器计算。",
+   "Dealing or taking damage builds Super meter 25% faster for Psyche fighters and 25% slower for gunners. For X, this depends on his weapon."),
   pick(
    "<strong>防御</strong>　按住防御可完全挡住子弹和炮弹。普通刀剑和巨剪的近身攻击每次有 25% 的概率破盾，造成完整伤害。",
    "<strong>Guard</strong> Hold Guard to block bullets and shells completely. Standard blades and shears have a 25% chance to break guard and deal full damage."),
@@ -418,6 +478,9 @@ function resume(){
  hideModal();clearInputs();sound.scene('battle');last=performance.now();acc=0;
 }
 function back(){
+ if(modal==='jukebox'){
+  sound.scene('menu');sound.enable(!muted);hideModal();featureHero(lead);return;
+ }
  if(theater){leaveTheater();return}
  if(modal==='faction'||modal==='dossier'){hideModal();return}
  if(modal==='dojo'){dojo=null;opening.stop();clearInputs()}
@@ -436,6 +499,13 @@ function back(){
 }
 function action(a){
  sound.unlock();
+ if(a==='tracks'){showMusic();return}
+ if(modal==='jukebox'&&a!=='close'&&a!=='back'){
+   if(a.startsWith('disc'))selectDisc(+a.slice(4));
+   if(a==='listen')selectDisc(disc,!playing);
+   if(a==='forward'||a==='rewind')selectDisc(disc+(a==='forward'?1:-1));
+   return;
+ }
  if(a==='language'&&page==='home'){
    I18n.toggle();
    heroes=I18n.cast;
@@ -465,7 +535,8 @@ function action(a){
    const next=order.find(h=>guide(h).system===target);
    if(next)pickHero(next.i);return;
  }
- if(a==='labSwap'){sound.play('move');openGuide(lab.p,lab.fromPause,!lab.ruler,lab.idx);return}
+ if(a==='linkDemo'){sound.play('move');playLink();return}
+ if(a==='labSwap'){sound.play('move');openGuide(lab.p,lab.fromPause,!lab.ruler,Math.max(0,lab.idx));return}
  if(a.startsWith('air')){openDojo(+a[3],lab?.ruler);return}
  if(a.startsWith('do')&&dojo){clearInputs();dojo.command(a);return}
  if(a.startsWith('guide')){
@@ -504,7 +575,7 @@ function action(a){
  case 'playHero':versus=false;active=0;stage=Math.min(5,unlocked);to('stages');break;
  case 'pick':if(station)startMatch();else to('stages');break;
  case 'pinCombo':
-  station.route=lab.idx;station.ruler=lab.ruler;lab=null;station.fromField=false;
+  station.link=lab.link;station.route=Math.max(0,lab.idx);station.ruler=!lab.link&&lab.ruler;lab=null;station.fromField=false;
   station.completed=0;station.far=false;station.guard=false;
   resume();resetPost(false);break;
  case 'stationGuide':
@@ -581,6 +652,9 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(modal){
+  if(modal==='jukebox'&&(code==='ArrowLeft'||code==='ArrowRight'||code==='Space')){
+   e.preventDefault();action(code==='Space'?'listen':code==='ArrowLeft'?'rewind':'forward');return;
+  }
   if(modal==='dossier'&&(code==='ArrowRight'||code==='ArrowLeft')){
     e.preventDefault();readBio(code==='ArrowRight'?1:-1);return;
   }
@@ -654,8 +728,8 @@ function makePad(p,h=team[p]){
 }
 function updateInteractPad(d,p){
  const f=d.fighters[p],target=f.carry?'throw':d.grabTarget?.(f);
- const label=target==='throw'?tr('抛'):target==='crate'?tr('拿'):tr('抓');
- const prompt=target==='throw'?tr('投掷'):target==='crate'?tr('拿箱'):target==='fighter'?tr('抓人'):tr('抓/拿');
+ const label=target==='wall'?pick('蹬','Vault'):target==='throw'?tr('抛'):target==='crate'?tr('拿'):tr('抓');
+ const prompt=target==='wall'?pick('蹬墙','Vault'):target==='throw'?tr('投掷'):target==='crate'?tr('拿箱'):target==='fighter'?tr('抓人'):tr('抓/拿');
  const field=d===duel,button=$((field?'#touch':'.drill-pad')+' .pad'+p+' .t11');
  if(button){
   setText(button,label);
@@ -668,17 +742,20 @@ function updateInteractPad(d,p){
 }
 function updateWeaponPad(d,p){
  const f=d.fighters[p];
- if(!hasSwap(f))return;
  const field=d===duel,root=(field?'#touch':'.drill-pad')+' .pad'+p;
- for(const [key,i,label] of [['q',8,weaponAction(f)],['swap',9,swapLabel(f)]]){
+ const returning=d.canReturn?.(f);
+ const actions=[['q',8,returning?pick('回弹','Return'):weaponAction(f)]];
+ if(hasSwap(f))actions.push(['swap',9,swapLabel(f)]);
+ for(const [key,i,label] of actions){
   const button=$(root+' .t'+i);
   if(button){
    setText(button,label);
+   if(i===8)button.classList.toggle('volley',!!returning);
    const title=(p+1)+'P '+(i===9?labels[9]+' · ':'')+label;
    if(button.ariaLabel!==title)button.ariaLabel=title;
   }
   const hint=field&&$('[data-'+key+'="'+p+'"]');
-  if(hint)setText(hint,label);
+  if(hint){setText(hint,label);if(i===8)hint.classList.toggle('volley',!!returning)}
  }
 }
 window.updateWeaponPad=updateWeaponPad;
@@ -812,6 +889,15 @@ function stationPanel(){
 function pinRoute(){
  const q=weaponGuide(duel.fighters[0]).combos[station.route];
  const row=$('.pin-route');
+ if(station.link){
+  const h=team[0],link=SkillLinks[h.id],codes=LinkReplays[h.id].slice(1);
+  const touchKeys={E:tr('切换武器'),Q:tr('武器动作'),J:tr('轻'),K:tr('重'),L:tr('技'),U:tr('必')};
+  const short=matchMedia('(pointer:coarse)').matches;
+  touchKeys.E=pick('切','E');touchKeys.Q=pick('武','Q');
+  row.innerHTML='<b>'+pick(...link.name)+'</b>'+codes.map(([key])=>kb(short?touchKeys[key]:key)).join('<i>›</i>')+'<span></span>';
+  station.pin={link:true,row,ok:row.querySelector('span')};
+  return;
+ }
  const arrowTip=station.far&&guide(team[0]).system==='bow';
  const sequence=matchMedia('(pointer:coarse)').matches?[...q.keys].map(k=>kb(({J:tr('轻'),K:tr('重'),L:tr('技')})[k])).join('<i>›</i>'):keyRow(q.keys,0);
  row.innerHTML=arrowTip?'<b>' +pick('满弓反弹','Bank shot')+'</b> ↑ 33° / ↑ 24°':
@@ -824,7 +910,11 @@ function updateStation(){
  const status=post.grabbed?tr('被抓住'):post.silence?pick('感化 ','Pacified ')+remaining(post.silence):controlLabel(post)||
    (post.block?tr('格挡'):post.y<303?tr('浮空'):post.stun?tr('受击'):duel.blocking?tr('防御中'):tr('木桩'));
  setText(station.state,status);
- if(station.pin){
+ if(station.pin?.link){
+  const done=clock<station.completed,parry=duel.jabClock>=74&&duel.jabClock<=83&&!duel.blocking;
+  station.pin.row.classList.toggle('complete',done);
+  setText(station.pin.ok,done?'✓':parry?tr('弹反')+'!':'');
+ }else if(station.pin){
   const {q,steps,row,ok}=station.pin,done=clock<station.completed;
   const length=done?q.keys.length:user.route&&q.keys.startsWith(user.route)?user.route.length:0;
   steps.forEach((el,i)=>el.classList.toggle('lit',i<length));
@@ -856,7 +946,14 @@ function beginRound(){
  clearInputs();
  if(practice){
    duel=new TrainingDuel(team[0].id,station.far);
-   if(station.ruler)duel.fighters[0].rulerMode=true;
+   if(station.link){
+    const actor=duel.fighters[0];
+    duel.linkPractice=true;
+    if(!station.far)actor.x=duel.home-LinkReplays[actor.id][0];
+    if(actor.id==='tony')actor.hp-=30;
+    if(actor.id==='nikolaos')actor.ammo-=4;
+   }
+   if(!station.link&&station.ruler)duel.fighters[0].rulerMode=true;
    duel.blocking=station.guard;
    fx=new BattleFX([team[0].color,'#ffb951']);
  }else{
@@ -869,7 +966,8 @@ function beginRound(){
  clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion?118+faceOff:118);shake=flash=zoom=panOffset=0;takes=[];
  callout=[0,0];shout=['',''];trail=[1,1];
  last=performance.now();acc=0;
- sound.scene('battle');
+ impacts=[];cameraScale=1;
+ sound.scene('battle',team[theater?.p||0].id,theater?null:team[1]?.id);
  $('#hud').innerHTML=team.map((h,p)=>'<div class="status side'+p+'">'+portrait(h.i)+
  '<div class="meters"><div class="name"><b>'+sideName(p)+'</b> '+h.name+
  (guide(h).power?'<span class="power-name"></span>':'')+
@@ -927,7 +1025,7 @@ function eventFX(e){
    if((e.type==='hit'||e.type==='block')&&p===0){
     post.struckAt=clock;post.impact=e.damage;
     if(e.damage)station.damage.push({x:post.x,y:post.y,t:clock,value:e.damage,dir:e.face,block:e.type==='block'});
-    if(e.type==='hit'&&station.pin&&e.route===station.pin.q.keys)station.completed=clock+80;
+    if(e.type==='hit'&&station.pin?.q&&e.route===station.pin.q.keys)station.completed=clock+80;
    }
  }
  function banner(msg,n=44){shout[p]=msg;callout[p]=n}
@@ -956,7 +1054,7 @@ function eventFX(e){
   }
   break;
  case 'switch':
-  if(training()&&p===0){station.ruler=e.rulerMode;station.completed=0;pinRoute()}
+  if(training()&&p===0){if(!station.link)station.ruler=e.rulerMode;station.completed=0;pinRoute()}
   banner(f.id==='sample'?tr(e.rulerMode?'长钢尺 · 可弹反':'指令手枪 · 点射'):
    tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
  case 'reload':banner(tr('更换弹匣'),28);break;
@@ -968,8 +1066,29 @@ function eventFX(e){
  case 'drop':callout[p]=0;break;
  case 'pulse':banner(tr('冲击波')+(e.energy?pick(' · 能量 +',' · Meter +')+Math.round(e.energy):''),58);break;
  case 'parry':
-  banner(tr(e.reflected?'弹反 · 原路返回':'弹反 · 眩晕 0.5 秒'));
+  banner(e.reflected?pick('回弹 ×','Return ×')+e.returns+' · '+e.returnDamage+pick(' 伤害',' DMG'):tr('弹反 · 眩晕 0.5 秒'));
   flash=4;zoom=15;shake=6;focusX=f.x;break;
+ case 'link':
+  if(training()&&station.link&&p===0)station.completed=clock+90;
+  banner(pick(...SkillLinks[f.id].name),58);break;
+ case 'groundSmash':
+  shake=Math.max(shake,10+Math.round(e.charge*6));zoom=Math.max(zoom,15);
+  focusX=e.x;break;
+ case 'haul':
+  if(e.phase==='scrape'){shake=5;banner(team[p].ult+' · '+e.leg+'/6',18)}
+  if(e.phase==='toss')banner(pick('抛空','Launch'),30);
+  if(e.phase==='quake'){shake=16;zoom=20;flash=4;focusX=e.x;banner(team[p].ult,45)}
+  break;
+ case 'wallCrash':case 'wallTech':case 'vault':{
+  impacts=impacts.filter(v=>clock-v.start<42);
+  impacts.push({...e,stage:duel.stage,start:clock});
+  if(e.type==='wallCrash'){
+   shake=13;zoom=18;focusX=e.x;
+   const v=Bumpers.data[e.stage];
+   banner(pick(v[0],v[1])+' · '+pick(v[2],v[3]),58);
+  }else banner(e.type==='wallTech'?pick('受身','Recovery'):pick('蹬墙','Wall vault'),24);
+  break;
+ }
  case 'chain':banner(tr(e.name),55);break;
  case 'guardBreak':banner(tr('破盾'),44);shake=Math.max(6,shake);break;
  case 'interrupt':
@@ -1088,6 +1207,7 @@ function grabHint(f,p) {
  const key=matchMedia('(pointer:coarse)').matches?'':hints[p][11]+' ';
  if(f.carry)return key+pick('抛出 ','Throw ')+remaining(f.carry.limit-f.carry.time);
  const target=duel.grabTarget?.(f);
+ if(target==='wall')return key+pick('蹬墙','Vault');
  return target?key+(target==='crate'?tr('拿起货箱'):training()?tr('抓木桩'):tr('抓取对手')):'';
 }
 function padHint(f,p){
@@ -1172,12 +1292,17 @@ function updateHUD(){
   move.classList.toggle('silenced',f.silence>0||!!control);
   const read=f.id==='seer'&&f.orbits&&!cpu&&!f.action?mindRead(other):'';
   const grab=grabHint(f,p);
-  setText(move,f.carry?grab:f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:tr(f.chainName))||padHint(f,p)||grab);
+  const tech=f.wallHit&&!f.daze&&!f.bind;
+  const warning=tech?pick('防御受身','Guard to recover'):duel.canReturn(f)?hints[p][8]+pick(' 回弹',' Return'):'';
+  const link=f.linkTime&&SkillLinks[f.id];
+  const linkHint=link?pick(...link.name)+' '+remaining(f.linkTime):'';
+  setText(move,f.carry?grab:warning|| (f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:'')||linkHint||tr(f.chainName)||padHint(f,p)||grab));
+  if(!cpu)$('#touch .pad'+p+' .t3')?.classList.toggle('volley',!!tech);
   if(!cpu)updateWeaponPad(duel,p);
   if(f.mechanic){
    const role=f.system==='fist'?(f.slipCD?pick('闪步 ','Dodge ')+(f.slipCD/60).toFixed(1)+'s':tr('闪步就绪')):'';
    const charge=f.charging?f.charge:null;
-   const resource=f.beast?pick('生命 ','HP ')+f.hp+'  −6/s':(f.gunMode?pick('枪 ','Gun '):'')+tr(f.mechanic.label)+(role?' · '+role:'');
+   const resource=f.beast?pick('生命 ','HP ')+f.hp+(f.beastPause?pick(' 免耗',' Hold'):'  −6/s'):(f.gunMode?pick('枪 ','Gun '):'')+tr(f.mechanic.label)+(role?' · '+role:'');
    setText(reserve,charge===null?resource:tr('蓄力')+' '+Math.round(charge*100)+'%');
    reserve.classList.toggle('charging',charge!==null);
    reserve.classList.toggle('draining',!!f.beast);
@@ -1187,95 +1312,76 @@ function updateHUD(){
  });
 }
 function setText(el,s){if(el.textContent!==s)el.textContent=s}
-const stars=Array.from({length:55},()=>[Math.random()*640,Math.random()*290,Math.random()]);
-const bg=document.createElement('canvas');bg.width=640;bg.height=360;
-let cached=-1,panOffset=0;
-function campusLights(t){
- // Gateways and roof crystals follow the backdrop, independent of the playfield.
- for(const x of [254,386]){
-  ctx.globalAlpha=.45+.25*Math.sin(t*.063+x);
-  ctx.fillStyle='#92faff';
-  ctx.fillRect(x-2,219+Math.round(Math.sin(t*.12)*3),4,24);
-  for(let n=0;n<8;n++){
-   const a=n*2.4+t*.047;
-   ctx.fillRect(Math.round(x+6*Math.cos(a)),Math.round(232+11*Math.sin(a)),2,2);
-  }
- }
- for(const x of [93,545]){
-  ctx.globalAlpha=.7;
-  for(let n=0;n<4;n++){
-   const a=t*.035+1.57*n;
-   ctx.fillRect(Math.round(x+13*Math.cos(a)),Math.round(83+3*Math.sin(a)),3,1);
-  }
- }
- ctx.globalAlpha=1;
- if(reduceMotion)return;
- const dx=Math.round((t*.78)%1030)-50;
- if(dx>674)return;
- const dy=56-Math.round(dx*.042+6*Math.sin(t*.009));
- ctx.fillStyle='#b3ffff';ctx.fillRect(dx-25,dy+1,25,1);
- ctx.fillStyle='#1c2852';ctx.fillRect(dx-8,dy,16,4);ctx.fillRect(dx-9,dy-3,3,5);
- ctx.fillRect(dx+8,dy+2,3,1);ctx.fillStyle='#fcf3e5';
- ctx.fillRect(dx-5,dy,12,2);ctx.fillRect(dx-2,dy-2,4,3);
- ctx.fillStyle='#2b7cbe';ctx.fillRect(dx+1,dy-1,4,2);
- ctx.fillStyle='#60feff';ctx.fillRect(dx-12,dy+1,6,2);
-}
+let impacts=[],cameraScale=1,panOffset=0;
+const externalHUD=matchMedia('(max-aspect-ratio:2/3)');
 function backdrop(){
  const campus=stage===campusStage,art=campus?campusArt:stageArt;
- if(cached!==stage&&art.naturalWidth){
-   const b=bg.getContext('2d');
-   if(campus){
-    b.imageSmoothingQuality='high';
-    b.drawImage(art,0,0,640,360);
-    b.fillStyle='#100b342a';b.fillRect(0,0,640,360);
-    for(let i=0;i<16;i++){
-     b.fillStyle='#0e0c320c';b.fillRect(0,121+10*i,640,169-10*i);
-    }
-   }else{
-    const w=art.naturalWidth/2,h=art.naturalHeight/3;
-    b.drawImage(art,stage%2*w+2,Math.floor(stage/2)*h+4,w-4,h-8,0,0,640,360);
-    b.fillStyle='#0a072b25';b.fillRect(0,0,640,360);
-   }
-   cached=stage;
- }
- if(cached!==stage){ctx.fillStyle='#132043';ctx.fillRect(0,0,640,360);return}
+ ctx.fillStyle='#13152a';ctx.fillRect(-10,-10,660,380);
+ if(!art.naturalWidth)return;
+ const x=campus?0:stage%2*640,y=campus?0:Math.floor(stage/2)*360;
  ctx.save();
- // Pan the scenery without shifting the collision plane or the aim guide.
- if(!reduceMotion&&!theater){
-   ctx.translate(Math.round(panOffset)-32,-30);
-   ctx.scale(1.1,1.1);
+ const shift=reduceMotion?0:Math.round(panOffset*.5);
+ ctx.translate(shift,0);
+ ctx.drawImage(art,x,y,640,360,0,0,640,360);
+ // Reflect just the outer trim, keeping every pixel at its native scale.
+ if(shift||shake){
+  for(const side of [0,640]){
+   ctx.save();ctx.translate(2*side,0);ctx.scale(-1,1);
+   const sx=side?620:0;
+   ctx.drawImage(art,x+sx,y,20,360,sx,0,20,360);ctx.restore();
+  }
+  ctx.drawImage(art,x,y,640,1,0,-6,640,6);
+  ctx.drawImage(art,x,y+359,640,1,0,360,640,6);
  }
- ctx.drawImage(bg,0,0);
- const tick=reduceMotion?0:clock;
- if(campus)campusLights(tick);
- ctx.fillStyle=['#ffca71','#94fbff','#ffc7b2','#85edff','#4bffb9','#ffd096','#e6faff'][stage];
- for(let [x,y,v] of stars){
-  ctx.globalAlpha=(.48+Math.sin(tick*.035+x)*.45);
-  const dy=(y+290-(tick*(v+.25)*.28)%290)%290;
-  ctx.fillRect(Math.round(x+Math.sin(tick*.025+y)*7+v*panOffset*.42),Math.round(dy),v>.75?2:1,v>.65?2:1);
- }
+ window.drawScenery?.(ctx,stage,clock,reduceMotion);
  ctx.restore();
+}
+// Frame the play layer around the floor line. Protect airborne fighters,
+// the tip of the greatsword and the space reserved for the status bars.
+function frameAction(entering){
+ if(entering)return;
+ const [a,b]=duel.fighters,haul=a.haulFrame||b.haulFrame;
+ let fit=1.15,minX=Infinity,maxX=-Infinity;
+ for(const f of [a,b]){
+  const top=theater?45:externalHUD.matches?20:
+   (f.x<200||f.x>440)&&(f.stun||f.comboTimer||callout[f.side])?112:78;
+  const headroom=f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.beast||f.carry||haul?148:113;
+  fit=Math.min(fit,(303-top)/(Math.max(0,303-f.y)+headroom));
+  // Frame the trailing blade, cape and bow as well as the fighter's feet.
+  const sword=f.id==='x'&&!f.gunMode;
+  const rear=sword?81:f.beast||haul?75:f.system==='orbit'?62:50;
+  const front=sword?112:f.beast||haul?85:72;
+  minX=Math.min(minX,f.x-(f.face===1?rear:front));
+  maxX=Math.max(maxX,f.x+(f.face===1?front:rear));
+ }
+ const inset=6;
+ fit=Math.min(fit,(640-inset*2)/(maxX-minX+1));
+ const power=reduceMotion||takes.length||haul?0:zoom*zoom*.00028+shake*.002;
+ const goal=Math.min(1+power,fit);
+ cameraScale=Math.min(fit,goal+(cameraScale-goal)*.72);
+ const k=Math.abs(cameraScale-1)<.003?1:cameraScale;
+ const left=inset-minX*k,right=640-inset-maxX*k;
+ const offset=Math.max(left,Math.min(right,(k>=1?focusX:320)*(1-k)));
+ ctx.translate(Math.round(offset),Math.round(303*(1-k)));
+ ctx.scale(k,k);
 }
 function drawBattle(){
  if(phase==='intro'&&delay>118){drawOpening();return}
  const entering=phase==='intro'&&!reduceMotion&&delay>42;
  ctx.save();ctx.imageSmoothingEnabled=false;
- if(!reduceMotion&&(zoom||shake)&&!takes.length){
-   const k=1+zoom*zoom*.00025+shake*.002;
-   const dx=Math.round(Math.sin(clock*2.2)*shake*.54);
-   const dy=Math.round(Math.cos(clock*2.9)*shake*.34);
-   ctx.translate(Math.round(focusX*(1-k))+dx,Math.round(236*(1-k))+dy);
-   ctx.scale(k,k);
- }
+ if(!reduceMotion&&shake&&!takes.length)
+   ctx.translate(Math.round(Math.sin(clock*2.2)*shake*.42),Math.round(Math.cos(clock*2.9)*shake*.29));
  if(training())drawStation(ctx,reduceMotion?0:clock);
  else backdrop();
+ frameAction(entering);
+ if(!entering)Bumpers.draw(ctx,duel,clock,impacts);
  if(!entering)for(const f of duel.fighters){
   ctx.fillStyle='#06051b99';ctx.beginPath();ctx.ellipse(Math.round(f.x),304,28-(303-f.y)*.10,5,0,0,Math.PI*2);ctx.fill();
  }
  if(entering)BattleFX.drawElements(ctx,duel.stage,duel.elements);
  else fx.draw(ctx,duel,false);
  // Keep the player's hands and weapon in front of the post at close range.
- const order=training()||duel.fighters[0].carry?.kind==='fighter'?[1,0]:[0,1];
+ const order=training()||(duel.fighters[0].carry?.kind==='fighter'||duel.fighters[1].hauled)?[1,0]:[0,1];
  order.forEach(p=>{
   const f=duel.fighters[p];
   if(entering){
@@ -1284,13 +1390,14 @@ function drawBattle(){
   const x=Math.round(f.x),y=Math.round(f.y);
   ctx.save();ctx.translate(x,y);ctx.scale(f.face,1);
   if(p===1&&training()){
+   if(f.haulFrame)window.haulTransform(ctx,f);
    drawDummy(ctx,f,clock);ctx.restore();return;
   }
   if(p===1&&team[0]===team[1])ctx.filter='hue-rotate(140deg)';
   drawFighter(ctx,f.id,f.pose,clock,f.progress,f);ctx.restore();
-  if(theater||f.pose==='ko'||f.pose==='win')return;
+  if(theater||f.haulFrame||f.pose==='ko'||f.pose==='win')return;
   ctx.fillStyle=p?'#ff6cb0':'#65efff';
-  const marker=y-(f.beast?130:102);
+  const marker=y-(f.beast?130:f.id==='x'&&!f.gunMode&&f.action?164:102);
   ctx.fillRect(x-5,marker,10,2);ctx.fillRect(x-3,marker+2,6,2);ctx.fillRect(x-1,marker+4,2,2);
  });
  if(!entering)fx.draw(ctx,duel,true);

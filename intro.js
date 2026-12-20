@@ -148,11 +148,17 @@ class Exhibition{
  }
  reset(){
   const {h,opts}=this;
-  const other=h.id==='pan'?'x':'pan';
+  const other=opts.link?'pan':h.id==='pan'?'x':'pan';
   const d=this.duel=new Duel(h.id,other,0);
   const [a,b]=d.fighters;
   if((opts.ruler||this.showRuler)&&h.id==='sample')a.rulerMode=true;
   a.x=218;b.x=a.x+(opts.combo?44:opts.gap||91);a.energy=100;
+  if(opts.link){
+    b.x=a.x+LinkReplays[h.id][0];
+    if(h.id==='nikolaos')a.ammo-=4;
+    if(h.id==='tony')a.hp-=30;
+    this.linked=false;
+  }
   this.fx=new BattleFX([h.color,'#819bff']);this.t=-1;
  }
  render(tick){
@@ -180,7 +186,8 @@ class Exhibition{
     if(n===(opts.at??29))inputs[opts.move||'special']=true;
     if(opts.follow&&n===106)inputs.heavy=true;
    }
-   const events=d.step(inputs,{});
+   const events=opts.link?d.step(...linkInputs(h.id,n-17)):d.step(inputs,{});
+   if(opts.link&&events.some(e=>e.type==='link'))this.linked=true;
    this.fx.update(d,events);
   }
   c.clearRect(0,0,w,H);c.save();

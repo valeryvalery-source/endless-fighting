@@ -73,13 +73,504 @@
     src.start(t, Math.random() * (1 - duration), duration);
   }
 
+  // The public song book is deliberately small enough for the selector to use
+  // before a user gesture has unlocked Web Audio.
+  const music = {
+    pan:       {zh:'铆钉之火',en:'Rivet Fire',bpm:148},
+    zoe:       {zh:'引力潮',en:'Gravity Tide',bpm:126},
+    river:     {zh:'补时一分',en:'Extra Time',bpm:162},
+    sample:    {zh:'湿油彩',en:'Wet Paint',bpm:113},
+    jessie:    {zh:'弦上星',en:'Star on a String',bpm:136},
+    lee:       {zh:'人马冲阵',en:'Centaur Rush',bpm:102},
+    nikolaos:  {zh:'穿越火线',en:'Rescue Run',bpm:144},
+    scarlett7: {zh:'第七圆舞曲',en:'Waltz VII',bpm:166},
+    x:         {zh:'冰下回声',en:'Under the Ice',bpm:134},
+    yang:      {zh:'剪月',en:'Moon Cut',bpm:119},
+    leo:       {zh:'铜狮仪仗',en:'Brass Lions',bpm:128},
+    tony:      {zh:'第三心跳',en:'Third Pulse',bpm:154},
+    seer:      {zh:'入梦者',en:'Dreamwalker',bpm:94},
+    leoni:     {zh:'暗巷脚步',en:'Alley Steps',bpm:172},
+    lily:      {zh:'珊瑚季风',en:'Coral Wind',bpm:108},
+    james:     {zh:'日轮重鼓',en:'Sun Drum',bpm:116}
+  };
+  function theme(first,second) {
+    const a=first?.id||first, b=second?.id||second;
+    return a==='x'||b==='x'?'x':Object.hasOwn(music,a)?a:'pan';
+  }
+
+  // Original parts in sixteenth notes. A tune entry like 6F#4 starts at
+  // sixteenth 6 and rings to the next note or rest (-). An onset in the
+  // rhythm parts plays a chord tone (X,Y,Z,W), a strum (+), or a bass degree
+  // (R root, O octave, V fifth, T third, N approach to the next root).
+  // Each 16-bar chorus uses A B A C, with a second orchestration on repeat.
+  const scores = {
+    pan: {
+      voices:['arc','grind','wire'],kit:'forge',
+      changes:'D2m C2 Bb1 G1m D2m F2 C2 A1 D2m C2 Bb1 G1m Bb1 C2 D2m A1',
+      low:'0R 2R 5V 6R 8R 11O 12R 14V|0R 2R 5T 6R 8O 10V 12R 15N',
+      back:'0+ 2- 5+ 7- 8+ 10- 12+ 15-',drums:'0K 3K 4S 8K 10K 12S 15k',hat:2,
+      lines:[
+        '0D4 2D4 5A4 7- 8D5 11C5 14A4','0G4 3E4 5G4 8C5 12- 14E4',
+        '0F4 2D4 5F4 8A4 11Bb4 14F4','0G4 6- 8D4 11A4 12G4 14F4',
+        '0A4 3D5 6A4 8F5 11E5 14D5','0C5 6A4 8G4 10F4 13A4',
+        '0G4 2C5 5G4 6E4 8G4 11C5 12E5','0C#5 6- 8E5 11C#5 14A4',
+        '0D5 4C5 6Bb4 9F4 12D4','0E4 3G4 6C5 8G4 10C5 12E5',
+        '0F5 4E5 6D5 10A4 12F4','0E4 2A4 5C#5 8E5 10- 12A3 14C#4'
+      ]
+    },
+    zoe: {
+      voices:['prism','round','halo'],kit:'house',
+      changes:'F#2m9 D2M7 A1M7 E2sus B1m7 D2M7 F#2m7 E2 F#2m9 D2M7 A1M7 E2sus D2M7 B1m7 E2 C#2',
+      low:'0R 1- 2O 4- 6R 8- 10V 12- 14O',back:'2+ 6+ 10+ 14+',drums:'0K 4C 8K 12C',hat:2,
+      lines:[
+        '2C#5 6B4 8A4 10G#4 14F#4','2A4 6C#5 10E5 14D5',
+        '2C#5 8- 10B4 12A4 14E4','0B4 6G#4 10F#4 14E4',
+        '2D5 6C#5 10B4 14F#4','2A4 6E5 10C#5 12A4 14D5',
+        '0C#5 6- 10G#4 12A4 14C#5','0B4 8E5 10B4 12G#4 14E4',
+        '0F#5 6E5 8D5 12A4','0C#5 6D5 8B4 12F#4',
+        '0G#4 4B4 6E5 10G#5 14B4','0C#5 6G#4 8F4 12- 14C#4'
+      ]
+    },
+    river: {
+      voices:['horn','pick','organ'],kit:'stadium',swing:.1,
+      changes:'G1 D2 E2m C2 G1 B1m C2 D2 G1 D2 E2m C2 A1m G1 C2 D2',
+      low:'0R 3V 4O 6V 8R 11T 12V 14O',back:'2+ 4- 6+ 7- 10+ 12- 14+',drums:'0K 4S 7k 8K 12S 14T',hat:2,
+      lines:[
+        '0G4 3B4 4D5 6- 8D5 10B4 12A4','0F#4 3A4 4D5 6- 8A4 12-',
+        '0G4 3B4 4E5 6- 8E5 10D5 12B4','0C5 5B4 6A4 8G4 12- 14D4',
+        '0B4 6G4 8D5 14B4','0F#4 4B4 7D5 8F#5 12D5',
+        '0E5 4G5 8E5 10D5 12C5','0A4 6B4 8D5 12- 14A4',
+        '0A4 3C5 4E5 6- 10E5 12C5','0B4 2A4 4G4 8D5 12B4',
+        '0C5 2G4 4C5 6E5 8G5 12E5','0D5 4A4 6F#4 8D4 10- 12D5 14-'
+      ]
+    },
+    sample: {
+      voices:['reed','rubber','keys'],kit:'brush',swing:.32,
+      changes:'C2m9 F2 Bb1M7 G1 C2m9 Ab1M7 D2m7 G1 C2m9 F2 Bb1M7 G1 Eb2M7 Ab1M7 D2m7 G1',
+      low:'0R 4T 7V 9- 11O 14N|0R 3V 6O 8T 12V 15N',back:'0+ 3- 6+ 8- 11+ 14-|3+ 5- 8+ 11- 14+',
+      drums:'0K 4S 7k 10K 12S 15s',hat:2,
+      lines:[
+        '3G4 5Bb4 6D5 8- 10Eb5 11D5 14Bb4','0A4 5G4 6F4 8- 11C5 14A4',
+        '0F4 3G4 6A4 8F4 11D4 14C4','0B3 5- 7D4 8G4 11Ab4 12G4 14-',
+        '0C5 4G4 7Eb4 8Bb4 11G4 14F4','0Eb4 4- 6G4 7Ab4 10C5 13G4',
+        '0A4 2F4 5D4 8A4 11C5 12A4','0B4 6G4 8D4 13-',
+        '0G4 4Bb4 7D5 10F5 14Eb5','0C5 4- 6Bb4 7Ab4 10G4 14Eb4',
+        '0F4 4A4 7D5 8C5 11A4 14F4','0D4 3B3 6D4 8G4 12- 14B3'
+      ]
+    },
+    jessie: {
+      voices:['glass','round','harp'],kit:'skip',swing:.13,
+      changes:'B1m7 G1M7 D2 A1sus E2m7 F#2m7 G1M7 A1 B1m7 G1M7 D2 A1sus D2 E2m7 G1 F#2',
+      low:'0R 3- 6V 8R 10O 13V',back:'1Z 3Y 6X 7Y 9Z 11X 13W 15Y',
+      drums:'0K 4S 6k 9K 12S 15k',hat:2,
+      lines:[
+        '0B4 6D5 7F#5 11A5 14F#5','0D5 6B4 9A4 12B4',
+        '0F#4 3A4 6D5 12A4 15F#4','0E4 8- 9A4 11B4 14C#5',
+        '0G4 6B4 7E5 11F#5 14E5','0C#5 4A4 9F#4 12A4',
+        '0B4 3D5 6F#5 9A5 12G5 15F#5','0E5 7C#5 9A4 12-',
+        '0D5 6F#5 9E5 12D5','0B4 3G4 6E4 8G4 11B4 14E5',
+        '0D5 3B4 6G4 9A4 12B4','0A#4 6C#5 8F#5 12- 15F#4'
+      ]
+    },
+    lee: {
+      voices:['brass','sub','clav'],kit:'street',swing:.2,
+      changes:'F2m7 F2m7 Eb2 Db2 F2m7 Ab1 Eb2 C2 F2m7 F2m7 Eb2 Db2 Bb1m Db2 C2 C2',
+      low:'0R 5- 7O 8R 11V 12- 15T|0R 6V 8R 10- 12O 15V',
+      back:'1+ 2- 5+ 7- 10+ 11- 13+ 15-',drums:'0K 3k 4S 7K 10K 12S 14k',hat:1,
+      lines:[
+        '0F4 2- 3Ab4 4C5 6- 9Ab4 11F4 12-','0F4 2- 3Ab4 4C5 7Eb5 10C5 14-',
+        '0G4 3Bb4 4G4 8- 11F4 12Eb4','0Db4 7F4 8Ab4 10- 14C4',
+        '0C5 2- 6F5 7- 9Eb5 12C5','3C5 4Eb5 6- 7C5 11Bb4 12Ab4',
+        '0G4 3Bb4 6Eb5 9Bb4 12G4','0E4 7G4 8C5 10- 14E4',
+        '0F4 3Db4 4F4 7Bb4 8- 11Db5 12C5','0Ab4 3F4 4Db4 6- 9F4 12Ab4',
+        '0C5 3G4 4E4 7C4 9- 11E4 12G4','0C5 3D5 4C5 7G4 8- 12C4 14-'
+      ]
+    },
+    nikolaos: {
+      voices:['pipe','march','choir'],kit:'field',
+      changes:'A1m F2 C2 G1 A1m C2 D2m E2 A1m F2 C2 G1 F2 D2m E2 E2',
+      low:'0R 3R 4- 6V 7V 8R 11R 12O 14V',back:'0+ 10- 12+',
+      drums:'0K 3s 4S 6s 7s 8K 10T 12S 14s 15s',hat:4,
+      lines:[
+        '0A4 3B4 4C5 7E5 8A5 12E5','0C5 6A4 8F4 12G4 15A4',
+        '0G4 4C5 7D5 8E5 14C5','0B4 8G4 12- 14D4',
+        '0E4 4A4 6B4 8C5 12B4','0G4 4E4 7G4 8C5 14E5',
+        '0F5 4D5 8A4 11C5 12D5','0B4 7G#4 8E4 12-',
+        '0C5 6F5 8E5 12C5','0D5 4A4 8F4 12A4',
+        '0B4 3C5 4B4 7A4 8G#4 14E4','0B4 4E5 6- 8G#4 12- 15E4'
+      ]
+    },
+    scarlett7: {
+      voices:['spinet','bow','strings'],kit:'court',meter:12,
+      changes:'E2m B1 C2 A1m D2 G1 F#2m B1 E2m B1 C2 A1m G1 C2 B1 E2m',
+      low:'0R 4V 8O|0R 4T 8N',back:'0- 4+ 7- 8+',drums:'0K 4s 8S 11t',hat:3,
+      lines:[
+        '0E5 3D5 4B4 6G4 8B4','0F#4 3G4 4F#4 8D#4',
+        '0E4 3G4 4C5 6D5 8E5','0C5 7B4 8A4',
+        '0A4 2F#4 4A4 6D5 8F#5','0G5 3F#5 4D5 8B4',
+        '0A4 2C#5 4F#5 6E5 8C#5','0D#5 4B4 8- 10B3',
+        '0G4 2D5 4B4 6G4 8D4','0E4 3G4 4C5 6E5 8G5',
+        '0F#5 2E5 4D#5 6B4 8A4','0G4 4E4 7- 10B4'
+      ]
+    },
+    // Under the Ice. A picked E pedal, a descending suspended answer, then
+    // an eight-bar high guitar statement held back until the second chorus.
+    x: {
+      voices:['ice','pick','steel'],kit:'cold',
+      changes:'E1m9 E1m9 C2M7 A1sus G1M7 D2sus C2M7 B1m7 E1m9 E1m9 C2M7 A1sus A1m F2M7 C2M7 B1',
+      low:'0R 2R 4V 6O 8R 10R 12V 14T|0R 2R 4V 6R 8O 10V 12R 14N',
+      back:'0X 2Z 4W 6Y 8X 10Y 12Z 14W|0X 2Z 4W 6Z 8X 10Y 12W 14Y',
+      drums:'0K 4S 6k 8K 11K 12S',hat:2,
+      lines:[
+        '0G4 3F#4 6B3 9- 12D4 14F#4','0E4 8- 10B3 12D4 14E4',
+        '0G4 3F#4 6E4 10C4 14B3','0A3 6E4 9D4 14-',
+        '2B4 6A4 10G4 12D4','0E4 4A4 7G4 10E4 13-',
+        '0E4 3D4 6G4 10B4 14C5','0B4 6F#4 10D4 14-',
+        '0C5 4A4 8E4 10A4 14B4','0C5 4A4 8G4 12F4',
+        '0E4 4G4 8B4 12G4','0F#4 5D#4 9B3 12- 14D#4',
+        '0B4 3G4 6F#4 10E4 12B4','0D5 6B4 10G4 14F#4',
+        '0E5 5D5 6B4 10G4 14E4','0A4 6G4 9D4 12E4',
+        '0E5 3C5 6A4 9C5 12E5','0F5 6E5 9C5 12A4',
+        '0G4 3B4 6D5 9E5 12C5','0B4 7F#4 10D#4 12-'
+      ]
+    },
+    yang: {
+      voices:['silk','round','zither'],kit:'wood',meter:12,swing:.09,
+      changes:'D2m G1m D2m C2 F2 G1m Bb1 A1 D2m G1m D2m C2 Bb1 F2 G1m D2m',
+      low:'0R 4- 6V 9O',back:'0X 2Y 3Z 5Y 6X 8W 9Z 11Y',
+      drums:'0K 3t 5k 6T 9s 11t',hat:3,
+      lines:[
+        '0D5 2F5 3G5 5F5 6D5 10-','0Bb4 3A4 6G4 9D5',
+        '0A4 2G4 3F4 5G4 6A4 9D5','0G4 6- 8C5 9G4 11A4',
+        '0C5 2D5 3F5 6C5 8A4 9F4','0G4 3Bb4 6D5 9G5',
+        '0F5 3D5 5Bb4 6F4 9Bb4','0A4 6E4 9-',
+        '0Bb4 3D5 6F5 8D5 9Bb4','0A4 2C5 3F5 6A5 9F5',
+        '0G5 2F5 3D5 5Bb4 6G4 9A4','0D5 6- 9D4 11A4'
+      ]
+    },
+    leo: {
+      voices:['regal','march','horn'],kit:'parade',
+      changes:'Bb1 Bb1 Eb2 F2 G1m Eb2 C2m F2 Bb1 Bb1 Eb2 F2 G1m D2 Eb2 F2',
+      low:'0R 3R 4V 7V 8R 10- 12O 15V',back:'0+ 3- 4+ 6- 8+ 14-',drums:'0K 2t 4S 7s 8K 10K 12S 15s',hat:4,
+      lines:[
+        '0F4 3F4 4Bb4 7F4 8D5 12Bb4','0F5 7D5 8Bb4 12-',
+        '0G4 3G4 4Bb4 7G4 8Eb5 12Bb4','0A4 6C5 8F4 12- 15C4',
+        '0D4 3D4 4G4 8Bb4 11A4 12G4','0Bb4 4Eb5 7D5 8Bb4 12G4',
+        '0C5 3C5 4Eb5 7C5 8G5 12Eb5','0F5 4C5 8A4 12- 15C5',
+        '0Bb4 3A4 4G4 8D5 12Bb4','0A4 3G4 4F#4 8A4 11D5 12F#5',
+        '0G5 4Eb5 7D5 8C5 11Bb4 12G4','0F4 3F4 4A4 7C5 8F5 11- 12C5 15-'
+      ]
+    },
+    tony: {
+      voices:['probe','acid','spark'],kit:'machine',meter:14,
+      changes:'C#2m A1M7 F#2m G#1 C#2m D2M7 B1 G#1 C#2m A1M7 F#2m G#1 F#2m D2M7 G#1 G#1',
+      low:'0R 1R 3- 4O 6V 7R 9- 10O 12N',back:'0X 1Y 3W 4Z 6X 7Y 9W 10Z 12Y 13X',
+      drums:'0K 1k 4S 7K 8k 10S 12T',hat:2,
+      lines:[
+        '0C#5 1- 2C#5 4G#4 6- 7E5 10C#5','0A4 1- 2A4 4E4 6- 7C#5 10B4 12G#4',
+        '0A4 3F#4 4A4 6- 7C#5 8E5 10F#5','0D#5 4C5 6- 7G#4 10-',
+        '0E4 2G#4 4C#5 6- 7E5 9G#5 10E5','0D5 2A4 4F#4 7D5 10C#5 13A4',
+        '0B4 2- 3F#4 4G#4 6- 7D#5 10B4','0G#4 1- 2C5 4D#5 7G#5 10-',
+        '0C#5 3A4 4E5 7C#5 10A4','0D5 3F#5 4E5 6D5 7A4 10F#4',
+        '0G#4 1C5 4D#5 6- 7G#5 10D#5','0C5 1- 2C5 4G#4 7D#4 10-'
+      ]
+    },
+    seer: {
+      voices:['haze','sub','choir'],kit:'ritual',
+      changes:'D2m Eb2M7 D2m A1 D2m G1m Eb2M7 A1 D2m Eb2M7 D2m A1 Bb1M7 G1m Eb2 A1',
+      low:'0R 7V 8O 11- 14V',back:'0+ 12- 14W',drums:'0K 3t 6T 8S 11k 14T',hat:4,
+      lines:[
+        '0A4 6Bb4 8A4 10F4 14E4','0Eb4 7F4 8G4 14Eb4',
+        '0D4 9- 10A3 12D4 15E4','0C#4 5E4 8A4 12-',
+        '0D5 6A4 8F4 10E4 14D4','0Bb3 6D4 9G4 14F4',
+        '0Eb4 3G4 6Bb4 8D5 14G4','0A4 6E4 9C#4 12-',
+        '0F4 3Bb4 6A4 8F4 11D4','0G4 7Bb4 8D5 14C5',
+        '0Bb4 3G4 6Eb4 8D4 12Eb4','0E4 5C#4 8A3 12-'
+      ]
+    },
+    leoni: {
+      voices:['clav','wire','ghost'],kit:'break',
+      changes:'F#2m E2 D2 C#2 F#2m B1m D2 E2 F#2m E2 D2 C#2 B1m G#1m C#2 C#2',
+      low:'0R 5O 6R 9T 12V 14R|0R 3V 5O 8R 11N 12R 14O',back:'0+ 3- 7+ 9- 11+ 14-',
+      drums:'0K 4S 7s 9K 10s 12S 15k',hat:2,
+      lines:[
+        '1F#4 2- 5A4 6C#5 8- 11E5 12C#5 14-','1B4 2- 5G#4 6B4 8- 11E5 14B4',
+        '1A4 3F#4 6D4 9F#4 11A4 12D5 14-','0C#5 4- 5G#4 6F4 8- 12G#4 14-',
+        '0C#4 3E4 4F#4 7A4 8C#5 11A4 14F#4','1D4 3B3 5D4 8F#4 11B4 14D5',
+        '0A4 3D5 4F#5 8- 11E5 12D5 14A4','1G#4 5E4 6B3 8- 11B4 14-',
+        '0B4 5D5 8F#5 11D5 14B4','0G#4 3B4 4D#5 7G#5 10- 13B4',
+        '0C#5 3G#4 4F4 7C#4 10- 12G#3 14C#4','0F4 3G#4 4C#5 6- 9G#4 12-'
+      ]
+    },
+    lily: {
+      voices:['pan','rubber','keys'],kit:'island',swing:.13,
+      changes:'Eb2M7 Bb1 C2m7 Ab1M7 F2m7 Bb1 Eb2M7 Bb1 Eb2M7 Bb1 C2m7 Ab1M7 C2m7 G1m Ab1 Bb1',
+      low:'0R 3V 5- 6O 9V 11R 14T',back:'2+ 4- 6+ 7- 10+ 12- 14+',drums:'0K 3t 4S 6K 10t 11K 12S 15t',hat:2,
+      lines:[
+        '0Eb5 3D5 6Bb4 8- 10G4 11Bb4 14D5','0F5 3D5 6Bb4 8- 10F4 12D4',
+        '0G4 3C5 6Eb5 9C5 11G4 14Bb4','0Ab4 6Eb4 9G4 12- 14Eb4',
+        '0F4 3Ab4 6C5 9Eb5 11C5 14Ab4','0Bb4 3D5 6F5 10D5 14F4',
+        '0G4 3Bb4 6Eb5 8G5 11F5 14D5','0Bb4 6F4 9D4 11F4 14-',
+        '0G5 3Eb5 6C5 10G4 14Eb4','0D4 3G4 6Bb4 9D5 12F5',
+        '0Eb5 3C5 6Ab4 9G4 11Ab4 14C5','0D5 3Bb4 6F4 8- 11Bb4 14D5'
+      ]
+    },
+    james: {
+      voices:['organ','grind','brass'],kit:'temple',meter:12,
+      changes:'C2m C2m Ab1 Bb1 C2m G1 Eb2 Bb1 C2m C2m Ab1 Bb1 F2m Ab1 G1 G1',
+      low:'0R 2R 3V 5R 6O 8V 9R 11R',back:'0+ 5- 6+ 8- 9+ 11-',
+      drums:'0K 2t 3T 5k 6S 8t 9T 11T',hat:6,
+      lines:[
+        '0C4 3G4 5Eb4 6C4 9-','0C4 2Eb4 3G4 5C5 6Bb4 9G4',
+        '0Ab4 3Eb4 6C4 9Eb4','0D4 3F4 6Bb4 9-',
+        '0G4 2Bb4 3C5 6Eb5 9C5','0D5 3B4 6G4 9D4',
+        '0Eb4 3G4 5Bb4 6Eb5 9G4','0F4 3D4 6Bb3 9-',
+        '0F4 3Ab4 6C5 8Ab4 9F4','0Eb4 3Ab4 6C5 9Eb5',
+        '0D5 2C5 3B4 5G4 6D4 9B3','0G3 6- 8D4 9G4 11-'
+      ]
+    }
+  };
+
+  // Level, attack, sustain and overtone weights. The pick transients are
+  // separate voices so upper partials die away faster than the vibrating body.
+  const patches = {
+    arc:[.16,.009,.65,[1,.29,-.24,.16,.14,.08,.05]],
+    prism:[.17,.018,.58,[1,.09,.2,0,.06,0,0,.03]],
+    horn:[.19,.028,.68,[1,.68,.44,.23,.09,.07]],
+    reed:[.175,.017,.58,[1,.08,.58,.06,.14,0,.09]],
+    glass:[.18,.006,.33,[1,.46,.06,0,.08]],
+    brass:[.20,.017,.56,[1,.92,.56,.34,.29,.18,.13,.11,.07]],
+    pipe:[.15,.025,.8,[1,.12,.065,.02,.05]],
+    spinet:[.17,.003,.32,[1,.61,.2,.13,.27,.16,.08,.08,.04,.03]],
+    ice:[.25,.003,.48],
+    steel:[.135,.002,.29],
+    silk:[.153,.035,.7,[1,.37,.12,.15,.04]],
+    regal:[.205,.025,.67,[1,.86,.32,.56,.24,.18,.15,.09,.06,.05]],
+    probe:[.14,.002,.39,[1,-.22,.05,.29,.03,.01,.11]],
+    haze:[.18,.064,.68,[1,.24,.46,.31,.06,.04,.02,.03]],
+    clav:[.184,.004,.4,[1,.48,.23,-.24,-.25,.03,.08,.1,.03]],
+    pan:[.17,.006,.42,[1,.45,.05,.1,.016]],
+    organ:[.16,.009,.78,[1,.15,.7,.36,0,.19,.12,.045]],
+    halo:[.14,.046,.6,[1,.19,.15,.06,.03]],
+    choir:[.17,.092,.76,[1,.12,.36,.05,.14,.04,.03]],
+    strings:[.16,.044,.81,[1,.51,.34,.26,.2,.17,.12,.11,.08]],
+    harp:[.128,.003,.18,[1,.37,.15,.06]],
+    keys:[.146,.007,.43,[1,.12,.09,.18]],
+    spark:[.084,.003,.24,[1,.07,.35,.13,.05,.2]],
+    zither:[.125,.002,.25,[1,.4,-.25,-.23,-.08,.12,.05,.04]],
+    ghost:[.185,.031,.5,[1,.23,.03,.02,.15]],
+    grind:[.28,.004,.63,[1,.74,.5,.4,.31,.22,.16,.12,.06]],
+    round:[.266,.005,.66,[1,.35,.19]],
+    pick:[.273,.004,.7,[1,.72,.34,.18,.09,.1,.05,.06,.03,.03]],
+    rubber:[.287,.008,.58,[1,.55,.23,-.21,-.08]],
+    sub:[.29,.006,.76,[1,.19,.065]],
+    march:[.26,.009,.77,[1,.44,.41,.16,.19,.04]],
+    bow:[.24,.023,.62,[1,.36,.25,.14,.16,.07]],
+    acid:[.24,.004,.49,[1,.88,.67,.68,.34,.28,.12]],
+    wire:[.275,.004,.61,[1,.63,-.09,.22,.13,.04,.13,.06]]
+  };
+  const waveforms = new Map();
+  function timbre(name) {
+    if (!waveforms.has(name)) {
+      const imag=Float32Array.of(0,...patches[name][3]);
+      waveforms.set(name,ctx.createPeriodicWave(new Float32Array(imag.length),imag));
+    }
+    return waveforms.get(name);
+  }
+  // Two virtual steel strings. The pick and pickup positions put notches
+  // in the spectrum. Higher modes go slightly sharp and decay faster.
+  // Render each register once and transpose it with playbackRate.
+  function guitar(pitch){
+    const key=pitch<61?53:67;
+    if(!waveforms.has(key)){
+      const rate=24000,buf=ctx.createBuffer(1,rate*2,rate),data=buf.getChannelData(0);
+      const fundamental=hz(key);
+      for(let k=1;k<=18;k++){
+        const freq=fundamental*k*Math.sqrt(1+.000086*k*k);
+        const phase=2*Math.PI*freq/rate;
+        const decay=Math.exp(-(.99+.021*k*k)/rate);
+        const a=2*Math.cos(phase)*decay,b=decay*decay;
+        const weight=Math.sin(.46*k)*Math.sin(.38*k)/k*(1+1.25*Math.exp(-(((freq-2350)/960)**2)));
+        let prev=0,value=weight*Math.sin(phase);
+        for(let i=0;i<data.length;i++){
+          data[i]+=value;
+          const next=a*value-b*prev;
+          prev=value;value=next;
+        }
+      }
+      for(let i=0;i<data.length;i++)data[i]=Math.tanh(data[i]*2.4);
+      waveforms.set(key,buf);
+    }
+    const src=ctx.createBufferSource();
+    src.buffer=waveforms.get(key);
+    src.playbackRate.value=hz(pitch)/hz(key);
+    return src;
+  }
+  function voice(dest,t,name,pitch,duration,velocity=1) {
+    const [volume,attack,hold]=patches[name];
+    const f=hz(pitch),v=volume*velocity;
+    const tap=['steel','ice','pick','zither','spinet','clav'].includes(name);
+    const bell=['glass','prism','keys','pan','harp','probe'].includes(name);
+    const life=Math.max(.063,duration)+(tap?.125:bell?.23:.038);
+    const pluck=name==='ice'||name==='steel';
+    const osc=pluck?guitar(pitch):ctx.createOscillator();
+    if(!pluck)osc.setPeriodicWave(timbre(name));
+    // A plucked string sharpens on attack, then settles. Brass scoops up.
+    const scoop=['horn','regal','brass'].includes(name);
+    if(pluck){
+      osc.detune.setValueAtTime(11,t);
+      osc.detune.exponentialRampToValueAtTime(.2,t+.058);
+    }else if(tap||scoop||name==='silk'){
+      osc.frequency.setValueAtTime(f*(tap?1.009:scoop?.958:.979),t);
+      osc.frequency.exponentialRampToValueAtTime(f,t+(tap?.026:.055));
+    }else osc.frequency.setValueAtTime(f,t);
+    const env=gain(dest,0),a=Math.min(attack,life*.2);
+    env.gain.setValueAtTime(0,t);
+    env.gain.linearRampToValueAtTime(v,t+a);
+    env.gain.exponentialRampToValueAtTime(v*(tap?.62:bell?.49:.82),t+life*hold);
+    env.gain.exponentialRampToValueAtTime(v*.25,t+life*(hold+.65*(1-hold)));
+    env.gain.linearRampToValueAtTime(0,t+life);
+    osc.connect(env);osc.start(t);osc.stop(t+life);
+    if(tap){
+      note(dest,t,'triangle',f*3.012,.089,v*.32,f*2.999);
+      hiss(dest,t,.045,v*.24,4200,1260);
+    }
+    if(bell)note(dest,t,'sine',f*(name==='pan'?2.024:name==='glass'?4.13:3.013),life*.67,v*.34);
+    if(name==='pipe'||name==='silk')hiss(dest,t,.21,v*.26,1800,3360,.016);
+    if(name==='grind'||name==='march'||name==='pick'||name==='acid'){
+      note(dest,t,'sine',f,duration+.05,.109*velocity,f,.009,.64);
+      if(name==='acid')note(dest,t,'triangle',f*7,.146,v*.48,f*.99);
+    }
+    if(name==='haze'||name==='strings'){
+      note(dest,t+.012,velvet,f*1.005,life,v*.31,f*.996,.018,.62);
+    }
+  }
+
+  const quality={
+    '':[0,4,7,12],m:[0,3,7,12],m7:[0,3,7,10],m9:[0,3,7,14],
+    M7:[0,4,7,11],sus:[0,5,7,12]
+  };
+  function pitchOf(n){
+    const [,key,alter,octave]=/^([A-G])([#b]?)(\d)/.exec(n);
+    return (Number(octave)+1)*12+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[key]+(alter==='#'?1:alter==='b'?-1:0);
+  }
+  function pattern(line,meter){
+    const events=[];
+    for(const token of line.split(' ')){
+      const [,step,symbol]=/^(\d+)(.+)$/.exec(token);
+      events[Number(step)]={symbol};
+    }
+    let stop=meter;
+    for(let i=meter-1;i>=0;i--)if(events[i]){
+      events[i].length=stop-i;
+      stop=i;
+    }
+    return events;
+  }
+  function arrange(id){
+    const form=scores[id],meter=form.meter||16;
+    const grid=line=>pattern(line,meter);
+    return {...form,meter,changes:form.changes.split(' ').map(n=>({
+      root:pitchOf(n),tones:quality[n.replace(/^[A-G][#b]?\d/,'')]
+    })),lines:form.lines.map(grid),drums:grid(form.drums),
+      low:form.low.split('|').map(grid),back:form.back.split('|').map(grid)};
+  }
+
+  function kit(song,step,bar,t){
+    const {mix,left,right,form}=song;
+    const {kit,drums,meter,hat}=form;
+    const beat=drums[step]?.symbol;
+    const big=['cold','temple','street','stadium','ritual'].includes(kit);
+    const tight=['house','machine','break','skip','forge'].includes(kit);
+    const soft=['brush','court','wood','island'].includes(kit);
+    const fill=(bar%4===3&&step>=meter-3);
+    if(beat==='K'||beat==='k'||beat==='C'){
+      const a=(beat==='k'?.69:1)*(soft?.76:1);
+      const kick=ctx.createOscillator();
+      const base=big?46:soft?63:54;
+      kick.frequency.setValueAtTime(165,t);
+      kick.frequency.exponentialRampToValueAtTime(base,t+.046);
+      kick.frequency.exponentialRampToValueAtTime(base*.74,t+.29);
+      kick.connect(envelope(mix,t,big?.42:.29,.5*a,.003,.21));
+      kick.start(t);kick.stop(t+.43);
+      hiss(mix,t,.053,a*.18,tight?5300:2260,530);
+    }
+    if(beat==='S'||beat==='s'||beat==='C'){
+      const a=(beat==='s'?.4:1)*(soft?.72:kit==='cold'?1.33:1);
+      const snare=kit==='cold'?song.room:mix;
+      note(snare,t,'triangle',big?229:280,.185,.23*a,big?135:168,.002,.21);
+      hiss(snare,t,big?.35:.19,.41*a,soft?4500:3800,big?1050:1560,.002,.53);
+      hiss(snare,t+.013,.105,.22*a,1900,1170);
+      if(kit==='street'||kit==='house')hiss(right,t+.024,.126,.25*a,3100,1220);
+      if(kit==='field'||kit==='parade')hiss(left,t+.037,.093,.2*a,3500,2200);
+    }
+    if(step%hat===0||(bar>7&&step===meter-1)){
+      const open=step===meter-2||kit==='house'&&step%4===2;
+      hiss(step%4?right:left,t,open?.24:.079,(soft?.077:.091)*(step%4?1.31:.81),8400,open?5400:6600,.002,.5);
+    }
+    if(beat==='T'||beat==='t'||fill){
+      const f=fill?132+(meter-1-step)*33:beat==='T'?172:256;
+      const drum=(step&1)?left:right;
+      note(drum,t,velvet,f,soft?.165:.296,soft?.14:.235,f*.59,.002,.19);
+      hiss(drum,t,.084,.13,1880,420);
+    }
+    if(step===0&&bar%8===0){
+      hiss(right,t,.86,soft?.09:.16,9200,4200,.005,.57);
+      hiss(left,t+.029,.51,.096,3500,7800);
+    }
+  }
+  function scoreFighter(song,idx,t){
+    const {form,beat,mix,left,right,lead,room}=song;
+    const {lines,changes,voices,meter,swing=0}=form;
+    const step=idx%meter,bar=Math.floor(idx/meter)%32,i=bar%16;
+    const {root,tones}=changes[i],next=changes[(i+1)%16].root;
+    const boss=song.tune==='x';
+    const time=t+beat*(step%2?swing:0);
+    kit(song,step,bar,time);
+    const bass=form.low[bar%form.low.length][step];
+    if(bass&&bass.symbol!=='-'){
+      const pitch={R:root,O:root+12,V:root+7,T:root+tones[1],N:next+(root<next?-1:1)}[bass.symbol];
+      voice(mix,time,voices[1],pitch,bass.length*beat*.84,step%4?.84:1);
+    }
+    const bed=form.back[bar%form.back.length][step];
+    const chord=root+(root<36?24:12);
+    if(bed&&bed.symbol!=='-'){
+      const strum=bed.symbol==='+';
+      const positions=strum?[0,1,2,3]:['XYZW'.indexOf(bed.symbol)];
+      const gain=strum?.37:.72;
+      positions.forEach((p,k)=>{
+        const bright=form.kit==='skip'||form.kit==='wood'||form.kit==='machine';
+        const octave=bright&&chord<51?12:0;
+        const dest=boss?room:((p+bar)%2?right:left);
+        voice(dest,time+.008*k,voices[2],chord+tones[p]+octave,beat*bed.length*(strum?.86:1.28),gain);
+      });
+    }
+    // A held harmonic layer arrives later. In the boss piece two picked
+    // power chords join the arpeggio for the last eight bars.
+    if(!step&&(bar>=8&&bar<16||bar>=20)){
+      for(const p of [1,2,3])voice(p===2?left:right,time,'halo',
+        chord+tones[p]+(p===2?0:12),beat*(meter-1),boss?.33:.232);
+    }
+    if(boss&&bar>=24&&(step===0||step===8)){
+      for(const n of [12,19])voice(left,time,'grind',root+n,beat*6.9,.22);
+    }
+    const line=boss&&bar>=24?lines[bar-12]:lines[i<8?i:i<12?i-8:i-4];
+    const n=line[step];
+    if(!n||n.symbol==='-')return;
+    const pitch=pitchOf(n.symbol),length=beat*n.length;
+    voice(lead,time,voices[0],pitch,length*.92,step%4?.89:1);
+    if(bar>=16&&(bar<20||bar>=24)&&n.length>=3){
+      voice(left,time+.019,boss?'steel':'halo',pitch-12,length*.93,.49);
+    }
+  }
+
   // D minor. Each voicing has a bass note followed by four upper voices.
   const chords = {
     d: [38, 53, 57, 60, 64], b: [34, 53, 57, 62, 65],
     f: [41, 53, 57, 60, 67], c: [36, 52, 55, 62, 64],
     g: [31, 53, 58, 62, 67], a: [33, 52, 55, 61, 64]
   };
-  // [sixteenth, MIDI pitch, length] phrases. Both themes share a rising fifth.
+  // [sixteenth, MIDI pitch, length] phrases.
   const menu = [
     [[0,69,3],[3,76,2],[6,77,6],[13,76,2]],
     [[0,74,6],[8,69,3],[12,65,3]],
@@ -90,32 +581,14 @@
     [[0,70,3],[4,69,2],[6,67,5],[12,74,2]],
     [[0,73,7],[9,69,2],[12,67,2],[14,64,2]]
   ];
-  const battle = [
-    [[0,69,2],[3,76,2],[6,77,4],[10,76,2],[12,74,3]],
-    [[0,69,2],[3,74,2],[6,76,2],[8,74,2],[11,72,2],[14,69,2]],
-    [[0,70,3],[4,69,2],[6,65,3],[10,69,2],[12,74,3]],
-    [[0,72,5],[6,67,2],[8,72,2],[10,74,2],[12,76,3]],
-    [[0,77,2],[3,76,2],[6,74,2],[8,77,3],[12,81,3]],
-    [[0,79,4],[5,77,2],[8,76,3],[12,72,3]],
-    [[0,74,2],[2,70,2],[5,67,2],[8,70,2],[11,74,3]],
-    [[0,73,5],[6,69,2],[8,73,2],[10,76,2],[12,81,3]],
-    [[0,77,6],[7,74,2],[10,70,2],[13,69,2]],
-    [[0,67,2],[2,72,3],[6,76,5],[12,79,3]],
-    [[0,81,4],[6,77,2],[8,76,2],[10,74,4]],
-    [[0,72,3],[4,69,2],[7,67,2],[10,65,3],[14,69,2]],
-    [[0,70,4],[6,74,2],[8,77,2],[11,81,4]],
-    [[0,79,3],[4,77,2],[6,74,4],[11,70,2],[14,67,2]],
-    [[0,69,2],[3,73,2],[6,76,3],[10,79,2],[12,81,3]],
-    [[0,76,3],[4,73,2],[6,69,5],[12,64,2],[14,67,2]]
-  ];
 
-  function score(song, idx, t) {
-    const {beat, fast, mix, lead, left, right} = song;
+  function scoreMenu(song, idx, t) {
+    const {beat, mix, lead, left, right} = song;
     const s = idx % 16, bar = Math.floor(idx / 16) % 16;
-    const chord = chords[(fast ? 'ddbcdfgabcdfbgaa' : 'dbfcdbgadbfcdbga')[bar]];
+    const chord = chords['dbfcdbgadbfcdbga'[bar]];
     const bass = chord[0], fill = bar % 8 === 7;
     // Kick, snare, metallic ticks and an end-of-phrase drum fill.
-    if ((fast ? [0,3,8,10] : [0,7,10]).includes(s) || (bar % 2 && s === 14)) {
+    if ([0,7,10].includes(s) || (bar % 2 && s === 14)) {
       note(mix, t, 'sine', 148, 0.25, 0.54, 34);
       hiss(mix, t, 0.042, 0.14, 2350, 640);
     }
@@ -125,39 +598,75 @@
       hiss(mix, t, 0.24, 0.34 * a, 3300, 1420);
       hiss(mix, t + 0.015, 0.13, 0.17 * a, 1600, 920);
     }
-    if (!(s % 2) || (fast && s === 15)) {
+    if (!(s % 2)) {
       hiss(right, t, s % 8 === 6 ? 0.19 : 0.08, s % 4 ? 0.118 : 0.07, 6800, 3700, 0.003, 1.4);
     }
     // Octave bass line, wide held chords, and counterpoint on the offbeats.
-    if ((fast ? [0,2,3,6,8,10,11,14] : [0,3,6,8,11,14]).includes(s)) {
+    if ([0,3,6,8,11,14].includes(s)) {
       const root = hz(bass + ([6,11].includes(s) ? 12 : 0));
-      note(mix, t, pulse, root, beat * (fast ? 1.6 : 2.6), 0.29, root, 0.005, 0.49);
+      note(mix, t, pulse, root, beat * 2.6, 0.29, root, 0.005, 0.49);
     }
-    if (s === 0 || (fast && s === 8)) {
+    if (s === 0) {
       chord.slice(1).forEach((midi, i) => {
         const pitch = hz(midi) * (i % 2 ? 1.003 : 0.997);
-        note(i % 2 ? left : right, t, velvet, pitch, beat * (fast ? 7.8 : 17), 0.066, pitch, fast ? 0.014 : 0.12, 0.73);
+        note(i % 2 ? left : right, t, velvet, pitch, beat * 17, 0.066, pitch, 0.12, 0.73);
       });
     }
-    if (s % 2 === (fast ? 1 : 0)) {
+    if (s % 2 === 0) {
       const f = hz(chord[[1,2,3,2,4,3,2,3][s >> 1]] + 12);
-      note(s & 2 ? right : left, t, 'triangle', f, beat * 3, fast ? 0.096 : 0.079);
+      note(s & 2 ? right : left, t, 'triangle', f, beat * 3, 0.079);
     }
-    if (!fast && (bar < 3 || bar === 7)) return;
-    for (const [step, midi, len] of fast ? battle[bar] : menu[bar % 8]) {
+    if (bar < 3 || bar === 7) return;
+    for (const [step, midi, len] of menu[bar % 8]) {
       if (s !== step) continue;
       const f = hz(midi), duration = beat * (len + 0.18);
-      note(lead, t, fast ? pulse : velvet, f, duration, fast ? 0.153 : 0.121, f, 0.012, 0.65);
+      note(lead, t, velvet, f, duration, 0.121, f, 0.012, 0.65);
       if (bar >= 8) note(left, t, 'triangle', f * 0.501, duration, 0.072, f / 2, 0.012, 0.72);
     }
   }
 
+  // A pair of slowly moving taps broadens picked guitar without detuning
+  // the centered bass. Different rates avoid a repeating flanger sweep.
+  function chorus(source,dest,rate,time,depth){
+    const delay=ctx.createDelay(.1),mod=ctx.createOscillator();
+    delay.delayTime.value=time;
+    mod.frequency.value=rate;
+    mod.connect(gain(delay.delayTime,depth));
+    source.connect(delay);
+    delay.connect(gain(dest,.41));
+    mod.start();
+    return mod;
+  }
+  function startTrack(id,now){
+    const form=scores[id]?arrange(id):null;
+    const beat=15/(form?music[id].bpm:102);
+    const fade=gain(bus,0),mix=ctx.createBiquadFilter();
+    mix.type='lowpass';
+    mix.Q.value=-1;
+    mix.connect(fade);
+    const left=pan(mix,-.51),right=pan(mix,.51);
+    const room=gain(mix,.86),lead=gain(id==='x'?room:mix,1);
+    const echo=ctx.createDelay(1);
+    echo.delayTime.value=beat*3;
+    lead.connect(echo);
+    echo.connect(gain(right,id==='x'?.33:.22));
+    const mods=[];
+    if(id==='x'){
+      mods.push(chorus(room,left,.62,.019,.0032),chorus(room,right,.39,.027,.0039));
+      const reflection=ctx.createDelay(1);
+      reflection.delayTime.value=beat*2;
+      echo.connect(reflection);
+      reflection.connect(gain(left,.15));
+    }
+    return {tune:id,form,beat,mix,left,right,lead,room,fade,mods,step:0,next:now+.02};
+  }
   function schedule() {
     if (!track || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     if (track.next < now) track.next = now + 0.01;
-    while (track.next < now + 0.15) {
-      score(track, track.step++, track.next);
+    while (track.next < now + 0.18) {
+      const score=track.form?scoreFighter:scoreMenu;
+      score(track,track.step++,track.next);
       track.next += track.beat;
     }
   }
@@ -168,29 +677,21 @@
     if (track && (!on || tune !== track.tune)) {
       const old = track.fade;
       old.gain.setTargetAtTime(0, now, 0.038);
+      for(const mod of track.mods)mod.stop(now+.28);
       setTimeout(() => old.disconnect(), 300);
       clearInterval(timer);
       track = null;
     }
     if (!on) return;
     if (!track) {
-      const fast = tune === 'battle', beat = 15 / (fast ? 150 : 102);
-      const fade = gain(bus, 0), mix = ctx.createBiquadFilter();
-      mix.type = 'lowpass';
-      mix.Q.value = -1;
-      mix.connect(fade);
-      const left = pan(mix, -0.46), right = pan(mix, 0.46);
-      const lead = gain(mix, 1), echo = ctx.createDelay(1);
-      echo.delayTime.value = beat * 3;
-      lead.connect(echo);
-      echo.connect(gain(right, 0.24));
-      track = { tune, fast, beat, mix, left, right, lead, fade, step: 0, next: now + 0.02 };
+      track=startTrack(tune,now);
       timer = setInterval(schedule, 48);
       schedule();
     }
     const paused = sceneName === 'pause';
-    track.fade.gain.setTargetAtTime(paused ? 0.09 : 0.30, now, 0.078);
-    track.mix.frequency.setTargetAtTime(paused ? 720 : 6300, now, 0.076);
+    const volume=sceneName==='preview'?.48:track.form?.34:.30;
+    track.fade.gain.setTargetAtTime(paused ? .09 : volume,now,.078);
+    track.mix.frequency.setTargetAtTime(paused?720:track.form?9500:6300,now,.076);
   }
 
   function unlock() {
@@ -200,6 +701,7 @@
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) return;
         ctx = new Audio();
+        waveforms.clear();
         bus = buildMixer();
         sync();
       }
@@ -220,10 +722,13 @@
     sync();
   }
 
-  function scene(name) {
-    if (name === sceneName) return;
-    sceneName = name;
-    if (name === 'menu' || name === 'battle') tune = name;
+  let battleTheme='pan';
+  function scene(name,first,second) {
+    if(name==='battle'&&first)battleTheme=theme(first,second);
+    const next=name==='battle'?battleTheme:name==='preview'?theme(first):name==='menu'?'menu':tune;
+    if (name===sceneName&&next===tune)return;
+    sceneName=name;
+    tune=next;
     sync();
   }
 
@@ -461,11 +966,75 @@
         tone('sine',3070,3000,.19,.086,.012);
         tone('triangle',2355,2349,.29,.077,.064);
         break;
-      case 'reflect':
+      case 'reflect':{
+        const q=Math.min(6,fighter?.returns||1)-1;
         tone(velvet,493,139,.086,.14);
-        tone(velvet,139,1480,.206,.17,.085);
+        tone(velvet,139,1480+180*q,.206,.17,.085);
         rush(1150,5730,.215,.29,.027,.073);
+        if(q)tone('sine',hz(81+q*2),hz(88+q*2),.24,.12,.044);
         break;
+      }
+      case 'groundSmash':case 'fishQuake':{
+        const wet=event==='fishQuake',q=wet?1:fighter?.charge||0;
+        // The initial crack is followed by much smaller fragments landing.
+        tone('sine',130,31,.47+.17*q,.35+.2*q);
+        tone(velvet,95,39,.35,.28);
+        rush(wet?5600:3600,150,.36+.15*q,.48,.011);
+        rush(910,170,.4+.23*q,.29,.04,.035);
+        for(let j=0;j<4+4*q;j++){
+          const d=.13+j*.064;
+          rush(3200+j*490,600,.06,.18,.002,d);
+          tone('triangle',450+83*j,90+j*15,.063,.067,d);
+        }
+        if(wet)rush(1200,5600,.43,.31,.12,.11);
+        else tone('sine',775,681,.29,.15);
+        break;
+      }
+      case 'wallCrash':{
+        const stage=fighter?.stage||0;
+        tone(velvet,172,45,.32,.29);rush(2400,190,.34,.48);
+        const pitch=[320,1260,537,181,720,456,268][stage]||330;
+        for(let j=0;j<4;j++){
+          const start=.03+j*.049,f=pitch*(1+j*.48);
+          tone('triangle',f*1.17,f,.2,.087,start);
+          rush(5900,790,.082,.15,.003,start);
+        }
+        break;
+      }
+      case 'seize':
+        rush(1790,460,.076,.37);
+        tone(pulse,128,47,.133,.27);
+        tone('sine',1880,1390,.22,.102);
+        break;
+      case 'scrape':{
+        const pitch=165+(fighter?.leg||0)*27;
+        tone(velvet,pitch,54,.145,.25);
+        rush(5200,760,.184,.35,.008);
+        for(let j=0;j<3;j++)rush(840+j*600,230,.06,.22,.005,.04*j);
+        break;
+      }
+      case 'toss':
+        tone('triangle',118,932,.28,.22);
+        rush(485,5100,.24,.41,.033);
+        break;
+      case 'fish':
+        // The two harmonics bend together, then the swing passes the ear.
+        tone('sine',237,685,.244,.21);
+        tone('sine',474,1370,.26,.096);
+        tone('sine',685,152,.21,.19,.21);
+        rush(4700,160,.28,.43,.083,.19);
+        break;
+      case 'skillLink':{
+        // A quick resolving figure per fighter, quiet under the hit sound.
+        const motif={
+          pan:[74,81,86],zoe:[79,74,82],river:[62,69,77],sample:[76,84,88],
+          jessie:[81,88,93],lee:[62,65,69],nikolaos:[65,72,77],scarlett7:[89,81,86],
+          x:[74,73,81],yang:[86,89,81],leo:[69,73,76],tony:[77,84,89],
+          seer:[81,77,73],leoni:[69,76,74],lily:[79,84,91],james:[50,57,62]
+        }[fighter?.id];
+        if(motif)riff(motif,.046,.13,.087);
+        break;
+      }
       case 'steelDraw':
         rush(760,2450,.13,.25,.035);
         tone('triangle',361,298,.23,.12);
@@ -730,14 +1299,18 @@
     if(!e || !ctx || !enabled) return;
     const {type,move,kind,effect,route}=e;
     const cue=name=>play(name,f);
-    const contact=name=>play(name,{x:e.x,side:e.owner});
-    const payload=kind==='truck'?'wreck':kind==='ball'?'detonate':null;
+    const contact=name=>play(name,{x:e.x,side:e.owner,id:f?.id,returns:e.returns,
+      charge:e.charge,stage:e.stage,leg:e.leg});
+    const payload=kind==='truck'?'wreck':kind==='ball'&&move==='ultimate'?'detonate':null;
     switch(type) {
+      case 'haul':return contact(e.phase==='quake'?'fishQuake':e.phase);
+      case 'groundSmash':case 'wallCrash':return contact(type);
+      case 'link':return contact('skillLink');
       case 'swing':
         if(e.greatsword)return cue(e.variant==='thrust'?'thrust':'cleave');
         if(e.rulerMode)return cue('swingRuler');
         if(f?.id==='yang')cue('snip');
-        if(f?.id==='leoni')cue('stiletto');
+        if(f?.id==='leoni'&&move!=='ultimate')cue('stiletto');
         return;
       case 'attack':
         if(move==='ultimate')return cue('ultimate');
@@ -754,6 +1327,7 @@
             (f?.system==='gun'&&route==='K'))return; // Fire on muzzle flash.
         return cue(move==='heavy'&&f?.system==='blade'?'blade':move);
       case 'hit':
+        if(f?.id==='leoni'&&move==='ultimate'&&f.action?.haul)return;
         if(kind==='ruler')return contact('rulerImpact');
         if(kind==='particle')return play(e.throughGuard?'throughGuard':'particleHit',{x:e.x,side:e.owner});
         if(payload)return cue(payload);
@@ -813,5 +1387,5 @@
     else unlock();
   });
 
-  window.sound = { unlock, enable, scene, play, phrase, hush, battleEvent };
+  window.sound = { music, theme, unlock, enable, scene, play, phrase, hush, battleEvent };
 })();

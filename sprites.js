@@ -2221,22 +2221,27 @@
       [51,5,-26,17,-45,32,-17,29,-29,0,12,1.4],
       [61,0,-37,-3,-58,-8,-34,26,-46,0,4,.7]
     ]],
-    leoni:[70,[
-      [5,-7,-24,3,-43,-23,-35,18,-36,-135,-2,.9],
-      [8,5,-22,22,-38,9,-56,30,-33,-66,9,1.6],
-      [10,14,-25,35,-42,50,-40,12,-29,3,16,2],
-      [13,6,-30,17,-47,41,-23,-7,-41,32,9,1.6],
-      [17,-4,-31,-13,-51,-26,-34,2,-36,34,4,.9],
-      [21,12,-29,25,-47,45,-42,1,-36,-16,15,2],
-      [24,6,-37,11,-58,17,-82,-10,-39,-109,8,1.6],
-      [28,-3,-40,-11,-61,-26,-77,12,-45,-139,3,1.2],
-      [32,14,-23,29,-40,48,-37,4,-44,12,18,1.9],
-      [36,9,-19,20,-33,19,-16,38,-31,64,13,1.5],
-      [42,-8,-25,-13,-45,-33,-41,7,-36,185,0,1.1],
-      [46,18,-22,37,-41,56,-41,12,-28,357,22,2],
-      [51,16,-23,36,-41,52,-41,10,-33,366,22,1.7],
-      [58,6,-25,22,-44,32,-24,11,-30,390,12,1.1],
-      [63,-3,-31,3,-52,-15,-37,19,-42,369,3,.6]
+    leoni:[140,[
+      [3,-6,-25,-2,-45,-23,-34,5,-44,0,-5,.6],
+      [7,5,-19,22,-36,16,-38,36,-46,0,11,1.7],
+      [10,12,-27,28,-46,38,-46,46,-53,0,19,1.8],
+      [13,5,-33,18,-51,36,-58,40,-56,0,11,.7],
+      [18,9,-18,26,-28,34,-22,43,-28,0,14,1.4],
+      [88,9,-18,26,-28,34,-22,43,-28,0,14,1.4],
+      [90,4,-15,24,-25,33,-18,43,-25,0,10,1.8],
+      [94,9,-33,19,-53,37,-70,46,-64,0,10,1.6],
+      [97,1,-41,-3,-63,11,-89,26,-87,0,3,1.1],
+      [100,-4,-33,-9,-51,-17,-32,17,-57,-190,-1,.8],
+      [105,-10,-24,-24,-43,-30,-59,-20,-60,-147,-6,1.3],
+      [110,-5,-34,-12,-57,-17,-82,-8,-80,-115,3,.8],
+      [114,-3,-39,-4,-63,1,-87,9,-85,-90,9,.4],
+      [116,4,-39,9,-61,14,-80,20,-83,-60,12,1.2],
+      [119,9,-33,22,-52,25,-59,33,-64,-36,16,1.6],
+      [121,12,-27,29,-43,33,-37,41,-41,-17,21,2],
+      [123,13,-17,32,-27,37,-20,46,-21,0,22,2],
+      [126,10,-18,30,-29,36,-24,44,-25,-4,18,1.7],
+      [131,5,-27,16,-43,28,-32,35,-34,-9,11,1],
+      [136,2,-33,11,-54,13,-36,30,-43,-27,4,.6]
     ]],
     lily:[70,[
       [5,-5,-33,-8,-51,-19,-29,14,-38,31,-3,.4],
@@ -2434,6 +2439,14 @@
     const tween=mix(phase,ease(phase),.72);
     return before.map((a,i)=>i===11?mix(a,after[i],tween):round(mix(a,after[i],tween)));
   }
+
+  // The fish and both palms follow the same rig even during hitstop.
+  window.leoniFish=k=>{
+    const [duration,keys]=finales.leoni;
+    const frame=keyPose(rigs.leoni,duration,keys,clamp(k/(duration-1))*(duration-1));
+    return {x:frame[5],y:frame[6],angle:frame[9]*PI/180,
+      size:ease((k-99)/10)*(1-ease((k-129)/8))};
+  };
 
   // Each motion input has a separate crouch, contact and vertical follow-through.
   const launchers={
@@ -2883,6 +2896,13 @@
       [max(58,f.action.smokeAt+6),1,-32,6,-53,13,-49,27,-54,0,4,.4]
     ],k):keyPose(rig,duration,keys,k);
     let [,hx,hy,cx,cy,x,y,u,v,degrees,step,wind]=pose;
+    const leoni=id==='leoni';
+    if(leoni&&f.variant==='miss') {
+      [,hx,hy,cx,cy,x,y,u,v,degrees,step,wind]=keyPose(rig,29,[
+        keys[2],[15,14,-17,35,-29,51,-17,53,-25,0,19,2],
+        [22,2,-29,16,-48,12,-35,30,-44,0,7,.9]
+      ],k);
+    }
     const band=(a,b,c,d)=>ease((k-a)/(b-a))*(1-ease((k-c)/(d-c)));
     const flash=band(0,10,duration-16,duration-4);
     const pan=id==='pan', medic=id==='nikolaos', river=id==='river', lee=id==='lee', scar=id==='scarlett7';
@@ -2907,6 +2927,23 @@
     let kx=round((fx+hx)*.5+9),ky=round((hy+fy)*.5-2);
     let rx=round((hx+bx)*.5+6),ry=round((hy+by)*.5+2);
     let kick=false;
+    if(leoni&&k>=18&&k<90&&f.variant!=='miss') {
+      // Plant a foot to brake at each end, then reverse the stride while
+      // keeping the hands on the collar through all six strokes.
+      const speed=abs(sin(PI*(k-18)/12));
+      const dir=(f.action?.haul?.travel||1)*(f.face||1);
+      const stridePhase=(k-18)*PI/3;
+      const shift=round(6*dir*speed),rise=round(speed*(5+3*abs(sin(stridePhase))));
+      hx+=shift;hy-=rise;
+      cx+=round(shift*.5);cy-=round(rise*.7);
+      bx=round(mix(-26,hx-27*cos(stridePhase),speed));
+      fx=round(mix(32,hx+27*cos(stridePhase),speed));
+      by-=round(16*speed*max(0,dir*sin(stridePhase)));
+      fy-=round(16*speed*max(0,-dir*sin(stridePhase)));
+      kx=round((fx+hx)*.5+15);ky=round((hy+fy)*.5-5);
+      rx=round((hx+bx)*.5+9);ry=round((hy+by)*.5-1);
+      wind=dir*speed*1.8;
+    }
     if(river&&!blink) {
       // Plant the support foot, wind the ankle behind the hip and then
       // follow the ball with the instep, preserving the full swing arc.
@@ -2955,7 +2992,8 @@
       const dx=a-sx,dy=b-sy,d=hypot(dx,dy)||1;
       const arc=Math.sqrt(max(0,225-.25*d*d))*(dx<0?-1:1);
       const ex=round((sx+a)*.5-arc*dy/d),ey=round((sy+b)*.5+arc*dx/d);
-      const hand=zoe||scar||id==='tony'||id==='seer'||(medic||sample)&&far&&k<25;
+      const hand=zoe||scar||id==='tony'||id==='seer'||(medic||sample)&&far&&k<25||
+        (leoni&&(k<11||k>=94&&k<100||f.variant==='miss'));
       armSegment(id,rig,sx,sy,ex,ey,a,b,far,hand,flash);
       if(lee&&k>=17&&k<=43) {
         at(a,b);
@@ -2980,13 +3018,12 @@
       const power=id==='tony'?band(31,42,44,50):band(17,32,35,41);
       if(power>0)nova((x+u)*.5,(y+v)*.5-11,g,power,t);
     } else if(id==='leoni') {
-      const cut=[10,21,32,46].some(n=>abs(k-n)<=2);
-      stealthKnife(x,y,rad,cut?1:0,t);
-      if(cut) {
+      if(k<5||k>=136)stealthKnife(x,y,rad,0,t);
+      if(k>=10&&k<=94&&f.action?.haul) {
         at(x,y);
-        const a=axis(0,0,cos(rad),sin(rad));
-        a(ghost[3],8,1,21,-4,39,0,22,3);
-        a(ice,8,0,23,-2,36,0,24,1);
+        span(ghost[2],0,0,u-x,v-y,3);
+        line(ghost[4],0,0,u-x,v-y);
+        tile(white,1,0,2);
       }
     } else if(pan) {
       if(k>=5&&k<=32) {
@@ -3850,6 +3887,16 @@
       open=(k>=9&&k<14)||(k>=24&&k<30);
       if(k<9)prop={kind:'chicken',x,y:y-6};
       else if(k>=15&&k<24)prop={kind:'salamander',x:u,y:v-6,age:k-8};
+    } else if(f.haulFrame) {
+      const k=f.haulFrame,air=ease((k-90)/9)*(1-ease((k-115)/8));
+      const kick=sin(k*.78),reach=round(17*air);
+      hx=-3;hy+=round(2*kick);
+      cx=hx-3;cy=hy-20;
+      bx=round(-14-5*kick-reach*.55);by-=round(9+7*kick+reach*.5);
+      fx=round(6+6*kick+reach);fy-=round(13-8*kick);
+      x=round(9+reach);y=round(-40+5*kick);
+      u=round(-16-reach);v=round(-35-13*kick-19*air);
+      wind=1+kick;open=true;
     } else if(victim) {
       // The captive clutches the gripping wrist, knees kicking out of
       // phase. Impact or release frees both arms to trail the fall.
@@ -3962,6 +4009,7 @@
   }
 
   function drawRig(id,pose,tick,p,f) {
+    if(f.haulFrame)return unarmed(id,'grabbed',tick,p,f);
     if(pose==='grab'||pose==='carry'||pose==='grabbed'||pose==='throw'||
        (pose==='hurt'&&f.thrown>0)||(id==='leoni'&&pose==='special'&&f.route==='L'&&f.variant==='toss'))
       return unarmed(id,pose,tick,p,f);
@@ -4373,6 +4421,18 @@
       }
     }
   }
+  // Rotate about the chest. The victim folds flat on the floor, tumbles
+  // once in the air, and comes down beneath the head of the fish.
+  window.haulTransform=(ctx,f)=>{
+    const k=f.haulFrame;
+    const flat=ease((k-10)/8)*(1-ease((k-90)/10))+ease((k-114)/9)*(1-ease((k-123)/8));
+    const spin=ease((k-92)/22)*2*PI;
+    const rattle=k>=18&&k<=90?2*abs(sin(k*PI/3)):0;
+    ctx.translate(round(-25*flat),round(-39+18*flat-rattle));
+    ctx.rotate(PI*.5*flat+spin);
+    ctx.translate(0,39);
+  };
+
   // A cache per character also allows animated menu previews and match
   // fighters to share the same native pixel renderer without sharing clocks.
   window.drawFighter = function drawFighter(ctx,id,pose='idle',tick=0,progress=0,f={}) {
@@ -4387,7 +4447,7 @@
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
     const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
-      f.action?.time,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
+      f.action?.time,f.haulFrame,f.action?.haul?.travel,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
       f.thrownKind,f.throwPitch,f.thrown>0,f.beast==null?'':f.beast>0].join('/');
     if(cache.key!==key) {
       base.fill(0);
@@ -4400,7 +4460,12 @@
     }
     const smoothing=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=false;
-    if(pose==='hurt'&&f.thrown>0) {
+    if(f.haulFrame) {
+      ctx.save();
+      window.haulTransform(ctx,f);
+      ctx.drawImage(cache.layer,-X,-Y-1);
+      ctx.restore();
+    } else if(pose==='hurt'&&f.thrown>0) {
       // Rotate around the suspended body's centre, then level at impact.
       const roll=ease(progress/.52)*clamp((303-(f.y??283))/20);
       ctx.save();

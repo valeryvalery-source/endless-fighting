@@ -1,0 +1,160 @@
+// Exercise the same tap, charge and direction input as a two-player game.
+// Run with node tests/links.cjs.
+const assert=require('node:assert/strict');
+global.window=global;
+require('../combat.js');
+
+const scripts=LinkReplays;
+const buttons={Q:'parry',E:'switchWeapon',J:'light',K:'heavy',L:'special',U:'ultimate'};
+function play(id,side,script=scripts[id],defend=()=>({}),length=120) {
+  const [gap,...taps]=script;
+  const d=side?new Duel('pan',id):new Duel(id,'pan');
+  const a=d.fighters[side],b=d.fighters[1-side],forward=a.face;
+  b.x=a.x+forward*gap;
+  if(id==='tony')a.hp-=30;
+  if(id==='james')a.energy=100;
+  if(id==='nikolaos')a.ammo-=4;
+  const events=[],arrows=[];
+  for(let tick=0;tick<length;tick++) {
+    const keys={};
+    for(const [button,start,end=start] of taps)if(tick>=start && tick<=end)keys[buttons[button]]=true;
+    if(id==='lily' && tick>=19 && tick<=36)Object.assign(keys,{aim:true,aimAngle:-.06});
+    const other=id==='pan' && tick===0?{light:true}:defend(tick);
+    const cd=a.powerCD;
+    const frame=side?d.step(other,keys):d.step(keys,other);
+    for(const e of frame) {
+      if(e.owner!==side)continue;
+      events.push({...e,tick,vy:b.vy,cdChange:cd-a.powerCD});
+    }
+    for(const p of d.projectiles)if(p.kind==='arrow' && p.route==='K' && p.age===1)
+      arrows.push({aim:p.aim,charge:p.charge});
+    assert(Number.isFinite(a.x+a.y+b.x+b.y+a.hp+b.hp),id);
+  }
+  const list=(type,route,kind)=>events.filter(e=>e.type===type &&
+    (!route||e.route===route) && (!kind||e.kind===kind));
+  return {a,b,d,list,arrows,forward};
+}
+
+assert.deepEqual(Object.keys(SkillLinks).sort(),Object.keys(FightGuide).sort());
+assert.deepEqual(Object.keys(scripts).sort(),Object.keys(SkillLinks).sort());
+const random=Math.random;
+try {
+  // Eliminate random dazes and guard breaks from the guard checks.
+  Math.random=()=>.99;
+  for(const side of [0,1])for(const [id,info] of Object.entries(SkillLinks)) {
+    const {a,b,d,list,arrows,forward}=play(id,side);
+    for(const text of [info.name,info.desc]) {
+      assert.equal(text.length,2);
+      assert(/[\u4e00-\u9fff]/.test(text[0]) && /^[\x20-\x7e]+$/.test(text[1]));
+    }
+    const links=list('link');
+    assert.equal(links.length,1,id+' should trigger exactly once on side '+side);
+    const [link]=links;
+    assert.equal(link.name,info.name[0]);
+    assert.equal(link.id,id);
+    assert.equal(link.target,b.side);
+    assert(Number.isFinite(link.x+link.y) && Math.abs(link.face)===1);
+    assert.equal(a.linkTime,0);
+
+    switch(id) {
+      case 'pan':
+        assert.equal(list('parry').length,1);
+        assert.equal(list('hit','L','rift').length,1);
+        assert.equal(a.riposte,0);
+        break;
+      case 'zoe':
+        assert.equal(list('hit','L','singularity').length,1);
+        assert.equal(list('hit','L','orb').length,1);
+        assert(Math.abs(b.x-a.x)<90);
+        break;
+      case 'river':
+        assert.equal(list('hit','K','ball').length,1);
+        assert(!list('blink').length);
+        break;
+      case 'sample':
+        assert(a.rulerMode);
+        assert.deepEqual(list('paint').map(e=>e.paint),[1,3]);
+        assert.equal(list('hit','R','ruler').length,1);
+        assert.equal(a.paint,0);
+        break;
+      case 'jessie':
+        assert.equal(list('fire','L','arrow')[0].charge,1);
+        assert.equal(list('hit','L','arrow')[0].face,-forward);
+        break;
+      case 'lee':
+        assert.equal(list('hit','L').length,3);
+        assert.equal(a.flurry,3);
+        break;
+      case 'nikolaos':
+        assert.equal(list('hit','L','shell').length,4);
+        assert.equal(a.ammo,a.mag-1);
+        break;
+      case 'scarlett7':
+        assert.equal(list('fire','P','star').length,3);
+        assert.equal(list('fire','L','star').length,5);
+        assert.equal(list('hit','L','star').filter(e=>e.effect==='orbit').length,1);
+        break;
+      case 'x':
+        assert(!a.gunMode);
+        assert.equal(list('blink','K').length,2);
+        assert(list('hit','K')[0].greatsword);
+        break;
+      case 'yang':
+        assert.equal(list('hit','K')[0].vy,-8);
+        assert.equal(list('hit','K')[0].damage,20);
+        assert.equal(b.bind,0);
+        break;
+      case 'leo':
+        assert.equal(list('hit','L','trap').length,1);
+        assert.equal(list('fire','K','bullet').length,3);
+        assert(!d.projectiles.some(p=>p.kind==='trap'));
+        break;
+      case 'tony':
+        assert.deepEqual(list('heal').map(e=>e.amount),[8,2]);
+        assert.equal(a.hp,a.maxHp-20);
+        break;
+      case 'seer':
+        assert.equal(link.cdChange,61);
+        assert.equal(b.mute,0);
+        assert.equal(a.orbits,3);
+        break;
+      case 'leoni':
+        assert.deepEqual(list('hit','L').map(e=>e.kind),['chicken','salamander']);
+        assert.equal(list('hit','K')[0].face,-forward);
+        break;
+      case 'lily':
+        assert.equal(arrows.length,2);
+        assert(arrows[0].charge>0 && arrows[0].aim===-.06);
+        assert.deepEqual(arrows[1],arrows[0]);
+        break;
+      case 'james':
+        assert(a.beast && a.hp===a.maxHp);
+        for(let t=0;t<40;t++)d.step();
+        assert.equal(a.hp,a.maxHp-6);
+        break;
+    }
+
+    // Guarded starters cannot grant a free cancel. Leo can detonate a
+    // trap against a blocking target, who still guards the actual damage.
+    if(!['pan','leo'].includes(id)) {
+      const guard=play(id,side,scripts[id],()=>({guard:true}));
+      assert.equal(guard.list('link').length,0,id+' blocked');
+    }
+  }
+  // Late, incomplete, and uncharged sequences keep the base move.
+  const late=play('jessie',0,[100,['K',0],['L',120]],undefined,170);
+  assert.equal(late.list('fire','L','arrow')[0].charge,.8);
+  assert.equal(late.list('link').length,0);
+  const single=play('leoni',0,scripts.leoni,t=>({guard:t<21}));
+  assert.equal(single.list('hit','L').length,1);
+  assert.equal(single.list('link').length,0);
+  const trap=play('leo',0,[126,['L',0],['K',33,53]]);
+  assert.equal(trap.list('link').length,0);
+  assert(trap.d.projectiles.some(p=>p.kind==='trap'));
+  const cautious=play('lee',0,scripts.lee,t=>({guard:t>42}));
+  assert.equal(cautious.list('block','L').length,3);
+  assert.equal(cautious.list('hit','L').length,0);
+} finally {
+  Math.random=random;
+}
+console.log('16 skill links passed on both sides');

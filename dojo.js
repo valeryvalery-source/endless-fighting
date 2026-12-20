@@ -306,7 +306,7 @@ class Dojo {
  draw(){
   const c=this.c,t=this.t,A=this.stageArt;
   c.fillStyle='#100e29';c.fillRect(0,0,640,360);
-  if(A.naturalWidth)c.drawImage(A,2,3,A.naturalWidth/2-4,A.naturalHeight/3-6,0,0,640,360);
+  if(A.naturalWidth)c.drawImage(A,0,0,A.naturalWidth/2,A.naturalHeight/3,0,0,640,360);
   c.fillStyle='#0f092e66';c.fillRect(0,0,640,360);
   const {a,b}=this;
   const k=this.mode==='weapon'||this.shot||a.pose==='ultimate'||this.step===5?1:

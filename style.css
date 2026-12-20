@@ -19,7 +19,7 @@ svg,i{display:inline-block;vertical-align:middle;width:1em;height:1em}
 i{font-style:normal;line-height:0}
 canvas{image-rendering:pixelated}
 #backdrop,#sky,#home,#menu,#overlay,#battle{position:absolute;inset:0;width:100%;height:100%}
-#backdrop{z-index:-2;background:url(cover.webp) center center/100% 100% no-repeat}
+#backdrop{z-index:-2;background:url(cover.webp?v=ac2de) center center/100% 100% no-repeat}
 #backdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 78%,#06062538 88%,#07051fbd 100%)}
 #sky{z-index:-1;pointer-events:none}
 #game:not([data-page=home]) #backdrop:after{background:linear-gradient(#070a26e8,#121340de,#160d35ed)}
@@ -147,7 +147,7 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 .primary:active{transform:translateY(2px)}
 .stage-grid{display:grid;width:47em;grid-template-columns:repeat(3,1fr);gap:1em}
 .stage{position:relative;outline:.12em solid #867ebc;box-shadow:0 0 0 .28em #0c0827}
-.landscape{position:relative;aspect-ratio:16/9;background:url('arenas.webp') calc(var(--col)*100%) calc(var(--row)*50%)/200% 300%;image-rendering:pixelated}
+.landscape{position:relative;aspect-ratio:16/9;background:url('arenas.webp?v=ac2de') calc(var(--col)*100%) calc(var(--row)*50%)/200% 300%;image-rendering:pixelated}
 .landscape canvas{position:absolute;inset:0;width:100%;height:100%}
 .caption{display:flex;align-items:center;justify-content:center;background:#1c1842;border-top:.12em solid #9184bd;padding:.24em 0;letter-spacing:.08em}
 .stage b{position:absolute;top:0;left:0;padding:.15em .45em;background:#100c32e6;color:white;font-weight:400}
@@ -211,7 +211,7 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 /* The seventh arena gets a tall campus panel or a full-width strip on mobile. */
 .routes .stage-grid{width:min(62em,92vw);grid-template-columns:repeat(3,minmax(0,1fr)) 1.22fr}
 .routes .campus{grid-area:1/4/3/5;display:grid;grid-template-rows:minmax(0,1fr) auto}
-.routes .campus .landscape{aspect-ratio:auto;overflow:hidden;background:url(campus.webp) center/cover no-repeat}
+.routes .campus .landscape{aspect-ratio:auto;overflow:hidden;background:url(campus.webp?v=ac2de) center/cover no-repeat}
 .routes .campus canvas{inset:0 auto auto 50%;width:auto;transform:translateX(-50%)}
 .routes .campus:not(.active):not(:hover){outline-color:var(--blue)}
 .routes .campus:not(.active):not(:hover) b{background:var(--blue);color:var(--deep)}
@@ -379,7 +379,7 @@ button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:cen
 .fighter-card .demo{width:15.4em}
 .fighter-card .moves{font-size:.86em}
 .panel.lab{width:52em;gap:.94em;padding:1.4em 1.55em}
-.lesson{display:grid;width:100%;grid-template-columns:1.24fr 1fr;gap:1.45em;align-items:center}
+.lesson{display:grid;width:100%;grid-template-columns:1fr 1.08fr;gap:1.25em;align-items:center}
 .training{position:relative;background:radial-gradient(ellipse 68% 80% at 50% 72%,#38387c,#141237 93%);box-shadow:inset 0 0 0 .12em #7368a2}
 .training:before{pointer-events:none;position:absolute;content:'';inset:0;background:linear-gradient(90deg,#aaa8ee10 1px,transparent 1px),linear-gradient(#aaa8ee10 1px,transparent 1px);background-size:1.5em 1.5em}
 .training canvas{position:relative;display:block;width:100%;border-bottom:2px solid #7771ac}
@@ -920,3 +920,96 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  color:#fff;border-color:var(--gold);
 }
 #touch .pad .t5.charged{color:#24132b;background:var(--gold);border-color:#fff5d6;box-shadow:0 0 .55em #ffc84eb3}
+
+/* A return overrides the underlying weapon key only while the ball is in play. */
+#keys span.volley,.pad .pad-key.volley{background:#ffdf57;color:#1a1131;border-color:#fff7ac;text-shadow:none;box-shadow:0 0 .5em #ffc21e99}
+.link-notes{line-height:1.44;font-size:.92em;border-left:.24em solid var(--accent);padding:.42em .72em;text-align:left;background:#0b0b29bd;color:#dfdffc}
+.link-notes b{color:var(--gold);font-weight:400;white-space:nowrap;letter-spacing:.04em}
+.link-notes strong{color:var(--accent);font-weight:400}
+.link-notes p{margin:.18em 0 0}
+.panel.lab{gap:.72em;padding-block:1em}
+.lab .routes-list{gap:.38em}
+.lab .routes-list p{line-height:1.39}
+.jukebox{width:48em;gap:1.1em;background:linear-gradient(155deg,#221e50,#110f2f 68%)}
+.jukebox header,.listen,.mix{display:flex;align-items:center;justify-content:space-between;width:100%}
+.jukebox header{border-bottom:2px solid #68639b;padding-bottom:.8em}
+.jukebox h2{font-size:1.4em;letter-spacing:.12em;margin:0}
+.jukebox header button,.listen button{display:flex;align-items:center;justify-content:center;gap:.5em;padding:.59em 1em;background:#141133;border:2px solid #938bd9}
+.jukebox .listen button[data-action=listen]{width:10em;background:var(--accent);color:#100c25;border-color:white;box-shadow:0 .18em #09061b}
+.jukebox .mix{gap:1.6em}
+.jukebox .album{flex:1;text-align:left;min-width:0}
+.jukebox .sleeve{width:100%;height:10.75em;isolation:isolate;position:relative;margin:0 auto .8em}
+.sleeve .face{width:10.75em;border:.14em solid var(--accent);box-shadow:.35em .35em #05051b;background-color:#0c0a29}
+.vinyl{position:absolute;left:5.9em;top:.12em;width:10.5em;height:10.5em;z-index:-1;border-radius:50%;border:1px solid var(--accent);background:repeating-radial-gradient(transparent 0 2px,#0006 3px 4px),conic-gradient(#10102d,#45487d 13%,#0a0925 28%,#161736 52%,#5a5d87 64%,#090726 80%,#10102d)}
+.vinyl i{position:absolute;inset:31%;width:38%;height:38%;border-radius:50%;border:.54em solid var(--accent);background:radial-gradient(#16132e 13%,var(--accent) 14% 53%,#09061b 56% 64%,var(--accent) 66%)}
+.vinyl i:after{content:"";position:absolute;right:0;top:45%;background:#151333;width:23%;height:9%}
+@media(prefers-reduced-motion:no-preference){.playing .vinyl{animation:record 5s linear infinite}}
+@keyframes record{to{transform:rotate(1turn)}}
+.liner small{display:block;color:var(--accent);letter-spacing:.05em}
+.liner>strong{display:inline-block;margin:.26em .47em .45em 0;font-size:1.34em;font-weight:400}
+.liner>span{font-size:.86em;color:#d3c9fc}
+.liner .link-notes{font-size:.84em;min-height:6em}
+.track-grid{width:50%;display:grid;grid-template-columns:repeat(4,1fr);gap:.52em}
+.track-grid button{position:relative;background:#0b0a23;border:.14em solid #686290;color:white;font-size:1em}
+.track-grid small{position:absolute;bottom:0;left:0;font-size:.68em;background:#080820d9;line-height:1.36;padding:0 .29em}
+.track-grid button[aria-pressed=true]{border-color:var(--accent);outline:.1em solid var(--accent);box-shadow:0 0 .69em color-mix(in srgb,var(--accent) 45%,transparent)}
+.track-grid button[aria-pressed=true] small{background:var(--accent);color:#111333}
+.jukebox button:hover{border-color:var(--gold)}
+@media(max-aspect-ratio:11/10){
+ #home .links{font-size:min(3.72vw,2.4dvh);gap:.8em}
+ .jukebox{font-size:min(3.95vw,1.78dvh);width:25em;gap:.86em;padding:1em}
+ .jukebox .mix{flex-direction:column;gap:.85em}
+ .jukebox .album{display:grid;width:100%;align-items:center;grid-template-columns:6em 1fr;gap:.9em}
+ .jukebox .sleeve{font-size:.5em;margin:0}
+ .jukebox .vinyl{display:none}
+ .jukebox .track-grid{width:100%}
+ .jukebox .liner .link-notes{font-size:.91em;min-height:0}
+ .jukebox .liner>strong{font-size:1.08em}
+ .listen button{font-size:.95em;padding:.64em .65em}
+ .panel.lab{font-size:min(3.77vw,1.65dvh);padding-block:.84em}
+ .lab .routes-list{gap:.33em}
+}
+@media(max-height:620px) and (orientation:landscape){
+ .panel.jukebox{font-size:2.61dvh;gap:.88em;padding-block:.89em}
+ .panel.lab{font-size:2.69dvh;padding-block:.8em;gap:.55em}
+}
+#backdrop{image-rendering:pixelated}
+.lab .link-notes button.link-play{float:right;display:flex;align-items:center;padding:.22em .36em .27em;font-size:.84em;gap:.16em;color:var(--gold);border-color:var(--gold);background:#252044}
+.lab .link-play svg{font-size:.87em}
+.lab .link-notes:has(.active){background:#312654;box-shadow:inset 0 0 0 1px var(--accent)}
+.lab .link-notes p{clear:right;padding-top:.1em}
+@media(min-aspect-ratio:21/10){
+ #backdrop{background-size:100% 100%}
+}
+@media(11/10 < aspect-ratio <= 13/10){
+ #backdrop{background-size:100% auto;background-position:center 40%;background-color:#0b0924}
+ #backdrop:after{background:linear-gradient(transparent 69%,#0b0924 88%)}
+ #home #modes{width:25vw}
+ #home .mode{font-size:2.14vw}
+}
+@media(2/3 < aspect-ratio <= 11/10){
+ #backdrop{background-size:100% 34dvh;background-position:center 3dvh;background-color:#090921}
+ #backdrop:after{background:linear-gradient(transparent 30dvh,#140f3c 37dvh,#080621 100%)}
+ #home h1{top:30.8dvh;width:54dvh}
+ #home .subtitle{font-size:3.2dvh}
+ #game[data-page=home] #toolbar{top:max(1.5dvh,env(safe-area-inset-top))}
+}
+@media(max-aspect-ratio:2/3){
+ #backdrop{background-color:#090921;background-size:100vw auto;background-position:50% 8vw}
+ #game[data-page=home] #toolbar{top:max(2dvh,env(safe-area-inset-top))}
+ #backdrop:after{background:linear-gradient(transparent 53vw,#140f3c 64vw,#080621 100%)}
+ #home h1{top:min(30dvh,55vw)}
+}
+
+@media(min-aspect-ratio:11/10){
+ .panel.lab{font-size:min(1.7vw,2.49dvh);padding-block:.78em;gap:.52em}
+ .lab .routes-list button{padding-block:.48em}
+}
+/* Keep the faction badges clear of Back and Sound on short portrait screens. */
+@media(max-aspect-ratio:11/10) and (max-height:735px){
+ .screen.choose{padding-top:calc(35px + 2.85dvh)}
+ .choose .profile{width:min(92vw,28em)}
+ #game[data-page=archive] .solo .pick-center{width:min(21em,31dvh)}
+ #game[data-page=archive] .profile .bio{line-height:1.35}
+ #game[data-page=archive] .profile .demo{width:8em;margin:auto}
+}
