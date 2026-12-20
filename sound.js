@@ -240,15 +240,16 @@
     setTimeout(()=>old.disconnect(),50);
     caption=null;
   }
-  function phrase(h,text=h.line,superMove=false){
+  function phrase(h,text=h?.line,superMove=false){
     hush();
-    if(!ctx||!enabled||!h)return;
+    if(!ctx||!enabled||!h||!text)return;
     const mix=caption=gain(fx,superMove?1:.85);
-    const pattern=motifs[h.i],step=superMove?4/60:.078;
-    const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse][h.i];
-    [...text].forEach((ch,i)=>{
-      if(/[，。！、？… ]/.test(ch))return;
-      const t=ctx.currentTime+i*step;
+    const chars=[...text],start=ctx.currentTime;
+    const pattern=motifs[h.i]||motifs[0],step=superMove?4/60:chars.length>12?.07:.078;
+    const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse][h.i]||pulse;
+    chars.forEach((ch,i)=>{
+      if(/[，。！、？…：；,.!?\s]/.test(ch))return;
+      const t=start+i*step;
       const pitch=hz(pattern[i%pattern.length]+(superMove?5:0));
       const vol=wave==='square'?.079:.157;
       const duration=step*(i%3===0?.91:.72);
@@ -258,17 +259,21 @@
   }
 
   const last = {};
-  function play(event) {
+  function play(event, fighter) {
     if (!ctx || !enabled || ctx.state === 'closed') return;
     const t = ctx.currentTime;
-    if (t - last[event] < (event === 'move' ? 0.052 : 0.025)) return;
-    last[event] = t;
-    const tone = (wave, f, end, dur, level, delay = 0) => note(fx, t + delay, wave, f, dur, level, end);
-    const rush = (from, to, dur, level, attack = 0.003, delay = 0) => hiss(fx, t + delay, dur, level, from, to, attack);
+    // A spread fires five projectiles at once. Play one report per gun,
+    // while letting both players fire independently on the same tick.
+    const key=event+':'+(fighter?.side??'');
+    if (t - last[key] < (event === 'move' ? 0.052 : 0.025)) return;
+    last[key] = t;
+    const dest=Number.isFinite(fighter?.x) ? pan(fx,Math.max(-.42,Math.min(.42,(fighter.x-320)/740))) : fx;
+    const tone = (wave, f, end, dur, level, delay = 0) => note(dest, t + delay, wave, f, dur, level, end);
+    const rush = (from, to, dur, level, attack = 0.003, delay = 0) => hiss(dest, t + delay, dur, level, from, to, attack);
     const riff = (notes, step, dur, volume) => notes.forEach((pitch, i) => {
       const f = hz(pitch);
-      note(fx, t + i * step, pulse, f, dur, volume, f, 0.004, 0.19);
-      note(fx, t + i * step, 'sine', f / 2, dur * 1.4, volume * 0.65);
+      note(dest, t + i * step, pulse, f, dur, volume, f, 0.004, 0.19);
+      note(dest, t + i * step, 'sine', f / 2, dur * 1.4, volume * 0.65);
     });
     switch (event) {
       case 'move': tone('triangle', 550, 760, 0.065, 0.18); break;
@@ -292,6 +297,54 @@
         tone(pulse, 185, 770, 0.35, 0.23);
         rush(550, 4600, 0.37, 0.41, 0.085);
         riff([62,69,74], 0.048, 0.15, 0.10);
+        break;
+      case 'motion':
+        // A short rising input cue leaves room for the actual launcher.
+        tone('triangle',144,718,.18,.19);
+        rush(470,3860,.21,.34,.025);
+        riff([62,69],.039,.103,.095);
+        break;
+      case 'launch':
+        tone(pulse,187,65,.19,.32);
+        tone('sine',124,45,.31,.51);
+        rush(3700,760,.138,.60);
+        rush(560,4600,.33,.43,.044,.017);
+        tone(velvet,310,932,.25,.15,.043);
+        break;
+      case 'chase':
+        rush(280,3070,.28,.43,.031);
+        tone('triangle',174,870,.24,.21);
+        riff([69,76],.047,.098,.08);
+        break;
+      case 'daze':
+        // Three short, bending chimes above the low impact. No looping
+        // sound to persist if the fighter takes another hit and recovers.
+        [81,88,84].forEach((pitch,i)=>{
+          const start=.029+i*.066,base=hz(pitch);
+          tone(velvet,base*.89,base*1.07,.115,.155,start);
+          tone('sine',base*1.52,base*1.41,.092,.062,start+.009);
+        });
+        break;
+      case 'aerial':
+      case 'aerialHeavy': {
+        const second=event==='aerialHeavy';
+        rush(4100,650,.14,.59);
+        tone(pulse,second?282:342,75,.15,.29);
+        tone('sine',second?147:183,52,second?.29:.17,.39);
+        riff(second?[81,86]:[74,77],.045,.127,.096);
+        break;
+      }
+      case 'slip':
+        rush(760,5350,.155,.43,.035);
+        rush(3160,350,.21,.38,.026,.065);
+        tone('triangle',478,68,.19,.21);
+        tone(pulse,154,55,.105,.13,.108);
+        break;
+      case 'blink':
+        tone(pulse,620,138,.102,.16);
+        rush(4700,540,.13,.33);
+        tone(velvet,208,815,.13,.16,.054);
+        rush(620,3210,.135,.27,.018,.053);
         break;
       case 'ultimate':
         tone(pulse, 60, 465, 0.68, 0.30);
@@ -320,10 +373,33 @@
         rush(3600,670,.08,.31,.004,.15);
         tone('triangle',646,152,.076,.21,.16);
         break;
+      case 'drawGun':
+      case 'drawBlade':
+        rush(3100,1200,.085,.31);
+        tone(pulse,304,121,.085,.12);
+        if(event==='drawGun') {
+          rush(4400,660,.075,.32,.003,.072);
+          riff([81,74],.055,.115,.115);
+        } else {
+          tone('sine',648,1245,.26,.128,.035);
+          riff([74,81],.046,.145,.11);
+        }
+        break;
+      case 'parryStart':
+        rush(2280,4750,.092,.24,.013);
+        tone('triangle',527,1068,.122,.125);
+        break;
       case 'parry':
         tone('sine',1410,1318,.38,.21);
         tone('sine',2120,1975,.29,.13);
         rush(4600,3620,.1,.4);
+        tone(pulse,296,74,.154,.21);
+        tone('sine',143,46,.225,.32);
+        break;
+      case 'reflect':
+        tone(velvet,327,1176,.196,.182);
+        rush(1150,5730,.215,.32,.027);
+        tone('sine',1397,713,.169,.084,.1);
         break;
       case 'blade':
         tone(velvet,550,83,.29,.22);
@@ -332,6 +408,69 @@
       case 'fire':
         tone(pulse, 596, 84, 0.33, 0.24);
         rush(2800, 690, 0.39, 0.45, 0.033);
+        break;
+      case 'pistol':
+        rush(5800,1470,.081,.66);
+        tone('square',542*random(),114,.073,.108);
+        tone(pulse,247,64,.16,.235);
+        tone('sine',167,51,.182,.31);
+        rush(1500,480,.157,.37,.012,.014);
+        tone('triangle',1444,1216,.095,.064,.092);
+        break;
+      case 'scatter':
+        // Crack, low report, spreading noise and a double breech clack.
+        rush(6300,580,.102,.86);
+        rush(2350,147,.41,.73,.014);
+        tone(pulse,352,47,.216,.29);
+        tone('sine',144,39,.41,.57);
+        for(const dt of [.012,.031,.055])rush(4450*random(),890,.118,.27,.002,dt);
+        rush(3200,777,.088,.37,.004,.185);
+        tone('triangle',542,137,.077,.18,.196);
+        rush(4150,1040,.065,.29,.003,.256);
+        break;
+      case 'catch':
+        tone('sine',136,38,.38,.46);
+        tone(pulse,245,67,.21,.29);
+        rush(2150,177,.267,.56);
+        for(const f of [422,668,911])tone('triangle',f,f*.82,.25,.072,.016);
+        break;
+      case 'truck':
+        // Two dissonant air horns on a short downward pitch sweep.
+        tone(pulse,189,126,.45,.24);
+        tone(pulse,238,159,.43,.175,.013);
+        tone('sine',94,43,.47,.45);
+        rush(350,2350,.25,.47,.042);
+        rush(3410,325,.37,.49,.032,.085);
+        break;
+      case 'ball':
+        tone(pulse,261,56,.16,.28);
+        tone('sine',156,37,.31,.53);
+        rush(4180,840,.108,.6);
+        for(const f of [744,1094,1530])tone('sine',f,f*.68,.22,.089);
+        rush(1150,4600,.236,.42,.031,.018);
+        break;
+      case 'wreck':
+      case 'detonate': {
+        const truck=event==='wreck';
+        rush(6460,630,.094,.84);
+        tone(pulse,226,41,.245,.34);
+        tone('sine',116,31,.67,.74,.012);
+        rush(2470,109,.72,.8,.014);
+        rush(1450,270,.54,.49,.069,.076);
+        if(truck) {
+          tone(velvet,168,38,.42,.45,.091);
+          rush(4160,180,.42,.64,.011,.095);
+        }
+        for(let i=0;i<(truck?6:3);i++){
+          const delay=.085+.046*i, pitch=(1130-i*116)*random();
+          tone('triangle',pitch,pitch*.42,.165,.095,delay);
+          rush(3650,1260,.057,.2,.002,delay);
+        }
+        break;
+      }
+      case 'heal':
+        riff([69,76,81],.073,.195,.099);
+        tone('sine',440,880,.324,.109);
         break;
       case 'finisher':
         // Abrupt crack, delayed low impact, then a descending noise tail.
@@ -378,6 +517,48 @@
     }
   }
 
+  // Gameplay and the dojo both feed this dispatcher one duel event at a time.
+  function battleEvent(e,f) {
+    if(!e || !ctx || !enabled) return;
+    const {type,move,kind,effect,route}=e;
+    const cue=name=>play(name,f);
+    const payload=kind==='truck'?'wreck':kind==='ball'?'detonate':null;
+    switch(type) {
+      case 'attack':
+        if(move==='ultimate')return cue('ultimate');
+        if(route==='Q')return; // Slip has its own event.
+        if(route==='M')return cue('motion');
+        if((f?.gunMode&&(route==='J'||route==='K'))||
+            (f?.system==='gun'&&route==='K'))return; // Fire on muzzle flash.
+        return cue(move==='heavy'&&f?.system==='blade'?'blade':move);
+      case 'hit':
+        if(payload)return cue(payload);
+        if(e.finisher)return cue('finisher');
+        if(e.motion)return cue('launch');
+        if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
+        return cue(e.damage>=12?'smash':'hit');
+      case 'fire':
+        if(effect==='scatter'||effect==='pistol')return cue(effect);
+        if(kind==='ball'||kind==='truck'||kind==='arrow')return cue(kind);
+        if(kind==='star'||kind==='orb'||kind==='singularity')return cue('star');
+        if(f?.id==='sample'&&(kind==='bullet'||kind==='shell'))return cue('pistol');
+        return cue('fire');
+      case 'switch':return cue(e.gunMode?'drawGun':'drawBlade');
+      case 'jump':return cue(e.chase?'chase':'jump');
+      case 'parry':
+        cue('parry');
+        if(kind)cue('reflect');
+        return;
+      case 'block':
+        if(payload)cue(payload);
+        return cue('block');
+      case 'explode':return cue(payload||'detonate');
+      case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':
+      case 'blink':case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':
+        return cue(type);
+    }
+  }
+
   // Pause the audio clock while the page is backgrounded.
   if (window.document) document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
@@ -385,5 +566,5 @@
     else unlock();
   });
 
-  window.sound = { unlock, enable, scene, play, phrase, hush };
+  window.sound = { unlock, enable, scene, play, phrase, hush, battleEvent };
 })();

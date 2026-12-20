@@ -3,18 +3,21 @@
 'use strict';
 const atlas=new Image();
 atlas.src='overdrive.webp';
+const pistol=new Image();
+pistol.src='sample-pistol.webp';
 const lines={
- pan:'方舟就在我身后！', zoe:'就连光也别想逃。', river:'这球，我踢回去！',
- sample:'上城，照亮这个坐标。', jessie:'每扇门，都是靶心。', lee:'这拳，替拉丁镇！',
+ pan:'惊了。', zoe:'就连光也别想逃。', river:'册那娘个文笔！',
+ sample:'列欧尼...我会把你当拖把在地上拖一圈！', jessie:'每扇门，都是靶心。', lee:'你该健身了，弱鸡。',
  nikolaos:'伤员交给我，趴下！', scarlett7:'群星，该转向了。', x:'你已经输过一次了。'
 };
 const duration=86, cue=13;
+const lengthFor=h=>Math.max(duration,40+4*lines[h.id].length);
 const clamp=n=>Math.min(1,Math.max(0,n));
 const ease=t=>1-(1-clamp(t))**3;
 function draw(c,{h,p,t},still){
  const accent=h.color,line=lines[h.id];
  const tick=still?35:t;
- const open=still?1:Math.min(ease(t/9),ease((duration-t)/9));
+ const open=still?1:Math.min(ease(t/9),ease((lengthFor(h)-t)/9));
  const half=Math.ceil(105*open), drift=Math.round(55*(1-ease(tick/16))-tick*.075);
  const rect=(x,y,w,height,color)=>{
    c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,height);
@@ -55,11 +58,13 @@ function draw(c,{h,p,t},still){
  }
  c.save();
  shape(null,0,75,350,75,278,285,0,285);
- if(atlas.naturalWidth){
-   const w=atlas.naturalWidth/3,H=atlas.naturalHeight/3;
-   const x=h.i%3*w,y=Math.floor(h.i/3)*H;
+ const custom=h.id==='sample'&&pistol.naturalWidth;
+ const sheet=custom?pistol:atlas;
+ if(sheet.naturalWidth){
+   const w=sheet.naturalWidth/(custom?2:3),H=sheet.naturalHeight/(custom?1:3);
+   const x=custom?w:h.i%3*w,y=custom?0:Math.floor(h.i/3)*H;
    const size=still?307:305+Math.floor(tick/5);
-   c.drawImage(atlas,x+3,y+3,w-6,H-6,7-drift,Math.round(179-size*.493),size,size);
+   c.drawImage(sheet,x+3,y+3,w-6,H-6,7-drift,Math.round(179-size*.493),size,size);
  }
  const fade=c.createLinearGradient(0,0,84,0);
  fade.addColorStop(0,'#030218');fade.addColorStop(1,'#08052300');
@@ -88,14 +93,21 @@ function draw(c,{h,p,t},still){
  lettering(h.ult,0,-1,size,'#fffcef',2);c.restore();
  rect(-121,32,242,1,accent);
  c.restore();
- if(t>=cue&&t<duration-5){
+ if(t>=cue&&t<lengthFor(h)-5){
    const n=still?line.length:Math.min(line.length,1+Math.floor((t-cue)/4));
    c.textBaseline='middle';c.textAlign='left';
-   const x=center-9*line.length;
-   lettering(line.slice(0,n),x,p?238:227,18,'#fff',3);
-   if(n<line.length)rect(x+c.measureText(line.slice(0,n)).width+3,p?230:219,5,16,accent);
+   const rows=line.length>14?[line.slice(0,10),line.slice(10)]:[line];
+   let printed=0;
+   for(let i=0;i<rows.length;i++){
+     const str=rows[i],shown=str.slice(0,Math.max(0,n-printed));
+     const y=(p?239:230)+(rows.length>1?i*20-4:0);
+     const x=center-9*str.length;
+     lettering(shown,x,y,18,'#fff',3);
+     if(n>=printed&&n<printed+str.length)rect(x+c.measureText(shown).width+3,y-8,5,16,accent);
+     printed+=str.length;
+   }
  }
  c.restore();
 }
-window.SuperArts={duration,cue,lines,draw};
+window.SuperArts={duration,lengthFor,cue,lines,draw};
 })();

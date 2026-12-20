@@ -53,8 +53,8 @@
       pace:21, breath:48, stride:22, lean:4, ready:[4,13,24,4,0], win:[-11,-21,14,2,0], reach:[45,52,57] },
     lee:{ hips:35, width:10, arm:6, thigh:7, shin:6, shirt:silver, trim:silver, glow:turquoise,
       pace:19, breath:36, stride:21, lean:7, ready:[4,6,22,0,0], win:[13,-17,-9,-18,0], reach:[45,51,57] },
-    sample:{ hips:36, width:7, arm:5, thigh:6, shin:5, shirt:silver, trim:lavender, glow:lavender,
-      pace:20, breath:64, stride:18, lean:3, ready:[7,13,22,10,-8], win:[18,-13,12,22,-66], reach:[43,46,45] },
+    sample:{ hips:38, width:7, arm:4, thigh:5, shin:5, shirt:silver, trim:silver, glow:lavender,
+      pace:20, breath:72, stride:16, lean:1, ready:[17,19,8,22,-19], win:[17,-8,7,19,-87], reach:[43,46,45] },
     scarlett7:{ hips:40, width:6, arm:4, thigh:5, shin:4, shirt:ivory, trim:ivory, glow:aqua,
       pace:27, breath:85, stride:15, lean:-3, ready:[20,16,-8,20,0], win:[22,-13,-12,5,0], reach:[46,53,59] },
     jessie:{ hips:32, width:7, arm:5, thigh:6, shin:5, shirt:black, trim:black, glow:ghost,
@@ -283,11 +283,49 @@
     rect(steel[2],0,-4,1,3);
   }
 
+
+  // Pale cold profile, blunt lavender fringe and fine lower-rim glasses.
+  function researcher(t,wind,hurt) {
+    const h=lavender,r=round(wind*4+sin(t*1.3));
+    // The back of the bob and the high white mantle move independently.
+    poly(h[1],-10,-16,-6,-21,3,-22,9,-18,10,-12,7,-5,2,1,-7,6,-15-r,5,-13-r,-10);
+    poly(h[2],-10,-15,-9,-18,-5,-20,-2,-21,0,-8,-5,5,-12-r,4,-10-r,0,-13-r,3,-12-r,-8);
+    poly(h[3],-11,-13,-8,-18,-3,-20,-7,-8,-10-r,3,-12-r,0);
+    path(h[4],-11-r,0,-10-r,-9,-8,-15,-5,-19);
+    // Nose, cheek plane and the shadow from her bangs.
+    poly(ash[4],-5,-13,2,-17,8,-14,9,-9,11,-7,10,-5,9,-1,6,1,2,0,-4,-4);
+    poly(pale[3],-4,-13,6,-15,9,-9,11,-7,9,-5,9,-2,7,0,3,-1,-3,-5);
+    poly(pale[5],-3,-12,7,-14,8,-9,10,-7,8,-6,8,-2,6,-1,1,-4);
+    path(h[2],0,-13,3,-12,8,-12);
+    line(ash[4],-4,-10,1,-10);
+    path(ash[4],1,-10,1,-8,3,-7,7,-7,9,-9,10,-9);
+    line(white,3,-7,4,-7);
+    path(h[0],2,-11,4,-10,8,-10);
+    if(!hurt) {
+      rect(white,4,-9,4,1);
+      rect(h[1],6,-9,2,1);
+      dot(h[3],6,-8);
+    }
+    line(h[1],2,-6,3,-4);line(h[2],5,-6,5,-5);
+    line(h[1],6,-3,9,-3);dot(h[2],7,-2);
+    // Fine strands and a single dark metal hair clip.
+    poly(h[2],-11,-12,-9,-18,-5,-21,0,-22,5,-21,9,-17,11,-11,8,-13,7,-16,6,-12,3,-15,3,-12,1,-16,-2,-10,-3,1,-6,4,-6,-8);
+    poly(h[3],-11,-11,-9,-17,-5,-21,1,-21,6,-20,9,-16,10,-13,7,-16,5,-14,4,-17,3,-14,1,-17,-3,-11,-5,1,-7,-6,-6,-14);
+    path(h[4],-10,-15,-7,-19,-4,-21,2,-21,6,-19,8,-16);
+    path(h[4],-6,-3,-6,-13,-2,-18,1,-18,5,-15);
+    path(h[5],-8,-17,-6,-19,-3,-20);
+    path(h[2],-2,-20,-3,-16,-3,-10,-5,-3);
+    rect(h[1],-8,-12,2,5);rect(h[4],-8,-11,1,3);
+    poly(silver[2],-13,-3,-9,-1,-4,2,7,2,12,-1,8,7,-5,8,-13,4);
+    poly(white,-12,-3,-6,1,0,3,7,3,11,0,6,6,-6,6);
+    path(h[2],-10,0,-4,3,-1,6);line(h[1],7,3,5,6);
+  }
   function face(id,t,wind,hurt) {
+    if(id==='sample') return researcher(t,wind,hurt);
     if(id==='pan') return doberman(hurt);
     if(id==='river') return soldier(hurt);
     if(id==='x') return walker(hurt,t,wind);
-    const scarlet=id==='scarlett7', sample=id==='sample', medic=id==='nikolaos';
+    const scarlet=id==='scarlett7', medic=id==='nikolaos';
     const lee=id==='lee', elf=id==='jessie', zoe=id==='zoe';
     const skinTone=elf?silver:medic?sand:zoe?skin:pale;
     const f=skinTone, m=round(1.7*sin(t*1.4)-wind*7);
@@ -319,22 +357,6 @@
       tile(gold[2],-4,-7,2);dot(lemon,-4,-8);
       path(gold[4],-4,-6,-3,-3,-4,-2,-5,-3,-4,-4);
       tile(gold[3],-4,0,1);dot(ice,-4,0);
-    } else if(sample) {
-      const l=lavender;
-      poly(l[1],-13,4,-13,-11,-10,-18,-5,-21,3,-21,9,-16,10,-11,6,-13,4,-11,2,-15,0,-11,-2,-13,-3,3,-7,6);
-      poly(l[3],-12,3,-12,-11,-9,-17,-4,-20,3,-20,8,-16,9,-13,5,-15,3,-12,1,-16,-2,-12,-5,-2,-7,5);
-      path(l[5],-12,-12,-9,-17,-5,-20,1,-20);
-      path(l[4],-11,1,-10,-11,-6,-17,-1,-19);
-      path(l[2],-8,3,-7,-9,-4,-15);
-      rect(l[1],-7,-13,2,5);line(l[4],-6,-12,-6,-10);
-      line(l[1],-4,-10,10,-10);
-      for(const u of [10,4]){
-        tile(l[0],u,-9,4);tile(pale[5],u,-9,3);
-        rect(l[1],u-2,-10,5,1);
-        if(!hurt){rect(l[0],u,-9,2,2);dot(l[4],u,-9);}
-      }
-      line(purple[2],2,-5,3,-3);line(purple[2],5,-5,5,-4);
-      line(l[1],7,-3,9,-3);
     } else if(elf) {
       poly(silver[1],-3,-5,-12,-8,-18,-16,-7,-13,-2,-9);
       poly(silver[3],-4,-6,-11,-9,-17,-16,-5,-12);
@@ -462,13 +484,13 @@
       path(gold[3],-10,-7,x+2,y-5,x+7,y);
       path(turquoise[3],-13,-4,x+7,y-3,x+10,y);
     } else if(id==='sample') {
-      const x=-15-round(trail*.6),y=9-round(lift*.6);
+      const x=-14-round(trail*.55),y=11-round(lift*.5);
       poly(lavender[1],1,-16,-6,-20,-11,-14,x,y-4,x+5,y-6,x+2,y,-5,6);
       poly(lavender[3],-5,-17,-10,-14,x+2,y-6,x+8,y-9,x+4,y-2,0,-4);
       path(lavender[5],-6,-18,-10,-14,x+2,y-8);
       path(lavender[4],-4,-16,-7,-6,x+7,y-6);
-      poly(silver[3],-7,-5,-19,-10,-16,-1,-8,4);
-      path(white,-19,-10,-18,-4,-12,1);
+      poly(silver[3],-6,-4,-17,-8,-18,1,-8,8);
+      path(white,-17,-8,-17,-3,-12,4);
     } else if(id==='scarlett7') {
       const x=-39-trail,y=17-lift;
       // Layered curls and a loose gold sash behind the train.
@@ -642,10 +664,12 @@
         line(gold[5],-8,-4,3,-8);
         if(id==='pan')rect(steel[5],-4,3,4,1);
       } else if(id==='sample'||id==='nikolaos') {
-        tile(steel[1],-1,0,4,4,2);
-        tile(id==='sample'?steel[3]:silver[4],-1,0,3,3,1);
-        if(id==='sample')rect(red[3],-3,-1,4,3);
-        else {rect(willow[2],-2,-2,2,5);rect(willow[2],-3,0,5,1);}
+        if(id==='sample') {
+          tile(white,-1,0,6,5,3);tile(steel[3],-2,0,3,2,1);rect(red[3],-3,-1,3,2);
+        } else {
+          tile(steel[1],-1,0,4,4,2);tile(silver[4],-1,0,3,3,1);
+          rect(willow[2],-2,-2,2,5);rect(willow[2],-3,0,5,1);
+        }
       } else if(mech) {
         tile(silver[4],0,0,6);
         path(steel[1],-6,0,-1,-4,5,0);
@@ -769,12 +793,69 @@
     const shine=round(8+(d-12)*(.5+.5*sin(t*3)));
     if(!curved) a(ice,shine,-5,shine+1,0,shine,5,shine-1,0);
   }
+
+  // Single service pistol. The slide opens independently of the grip and
+  // short magazine. The same model is used in the air and during the super.
+  function sidearm(x,y,angle,t,fire,ammo,capacity,reload,rift=false,scatter=false) {
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle)),g=rift?ghost:lavender;
+    const slide=fire?-3:0;
+    const mag=reload?round(10*abs(sin(reload*.09))):0;
+    // Rear grip, separate trigger guard, magazine plate.
+    a(ink,-4,-3,5,-3,3,1,1,8,-6,8,-4,2);
+    a(steel[1],-3,-2,2,-2,0,7,-5,7);
+    a(steel[3],-3,1,1,1,-1,6,-4,6);
+    a(ink,-3,2,0,2,-1,5,-3,5);
+    a(g[4],-4,1,-3,1,-4,5,-5,5);
+    if(mag>0) {
+      a(black[1],-5,7,0,7,0,8+mag,-5,8+mag);
+      a(g[3],-4,7,-3,7,-3,7+mag,-4,7+mag);
+    }
+    a(ink,-6,7+mag,1,7+mag,1,9+mag,-6,9+mag);
+    a(steel[3],-5,7+mag,0,7+mag,-1,8+mag,-5,8+mag);
+    a(ink,2,2,6,2,7,-2,9,-2,8,3,2,4);
+    a(steel[3],4,-1,5,-1,4,2);
+    a(ink,-5,-7,16,-7,16,-3,12,-2,10,0,-4,0);
+    a(steel[2],-3,-6,15,-6,15,-4,9,-3,8,-1,-2,-2);
+    a(g[3],10,-2,15,-3,13,-2,9,-1);
+    // The flat pale slide and dark grip give a compact L-shaped profile.
+    a(ink,slide-5,-8,slide+15,-8,slide+15,-3,slide-5,-3);
+    a(silver[3],slide-4,-7,slide+14,-7,slide+14,-4,slide-4,-4);
+    a(white,slide-4,-7,slide+14,-7,slide+13,-6,slide-4,-6);
+    a(black[1],slide+10,-8,slide+12,-8,slide+12,-4,slide+10,-4);
+    a(g[3],slide+12,-8,slide+14,-9,slide+14,-7,slide+12,-7);
+    for(let j=0;j<3;j++) {
+      const z=slide-3+2*j;
+      a(steel[2],z,-7,z+1,-7,z,-4,z-1,-4);
+    }
+    a(capacity&&ammo<=1?red[3]:purple[3],slide+3,-6,slide+9,-6,slide+9,-5,slide+3,-5);
+    if(rift) {
+      a(black[2],-4,-7,10,-7,10,-3,-4,-3);
+      a(ghost[3],-2,-6,10,-6,10,-5,-2,-5);
+      a(ghost[4],10,-8,15,-8,15,-5,10,-5);
+      if(scatter) {
+        a(steel[2],6,-3,18,-3,18,2,8,2);
+        a(ghost[4],12,-3,17,-3,17,0,12,0);
+        if(fire) {
+          a(ghost[3],16,-6,35,-19,22,-6,36,8);
+          a(white,17,-5,29,-13,19,-4,30,5);
+        }
+      }
+    }
+    if(fire) {
+      const l=round(11+cos(t*3)*4);
+      a(g[3],16,-7,20,-12,21,-8,16+l,-5,21,-3,23,1,16,-3);
+      a(white,16,-6,24,-5,16,-4);
+      a(gold[4],-2,-13,1,-14,2,-12,-1,-11);
+    }
+  }
   function firearm(id,x,y,angle,t,fire,ammo,capacity,reload) {
     at(x,y);
+    if(id==='sample') return sidearm(x,y,angle,t,fire,ammo,capacity,reload);
     const pan=id==='pan', tb=id==='nikolaos';
-    const p=tb?steel:pan?blue:silver,g=rigs[id].glow;
+    const p=tb?steel:blue,g=rigs[id].glow;
     const a=axis(0,0,cos(angle),sin(angle));
-    const l=tb?23:pan?29:26, back=pan?-14:tb?-6:-10;
+    const l=tb?23:29, back=pan?-14:-6;
     // Barrel, slide, stock, front grip, illuminated remaining-round marks.
     a(ink,back,-7,l-6,-7,l-6,-4,l,-4,l,4,l-6,4,l-6,6,6,6,3,10,-3,10,-3,4,back,4);
     a(steel[2],l-9,-3,l-1,-3,l-1,3,l-9,3);
@@ -873,35 +954,36 @@
       [57,7,-31,13,-52,29,-30,1,-35,0,7,.7],
       [62,1,-39,-1,-60,2,-37,21,-48,0,2,.5]
     ]],
-    river:[65,[
-      [4,-4,-25,-8,-44,-22,-33,8,-47,0,-5,.6],
-      [9,12,-29,24,-48,52,-43,27,-35,0,12,1.3],
-      [12,8,-25,16,-44,16,-33,32,-48,0,7,1],
-      [16,6,-37,13,-59,30,-84,32,-52,0,3,1.2],
-      [19,0,-35,0,-57,-16,-72,18,-50,0,0,.9],
-      [24,0,-35,-5,-57,-23,-45,10,-39,0,0,1],
-      [29,0,-35,4,-55,17,-37,-13,-43,0,0,.7],
-      [33,0,-35,-3,-57,-16,-37,19,-48,0,0,1],
-      [37,2,-35,-15,-51,-28,-26,2,-34,0,0,1.3],
-      [40,8,-36,-13,-46,-32,-25,8,-28,0,2,1.4],
-      [43,5,-33,-7,-48,-28,-34,12,-46,0,4,1],
-      [47,7,-20,18,-33,37,-9,31,-33,0,8,1.1],
-      [54,4,-27,13,-47,23,-27,28,-40,0,7,.6],
-      [59,0,-36,2,-59,-1,-40,24,-54,0,0,.3]
+    river:[68,[
+      [4,-7,-29,-12,-48,-27,-35,7,-41,0,-5,.6],
+      [8,-12,-34,-6,-56,-20,-43,11,-57,0,-10,.7],
+      [13,-16,-35,-2,-52,-33,-35,17,-44,0,-13,.8],
+      [17,-17,-30,-4,-49,-33,-35,20,-56,0,-10,1.2],
+      [20,-16,-32,-15,-51,5,-57,-22,-35,0,-7,1.5],
+      [22,-13,-34,-23,-53,7,-49,-42,-38,0,1,1.6],
+      [24,-5,-34,-20,-50,-3,-34,-39,-46,0,3,1.6],
+      [27,1,-34,-17,-47,-30,-26,-5,-31,0,5,1.3],
+      [31,4,-26,16,-42,-6,-29,28,-40,0,5,1.3],
+      [36,10,-23,28,-37,4,-22,40,-38,0,13,2],
+      [41,8,-23,25,-36,36,-36,-2,-32,0,9,1.9],
+      [47,11,-26,31,-37,6,-35,44,-32,0,14,1.8],
+      [53,9,-23,24,-38,39,-41,11,-35,0,11,1.6],
+      [58,4,-29,9,-50,13,-47,29,-54,0,7,.9],
+      [62,1,-36,3,-58,7,-58,26,-56,0,3,.4]
     ]],
     sample:[70,[
-      [5,-4,-33,-8,-54,-14,-34,8,-69,33,-2,.35],
-      [10,-2,-39,1,-60,-14,-39,10,-71,24,1,.45],
-      [17,1,-38,7,-60,-6,-39,31,-63,28,3,.55],
-      [24,1,-41,-4,-62,2,-43,13,-84,-16,3,.8],
-      [28,-2,-42,-9,-64,6,-76,10,-85,-75,2,1.3],
-      [30,4,-38,12,-59,18,-76,27,-71,-80,5,1.6],
-      [33,1,-31,-6,-53,6,-72,15,-68,-104,6,1.9],
-      [38,-5,-32,-12,-55,-2,-74,6,-71,-91,5,1.4],
-      [43,1,-36,6,-57,19,-65,21,-64,-63,6,1.6],
-      [48,9,-24,21,-41,36,-26,28,-29,23,11,1.8],
-      [54,7,-26,16,-44,27,-30,23,-24,12,9,1],
-      [61,0,-36,2,-57,3,-38,24,-44,3,3,.6]
+      [5,-4,-33,-8,-54,-16,-34,8,-63,35,-2,.35],
+      [10,-2,-39,1,-60,-14,-39,20,-70,24,1,.45],
+      [17,1,-38,7,-60,-6,-39,33,-62,28,3,.55],
+      [24,1,-41,-4,-62,6,-43,15,-85,-16,3,.8],
+      [28,-2,-42,-9,-64,17,-73,-19,-42,-54,2,1.3],
+      [30,4,-38,12,-59,27,-70,-6,-37,-66,5,1.6],
+      [33,1,-31,-6,-53,12,-74,-19,-32,-82,6,1.9],
+      [38,-5,-32,-12,-55,3,-74,-27,-31,-86,5,1.4],
+      [43,1,-36,6,-57,25,-65,-8,-38,-57,6,1.6],
+      [48,9,-24,21,-41,40,-26,5,-28,18,11,1.8],
+      [54,7,-26,16,-44,34,-30,7,-25,12,9,1],
+      [61,0,-36,2,-57,20,-38,8,-35,3,3,.6]
     ]],
     jessie:[74,[
       [5,-4,-29,-9,-49,-11,-50,11,-40,26,-1,.5],
@@ -921,23 +1003,23 @@
       [56,-2,-27,-8,-48,-30,-36,20,-45,-18,9,1],
       [65,2,-32,6,-54,1,-32,24,-40,14,2,.5]
     ]],
-    lee:[65,[
-      [4,-5,-24,-12,-42,-24,-28,7,-42,0,-6,.8],
-      [8,7,-27,23,-42,4,-33,41,-39,0,11,1.3],
-      [12,12,-30,23,-50,55,-42,29,-38,0,12,1.1],
-      [14,6,-26,15,-46,17,-36,27,-42,0,7,.8],
-      [17,11,-29,22,-48,17,-35,55,-52,0,12,1.3],
-      [19,5,-27,12,-47,9,-37,28,-38,0,7,1],
-      [22,10,-28,23,-47,56,-33,21,-41,0,10,1.2],
-      [24,7,-30,15,-50,17,-42,29,-44,0,8,1],
-      [27,12,-32,22,-53,25,-36,53,-58,0,13,1.4],
-      [31,3,-28,9,-48,-5,-35,20,-32,0,8,1],
-      [36,-7,-23,-14,-43,-35,-37,7,-38,0,5,1.1],
-      [39,-10,-21,-15,-40,-40,-31,8,-33,0,6,1.8],
-      [42,16,-28,32,-43,62,-39,20,-28,0,18,2],
-      [46,19,-22,36,-37,66,-35,19,-26,0,19,1.8],
-      [51,13,-26,27,-44,49,-37,17,-34,0,13,1.2],
-      [57,3,-32,11,-52,22,-38,24,-48,0,4,.7]
+    lee:[79,[
+      [5,1,-30,7,-52,19,-40,25,-47,0,4,.4],
+      [9,-3,-25,-4,-46,-12,-29,17,-30,0,6,.5],
+      [14,0,-30,0,-51,-28,-49,29,-48,0,7,.6],
+      [18,1,-32,1,-52,-24,-69,23,-69,0,8,.8],
+      [21,0,-31,0,-51,-22,-73,22,-73,0,8,.9],
+      [25,-1,-18,-4,-34,-23,-57,22,-57,0,12,1.3],
+      [31,0,-29,-3,-49,-23,-72,23,-72,0,9,.9],
+      [36,-2,-42,-5,-64,-23,-87,20,-87,0,8,1.2],
+      [38,0,-37,-3,-58,-19,-82,20,-82,0,8,1.3],
+      [40,7,-31,12,-50,-10,-73,32,-73,0,12,1.6],
+      [43,14,-30,28,-46,47,-61,54,-52,0,16,1.8],
+      [46,18,-26,35,-40,58,-46,49,-55,0,19,2],
+      [50,15,-20,33,-33,48,-17,53,-24,0,19,1.9],
+      [57,12,-24,27,-39,33,-21,45,-35,0,16,1.4],
+      [63,4,-30,9,-51,11,-32,27,-41,0,7,.8],
+      [70,-1,-37,2,-59,-9,-38,21,-50,0,3,.45]
     ]],
     nikolaos:[74,[
       [4,-3,-32,-4,-54,-18,-37,7,-51,-30,-1,.4],
@@ -1005,20 +1087,257 @@
     tile(colour[2],0,0,r);tile(colour[4],0,0,r-2);tile(ink,0,0,r-4);
     poly(white,0,-r-3,2,-1,r+8,0,1,1,0,r+3,-2,1,-r-8,0,-2,-1);
   }
-  function finale(id,p,f) {
-    const rig=rigs[id],{lean,hips,width,stride,ready,glow:g}=rig;
-    const [duration,keys]=finales[id];
-    const k=round(f.action?.time??p*(duration-1)), t=k*.16;
+  // The FX layer draws the axle exactly where the palms meet the chassis.
+  function truckLift(k) {
+    const keys=[[21,-78],[25,-62],[31,-77],[36,-92],[38,-87],[40,-78]];
+    for(let i=1;i<keys.length;i++) {
+      const [start,a]=keys[i-1],[end,b]=keys[i];
+      if(k<=end)return round(mix(a,b,ease((k-start)/(end-start))));
+    }
+    return -78;
+  }
+  window.truckLift=truckLift;
+  function keyPose(rig,duration,keys,k) {
+    const {hips,lean,ready}=rig;
     const idle=[0,0,-hips,lean,-hips-22,lean+ready[0],-hips-22+ready[1],lean+ready[2],-hips-22+ready[3],ready[4],0,0];
     let before=idle,after;
     for(const key of keys) {
       if(k<key[0]) {after=key;break;}
       before=key;
     }
-    if(!after) {after=idle;after[0]=duration-1;}
+    if(!after) {
+      after=idle;after[0]=duration-1;
+      if(abs(before[9]-after[9])>180)after[9]+=360*Math.sign(before[9]-after[9]);
+    }
     const phase=clamp((k-before[0])/(after[0]-before[0]));
     const tween=mix(phase,ease(phase),.72);
-    const pose=before.map((a,i)=>i===11?mix(a,after[i],tween):round(mix(a,after[i],tween)));
+    return before.map((a,i)=>i===11?mix(a,after[i],tween):round(mix(a,after[i],tween)));
+  }
+
+  // Each motion input has a separate crouch, contact and vertical follow-through.
+  const launchers={
+    pan:[10,[
+      [4,-4,-24,-10,-44,-24,-32,8,-42,19,-3,.9],
+      [8,8,-21,21,-40,11,-23,14,-35,18,8,1.4],
+      [10,13,-28,24,-47,36,-38,9,-32,-8,11,1.6],
+      [13,11,-37,19,-57,36,-64,8,-39,-63,11,1.8],
+      [17,6,-41,4,-62,12,-82,-7,-39,-104,8,1.3],
+      [23,4,-31,6,-54,18,-38,17,-41,-16,5,.6]
+    ]],
+    x:[9,[
+      [4,-7,-24,-13,-44,-24,-44,9,-47,39,-4,1.3],
+      [6,6,-21,16,-39,7,-25,24,-36,31,6,1.6],
+      [9,13,-27,24,-43,35,-37,14,-29,-8,12,1.9],
+      [12,9,-36,17,-54,35,-64,-1,-38,-49,11,1.8],
+      [16,0,-42,-6,-64,-17,-79,12,-48,-156,6,1.4],
+      [21,-3,-38,-7,-59,-19,-54,13,-42,-219,3,.9]
+    ]],
+    zoe:[12,[
+      [5,-4,-35,-9,-56,-16,-46,14,-43,0,-4,.6],
+      [9,1,-22,13,-39,24,-12,30,-19,0,5,.8],
+      [12,7,-29,17,-48,44,-34,36,-37,0,9,1.1],
+      [16,4,-41,2,-63,25,-78,33,-67,0,8,1.6],
+      [20,-2,-44,-10,-66,3,-90,-23,-49,0,5,1.5],
+      [25,-1,-41,-6,-63,12,-60,10,-38,0,3,.7]
+    ]],
+    scarlett7:[10,[
+      [4,-4,-37,-8,-59,-13,-78,13,-43,0,-3,.8],
+      [7,4,-24,17,-40,20,-17,-2,-30,0,7,1.7],
+      [10,8,-28,19,-46,45,-37,13,-31,0,9,1.9],
+      [13,6,-36,13,-57,38,-72,24,-45,0,9,1.5],
+      [18,0,-43,-6,-65,-7,-91,15,-84,0,4,1.1],
+      [23,0,-40,-4,-62,15,-49,-8,-48,0,2,.6]
+    ]],
+    river:[11,[
+      [5,-2,-23,11,-40,28,-43,-8,-30,0,-3,.6],
+      [9,7,-29,-6,-46,18,-51,-18,-35,0,6,1.1],
+      [11,12,-36,-7,-48,-16,-30,-24,-39,0,8,1.4],
+      [15,9,-41,-12,-40,-27,-12,-23,-22,0,11,1.8],
+      [18,5,-35,-14,-39,-30,-12,-27,-25,0,10,1.4],
+      [22,8,-23,21,-39,30,-12,27,-36,0,11,.8]
+    ]],
+    lee:[14,[
+      [6,-4,-29,-10,-49,-18,-28,16,-49,0,-1,.4],
+      [10,-2,-20,-2,-38,-16,-16,21,-36,0,5,1],
+      [12,8,-18,23,-33,21,-15,37,-39,0,12,1.4],
+      [14,14,-29,28,-45,54,-43,19,-31,0,15,1.6],
+      [17,12,-37,20,-57,39,-77,10,-36,0,14,1.7],
+      [20,8,-42,10,-64,15,-92,-8,-42,0,11,1.5],
+      [26,3,-33,10,-54,19,-51,28,-42,0,4,.7]
+    ]],
+    sample:[9,[
+      [4,0,-27,4,-47,-2,-29,19,-43,24,2,.6],
+      [7,7,-24,18,-42,27,-22,4,-28,-4,8,1.1],
+      [9,10,-29,21,-47,44,-33,7,-30,-27,10,1.5],
+      [11,8,-32,17,-52,37,-54,2,-30,-52,9,1.7],
+      [14,3,-38,4,-59,23,-74,-12,-41,-84,6,1.2],
+      [19,0,-41,-5,-62,12,-73,-14,-38,-107,3,.7],
+      [22,0,-37,1,-57,19,-50,3,-36,-53,2,.4]
+    ]],
+    nikolaos:[13,[
+      [6,-6,-26,-12,-47,-11,-30,3,-37,14,-3,.8],
+      [10,1,-21,13,-38,13,-23,25,-21,3,7,1],
+      [13,14,-29,26,-47,42,-36,47,-32,-13,14,1.6],
+      [16,10,-37,18,-55,33,-61,42,-66,-48,11,1.6],
+      [20,1,-40,0,-60,15,-75,24,-78,-57,8,1],
+      [26,0,-35,5,-55,11,-41,24,-35,-8,3,.5]
+    ]],
+    jessie:[10,[
+      [4,-6,-27,-12,-46,-18,-33,6,-31,55,-4,.5],
+      [7,4,-22,12,-39,19,-27,25,-27,62,7,.9],
+      [10,11,-28,23,-46,29,-39,41,-38,69,11,1.4],
+      [14,6,-36,11,-55,28,-56,36,-64,140,8,1.5],
+      [17,1,-39,-4,-59,9,-73,15,-79,202,6,1.1],
+      [22,0,-30,6,-51,8,-36,25,-42,302,3,.8]
+    ]]
+  };
+
+  // AJ and AK are a linked aerial jab and slam. Each profile sets the collar,
+  // the two hand targets, weapon pitch and the raised knee at contact.
+  const pursuit={
+    pan:[[16,-54,22,-41,5,-31,-12,23],[23,-43,31,-37,8,-40,31,12]],
+    x:[[22,-51,31,-42,8,-48,-7,16],[18,-46,37,-35,13,-67,26,26]],
+    zoe:[[11,-57,37,-46,2,-37,0,25],[17,-49,43,-29,32,-36,0,17]],
+    scarlett7:[[4,-59,33,-49,-9,-43,0,19],[9,-53,39,-29,21,-50,0,27]],
+    river:[[16,-51,45,-41,19,-33,0,22],[-12,-47,-22,-25,4,-38,0,31]],
+    lee:[[14,-53,21,-39,46,-48,0,23],[21,-45,53,-28,46,-32,0,10]],
+    sample:[[14,-56,32,-43,9,-38,-57,18],[21,-47,42,-33,7,-31,19,26]],
+    nikolaos:[[16,-53,29,-42,35,-39,-9,21],[24,-44,36,-36,44,-28,33,15]],
+    jessie:[[14,-52,18,-43,34,-41,-41,25],[20,-45,30,-36,42,-31,81,13]]
+  };
+  function technique(id,k,route,rig,def) {
+    const {stride,lean,hips,ready}=rig;
+    const air=route==='AJ'||route==='AK',heavy=route==='AK',dash=route==='Q',parry=route==='parry';
+    const [timing,keys]=launchers[id];
+    const start=def?.hits?.[0]?.start??(air?(heavy?6:5):timing);
+    const end=def?.length??(air?(heavy?22:17):timing+18);
+    const band=(a,b,c,d)=>ease((k-a)/(b-a))*(1-ease((k-c)/(d-c)));
+    const power=band(0,start,start+4,end-1),t=k*.23;
+    const pan=id==='pan',rift=id==='x',river=id==='river',lee=id==='lee';
+    const scar=id==='scarlett7',zoe=id==='zoe',bow=id==='jessie';
+    const medic=id==='nikolaos',sample=id==='sample';
+    let bx=-stride,by=-5,fx=stride-4,fy=-5,rx,ry,kx,ky,kick=false,flash=power;
+    let pose;
+    if(parry) {
+      // Snap up into a vertical blade lock and push away on recoil.
+      const block=pan?[
+        [2,2,-29,5,-49,22,-31,21,-40,-61,3,.4],
+        [4,6,-26,11,-44,29,-32,25,-29,-85,6,1.2],
+        [6,9,-30,14,-47,37,-37,32,-33,-58,9,.9],
+        [8,3,-29,5,-47,22,-31,17,-28,-72,3,.4]
+      ]:[
+        [2,-4,-34,-7,-54,12,-39,17,-46,-110,3,.7],
+        [4,3,-32,11,-51,28,-33,22,-52,-76,6,1.3],
+        [6,7,-34,15,-53,33,-39,6,-49,-31,9,1.1],
+        [8,2,-32,6,-51,20,-37,14,-52,-65,5,.5]
+      ];
+      pose=keyPose(rig,10,block,k);
+      flash=band(0,3,6,9);
+    } else if(dash) {
+      const z=k*.57,run=band(0,3,10,14);
+      pose=keyPose(rig,15,river?[
+        [2,-3,-22,8,-39,19,-46,-6,-29,0,3,.7],
+        [5,7,-19,30,-32,1,-29,43,-35,0,17,1.9],
+        [8,10,-21,32,-33,44,-36,7,-29,0,13,2],
+        [11,8,-26,25,-41,15,-34,39,-44,0,9,1.5]
+      ]:[
+        [2,-1,-21,8,-39,21,-42,17,-35,0,4,.6],
+        [5,9,-22,30,-36,43,-42,34,-39,0,12,1.9],
+        [8,10,-19,32,-31,41,-32,45,-39,0,17,2],
+        [11,7,-26,23,-43,32,-42,39,-49,0,8,1.3]
+      ],k);
+      fx=round(mix(fx,6-31*cos(z),run));bx=round(mix(bx,6+31*cos(z),run));
+      fy-=round(12*max(0,sin(z))*run);by-=round(12*max(0,-sin(z))*run);
+      flash=run;
+    } else if(air) {
+      const [a,b,x,y,u,v,deg,n]=pursuit[id][heavy?1:0];
+      const reach=end-1;
+      const tilt=pan||rift||bow||medic||sample;
+      const pull=heavy?-20:8;
+      pose=keyPose(rig,end,[
+        [1,0,-34,lean,-54,-5,-37,19,-48,ready[4],0,.8],
+        [start-2,-1,-35,heavy?-9:0,-55,pull,heavy?-78:-29,17,heavy?-68:-39,tilt?(heavy?-117:41):0,0,1],
+        [start,7,-35,a,b,x,y,u,v,deg,0,1.5],
+        [start+3,10,-34,a+4,b+3,x+4,y+(heavy?8:1),u+2,v+4,deg+(tilt?(heavy?23:-16):0),0,1.3],
+        [reach-4,4,-32,6,-51,-3,-35,24,-40,ready[4],0,.7]
+      ],k);
+      const curl=band(0,3,reach-5,reach),slam=heavy?power:0;
+      fx=round(mix(fx,3+n*.3,curl));
+      fy-=round((10+7*power)*curl);
+      bx=round(mix(bx,-29-7*slam,curl));
+      by-=round((13+8*slam)*curl);
+      kx=round(mix(stride,n+4,curl));ky=round(mix(-18,-39+slam*10,curl));
+      rx=round(mix(-9,-8-slam*8,curl));ry=round(mix(-17,-19-12*slam,curl));
+      if(river&&heavy) {
+        fx=round(mix(fx,53,slam));fy=round(mix(fy,-33+10*ease((k-start)/4),slam));
+        kx=round(mix(kx,31,slam));ky=round(mix(ky,-38,slam));kick=slam>.45;
+      }
+    } else {
+      pose=keyPose(rig,end,keys,k);
+      fx+=pose[10];
+      if(river) {
+        const swing=band(6,11,16,23), apex=band(11,16,17,21);
+        fx=round(mix(fx,55-36*apex,swing));fy=round(mix(fy,-39-41*apex,swing));
+        kx=round(mix(stride,34-15*apex,swing));ky=round(mix(-17,-46-17*apex,swing));
+        bx=round(mix(bx,11,swing));kick=swing>.4;
+      }
+      if(lee||pan)by-=round(7*band(start,start+4,start+5,start+10));
+    }
+    const [,hx,hy,cx,cy,x,y,u,v,degrees,step,wind]=pose;
+    if(parry)fx+=step;
+    const rad=degrees*PI/180;
+    const angle=rad>PI?rad-2*PI:rad;
+    equipment(id,cx,cy,hx,hy,t,wind,true);
+    tails(id,rig,hx,hy,cx,cy,t,wind,false);
+    leg(id,rig,true,hx,hy,rx??round((bx+hx)*.5+6),ry??round((by+hy)*.5+1),bx,by);
+    leg(id,rig,false,hx,hy,kx??round((fx+hx)*.5+11),ky??round((fy+hy)*.5-3),fx,fy,kick);
+    tails(id,rig,hx,hy,cx,cy,t,wind,true);
+    const hand=(far,a,b)=>{
+      const sx=cx+(far?rig.width:-rig.width),sy=cy+2;
+      const dx=a-sx,dy=b-sy,d=hypot(dx,dy)||1;
+      const arc=Math.sqrt(max(0,225-.25*d*d))*(dx<0?-1:1);
+      const ex=round((sx+a)*.5-arc*dy/d),ey=round((sy+b)*.5+arc*dx/d);
+      armSegment(id,rig,sx,sy,ex,ey,a,b,far,scar||zoe||rift,flash);
+    };
+    hand(true,u,v);torso(id,rig,hx,hy,cx,cy);
+    at(cx+4+round(wind),cy-1);face(id,t,wind,false);
+    hand(false,x,y);
+    if(pan||rift) {
+      saber(id,x,y,min(rad,Math.asin(clamp((-y-5)/38))),flash,t);
+      if(parry&&flash>.2) {
+        at(x,y);
+        const a=axis(0,0,cos(rad),sin(rad));
+        const n=pan?35:26;
+        a(rig.glow[3],2,6,n+2,6,n-8,10,7,8);
+        a(white,8,7,n-4,6,17,8);
+        if(rift)saber(id,u,v,.73,flash,t);
+      }
+    } else if(zoe||scar) {
+      const orb=zoe?pulse:atom;
+      orb(x+5,y-7,t,power);
+      if(!air&&power>.25)orb(u+5,v-8,t+1,power*.7);
+    } else if(bow) {
+      energyBow(u,min(v,-31),angle,t,0,true);
+    } else if(sample||medic) {
+      firearm(id,x,y,angle,t,sample&&!air&&k>=start&&k<start+3,5,6,0);
+    } else if(kick) {
+      at(fx,fy);
+      path(gold[3],-9,-10,4,-11,9,-7,9,7,5,10,-6,9);
+      line(lemon,7,-8,7,8);
+    }
+  }
+
+  function finale(id,p,f) {
+    const rig=rigs[id],{lean,hips,width,stride,ready,glow:g}=rig;
+    const [duration,keys]=finales[id];
+    const k=round(f.action?.time??p*(duration-1)), t=k*.16;
+    // The instant of the smoke step depends on where the ball made contact.
+    const blink=id==='river'&&f.variant==='guard'&&f.action?.smokeAt<=k;
+    const pose=blink?keyPose(rig,duration,[
+      [f.action.smokeAt,8,-22,23,-37,38,-39,19,-42,0,10,1.9],
+      [f.action.smokeAt+4,4,-27,13,-46,20,-40,32,-52,0,7,1.1],
+      [max(58,f.action.smokeAt+6),1,-32,6,-53,13,-49,27,-54,0,4,.4]
+    ],k):keyPose(rig,duration,keys,k);
     let [,hx,hy,cx,cy,x,y,u,v,degrees,step,wind]=pose;
     const band=(a,b,c,d)=>ease((k-a)/(b-a))*(1-ease((k-c)/(d-c)));
     const flash=band(0,10,duration-16,duration-4);
@@ -1031,32 +1350,37 @@
     let kx=round((fx+hx)*.5+9),ky=round((hy+fy)*.5-2);
     let rx=round((hx+bx)*.5+6),ry=round((hy+by)*.5+2);
     let kick=false;
-    if(river) {
-      // The supporting knee coils and releases twice while he somersaults.
-      const launch=band(11,16,17,23), wheel=band(17,24,26,32), heel=band(31,40,41,45);
-      const tuck=band(16,23,37,45), unfolded=max(launch,wheel,heel);
-      spin=-2*PI*ease((k-16)/21);
-      const a=-spin-.48*launch-.04*heel;
-      fx=round(mix(fx,hx+(41+8*heel)*cos(a),unfolded));
-      fy=round(mix(fy,hy+44*sin(a),unfolded));
-      kx=round((fx+hx)*.5+(1-unfolded)*13);
-      ky=round((fy+hy)*.5-(1-unfolded)*14);
-      rx=round(mix(rx,13*cos(k*.38),tuck));
-      ry=round(mix(ry,-31-12*sin(k*.38),tuck));
-      bx=round(mix(bx,rx-17,tuck));by=round(mix(by,ry+11,tuck));
-      kick=unfolded>.35;
-    }
-    if(lee&&k>=10&&k<31) {
-      // Successive punches have different heights and opposite shoulders.
-      at(cx,cy);
-      for(let i=0;i<4;i++) {
-        const age=k-(12+i*5);
-        if(age<0||age>8)continue;
-        const h=[7,-4,15,-7][i], l=36-age*2;
-        span(turquoise[1],-21,h+5,l,h,1,6);
-        span(turquoise[3],-10,h+4,l+2,h,0,3);
-        tile(turquoise[4],l,h,4);line(white,l-3,h-2,l+3,h-2);
+    if(river&&!blink) {
+      // Plant the support foot, wind the ankle behind the hip and then
+      // follow the ball with the instep, preserving the full swing arc.
+      const plant=band(2,9,27,35);
+      const ankle=[[0,18,-5,21,-22],[5,-4,-6,6,-23],
+        [11,-34,-15,-11,-21],[17,-48,-30,-29,-17],
+        [20,-27,-11,-8,-21],[22,6,-27,3,-37],
+        [24,39,-34,17,-40],[27,45,-52,23,-48],
+        [30,25,-23,24,-39],[34,30,-5,24,-23]];
+      if(k<34) {
+        const n=ankle.findIndex(a=>a[0]>k),a=ankle[n-1],b=ankle[n];
+        const q=ease((k-a[0])/(b[0]-a[0]));
+        [,fx,fy,kx,ky]=a.map((z,i)=>round(mix(z,b[i],q)));
+        bx=round(mix(bx,-9,plant));rx=round(mix(rx,-4,plant));
+        kick=k>=21&&k<=30;
       }
+      if(k>=34&&k<55) {
+        const sprint=band(34,37,51,55),z=(k-34)*.48;
+        fx=round(mix(fx,hx+30*cos(z),sprint));
+        bx=round(mix(bx,hx-30*cos(z),sprint));
+        fy-=round(max(0,15*sin(z))*sprint);by-=round(max(0,-15*sin(z))*sprint);
+        kx=round((hx+fx)*.5+11);rx=round((hx+bx)*.5+8);
+        ky=round((hy+fy)*.5-4);ry=round((hy+by)*.5-4);
+      }
+    }
+    if(lee&&k>=21&&k<=40) {
+      y=v=truckLift(k)+5;
+      // The support knees flex outward as the suspension compresses.
+      const bend=band(21,25,26,35);
+      kx+=round(5*bend);rx-=round(10*bend);
+      ry-=round(4*bend);
     }
     equipment(id,cx,cy,hx,hy,t,wind,k<5||k>32);
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
@@ -1076,6 +1400,13 @@
       const ex=round((sx+a)*.5-arc*dy/d),ey=round((sy+b)*.5+arc*dx/d);
       const hand=zoe||scar||rift&&k>31||(medic||sample)&&far&&k<25;
       armSegment(id,rig,sx,sy,ex,ey,a,b,far,hand,flash);
+      if(lee&&k>=17&&k<=43) {
+        at(a,b);
+        tile(steel[1],0,-2,8,3,2);
+        rect(turquoise[3],-8,-5,17,2);
+        rect(white,-7,-5,14,1);
+        for(let j=0;j<3;j++)rect(steel[4],-7+j*3,-3,2,2);
+      }
     }
     arm(true,u,v);
     torso(id,rig,hx,hy,cx,cy);
@@ -1118,7 +1449,7 @@
         }
       }
     } else if(sample) {
-      const call=band(4,10,25,32);
+      const call=band(4,10,23,27);
       if(call>.05) {
         at(u,v-6);
         const d=round(6+call*7);
@@ -1126,12 +1457,12 @@
         rect(g[3],-d-4,-1,d*2+9,2);
         line(white,0,-d-7,0,d+7);tile(white,0,0,3);
       }
-      firearm(id,x,y,rad,t,k>=30&&k<42,5,5,0);
+      sidearm(x,y,rad,t,k>=30&&k<42,5,5,0);
       if(k>=29&&k<=43) {
         at(x,y);
         const a=axis(0,0,cos(rad),sin(rad));
-        a(g[3],24,-6,62,-2,65,0,53,3,24,5);
-        a(white,25,-2,70,0,25,2);
+        a(g[3],16,-8,53,-7,61,-5,53,-3,16,-2);
+        a(white,16,-6,65,-5,16,-4);
       }
     } else if(bow) {
       const release=[12,19,26,32,47].some(n=>k>=n&&k<n+3);
@@ -1172,16 +1503,14 @@
         }
       }
     } else if(lee) {
-      const force=band(31,41,46,54);
-      if(force>.05) {
-        at(x,y);
-        const l=round(14*force);
-        for(const d of [-1,1]) {
-          poly(turquoise[3],-29,d*9,3,d*l,l,0,2,d*7);
-          path(white,-15,d*9,4,d*l,l,0);
+      if(k>=20&&k<48) {
+        for(const [a,b] of [[x,y],[u,v]]) {
+          at(a,b);
+          const h=round(6+6*abs(sin(k*.67)));
+          path(turquoise[3],-7,-4,-12,h,-9,h+6);
+          path(turquoise[4],7,-4,11,3,9,h,12,h+3);
+          if(k>38)line(white,-6,1,-13,h+2);
         }
-        tile(turquoise[2],3,0,7);tile(turquoise[4],5,0,6);
-        for(let j=-1;j<=1;j++)rect(white,6,j*3,5,2);
       }
     } else if(scar) {
       if(k<33||k>=55) {
@@ -1212,7 +1541,6 @@
       }
     }
   }
-  let spin=0;
   const strikes=['light','heavy','special'];
   const controls={
     pan:'drive',zoe:'cast',river:'drive',x:'sweep',lee:'drive',sample:'shot',
@@ -1235,15 +1563,22 @@
     return [coil,extend,release];
   }
   function drawRig(id,pose,tick,p,f) {
-    spin=0;
     if(pose==='ultimate')return finale(id,p,f);
+    if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='x'))
+      return technique(id,9-(f.parry||5),'parry',rigs[id]);
+    if(strikes.includes(pose)&&['M','Q','AJ','AK'].includes(f.route)) {
+      const end=f.action?.def?.length??(f.route==='Q'?15:f.route==='AJ'?17:f.route==='AK'?22:launchers[id][0]+18);
+      return technique(id,f.action?.time??round(p*(end-1)),f.route,rigs[id],f.action?.def);
+    }
     const rig=rigs[id], {hips,width,lean,stride,breath,pace,ready,win,glow}=rig;
     const stage=strikes.indexOf(pose), active=stage>=0, light=stage===0, heavy=stage===1;
     const special=stage===2;
     const zoe=id==='zoe',scar=id==='scarlett7',lee=id==='lee',river=id==='river';
     const pan=id==='pan',x=id==='x',bow=id==='jessie',sample=id==='sample',medic=id==='nikolaos';
-    const gun=sample||medic;
+    const handgun=x&&f.gunMode&&!special;
+    const gun=sample||medic||handgun;
     const walk=pose==='walk',jump=pose==='jump',hurt=pose==='hurt',down=pose==='ko';
+    const switching=x&&!active&&!hurt&&!down&&f.switchCD>10?ease((f.switchCD-10)/10):0;
     const guard=pose==='guard',fall=down?ease(p/.65):0, triumph=pose==='win'?ease(p/.5):0;
     const variant=f.variant||(special?controls[id]:light?'jab':heavy&&(bow||gun)?'shot':'');
     const parry=guard&&variant==='parry', rising=active&&variant==='rising';
@@ -1261,7 +1596,7 @@
     const beatIndex=max(0,hits.indexOf(prevHit));
     const gap=prevHit&&nextHit?(elapsed-prevHit.start)/(nextHit.start-prevHit.start):0;
     const withdraw=sin(PI*gap);
-    const reload=(sample||medic)&&!active&&!guard&&!hurt&&!down&&!triumph?f.reload||0:0;
+    const reload=gun&&!active&&!guard&&!hurt&&!down&&!triumph?f.reload||0:0;
     const finisher=active&&f.route&&f.route.length>=3;
     const holding=bow&&heavy&&variant==='draw';
     const release=bow&&shot;
@@ -1269,7 +1604,7 @@
     let [prep,strike,follow]=timing(id,stage,p,variant,bow&&f.route==='K'?null:def);
     if(holding){prep=0;strike=1;follow=0;}
     if(release&&f.route==='K') {prep=0;strike=1-ease((p-.64)/.36);}
-    const blade=pan||(x&&active);
+    const blade=pan||(x&&!handgun&&(active||guard||!hurt&&!down));
     const hookKick=river&&f.route==='JKL'&&p>.31;
     const kick=active&&(river&&(sweep||air||hookKick)||lee&&air);
     const salvo=shot&&((special&&gun)||shots.length>1);
@@ -1351,6 +1686,15 @@
       let u=cx+ready[index]+round(side*(1.6*sway+beat*.6)-stridePhase*side*(gun?4:9));
       let v=cy+ready[index+1]+round(idleSwing*(lee?3:2)+run*3);
       let angle=ready[4]+sway*4+stridePhase*9;
+      if(handgun) {
+        u=cx+(far?9:17)+round(sway-stridePhase*5);
+        v=cy+(far?24:14)+round(beat+run*3);
+        angle=-20+round(beat*2);
+      }
+      if(!far&&switching) {
+        u=mix(u,cx-5,switching);v=mix(v,cy+21,switching);
+        angle=mix(angle,handgun?89:-104,switching);
+      }
       const swings=far?farJab:!farJab;
       if(guard) {
         u=cx+(far?17:13)+(parry?11:0);
@@ -1373,8 +1717,8 @@
       }
       if(reload) {
         const motion=sin(reload*.18);
-        u=cx+(far?12:6); v=cy+(far?22+motion*5:11);
-        angle=-38+8*motion;
+        u=cx+(far?9+4*motion:12); v=cy+(far?23+motion*6:11);
+        angle=-28+10*motion;
       }
       if(active) {
         const windUp=blade&&!light&&!sweep&&!rising;
@@ -1386,10 +1730,22 @@
         if(kick) {
           tx=cx+(far?23:-18);ty=cy+(far?7:25);
         } else if(gun&&shot) {
-          const barrel=medic?23:26;
-          tx=41-barrel+2-(fire?2:0)+(far?15:0);
-          ty=-42+(far?3:0)+returnFire*1.3;
-          endAngle=(fire?-6:0)+(salvo?returnFire*5:0);
+          if(sample||handgun) {
+            const kickback=fire?clamp((elapsed-(lastShot?.start||0))*.7):0;
+            tx=far?cx-8:25-kickback*4;
+            ty=far?cy+21:-37-kickback*4;
+            endAngle=-kickback*23;
+            if(handgun&&heavy) {
+              const recoil=clamp((elapsed-9)*.5)*(1-ease((elapsed-12)/6));
+              tx=far?17:25-9*recoil;
+              ty=far?-35:-37-7*recoil;
+              endAngle=-39*recoil;
+            }
+          } else {
+            tx=20-(fire?2:0)+(far?15:0);
+            ty=-42+(far?3:0)+returnFire*1.3;
+            endAngle=(fire?-6:0)+(salvo?returnFire*5:0);
+          }
         } else if(bowOut) {
           tx=far?aimX:aimX-6-bowPull*21;
           ty=aimY+(far?0:1);
@@ -1407,10 +1763,11 @@
           ty=cy+(far?11:9);
           if(gun||bow)endAngle=21;
         } else {
-          const tip=blade?(pan?35:26):gun?(medic?21:25):bow?8:rig.arm;
+          const tip=blade?(pan?35:26):gun?(medic?21:15):bow?8:rig.arm;
           tx=target-tip;
           ty=light?-46:-41;
           if(jab)ty=-50;
+          if(sample){endAngle=light?-65:-18;tx+=light?4:1;ty+=6;}
           if(cross)ty=-38;
           if(drive)ty=lee?-37:-43;
           if(air)ty=-25;
@@ -1419,6 +1776,7 @@
             tx-=8*ease((p-.35)/.3);
           }
           if(sweep)ty=-34;
+          if(sweep&&sample){endAngle=43-follow*54;ty=-29;}
           if(sweep&&scar)ty=-63+follow*38;
           if(lee&&sweep)ty=-36+follow*15;
           if(rapidFist)ty=far?-49:-38;
@@ -1451,7 +1809,15 @@
       if(down)return;
       const rad=angle*PI/180;
       if(!far&&blade) saber(id,u,v,min(rad,Math.asin(clamp((-v-4)/38))),strike,t);
-      if(!far&&gun) firearm(id,u,v,min(rad,Math.asin(clamp((-v-6)/31))),t,fire&&!cast,f.ammo,f.mag,reload);
+      if(!far&&switching) {
+        at(u,v);
+        for(let n=0;n<6;n++) {
+          const phase=t*6+n*PI/3,r=round(switching*17);
+          tile(ghost[n%2?4:2],cos(phase)*r,sin(phase)*r,1);
+        }
+      }
+      if(!far&&handgun)sidearm(u,v,rad,t,fire,f.ammo,f.mag,reload,true,heavy);
+      else if(!far&&gun) firearm(id,u,v,min(rad,Math.asin(clamp((-v-6)/31))),t,fire&&!cast,f.ammo,f.mag,reload);
       if(far&&bow) bowPose=[u,v,rad,t,bowPull,release&&(def?!!lastShot&&!nextShot:p>.35&&p<.76)];
       if(!hurt&&scar&&!far) atom(u+5,v-10,t,strike);
       if(!hurt&&zoe&&((!active&&!triumph&&far)||((active||triumph)&&!far))) pulse(u+5,v-9,t,strike);
@@ -1485,15 +1851,6 @@
       else continue;
       if(fall) floorY=max(floorY,a*(floor(i/W)-Y)-b*(i%W-X));
     }
-    if(abs(spin)>.001&&abs(spin)<PI*2-.001) {
-      const co=cos(spin),si=sin(spin);
-      base.set(pixels);
-      pixels.fill(0);
-      for(let y=-70;y<=70;y++) for(let x=-70;x<=70;x++) {
-        const sx=round(co*x+si*y),sy=round(co*y-si*x);
-        pixels[(y+Y-35)*W+x+X]=base[(sy+Y-35)*W+sx+X];
-      }
-    }
     if(!fall) return;
     // Re-sample in the native grid to keep the outline crisp while toppling.
     base.set(pixels);
@@ -1523,7 +1880,7 @@
       surfaces.set(id,cache);
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
-    const key=[frame,pose,progress,f.variant,f.route,f.charge,f.ammo,f.mag,f.reload,f.action?.time].join('/');
+    const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,f.action?.time].join('/');
     if(cache.key!==key) {
       base.fill(0);
       drawRig(id,pose,frame,clamp(progress),f);
