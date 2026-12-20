@@ -3476,10 +3476,10 @@
     tile(rose[2],4,3,1);dot(lemon,4,2);
   }
 
-  function yangArm(cx,cy,x,y,far) {
+  function yangArm(cx,cy,x,y,far,bend=1) {
     at(0,0);
     const sx=cx+(far?7:-7),sy=cy+3,dx=x-sx,dy=y-sy;
-    const d=hypot(dx,dy)||1, arc=Math.sqrt(max(0,14*14-d*d*.25));
+    const d=hypot(dx,dy)||1, arc=bend*Math.sqrt(max(0,14*14-d*d*.25));
     const ex=round((sx+x)/2-arc*dy/d),ey=round((sy+y)/2+arc*dx/d);
     limb(sx,sy,ex,ey,4,3,night,far);
     const band=axis(sx,sy,ex,ey);
@@ -3498,10 +3498,11 @@
 
   // Both blades turn about one rivet. The handles are on the extensions
   // of the same axes, so the two hands can track them through every cut.
-  function shearBlade(x,y,angle,side,flash) {
+  function shearBlade(x,y,angle,side,flash,size=1) {
     at(x,y);
-    const a=axis(0,0,cos(angle),sin(angle)),s=side,p=silk;
-    const point=(l,r)=>[l*cos(angle)-r*sin(angle),l*sin(angle)+r*cos(angle)];
+    const blade=axis(0,0,cos(angle),sin(angle)),s=side,p=silk;
+    const a=size===1?blade:(c,...v)=>blade(c,...v.map(n=>n*size));
+    const point=(l,r)=>[size*(l*cos(angle)-r*sin(angle)),size*(l*sin(angle)+r*cos(angle))];
     const loop=[point(0,0),point(-8,-7*s),point(-14,-9*s),point(-19,-6*s),
       point(-18,-2*s),point(-14,0),point(-7,0),point(0,0)].flat();
     for(let i=2;i<loop.length;i+=2)span(ink,loop[i-2],loop[i-1],loop[i],loop[i+1],1.3);
@@ -3539,23 +3540,12 @@
       [16,2,-44,-4,13,-67,-92,8,6],
       [21,-2,-40,-2,14,-51,-64,12,3]
     ],
-    ultimate:[
-      [5,-6,-33,-4,9,-35,-87,1,-3],
-      [9,-4,-28,0,10,-27,-46,38,-2],
-      [12,9,-34,9,23,-43,4,0,10],
-      [16,6,-28,8,22,-23,2,23,8],
-      [19,7,-39,4,26,-42,-15,0,11],
-      [22,0,-43,-4,16,-56,-73,26,5],
-      [26,10,-27,11,27,-40,11,0,11],
-      [30,5,-25,5,18,-24,3,21,9],
-      [33,9,-37,7,30,-40,-14,0,13],
-      [37,1,-45,-4,14,-60,-91,2,5],
-      [43,-5,-32,-6,9,-35,-21,42,-3],
-      [46,4,-30,8,19,-38,1,41,9],
-      [48,13,-31,11,38,-39,0,0,17],
-      [54,13,-31,11,38,-39,0,0,17],
-      [61,5,-35,5,24,-34,15,4,8],
-      [65,0,-38,1,13,-41,-25,10,2]
+    // Close the blades and fold the rivet into the stone at her waist.
+    stow:[
+      [3,-2,-36,0,10,-37,-16,0,2],
+      [7,-3,-35,-2,-13,-39,0,0,4],
+      [87,-3,-35,-2,-13,-39,0,0,4],
+      [91,0,-37,3,13,-39,-19,0,2]
     ],
     win:[
       [7,1,-34,5,17,-32,13,3,4],
@@ -3580,7 +3570,6 @@
 
   function yangMove(pose,p,f,ready) {
     const def=f.action?.def, route=f.route, variant=f.variant;
-    if(pose==='ultimate')return shearPose(ready,shearMoves.ultimate,69*p,69);
     if(pose==='win')return shearPose(ready,shearMoves.win,36*p,36);
     if(pose==='guard') {
       const lock=f.parry?sin((9-f.parry)*PI/9):0;
@@ -3638,14 +3627,137 @@
     base.set(pixels);
   }
 
+  // Moon Court. Hands are relative to the collar so the seated weight
+  // shifts do not stretch the sleeves. Each cut has its own downbeat.
+  // Tick, hips x/y, lean, far wrist x/y and pitch, near wrist x/y and pitch.
+  const moonCourt=[
+    [7,-3,-35,-2, 3,17,-5, 3,15,-10],
+    [10,-4,-37,-4, 24,14,-39, -27,15,-164],
+    [14,-2,-41,-3, 19,-22,-71, -20,-22,-114],
+    [18,1,-38,4, 35,1,8, -24,-18,-124],
+    [21,0,-36,1, 26,13,-26, -25,-13,-151],
+    [24,-2,-40,-2, 28,-16,-52, -35,1,-177],
+    [27,-2,-38,-1, 21,-20,-80, -13,19,-63],
+    [30,2,-36,5, 16,-22,-104, 21,7,8],
+    [33,1,-37,3, 27,-10,-27, 13,16,41],
+    [36,3,-34,6, 31,16,35, 1,18,-15],
+    [39,0,-37,0, 27,7,-20, 6,6,-42],
+    [42,2,-39,5, 35,-5,-14, 20,10,4],
+    [45,1,-37,1, 19,14,-48, -4,19,-20],
+    [48,-3,-41,-5, 27,-16,-54, -34,-5,-166],
+    [51,-4,-39,-3, 18,-19,-86, -29,15,-205],
+    [54,1,-36,4, 34,9,16, -20,20,-131],
+    [57,0,-37,2, 29,16,52, 2,18,-43],
+    [60,3,-38,5, 22,19,24, 20,-4,-16],
+    [63,0,-37,1, 31,4,-35, 1,15,-49],
+    [66,-3,-41,-4, 19,-22,-76, -21,-22,-112],
+    [71,-4,-34,-6, 15,-16,-91, -19,-15,-106],
+    [74,-2,-37,-1, 26,-15,-32, 10,11,-30],
+    [76,4,-33,8, 34,9,17, 20,13,19],
+    [80,4,-34,7, 34,10,22, 20,14,29],
+    [84,1,-37,2, 24,16,53, 9,18,65],
+    [87,-3,-35,-2, 3,17,0, 3,15,-10]
+  ];
+  const courtHits=[18,24,30,36,42,48,54,60,66,76];
+
+  function courtStar(x,y,r,edge) {
+    at(x,y);
+    line(edge,-r,0,r,0);
+    line(edge,0,-r-1,0,r+1);
+    if(r>=3)tile(silk[5],0,0,1,1);
+    dot(white,0,0);
+  }
+
+  function courtHand(x,y,degrees,far,open,power) {
+    const a=degrees*PI/180;
+    at(x,y);
+    const point=(l,r)=>[round(l*cos(a)-r*sin(a)),round(l*sin(a)+r*cos(a))];
+    const shade=far?3:4;
+    tile(ink,0,0,3,3);
+    tile(silk[shade],0,0,2,2);
+    line(silk[6],...point(-1,-1),...point(2,-1));
+    line(silk[4],...point(1,-1),...point(3,-4));
+    // A fan of open fingers closes into a two-finger sword sign.
+    line(silk[6],...point(1,-1),...point(8,-1-open));
+    line(silk[shade+1],...point(2,1),...point(7,1));
+    line(silk[shade],...point(1,2),...point(3+2*open,2+2*open));
+    tile(rose[2],-1,0,1);dot(rose[5],-1,-1);
+    if(power>.1) {
+      const [u,v]=point(11+4*power,-1);
+      courtStar(x+u,y+v,round(2*power),power>.8?ghost[4]:night[5]);
+    }
+  }
+
+  function summonYang(k) {
+    const [,hx,hy,lean,fx,fy,tilt,x,y,angle]=shearPose(moonCourt[0],moonCourt,k,87).map(round);
+    const cx=hx+lean,cy=hy-20+round(abs(lean)*.23),t=k*.16;
+    const lift=ease((k-7)/7)*(1-ease((k-80)/7));
+    let beat=0,power=0;
+    for(let i=0;i<courtHits.length;i++) {
+      const hit=courtHits[i];
+      const weight=ease(1-abs(k-hit)/(hit===76?5:3));
+      if(weight>power){power=weight;beat=i}
+    }
+    const finish=ease((k-70)/6)*(1-ease((k-77)/8));
+    const wind=.36+lift*(.45+.19*sin(k*.39)+.2*power+.36*finish);
+    const open=lift*(1-power);
+    const near=beat===2||beat===7;
+    const both=beat===5||beat>=8;
+    // The belt streamers lift first, then the skirt and hair catch up.
+    at(hx,hy);
+    for(const side of [-1,1]) {
+      let u=-3,v=-4;
+      for(let j=1;j<=6;j++) {
+        const m=j/6;
+        const a=round(-3-m*(12+30*wind+side*5));
+        const b=round(-4+m*(17-24*wind+side*7)+m*4*sin(k*.36-j*.9+side));
+        span(rose[1],u,v,a,b,2,1.5);
+        line(rose[side<0?3:4],u,v-1,a,b-1);
+        u=a;v=b;
+      }
+    }
+    yangLeg(hx-3,hy,-9,-5-round(3*finish),finish*3,true);
+    yangLeg(hx+3,hy,12+round(5*lift),-5,0,false);
+    yangArm(cx,cy,cx+fx,cy+fy,true);
+    courtHand(cx+fx,cy+fy,tilt,true,open,near?0:power);
+    yangDress(hx,hy,cx,cy,t,wind,2*lift);
+    yangFace(cx+2,cy-1,t,wind,false);
+    // A quiet moment before the first command and again before the last.
+    at(cx+2,cy-1);
+    if(k<=13||k>=69&&k<=72) {
+      rect(doll[4],-5,-8,4,4);rect(doll[4],4,-8,4,3);
+      path(night[1],-5,-7,-4,-6,-2,-6);
+      path(night[1],4,-6,6,-6,8,-7);
+    } else if(power>.55) {
+      dot(rose[5],-3,-7);dot(silk[5],6,-7);
+      dot(rose[4],5,-12);dot(white,6,-13);
+    }
+    yangArm(cx,cy,cx+x,cy+y,false,2*clamp((x+13)/12)-1);
+    courtHand(cx+x,cy+y,angle,false,open,near||both?power:0);
+    // Keep the light small and local, with the largest glint on the tenth.
+    const glow=.4*lift+.4*power+.4*finish;
+    if(glow>.2) {
+      courtStar(hx+1,hy-4,round(2*glow),rose[4]);
+      for(let i=0;i<4;i++) {
+        const a=k*.1+i*PI*.5;
+        const r=18+6*sin(a*3)+8*finish;
+        const sx=hx+round(r*cos(a)),sy=hy+round(7*sin(a)-5*glow);
+        const radius=round(glow*(1+cos(a*2+i)));
+        if(radius) courtStar(sx,sy,radius,i%2?night[5]:rose[4]);
+      }
+    }
+  }
+
   function drawYang(pose,tick,p,f) {
+    const cast=pose==='ultimate',k=cast?(f.action?.time??round(95*p)):0;
+    if(cast&&k>7&&k<87)return summonYang(k);
     const t=tick*PI/38,bob=sin(t),walk=pose==='walk',fall=pose==='ko',hurt=pose==='hurt';
     const air=pose==='jump'||(strikes.includes(pose)&&(f.variant==='air'||f.route==='AJ'||f.route==='AK'));
     const gait=walk?tick*PI/11:0,step=sin(gait),lift=walk?cos(gait):0;
     const ready=[0,cos(t),-39+bob+abs(step)*2,1+step*3,14+step*3,-40+2*bob,-48+3*cos(t)+5*step,12+2*sin(t+.4),0];
     const daze=pose==='daze'&&dazeMotion(p);
     const load=pose==='heavy'?heavyCoil(f):0;
-    let frame=f.variant==='charge'?ready:yangMove(pose,p,f,ready);
+    let frame=cast?shearPose(ready,shearMoves.stow,k,95):f.variant==='charge'?ready:yangMove(pose,p,f,ready);
     if(load)frame=shearTween(frame,[0,-4,-33,-3,11,-44,-46,31,-3],load);
     if(daze) {
       const {sway,sink,drag,weight}=daze;
@@ -3669,9 +3781,10 @@
     const rad=angle*PI/180;
     const px=round(x+11*cos(rad)),py=round(y+11*sin(rad));
     // The two hand targets follow opposite sides of the handle.
+    const size=cast?1-ease((k-3)/4)+ease((k-87)/4):1;
     const hands=[-1,1].map(s=>{
       const a=rad+s*gap*PI/180;
-      return [round(px-14*cos(a)+s*5*sin(a)),round(py-14*sin(a)-s*5*cos(a))];
+      return [round(px+size*(-14*cos(a)+s*5*sin(a))),round(py+size*(-14*sin(a)-s*5*cos(a)))];
     });
     const rear=air?[-15,-14,4]:walk?[-16*step,-5-11*max(0,-lift),0]:[fall?-4:-9,-5,0];
     const front=air?[7,-18,15]:walk?[16*step,-5-11*max(0,lift),0]:[8+stride,-5,0];
@@ -3682,15 +3795,18 @@
     if(daze)dazedHead('yang',rigs.yang,cx+2,cy-1+round(3*daze.drop),t,wind,daze.tilt);
     else yangFace(cx+2,cy-1,t,wind,hurt||fall);
     yangArm(cx,cy,...hands[1],false);
-    const flash=(strikes.includes(pose)||pose==='ultimate')&&gap<=1;
-    shearBlade(px,py,rad-gap*PI/180,-1,flash);
-    shearBlade(px,py,rad+gap*PI/180,1,flash);
+    const flash=strikes.includes(pose)&&gap<=1;
+    if(size>0) {
+      shearBlade(px,py,rad-gap*PI/180,-1,flash,size);
+      shearBlade(px,py,rad+gap*PI/180,1,flash,size);
+    }
     at(px,py);
     tile(ink,0,0,3);tile(gold[3],0,0,2);tile(rose[2],0,0,1);dot(white,-1,-1);
     for(const [u,v] of hands) {
       at(u,v);tile(ink,0,0,3);tile(silk[3],0,0,2);
       rect(silk[5],-1,-2,3,3);line(silk[6],-1,-2,1,-2);
     }
+    if(size<1)courtStar(px,py,round((1-size)*4),night[6]);
     if(load)chargeGlint(px,py,t,silk,load);
   }
 

@@ -119,6 +119,8 @@ h3{font-size:1.67em;font-weight:400;text-shadow:0 .08em #68358c;-webkit-text-str
 .moves .extra-power{width:100%;justify-content:center}
 .moves .extra-power strong,.perk strong{color:var(--gold);font-weight:400}
 .name .power-name{color:var(--gold);font-size:.72em;letter-spacing:0;white-space:nowrap}
+.name .power-name.rapier{color:#c5dbff;font-variant-numeric:tabular-nums}
+.name .power-name.intercept{color:#fff69c}
 .name .power-name.waiting{color:#c7c8e9}
 .pad button.cool{color:#bbc1d7;border-color:#7c90aa;background:#110e29d0}
 .status .move:not(:empty){background:#0b0827bf;padding:.18em .36em .26em;white-space:nowrap}

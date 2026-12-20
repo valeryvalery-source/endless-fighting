@@ -62,6 +62,17 @@ function draw(c,{h,p,t},still){
  }
  c.save();
  shape(null,0,75,350,75,278,285,0,285);
+ // Two ranks of five silver hilts frame Yang without crossing her face.
+ if(h.id==='yang'&&window.RapierFX){
+   for(const side of [-1,1])for(let n=0;n<5;n++){
+     const u=ease((tick-3-n*2)/11);
+     const angle=-Math.PI/2+side*(.28+n*.147);
+     const x=148+side*(63+n*15), y=202+n*13+55*(1-u);
+     c.globalAlpha=u*.92;
+     RapierFX.sword(c,x,y,angle,1.7-n*.08);
+   }
+   c.globalAlpha=1;
+ }
  if(h.escort){
    c.drawImage(h.portrait,15-drift,45,270,270);
  }else if(atlas.naturalWidth){
@@ -73,6 +84,18 @@ function draw(c,{h,p,t},still){
  fade.addColorStop(0,'#030218');fade.addColorStop(1,'#08052300');
  rect(0,75,84,212,fade);
  for(let k=0;k<5;k++)rect((k*71+tick*6)%410-91,89+k*43,78,1,accent+'44');
+ if(h.id==='yang'&&window.RapierFX){
+   const slide=ease((tick-4)/15);
+   const x=209+96*(1-slide),y=258+18*(1-slide);
+   RapierFX.sword(c,x,y,-1.115,2.65);
+   for(const offset of [0,21,43]){
+     const u=((tick+offset)%63)/63;
+     const px=x+Math.cos(1.115)*u*152,py=y-Math.sin(1.115)*u*152;
+     const r=2+Math.round(4*Math.sin(Math.PI*u));
+     rect(px-r,py,2*r+1,1,'#e4faff');rect(px,py-r,1,2*r+1,'#ffffff');
+     rect(px-1,py-1,3,3,'#fff8fc');
+   }
+ }
  if(h.id==='leoni') {
    // A shoal breaking the surface foreshadows the giant fish.
    shape('#09396cd9',0,250,58,268,145,262,211,274,299,232,299,285,0,285);

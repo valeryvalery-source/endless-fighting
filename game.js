@@ -132,7 +132,14 @@ function desc(h,p=0){
  '<div>'+kb(cpu?tr('必'):hints[p][7])+'<strong>'+h.ult+'</strong></div>'+
  (power?'<div class="extra-power">'+kb(cpu?tr('异'):hints[p][8])+'<strong>'+tr(power.name)+'</strong></div>':'')+'</div>';
 }
-function abilityNotes(h){
+function abilityNotes(h,details=false){
+ if(h.id==='yang'){
+  const rate=Math.round(YangRapier.blockChance*100);
+  const text=pick('双剪第二击束缚 1 秒。必杀召出十把刺剑，收招后飞剑护身 10 秒，随机追击，有 '+rate+'% 概率挡下攻击。',
+   'The second snip binds for 1s. Ten rapiers strike, then one stays for 10s. It attacks at random and has a '+rate+'% chance to block a hit.');
+  const cooldown=YangRapier.blockCD/60, interval=YangRapier.minDelay/60+'–'+YangRapier.maxDelay/60;
+  return text+(details?pick(' 每隔 '+interval+' 秒追击一次，格挡冷却 '+cooldown+' 秒。',' Strikes every '+interval+'s. Block cooldown '+cooldown+'s.'):'');
+ }
  const {tip,power}=guide(h);
  return tr(tip)+(power?'<br><strong>'+tr(power.name)+' · '+power.cd/60 +pick(' 秒冷却','s cooldown')+'</strong> '+tr(power.desc):'');
 }
@@ -225,7 +232,7 @@ function openGuide(p,fromPause=false,ruler=fromPause&&duel.fighters[p].rulerMode
  const weapon=base.ruler?(ruler?pick('长钢尺','Steel Ruler'):pick('指令手枪','Command Pistol')):h.weapon;
  showModal('lab','<header class="coach-head"><h2>'+h.name+'</h2>'+swap+tag('air'+p,pick('搓招与空追 ','Air combos ')+icon('next'),'air-link')+'</header><div class="lesson" style="--accent:'+h.color+'"><div class="training">'+
  '<canvas width="292" height="151"></canvas><div class="sequence"></div><div class="tech"></div><div class="effect"></div><div class="try-input">'+pick('试招 ','Try ')+[...'JKL'].map((k,n)=>tag('try'+k,labels[n+4]+' '+hints[p][n+4])).join('')+'</div></div>'+
- '<div class="routes-list"><strong>'+(ruler?tr('兵器'):category(h))+'　·　'+weapon+(g.power?'　'+kb(hints[p][8])+' '+tr('异能'):'')+'</strong><p>'+abilityNotes(h)+'</p>'+linkNotes(h,p,true)+
+ '<div class="routes-list"><strong>'+(ruler?tr('兵器'):category(h))+'　·　'+weapon+(g.power?'　'+kb(hints[p][8])+' '+tr('异能'):'')+'</strong><p>'+abilityNotes(h,true)+'</p>'+linkNotes(h,p,true)+
  g.combos.map((q,i)=>tag('route'+i,'<span>'+tr(q.name)+'</span><span>'+keyRow(q.keys,p)+'</span>')).join('')+
  '</div></div>'+(fromPause&&station?'<div class="pin-choice">'+tag('pinCombo',tr('练习这套连招'),'primary')+tag('close',tr('返回'))+'</div>':tag('close',fromPause?tr('返回暂停菜单'):tr('返回选角'),'primary')));
  lab={p,h,g,ruler,fromPause,maxKeys:Math.max(...g.combos.map(q=>q.keys.length)),canvas:$('.training canvas'),keys:$('.sequence'),tech:$('.tech'),idx:-1};
@@ -1044,7 +1051,7 @@ function beginRound(relayHP=0){
  sound.scene('battle',team[theater?.p||0].id,theater?null:team[1]?.id);
  $('#hud').innerHTML=team.map((h,p)=>'<div class="status side'+p+'">'+(h.escort?'<canvas width="64" height="64" class="face v-unit"></canvas>':portrait(h.i))+
  '<div class="meters"><div class="name"><b>'+sideName(p)+'</b> '+h.name+
- (guide(h).power?'<span class="power-name"></span>':'')+
+ (guide(h).power||h.id==='yang'?'<span class="power-name"></span>':'')+
  (versus?'<span class="wins">'+[0,1].map(n=>'<s class="'+(score[p]>n?'lit':'')+'"></s>').join('')+'</span>':'')+'</div>'+
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
@@ -1071,8 +1078,9 @@ function beginRound(relayHP=0){
    pinRoute();
  }else if(theater){
    phase='play';delay=0;announce.replaceChildren();
-   const wide=['river','lee'].includes(team[theater.p].id);
-   duel.fighters[0].x=wide?160:264;duel.fighters[1].x=wide?480:376;
+   const id=team[theater.p].id;
+   const spacing=id==='yang'?125:['river','lee'].includes(id)?160:56;
+   duel.fighters[0].x=320-spacing;duel.fighters[1].x=320+spacing;
    duel.fighters[theater.p].energy=100;
    const user=duel.fighters[theater.p];
    if(['nikolaos','tony'].includes(user.id))user.hp-=20;
@@ -1136,6 +1144,9 @@ function eventFX(e){
   banner(f.id==='sample'?tr(e.rulerMode?'长钢尺 · 可弹反':'指令手枪 · 点射'):
    tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
  case 'reload':banner(tr('更换弹匣'),28);break;
+ case 'rapierReady':banner(pick('飞剑护身','Rapier guard'),42);break;
+ case 'rapierLaunch':banner(pick('飞剑追击','Rapier strike'),22);break;
+ case 'rapierBlock':banner(pick('飞剑格挡','Intercepted'),31);break;
  case 'ruler':banner(tr('天降钢尺'),40);break;
  case 'slip':banner(tr('闪步'),19);break;
  case 'jump':if(e.chase)banner(tr('空中追击'));break;
@@ -1226,6 +1237,13 @@ function simulate(){
    else if(!f.action&&(!f.charging||f.drawFrames<20))pads[theater.p][frames<103?'light':'heavy']=true;
   }
   if(frames===229&&f.beast)pads[theater.p].ultimate=true;
+ }
+ // Let the opponent return fire in Yang's preview. The sword still uses
+ // the same independent block rolls as a match.
+ if(theater&&team[theater.p].id==='yang'){
+  const f=duel.fighters[theater.p];
+  const elapsed=YangRapier.duration-f.rapier;
+  if(f.rapier&&elapsed>=40&&elapsed<520&&(elapsed-40)%112<8)pads[1-theater.p].heavy=true;
  }
  const events=duel.step(...pads);
  if(!reduceMotion&&!training()&&!theater){
@@ -1324,6 +1342,10 @@ function padHint(f,p){
  const light=matchMedia('(pointer:coarse)').matches?tr('轻'):hints[p][4];
  return f.padTimer?pick('再按 '+light+' 发动冲击波','Tap '+light+' for Pulse'):light+' + '+light+pick(' 释放冲击波',' · Pulse');
 }
+function rapierStatus(f){
+ const label=f.rapierBlock?pick('格挡','Block'):f.rapierStrike?pick('追击','Strike'):pick('飞剑','Rapier');
+ return f.rapier?label+' '+remaining(f.rapier):'';
+}
 function updateHUD(){
  $('#battle').classList.toggle('cinematic',!!takes.length);
  if(station)updateStation();
@@ -1360,6 +1382,12 @@ function updateHUD(){
     const key=$('#touch .pad'+p+' .t8');
     if(key){setText(key,sealed?tr('封锁'):cd||tr('异能'));key.classList.toggle('cool',sealed||!!cd)}
    }
+  }
+  if(f.id==='yang'){
+   setText(powerName,rapierStatus(f));
+   powerName.hidden=!f.rapier;
+   powerName.classList.toggle('rapier',!!f.rapier);
+   powerName.classList.toggle('intercept',!!f.rapierBlock);
   }
   const low=f.id==='james'&&f.hp<=1;
   const ready=f.energy>=100&&!sealed&&!low&&!f.beast;
@@ -1454,12 +1482,14 @@ function frameAction(entering){
  for(const f of [a,b]){
   const top=theater?45:externalHUD.matches?20:
    (f.x<200||f.x>440)&&(f.stun||f.comboTimer||callout[f.side])?112:78;
-  const headroom=f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.beast||f.carry||haul?148:113;
+  const incoming=duel.fighters[1-f.side];
+  const underRapiers=incoming.id==='yang'&&incoming.route==='U'&&incoming.action;
+  const headroom=underRapiers?196:f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.beast||f.carry||haul?148:113;
   fit=Math.min(fit,(303-top)/(Math.max(0,303-f.y)+headroom));
   // Frame the trailing blade, cape and bow as well as the fighter's feet.
   const sword=f.id==='x'&&!f.gunMode;
-  const rear=sword?81:f.beast||haul?75:f.system==='orbit'?62:50;
-  const front=sword?112:f.beast||haul?85:72;
+  const rear=underRapiers?108:sword?81:f.rapier?78:f.beast||haul?75:f.system==='orbit'?62:50;
+  const front=underRapiers?108:sword?112:f.rapier?78:f.beast||haul?85:72;
   minX=Math.min(minX,f.x-(f.face===1?rear:front));
   maxX=Math.max(maxX,f.x+(f.face===1?front:rear));
  }
@@ -1520,7 +1550,8 @@ function drawBattle(){
    const damage=foe.maxHp-foe.hp;
    theater.hits=Math.max(theater.hits||0,user.combo);
    const healed=user.hp-theater.initialHP;
-   if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+pick(' 伤害',' DMG')+(healed>0?pick('　回复 ','  +')+healed:healed<0?pick('　消耗 ','  −')+(-healed)+pick(' 生命',' HP'):''));
+   const detail=user.rapier?'　'+rapierStatus(user):user.id==='yang'?'':healed>0?pick('　回复 ','  +')+healed:healed<0?pick('　消耗 ','  −')+(-healed)+pick(' 生命',' HP'):'';
+   if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+pick(' 伤害',' DMG')+detail);
  }
 }
 function frame(t){

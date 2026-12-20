@@ -1218,56 +1218,284 @@
     arc(c,0,35,39,7,color,0,TAU,2);
   }
 
-  function moonGarden(c,action,front) {
-    // The moon follows the blink. Each snip leaves another red thread
-    // across its face until the last hit severs all four at once.
-    const {time:t,def:{hits}}=action;
-    const finish=hits[hits.length-1].start;
-    const x=49,y=-19, split=clamp((t-finish)/16);
-    const r=round(48*ease(t/12)+16*split);
-    const col=colors.yang;
+  // Moon Court. One 1:1 sprite is shared by the fan, the satellite and
+  // the title art. Origin is the ruby on the cup; tip is 60 px along +x.
+  let rapierArt;
+  function makeRapier() {
+    const sheet=document.createElement('canvas');
+    sheet.width=86;sheet.height=29;
+    const c=sheet.getContext('2d');
+    const dark='#282345',low='#574e81',steel='#8988b6',silver='#ccd6f7';
+    c.translate(24,14);
+    // Thin triangular blade with a raised ridge and a shaded fuller.
+    for(let i=1;i<=60;i++){
+      const w=i<13?3:i<40?2:i<56?1:0;
+      box(c,i,-w,1,2*w+1,dark);
+      if(w>1)box(c,i,1-w,1,2*w-1,steel);
+      if(w===3)box(c,i,2,1,1,low);
+      if(i<40)box(c,i,-1,1,1,silver);
+      box(c,i,0,1,1,i<59?white:ice);
+    }
+    // Wired grip, fluted bead, single knuckle bow.
+    box(c,-18,-2,16,5,ink);
+    box(c,-17,-1,15,3,low);
+    for(let x=-15;x<-4;x+=2)line(c,x,-1,x-1,1,silver);
+    for(const size of [3,1]){
+      const col=size===3?dark:silver;
+      line(c,-19,1,-15,6,col,size);line(c,-15,6,-9,8,col,size);
+      line(c,-9,8,-2,8,col,size);
+      arc(c,-1,0,4,9,col,-1.7,3.23,size);
+    }
+    line(c,-14,6,-10,7,white);
+    oval(c,-19,0,4,4,ink);oval(c,-19,0,3,3,steel);
+    arc(c,-19,0,2,3,silver,PI*.5,PI);
+    box(c,-19,-3,1,7,low);box(c,-19,-2,1,4,white);
+    box(c,-22,0,1,2,white);
+    // Opposing, open quillon scrolls behind the shell.
+    for(const w of [3,1])for(const s of [-1,1]){
+      const col=w===3?dark:silver;
+      const x=4*s,y=-9*s;
+      line(c,0,0,-s,-s*5,col,w);line(c,-s,-s*5,x-3*s,y,col,w);
+      arc(c,x,y,3,3,col,s===1?PI:0,PI*1.6,w);
+      line(c,x+s,y+3*s,x-2*s,y+s,col,w);
+      if(w===1)box(c,x-s,y-3,3,1,white);
+    }
+    for(const s of [-1,1]){
+      line(c,-6,0,-4,s*6,dark,3);line(c,-4,s*6,1,s*8,dark,3);
+      line(c,-6,0,-4,s*6,steel);line(c,-4,s*6,1,s*8,white);
+      line(c,-3,s*5,4,s*2,silver,2);
+      line(c,2,s*7,5,s*3,dark,3);line(c,2,s*7,5,s*3,white);
+      box(c,1,s*8-1,2,2,silver);
+    }
+    diamond(c,0,0,5,dark,silver);
+    diamond(c,0,0,3,'#9f1047',crimson);
+    box(c,-1,-1,2,1,'#ffb3cc');box(c,0,-1,1,1,white);
+    return sheet;
+  }
+  function rapierSword(c,x,y,angle,scale=1) {
+    if(!rapierArt)rapierArt=makeRapier();
+    c.save();
+    c.imageSmoothingEnabled=false;
+    c.translate(round(x),round(y));
+    c.rotate(angle);c.scale(scale,scale);
+    c.drawImage(rapierArt,-24,-14);
+    c.restore();
+  }
+  window.RapierFX={sword:rapierSword};
+
+  const mix=(a,b,k)=>a+(b-a)*k;
+  const smooth=k=>clamp(k)**2*(3-2*clamp(k));
+  const turn=(a,b,k)=>a+Math.atan2(sin(b-a),cos(b-a))*k;
+  function rapierStreak(c,x,y,a,d,hot=false) {
+    const ux=cos(a),uy=sin(a),col=hot?crimson:colors.yang;
+    const len=min(125,d)*(reduced?.42:1);
+    if(len<2)return;
+    c.save();
+    c.globalAlpha*=reduced?.28:.63;
+    shard(c,x,y,-ux*len,-uy*len,hot?9:6,col);
+    shard(c,x,y,-ux*len*.76,-uy*len*.76,3,white);
+    if(!reduced)for(const s of [-1,1]){
+      const u=x-uy*6*s,v=y+ux*6*s;
+      line(c,u,v,u-ux*len*.7,v-uy*len*.7,s>0?ice:crimson);
+    }
+    c.restore();
+  }
+  // Expand to a quarter ellipse at the walls, keeping all ten blades
+  // in the viewport without piling the clipped ones on a single point.
+  function rapierFan(c,f,foe,front) {
+    const {hits}=window.YangRapier,t=f.action.time,end=hits[hits.length-1];
+    if(!foe||t>end+12)return;
+    const tx=foe.x,ty=foe.y-42;
+    const m=c.canvas.width===640&&c.getTransform?.();
+    const k=m?.a>0?m.a:1,dx=m?.e||0,dy=m?.f||0;
+    const air=clamp((227-ty)/55),screenX=tx*k+dx;
+    const edge=204/k;
+    const left=clamp((edge-tx-dx/k)/edge),right=clamp((edge+tx-(640-dx)/k)/edge);
+    const reach=max(82,(246-(88-dy)/k-26));
+    const lift=ease((t+1)/10);
+    const order=[0,9,2,7,1,8,3,6,4,5];
+    const anchor=i=>{
+      const s=i/9,a=(s-.5)*2.8;
+      const q=s*(.72+.28*s)*PI/2,h=(1-s)*(1-.28*s)*PI/2;
+      const middle=1-left-right;
+      let u=middle*175*sin(a)+left*(22+295*sin(q))-right*(22+295*sin(h));
+      let v=middle*(.22+.78*cos(a))+left*(.35+.65*cos(q))+right*(.35+.65*cos(h));
+      if(air){
+        // Leave a gap for a jumping target. Near the edge, the entire
+        // fan shifts to the open side instead of hiding the outer blades.
+        const side=screenX<249?1:screenX>391?-1:0;
+        const angle=side>0?q:h;
+        const open=side?side*(86+279*sin(angle)):145*sin(a)+71*max(-1,min(1,a*7));
+        u=mix(u,open,air);
+        if(side)v=mix(v,.25+.75*cos(angle),air);
+      }
+      return [tx+u/k,244-reach*v];
+    };
+    c.save();
+    c.globalAlpha*=clamp((t+1)/5)*clamp((end+12-t)/11);
     if(!front) {
-      glow(c,x,y,r+20,r+20,col);
-      oval(c,x,y,r,r,'#1c2057');
-      for(let j=-r;j<=r;j++){
-        const w=round(Math.sqrt(r*r-j*j));
-        const light=round((r+j)*.48);
-        box(c,x-w,y+j,min(w*2,light),1,col);
-        box(c,x-w,y+j,min(w*2,light*.48),1,white);
+      // A moonlit strand joining the sockets. Each pearl goes dark
+      // when its weapon has flown.
+      const phase=clamp((end-t+2)/12);
+      c.save();c.globalAlpha*=phase*.76;
+      let [x,y]=anchor(0);
+      for(let i=1;i<=36;i++){
+        const [u,v]=anchor(i/4);
+        line(c,x,y,u,v,'#201947',3);
+        line(c,x,y,u,v,i%4===0?crimson:colors.yang);
+        x=u;y=v;
       }
-      arc(c,x,y,r,r,ice);
-      for(let j=0;j<22;j++) {
-        const a=j*2.4,d=r*(.22+(j%7)*.11);
-        const u=x+d*cos(a),v=y+d*sin(a);
-        if(j%7===0)star(c,u,v,2,3,ice);
-        else box(c,u,v,1,1,col);
+      c.restore();
+      // A glancing crescent remains behind the target's body.
+      const r=round(54+11*lift),cy=max(ty,155);
+      c.save();c.globalAlpha*=.74;
+      glow(c,tx,cy,r+16,r+16,'#6659bd');
+      arc(c,tx,cy,r,r,colors.yang,2.31,3.15,2);
+      arc(c,tx+7,cy+7,r+6,r+6,'#635cd0',2.51,2.87);
+      for(let j=0;j<10;j++){
+        const a=PI*.2*j+(reduced?0:t*.012),x=tx+cos(a)*r,y=cy+sin(a)*r;
+        diamond(c,x,y,t<hits[j]?3:2,t<hits[j]?crimson:'#5d5a99',white);
       }
-      for(let i=0;i<hits.length-1;i++) {
-        if(t<hits[i].start)continue;
-        const dx=r*cos(i*.73+.3),dy=r*sin(i*.73+.3);
+      c.restore();
+    }
+    for(let j=0;j<10;j++){
+      const dt=t-hits[j],last=j===9,hot=last||j%2===1;
+      const [u,v]=anchor(order[j]);
+      if(!front && t<=end){
+        const lit=dt<=0;
+        diamond(c,u,v,lit?6:3,lit?'#726aab':'#352657',lit?crimson:colors.yang);
+      }
+      if(dt>(last?10:6))continue;
+      const approach=clamp((dt+7)/7);
+      if(front!==(approach>0))continue;
+      const aim=smooth((dt+10)/5),flight=approach*approach;
+      const a=Math.atan2(mix(max(ty,244),ty,aim)-v,tx-u);
+      const ux=cos(a),uy=sin(a),charge=pulse(dt,-11,-2,4);
+      const scale=(last?.99+.38*aim:.94)*(.83+.17*lift);
+      const length=60*scale;
+      const pull=reduced?0:11*(1-lift)-5*charge;
+      const stop=length-(last?10:5)+max(0,dt)*1.9;
+      const x=mix(u+ux*pull,tx-ux*stop,flight),y=mix(v+uy*pull,ty-uy*stop,flight);
+      c.save();
+      c.globalAlpha*=1-clamp(dt/(last?11:7));
+      if(approach){
+        rapierStreak(c,x,y,a,Math.hypot(x-u,y-v),hot);
+        glow(c,x,y,20,20,hot?crimson:blue);
+      }else{
+        glow(c,x,y,18,18,charge?crimson:'#716af9');
+        c.save();
+        c.globalAlpha*=.21;
+        shard(c,x+ux*7,y+uy*7,ux*(length-7),uy*(length-7),7,colors.yang);
+        c.restore();
+      }
+      rapierSword(c,x,y,a,scale);
+      if(charge||!reduced&&t<10){
+        const q=charge||clamp(1-t/10),d=length*(charge?.98:lift);
+        star(c,x+ux*d,y+uy*d,round(5*q),round(8*q),white);
+      }else if(!reduced&&dt<0){
+        const q=(t+order[j]*3)%26;
+        if(q<9)star(c,x+ux*(10+5*q),y+uy*(10+5*q),2,4,white);
+      }
+      if(last&&dt>=-9&&dt<0) {
         for(const s of [-1,1]){
-          const u=x+dx*s,v=y+dy*s;
-          line(c,x+dx*s*split,y+dy*s*split,u,v,crimson,2);
-          star(c,u,v,4,4,white);
+          const h=16*(1-flight);
+          line(c,x-uy*h*s,y+ux*h*s,x+ux*length,y+uy*length,s===1?ice:crimson);
         }
       }
-    } else if(t>=finish-11 && t<finish) {
-      const spread=58*(1-ease((t-finish+11)/14));
-      for(const s of [-1,1]) {
-        const h=s*spread;
-        line(c,16,h,89,-h,s>0?crimson:col,3);
-        line(c,16,h,89,-h,white);
-        star(c,89,-h,7,7,white);
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // Use the combat clock for the whole orbit (including hit stop).
+  // The travelling weapon replaces the orbit sprite, never a second copy.
+  function orbitRapier(c,f,foe,front) {
+    const cfg=window.YangRapier;
+    const age=cfg.duration-f.rapier, phase=reduced?-.35:age*TAU/110;
+    const ux=cos(phase),uy=sin(phase),strike=f.rapierStrike,block=f.rapierBlock;
+    if(front!==(!!(strike||block)||uy>0))return;
+    const radius=min(52,max(8,min(f.x,640-f.x)-12));
+    const cx=max(48,min(592,f.x)),cy=f.y-64;
+    let a=-PI/2+1.27*uy+.16*ux;
+    let x=cx+radius*ux-18*cos(a),y=cy+32*uy-18*sin(a);
+    const hand=f.face||1;
+    c.save();
+    c.globalAlpha*=clamp(f.rapier/14);
+    if(block){
+      const elapsed=cfg.flash-block, guard=smooth(block/6);
+      const gx=f.x+36*hand,gy=f.y-43;
+      x=mix(x,gx,guard);y=mix(y,gy+25,guard);
+      a=turn(a,-PI/2+.12*hand,guard);
+      c.save();c.translate(round(gx),round(gy));c.scale(hand,1);
+      c.globalAlpha*=guard;
+      glow(c,1,0,24,52,blue);
+      for(let i=0;i<3;i++){
+        const r=12+i*5+(reduced?0:elapsed*.5);
+        arc(c,-4,0,r,38+i*4,i?colors.yang:white,-1.41,2.82,i?1:3);
+      }
+      for(const s of [-1,1]){
+        line(c,10,0,-5,s*38,ice);
+        diamond(c,-5,s*38,5,'#352456',crimson);
+      }
+      const r=round((reduced?6:15)*clamp(1-elapsed/10));
+      if(r)star(c,10,0,r,round(1.3*r),white);
+      c.restore();
+    } else if(strike&&foe){
+      const idleX=x,idleY=y,idleA=a, dt=cfg.impact-strike;
+      const p=clamp(dt<0?1+dt/(cfg.strike-cfg.impact):1-dt/cfg.impact);
+      const q=dt<0?p*p:smooth(p);
+      const tx=foe.x,ty=foe.y-42;
+      const attack=Math.atan2(ty-cy+24,tx-f.x||hand);
+      const reach=53;
+      x=mix(x,tx-reach*cos(attack),q);
+      y=mix(y,ty-reach*sin(attack),q)-(reduced?0:sin(q*PI)*(dt>0?36:19));
+      a=turn(idleA,attack,smooth(p*2));
+      if(dt<=0){
+        rapierStreak(c,x,y,a,Math.hypot(x-idleX,y-idleY));
+      }else{
+        const dx=tx-x-reach*cos(a),dy=ty-y-reach*sin(a);
+        rapierStreak(c,x,y,Math.atan2(-dy,-dx),min(95*p,Math.hypot(dx,dy)),true);
+      }
+      if(p<.5)star(c,x,y,4,6,white);
+    } else {
+      if(!reduced){
+        for(let i=1;i<=9;i++){
+          const q=phase-i*.074,u=cos(q),v=sin(q),a0=-PI/2+1.27*v+.16*u;
+          box(c,cx+radius*u-18*cos(a0),cy+32*v-18*sin(a0),i<4?2:1,1,i<4?ice:colors.yang);
+        }
+      }
+      if(age<16||f.rapier<15) {
+        const r=round(16*clamp((age+1)/16)*clamp(f.rapier/14));
+        arc(c,x,y,r,r,colors.yang);star(c,x,y,5,7,white);
       }
     }
-    if(!front||t<finish||split===1)return;
-    c.globalAlpha*=1-split;
-    for(let i=0;i<16;i++){
-      const a=i*2.4,dist=18+ease(split)*(47+i%6*7);
-      const u=x+dist*cos(a),v=dist*sin(a)+36*split*split;
-      shard(c,u,v,7*cos(a+1),7*sin(a+1),4,i%3?crimson:col);
-      box(c,u,v,2,2,white);
+    glow(c,x,y,16,16,block?blue:crimson);
+    rapierSword(c,x,y,a);
+    c.restore();
+  }
+  function rapierImpact(c,e,k) {
+    const r=e.final?56:e.auto?26:18;
+    const edge=e.blocked?blue:e.final?crimson:colors.yang;
+    const q=1-k;
+    const u=ease(k);
+    const a=.44+(e.index%4)*.67;
+    c.globalAlpha*=reduced?.66:1;
+    if(e.final){
+      glow(c,0,0,62*q,62*q,crimson);
+      for(const s of [-1,1]){
+        arc(c,0,0,18+55*u,18+55*u,s===1?ice:crimson,a+s*u,PI*.97,round(3*q)+1);
+        line(c,0,0,61*u*s,-42*u*s,white,2);
+      }
     }
+    for(let i=0;i<(e.final?10:4);i++){
+      const t=i*TAU/(e.final?10:4)+a,dx=cos(t),dy=sin(t);
+      const start=r*u*.7,length=r*q*(i%2?.56:1);
+      shard(c,dx*start,dy*start,dx*length,dy*length,e.final?5:3,edge);
+      shard(c,dx*start,dy*start,dx*length*.8,dy*length*.8,1,white);
+      if(!reduced&&e.final)diamond(c,dx*82*u,dy*82*u,round(4*q),i%2?crimson:colors.yang);
+    }
+    const size=round(q*(e.final?21:8));
+    star(c,0,0,size,round(size*1.5),white);
   }
 
   // Branches are drawn in two passes so the hot center stays connected.
@@ -1662,6 +1890,7 @@
   function cinematic(c,f,foe,front) {
     const {id,action,face}=f, t=action.time, k=pulse(t+1,0,action.def.length,7);
     if(!k) return;
+    if(id==='yang')return rapierFan(c,f,foe,front);
     const color=colors[id]||cyan;
     c.save();
     c.translate(round(f.x),round(f.y)-42);
@@ -1671,8 +1900,6 @@
     // Each hero has a different anticipation silhouette and a follow-through.
     if(finales[id]) {
       finales[id](c,t,front,tx,ty,action);
-    } else if(id==='yang') {
-      moonGarden(c,action,front);
     } else if(id==='pan') {
       if(!front && t<33) {
         for(let i=0;i<4;i++) {
@@ -3747,7 +3974,7 @@
             this.scatter(x,y,10,[color,ice,white],4,0);
             break;
           case 'swing':
-            if(ultra&&id==='leoni')break;
+            if(ultra&&(id==='leoni'||id==='yang')||kind==='rapier')break;
             if(e.route==='K'&&f.charge>=.5){
               const reach=e.reach*(f.variant==='knee' ? .82:.9);
               this.add('flash',x+face*reach,y,8,gold,{radius:round(12*f.charge)});
@@ -3823,6 +4050,14 @@
           case 'block':
           case 'ko': {
             if(ultra&&id==='leoni'&&type==='hit'&&f.action?.haul)break;
+            if(kind==='rapier'){
+              const final=e.route==='U'&&e.index===9;
+              this.add('rapierImpact',x,y,final?17:7,colors.yang,{
+                ...pos,index:e.index||0,final,auto:e.route==='rapier',blocked:type==='block'
+              });
+              this.scatter(x,y,final?13:4,[ice,white,crimson],final?7:3,.09);
+              break;
+            }
             if(kind==='ruler'){
               this.add('rulerImpact',x,y,15,blue,{...pos,blocked:type==='block'});
               this.scatter(x,y,8,[gold,cyan,white],4,.21);
@@ -3907,6 +4142,7 @@
       }
       let shaded=false;
       for(const f of duel.fighters) {
+        if(f.rapier)orbitRapier(c,f,duel.fighters[1-f.side],front);
         weaponWake(c,f,front);
         if(f.route==='Q'&&f.action)rush(c,f,f.action.time,front);
         if(!front&&f.route==='P'&&f.action)orbitPower(c,f,duel.fighters[1-f.side]);
@@ -3932,6 +4168,7 @@
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
           case 'synergy':skillLink(c,e,k);break;
+          case 'rapierImpact':rapierImpact(c,e,k);break;
           case 'haulBeat':haulBeat(c,e,k);break;
           case 'fault':fault(c,e);break;
           case 'rubble':rubble(c,e);break;

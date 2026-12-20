@@ -1121,6 +1121,29 @@
         tone(velvet,550,83,.29,.22);
         rush(920,4700,.24,.38,.05);
         break;
+      case 'rapierPierce':{
+        // Each arriving sword sounds a step of the same short figure.
+        const f=hz([69,76,74,81,77,84,81,88,86,93][fighter.index]||81);
+        rush(6700,1460,.073,.38);
+        tone('sine',f*2.05,f*2,.16,.091);
+        tone('triangle',f*1.02,f,.23,.12,.006);
+        tone('sine',180,75,.11,.21);
+        break;
+      }
+      case 'rapierLaunch':
+        rush(880,6500,.2,.41,.045);
+        tone('triangle',622,1244,.17,.077);
+        break;
+      case 'rapierBlock':
+        rush(8600,2900,.065,.45);
+        tone('triangle',1920,1730,.31,.14);
+        tone('sine',1280,1273,.48,.15);
+        tone('sine',260,89,.16,.2);
+        break;
+      case 'rapierReady':
+        riff([93,88,81],.06,.32,.082);
+        tone('sine',440,880,.28,.078);
+        break;
       case 'snip':
         // Steel scraping shut, the stop at the hinge, then a pair of overtones.
         rush(2300,6500,.078,.47,.015);
@@ -1330,16 +1353,17 @@
     const {type,move,kind,effect,route}=e;
     const cue=name=>play(name,f);
     const contact=name=>play(name,{x:e.x,side:e.owner,id:f?.id,returns:e.returns,
-      charge:e.charge,stage:e.stage,leg:e.leg});
+      charge:e.charge,stage:e.stage,leg:e.leg,index:e.index});
     const payload=kind==='truck'?'wreck':kind==='ball'&&move==='ultimate'?'detonate':null;
     switch(type) {
+      case 'rapierReady':case 'rapierBlock':case 'rapierLaunch':return contact(type);
       case 'haul':return contact(e.phase==='quake'?'fishQuake':e.phase);
       case 'groundSmash':case 'wallCrash':return contact(type);
       case 'link':return contact('skillLink');
       case 'swing':
         if(e.greatsword)return cue(e.variant==='thrust'?'thrust':'cleave');
         if(e.rulerMode)return cue('swingRuler');
-        if(f?.id==='yang')cue('snip');
+        if(f?.id==='yang'&&move!=='ultimate')cue('snip');
         if(f?.id==='leoni'&&move!=='ultimate')cue('stiletto');
         return;
       case 'attack':
@@ -1358,6 +1382,11 @@
         return cue(move==='heavy'&&f?.system==='blade'?'blade':move);
       case 'hit':
         if(f?.id==='leoni'&&move==='ultimate'&&f.action?.haul)return;
+        if(kind==='rapier'){
+          contact('rapierPierce');
+          if(e.finisher)contact('finisher');
+          return;
+        }
         if(kind==='ruler')return contact('rulerImpact');
         if(kind==='particle')return play(e.throughGuard?'throughGuard':'particleHit',{x:e.x,side:e.owner});
         if(payload)return cue(payload);

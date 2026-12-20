@@ -109,6 +109,11 @@
   });
   const beastCost=6;
   const beastProfile={...profiles.james,speed:profiles.james.speed*1.25};
+  const rapier=window.YangRapier=Object.freeze({
+    hits:Object.freeze([18,24,30,36,42,48,54,60,66,76]),length:96,duration:600,
+    blockChance:.30,blockCD:45,flash:16,strike:24,impact:12,minDelay:90,maxDelay:150
+  });
+  const rapierDelay=()=>rapier.minDelay+Math.floor(Math.random()*(rapier.maxDelay-rapier.minDelay+1));
   const superReady=f=>f.energy>=100 && !f.beast && (f.id!=='james'||f.hp>1);
   const supers = {
     leo: fire(70,[
@@ -132,10 +137,12 @@
       lastShot(48,'arrow',16,{effect:'giant',speed:22,r:15,charge:1})
     ],{armorTo:48,phases:{35:'draw',48:'shot'}}),
     james: move('drive',32,[lastHit(14,112,18,10,5,23,5)],{armorTo:14,beastAt:14}),
-    yang: move('sweep',70,[
-      hit(12,70,4,.4),hit(19,72,4,.4),hit(26,74,4,.4),hit(33,76,4,.4,4,22),
-      lastHit(48,85,14,12,6.5,30,6)
-    ],{blinkAt:9,distance:56,armorTo:48,phases:{16:'rapid',30:'rising',37:'sweep'}}),
+    // Moon Court · Ten Rapiers. Each contact uses the target's current
+    // position. Only the last blade sends them flying.
+    yang: move('cast',rapier.length,rapier.hits.map((at,index)=>{
+      const blade=at===rapier.hits.at(-1)?lastHit(at,RIGHT-LEFT,8,7,6,27,1):hit(at,RIGHT-LEFT,2,0,0,13,1);
+      return {...blade,index};
+    }),{rapiers:true,armorTo:rapier.hits.at(-1)}),
     pan: fire(68,[
       ...salvo(10,'bullet',6,4,2,{speed:18,push:0.25,lift:0,stun:17}),
       lastShot(44,'rift',16,{effect:'saber',speed:18,r:31})
@@ -574,6 +581,7 @@
       throwTime:0, thrown:0, throwPitch:0, thrownKind:'',
       hauled:false,haulFrame:0,
       beast:0, beastHeld:false, endBeast:false, beastPause:0, linkTime:0,
+      rapier:0, rapierNext:0, rapierStrike:0, rapierBlock:0, rapierCD:0,
       clock:0, dirs:[], lastDir:5, pending:null, pursuit:'', juggle:'', juggleLock:0
     };
     meter(f);
@@ -917,7 +925,7 @@
         this.reaction=Math.round(13-8*k+Math.random()*4);
         const incoming=duel.projectiles.some(p=>p.owner===0 && Math.abs(p.x-me.x)<p.r+110 && (me.x-p.x)*p.vx>=0);
         const heavyBlade=foe.action?.def.greatsword;
-        const danger=foe.action && foe.action.time<(heavyBlade?23:17) &&
+        const danger=foe.rapierStrike>rapier.impact || foe.action && foe.action.time<(heavyBlade?23:17) &&
           (d<(heavyBlade?138:87) || foe.pose==='special' && d<210 || foe.pose==='ultimate');
         if (!me.stun && !me.action && !me.block && (danger||incoming) && roll(.11+.57*k)) {
           if(heavyBlade && !me.charging && !me.bind && grounded(me) && roll(.35+.5*k))
@@ -1811,8 +1819,29 @@
       this.emit('beast',f,f.x,f.y-42,{active,reason});
     }
 
+    setRapier(f,active) {
+      f.rapier=active?rapier.duration:0;
+      f.rapierNext=active?rapierDelay():0;
+      f.rapierStrike=f.rapierBlock=f.rapierCD=0;
+      if(active)this.emit('rapierReady',f,f.x,f.y-72,{duration:f.rapier});
+    }
+
+    tickRapier(f) {
+      if(!--f.rapier)return this.setRapier(f,false);
+      if(f.rapierCD)f.rapierCD--;
+      if(f.rapierBlock)f.rapierBlock--;
+      if(f.rapierStrike)f.rapierStrike--;
+      // A launch must have time to play the entire outbound and return arc.
+      if(f.rapierNext && !--f.rapierNext && f.rapier>=rapier.strike) {
+        f.rapierStrike=rapier.strike;
+        f.rapierNext=rapierDelay();
+        this.emit('rapierLaunch',f,f.x,f.y-72,{route:'rapier',move:'rapier',target:1-f.side});
+      }
+    }
+
     timers(f) {
       f.parried=f.rallied=false;
+      if(f.rapier)this.tickRapier(f);
       if(f.returnTap) {
         f.returnTap=false;
         f.returnWindow=8;
@@ -1841,6 +1870,9 @@
       if (f.reload>0 && --f.reload===0) f.ammo=f.mag;
       if (f.system==='orbit' && f.orbits<3 && ++f.orbitClock>=orbitPeriod) this.orbit(f);
       if (f.action && ++f.action.time>=f.action.def.length) {
+        // An interrupted cast never reaches recovery. Recasting refreshes
+        // the same companion rather than leaving a second attack timer.
+        if(f.action.def.rapiers)this.setRapier(f,true);
         f.action=null;
         f.variant=f.route='';
         f.charge=0;
@@ -2251,10 +2283,32 @@
       }
     }
 
+    rapierHit(f,target,contacts,power,action) {
+      const route=action?'U':'rapier';
+      if(this.protected(target,route))return;
+      if(action) {
+        action.hitIndex=power.index;
+        action.hitTime=action.time;
+        action.connected=true;
+      }
+      // A summoned blade appears at the target like a field pulse. It
+      // has no flight path to reflect and no close-range shield shatter.
+      const face=sign(target.x-f.x),x=target.x,y=target.y-42;
+      const p={kind:'rapier',item:power,source:action,autonomous:!action,x,y};
+      contacts.push({f,target,power,face,x,y,p,route,move:action?'ultimate':'rapier'});
+    }
+
     attack(f,target,contacts) {
+      if(f.rapierStrike===rapier.impact)
+        this.rapierHit(f,target,contacts,{damage:3,push:0,lift:0,stun:7});
       const a=f.action;
       if(!a) return;
       const {def,time}=a;
+      if(def.rapiers) {
+        const blade=def.hits.find(h=>h.start===time);
+        if(blade)this.rapierHit(f,target,contacts,blade,a);
+        return;
+      }
       if(a.haul)return this.haul(f,target,contacts);
       if(def.seize) {
         if(time===12) {
@@ -2662,7 +2716,7 @@
       const armor=!piercing && t.action && t.action.time<=t.action.def.armorTo;
       const {push,lift}=power;
       let stun=power.stun, dazed=false;
-      const detached=route==='G'||p?.reflected||p?.kind==='ruler';
+      const detached=route==='G'||p?.reflected||p?.kind==='ruler'||p?.autonomous;
       const source=detached?null:p?.source||action||f.action;
       const rulerMode=!p && f.rulerMode;
       // Scale each move as a whole, so rounding cannot favor rapid fire.
@@ -2686,6 +2740,26 @@
       const particle=p?.kind==='particle';
       const volley=particle && !p.reflected;
       const repeat=volley && source.particleHit;
+      // Particles pass through a raised shield without knocking it down.
+      // A defender who keeps holding guard still blocks the follow-up.
+      const throughGuard=particle && t.pose==='guard';
+      const blocked=t.pose==='guard' && !guardBreak && !throughGuard;
+      const bulletGuard=blocked && !!p?.firearm;
+      const dealt=blocked ? (bulletGuard?0:Math.max(0,Math.min(t.hp-1,Math.floor(damage*.2))))
+        : armor?Math.ceil(damage*.65):damage;
+      // Resolve active defense first. A zero-damage block never uses the
+      // sword. Interception consumes the incoming contact, including a crate.
+      if(t.rapier && !t.rapierCD && dealt>0 && t.hp && f.side!==t.side && roll(rapier.blockChance)) {
+        t.rapierCD=rapier.blockCD;
+        t.rapierBlock=rapier.flash;
+        // There is only one blade. Recall it to intercept and keep any
+        // upcoming launch clear of the guard animation.
+        t.rapierStrike=0;
+        t.rapierNext=Math.max(t.rapierNext,rapier.flash+1);
+        this.emit('rapierBlock',t,x,y,{attacker:f.side,kind:p?.kind,prevented:dealt});
+        if(p?.kind==='crate')this.shatter(p);
+        return;
+      }
       if(volley && !repeat) {
         source.particleHit=true;
         // Late particles can't cancel a subsequent attack.
@@ -2694,11 +2768,6 @@
           source.hitTime=source.time;
         }
       }
-      // Particles pass through a raised shield without knocking it down.
-      // A defender who keeps holding guard still blocks the follow-up.
-      const throughGuard=particle && t.pose==='guard';
-      const blocked=t.pose==='guard' && !guardBreak && !throughGuard;
-      const bulletGuard=blocked && !!p?.firearm;
       if(guardBreak) {
         t.block=t.guardTap=0;
         if(greatsword)t.parry=t.parryTap=0;
@@ -2706,16 +2775,16 @@
       }
       const air=route==='AJ'||route==='AK';
       const motion=route==='M'?(rulerMode?rulerLauncher:motions[f.id]).guide.name:'';
-      let dealt;
+      // An incidental thrust must not shorten a combo's hitstun, remove
+      // a daze or overwrite the momentum of a knockback in progress.
+      const assist=p?.autonomous && t.stun;
       if (blocked) {
-        dealt=bulletGuard?0:Math.max(0,Math.min(t.hp-1,Math.floor(damage*.2)));
         t.block=Math.round(stun*.46);
         t.vx=face*Math.max(1.45,Math.abs(push)*.52);
       } else {
-        dealt=armor?Math.ceil(damage*.65):damage;
         f.combo=t.stun || (throughGuard && repeat) ? f.combo+1 : 1;
         f.comboTimer=48;
-        if (!armor && !throughGuard) {
+        if (!armor && !throughGuard && !assist) {
           // Gun users recover more slowly. Blade and fist hits stagger
           // harder, but their projectiles have no melee bonuses.
           const close=!p && !f.gunMode && (f.system==='blade'||f.system==='fist');
@@ -2829,18 +2898,18 @@
         this.emit('silence',t,t.x,t.y-88,{duration:t.silence,attacker:f.side});
       }
       if(!repeat) {
-        if (move!=='ultimate')chargeMeter(f,damage*(blocked?.55:1.45));
+        if (move!=='ultimate' && !p?.autonomous)chargeMeter(f,damage*(blocked?.55:1.45));
         chargeMeter(t,damage*(blocked?.6:1.05));
       }
       const finisher=move==='ultimate' && !blocked && (!!power.finisher || !t.hp);
-      if(!blocked && !armor && !throughGuard)this.armWall(t,f,move,route,p);
+      if(!blocked && !armor && !throughGuard && !assist)this.armWall(t,f,move,route,p);
       if (route==='U' && p?.kind==='ball' && !p.reflected && f.action===source)source.smokeAt=source.time+5;
       const impactFrames=particle ? Number(p.item.index===2) : move==='ultimate' ? (finisher?8:damage<=4?1:2)
         : blocked?2:damage<=5?2:damage>=13?6:4;
       this.freeze=Math.max(this.freeze,impactFrames);
       this.emit(blocked?'block':'hit',f,x,y,{
         damage:dealt,combo:blocked?0:f.combo,face,move,route,kind:p?.kind,effect:p?.effect,finisher,
-        stun:blocked||armor||throughGuard?0:stun,dazed,bounces:p?.bounces||0,distance:p?.distance||0,
+        stun:blocked||armor||throughGuard||assist?0:stun,dazed,bounces:p?.bounces||0,distance:p?.distance||0,
         throughGuard,index:p?.item?.index,rulerMode,
         rangeBonus:power.rangeBonus||0,guardBreak,bulletGuard,greatsword,charge:route==='K'?source?.charge||0:0,
         projectileX:p?.x,projectileY:p?.y,reflected:!!p?.reflected,returns:p?.returns||0,motion,air,airSuper:!!source?.airSuper
@@ -2857,6 +2926,7 @@
       for (const f of this.fighters) {
         f.hauled=false;
         f.haulFrame=0;
+        if(f.rapier)this.setRapier(f,false);
         if(f.beast)this.setBeast(f,false,'finish');
         this.cancelCharge(f);
         f.beastHeld=false;
