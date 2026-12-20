@@ -43,7 +43,13 @@ for(const [id,key,status,frames] of [
 ]){
   for(const guard of [false,true]){
     const {d,b}=fight(id);
-    const events=run(d,40,{[key]:true},{guard});
+    // Test a successful guard independently of the blade break roll.
+    const random=Math.random;
+    let events;
+    try {
+      if(guard)Math.random=()=>.5;
+      events=run(d,40,{[key]:true},{guard});
+    } finally { Math.random=random; }
     const e=events.find(e=>e.type===status);
     if(guard)assert(!e&&!b[status]);
     else assert(e.owner===1&&e.duration===frames);

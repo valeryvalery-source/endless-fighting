@@ -466,10 +466,12 @@
       line(bodyBrass[4],-21,2,-12,-5);
       line(m[4],-19,4,-10,-3);
     } else if(id==='james') {
-      // Broad standing collar edged in gold.
-      poly(ink,-12,5,-20,-8,-6,-5,8,-6,17,-8,14,6);
-      poly(bodySun[2],-13,3,-18,-7,-6,-4,11,-5,15,-6,13,4);
-      line(bodySun[5],-18,-7,-9,-5);
+      // The empty cowl folds down in a pointed hood behind the neck.
+      poly(ink,-29,12,-25,-3,-15,-12,-2,-6,17,-8,14,6,-12,11,-22,16);
+      poly(bodySun[1],-27,11,-23,-2,-15,-11,-2,-5,16,-7,12,5,-13,8,-21,14);
+      poly(bodySun[2],-27,10,-23,-1,-15,-10,-3,-5,-17,3,-22,12);
+      path(bodySun[4],-26,7,-22,-2,-15,-9,-6,-6);
+      path(bodySun[3],-24,8,-21,0,-13,-4);
     }
   }
 
@@ -564,9 +566,14 @@
     }
     if(id==='james'&&front){
       const s=bodySun;
-      poly(ink,-12,-9,12,-9,15,5,6,4,2,7,-15,5);
-      poly(s[2],-11,-8,11,-8,13,4,6,3,2,6,-14,4);
-      path(s[3],-12,3,-5,3,-2,4,2,4,5,2,12,3);
+      // Split habit and a hanging scapular over the knees.
+      const hem=-23-round(8*wind);
+      poly(ink,-12,-9,12,-9,17,10,9,7,6,14,-6,10,hem,12,-17,2);
+      poly(s[1],-11,-8,11,-8,15,8,8,5,5,13,-5,8,hem+2,11,-15,2);
+      poly(s[2],-11,-6,10,-5,13,5,6,1,3,10,-7,5,hem+4,8,-11,0);
+      poly(s[3],-6,-4,4,-3,1,6,-6,4,-15,6);
+      path(s[4],hem+3,10,-6,7,5,11,8,4,14,7);
+      path(s[1],-10,4,-6,-2,-4,5);
     }
   }
 
@@ -677,7 +684,7 @@
       }
       button(g[3],4,5,2);button(ice,4,5);
     } else {
-      // Parade uniform, crescent piping and embroidered solar badge.
+      // Folded cowl, clerical collar and the Brotherhood solar badge.
       panel(m[4],-13,0,-4,0,-7,4,-15,3);
       panel(m[4],7,1,14,0,16,3,11,3);
       panel(ash[0],-7,-4,11,-2,7,6,2,12,-7,2);
@@ -686,9 +693,13 @@
       panel(m[4],12,-4,7,3,3,8,11,5);
       seam(m[1],3,7,2,16);
       seam(m[4],4,8,3,15);
-      seam(ink,-6,0,3,4,10,0);
-      seam(g[4],3,3,3,7);
-      seam(g[5],1,4,5,4);
+      panel(white,-2,1,7,1,4,5,1,5);
+      seam(ink,-9,0,2,9,11,1);
+      for(const s of [-1,1])for(let i=1;i<=4;i++) {
+        const x=2+s*(11-i*2),y=i*2;
+        button(ink,x,y);button(g[i%2?3:4],x,y,0);
+      }
+      reliquary(...point(2,11),false);
       const u=9,v=8;
       seam(g[2],u-3,v-3,u+3,v+3);
       seam(g[3],u+3,v-3,u-3,v+3);
@@ -707,18 +718,20 @@
       tile(m[2],-6,-3,4,3,1);rect(m[4],-9,-5,6,4);
       rect(red[2],-8,-4,4,2);
       tile(steel[2],3,-3,3,2);rect(red[3],2,-4,3,2);
+    } else if(id==='james') {
+      cincture(hx,hy,12,0);
     } else if(id==='lily'){
       path(g[4],-7,-5,2,-1,8,-4);
       tile(m[0],2,-2,2);tile(coral[3],2,-2,1);dot(white,2,-3);
     } else {
-      const metal=id==='leo'||id==='james'||id==='seer'?g:steel;
+      const metal=id==='leo'||id==='seer'?g:steel;
       rect(metal[3],1,-5,6,5);rect(metal[0],2,-4,4,3);rect(metal[5],2,-5,3,1);
       rect(rig.glow[3],3,-3,2,1);
       if(id==='leo'){
         path(umber[1],-9,-2,-5,0,7,4);
         line(umber[3],-7,-2,8,3);
         tile(metal[4],-3,0,1);
-      } else if(id==='leoni'||id==='james'){
+      } else if(id==='leoni'){
         tile(ink,-7,-2,4,4,1);rect(m[1],-10,-5,7,6);
         rect(m[3],-10,-5,7,2);rect(steel[4],-8,-4,2,2);
       }
@@ -745,12 +758,9 @@
       }
       line(g[3],-9,2,3,-1);line(g[5],-9,1,3,-2);
     } else if(id==='james'){
-      poly(ink,-10,-5,5,-9,7,-6,-7,-1);
-      poly(g[3],-9,-4,4,-8,6,-6,-7,-2);
-      line(g[5],-9,-4,4,-8);
-      line(g[5],-4,-5,-3,-3);
-      line(g[5],-2,-6,-1,-4);
-      tile(g[1],3,-7,1);dot(g[4],3,-7);
+      tile(ink,-2,-2,7,8,4);tile(bodySun[1],-2,-2,6,7,3);
+      path(g[3],-8,-5,-5,-9,1,-9,4,-5,4,1,-2,5,-8,1,-8,-5);
+      reliquary(-2,-3,false);
     }
   }
 
@@ -1967,19 +1977,13 @@
       [52,-6,-28,-13,-48,-33,-53,20,-43,-9,10,1.7],
       [61,-3,-34,-7,-55,-19,-38,19,-45,-21,3,.9]
     ]],
-    james:[70,[
-      [5,-5,-26,-1,-52,-27,-37,16,-31,0,-4,.8],
-      [10,-8,-23,-3,-48,-26,-53,26,-40,0,1,1.1],
-      [12,12,-25,31,-45,52,-39,8,-33,0,13,1.6],
-      [16,2,-23,9,-44,23,-22,18,-56,0,10,1.2],
-      [20,16,-29,33,-49,10,-35,56,-43,0,18,1.7],
-      [25,-3,-15,10,-35,-17,-12,35,-12,0,4,1.1],
-      [30,1,-34,6,-58,-22,-81,28,-83,0,5,1.6],
-      [38,-3,-35,-6,-60,-25,-91,15,-94,0,2,1.5],
-      [43,4,-31,8,-51,29,-73,35,-69,0,9,1.7],
-      [46,13,-16,33,-31,46,-11,59,-10,0,17,2],
-      [51,11,-17,29,-32,44,-11,58,-11,0,16,1.9],
-      [60,1,-19,18,-39,4,-12,42,-18,0,9,.8]
+    james:[32,[
+      // Close both hands over the relic before the shock wave breaks.
+      [4,-3,-28,3,-53,-24,-41,38,-43,0,1,.5],
+      [8,-4,-24,1,-50,4,-38,20,-39,0,4,.75],
+      [12,-3,-19,7,-42,8,-36,23,-35,0,6,.95],
+      [13,-2,-18,9,-41,9,-35,24,-34,0,6,1],
+      [14,1,-32,7,-66,-48,-43,55,-49,0,6,1.6]
     ]],
     pan:[68,[
       [4,-5,-25,-8,-46,-19,-29,7,-41,-54,-5,.8],
@@ -2683,12 +2687,6 @@
       kx+=round(5*bend);rx-=round(10*bend);
       ry-=round(4*bend);
     }
-    if(id==='james') {
-      const tuck=band(27,33,39,46);
-      fy-=round(14*tuck);by-=round(10*tuck);
-      kx+=round(12*tuck);ky-=round(16*tuck);
-      bx-=round(9*tuck);ry-=round(7*tuck);
-    }
     equipment(id,cx,cy,hx,hy,t,wind,k<5||k>32);
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
     leg(id,rig,true,hx,hy,rx,ry,bx,by);
@@ -2737,12 +2735,6 @@
         const a=axis(0,0,cos(rad),sin(rad));
         a(ghost[3],8,1,21,-4,39,0,22,3);
         a(ice,8,0,23,-2,36,0,24,1);
-      }
-    } else if(id==='james') {
-      const power=band(26,40,46,53);
-      if(power>0) {
-        const baseY=-8-round(power*10);
-        nova(x,min(baseY,y),g,power,t);nova(u,min(baseY,v),g,power,t+1);
       }
     } else if(pan) {
       if(k>=5&&k<=32) {
@@ -3247,6 +3239,308 @@
     }
   }
 
+  // Brother Gorilla's silverback form. His head, knuckles and chest each
+  // have their own silhouette and articulation, even at the native 1x size.
+  const mantle=ramp('0a0820 19122f 33204c 594272 8e7cb0 d9cfee fff1db');
+  const hide=ramp('100d24 241b34 48364c 755563 9e7b83 cfacac ffe0ca');
+  const habit=ramp('2a0b24 601333 9c2036 cd3738 ff6e42 ffc473');
+  function reliquary(x,y,large) {
+    const g=bodyBrass;
+    if(!large) {
+      rect(ink,x-1,y-3,3,9);rect(ink,x-3,y-1,7,3);
+      rect(g[4],x,y-2,1,7);rect(g[5],x-2,y,5,1);dot(white,x,y-1);
+      return;
+    }
+    rect(ink,x-2,y-5,5,15);rect(ink,x-6,y-2,13,5);
+    rect(g[2],x-1,y-4,3,13);rect(g[3],x-5,y-1,11,3);
+    rect(g[4],x-1,y-4,2,12);line(g[5],x-5,y-1,x+5,y-1);
+    tile(g[4],x,y,3,3,3);tile(red[1],x,y,2,2,2);tile(red[3],x,y,1);dot(white,x,y-1);
+    path(g[5],x-1,y+3,x-1,y+6,x,y+7);
+    for(const s of [-1,1])tile(g[5],x+s*5,y,1);
+  }
+  function cincture(x,y,w,sway) {
+    at(x,y);
+    const g=bodyBrass;
+    path(ink,-w,-3,-3,-1,w,-4);
+    for(let i=-w;i<w;i+=3) {
+      const h=-4-round(2*abs(i/w));
+      line(g[2],i,h,i+2,h+4);
+      line(g[4],i,h,i+2,h+3);
+      line(g[5],i+1,h,i+2,h+1);
+    }
+    for(const s of [-1,1]) {
+      const k=-6+s*3+sway,l=s>0?8:12;
+      line(ink,-6,-2,k,l);line(g[3],-5,-2,k+1,l);
+      for(let j=0;j<2;j++)tile(g[4],k+1,l-j*3,1);
+      line(g[5],k,l,k,l+3);
+    }
+    tile(g[1],-6,-2,3,3,2);tile(g[3],-6,-2,2);
+    path(g[5],-8,-2,-6,-4,-4,-2);
+  }
+  function silverHead(roar,hurt,breeze) {
+    const m=mantle,h=hide, jaw=round(roar*6),g=bodyBrass;
+    // High crest, flared sideburns and a bright silver widow's peak.
+    poly(ink,-10,2,-26,2,-20,-6,-29,-4,-21,-17,-25,-18,-18,-26,-21,-28,-10,-31,-6,-36,7,-36,15,-32,18,-20,19,-9,16,2,5,8);
+    poly(m[2],-13,1,-23,0,-16,-9,-26,-6,-17,-18,-22,-18,-14,-26,-5,-29,12,-25,13,-10,4,4);
+    poly(m[3],-23,-8,-17,-20,-20,-18,-14,-26,-5,-28,-14,-16,-11,-18,-15,-14);
+    poly(m[4],-17,-13,-12,-23,-20,-19,-15,-26,-7,-26,-8,-21,-11,-21);
+    poly(m[5],-20,-20,-12,-27,-5,-27,-13,-24);
+    path(m[3],-19,-3,-13,-10,-14,-5,-9,-8);
+    poly(m[0],-16,-20,-16,-28,-21-breeze,-31,-11,-32,-14,-35,-5,-34,1,-39,1,-36,9,-38,8,-35,16,-33,18,-27,15,-25,9,-28,8,-26,3,-28,-5,-25,-7,-22,-9,-24);
+    poly(m[2],-16,-30,-6,-31,-5,-34,1,-36,-1,-33,9,-35,14,-32,4,-32,5,-30,-2,-31,-7,-28,-7,-30,-13,-28);
+    path(m[4],-15,-31,-8,-32,-2,-35,0,-35);
+    path(m[4],5,-35,11,-34,14,-32);
+    tile(ink,-11,-13,6,7);tile(h[3],-11,-13,5,5);tile(h[1],-10,-12,3,4);
+    path(h[4],-14,-12,-14,-15,-11,-16,-8,-15);
+    tile(g[2],-12,-7,3);tile(g[5],-12,-7,2);tile(g[1],-12,-7,1);
+    poly(h[2],-7,-19,-1,-26,13,-27,16,-21,14,-12,4,-6,-5,-11);
+    path(h[4],-3,-22,2,-24,10,-24,14,-26);
+    path(h[1],1,-23,6,-22,10,-24);
+    // Wraparound triple red visor with a blue separator and gold hinge.
+    poly(ink,-14,-19,-8,-21,9,-21,18,-24,20,-13,8,-9,-5,-12,-7,-16,-13,-16);
+    poly(blue[2],-6,-20,9,-19,17,-22,18,-14,9,-11,-4,-13);
+    for(let i=0;i<3;i++) {
+      const y=-19+3*i;
+      path(hurt?red[2]:red[3],-5,y,9,y+1,17,y-2);
+      if(!hurt) {
+        line(rose[4],-1,y,6,y+1);line(white,1,y,3,y);
+        line(rose[5],14,y-1,16,y-2);
+      }
+    }
+    tile(g[2],-8,-18,2);line(g[5],-9,-19,-7,-19);
+    // Layered silver muzzle; the lower jaw opens independently on a roar.
+    const a=6+jaw;
+    poly(ink,-6,-8,0,-14,15,-14,22,-10,25,-4,23,2,20,a,16,a+2,5,a+2,-2,a-2,-5,-2);
+    poly(h[3],-5,-7,0,-12,17,-12,21,-8,23,-4,20,a-1,16,a+1,5,a,-1,a-3,-3,-2);
+    poly(h[5],-3,-6,4,-10,15,-10,22,-6,21,-3,15,-5,6,-4,1,0);
+    poly(h[1],4,-9,8,-14,16,-14,21,-10,18,-7,12,-6,7,-7);
+    poly(h[3],6,-11,9,-14,16,-13,19,-11,16,-11,12,-9);
+    tile(ink,10,-9,2,1);tile(ink,17,-9,1,1);
+    path(h[6],1,-7,4,-9,6,-9);
+    poly(ink,0,-1,5,-5,17,-5,23,-3,19,a-2,6,a-2);
+    if(jaw) {
+      poly(rose[1],3,-1,8,-3,19,-3,17,a-3,8,a-3);
+      poly(rose[3],7,a-3,11,a-6,16,a-5,18,a-3);
+    } else {
+      poly(h[3],3,1,8,-1,18,-1,22,0,17,4,6,4);
+      path(h[5],6,1,10,0,18,0);
+    }
+    poly(white,5,-4,17,-4,20,-3,14,-2,9,-2);
+    for(const i of [4,18]) {
+      poly(h[6],i-2,-3,i+2,-4,i+1,2+jaw*.5);
+      line(white,i,-3,i+1,1);
+    }
+    path(h[5],4,a-2,9,a,16,a,19,a-2);
+    path(h[2],-4,-5,-2,-3,0,-5);
+  }
+
+  function silverLeg(back,hx,hy,x,y) {
+    at(0,0);
+    const m=mantle,h=hide,k=back?0:1;
+    const kneeX=round((hx+x)*.5+(back?-3:16)),kneeY=round((hy+y)*.5-5);
+    limb(hx+(back?-8:7),hy,kneeX,kneeY,12,10,m,back);
+    limb(kneeX,kneeY,x,y,9,7,m,back);
+    at(kneeX,kneeY);
+    poly(m[k+1],-10,-3,-15,3,-9,2,-13,9,-6,6,-3,8,3,5,7,2,7,-6);
+    poly(m[k+3],-5,-5,0,-10,6,-7,8,-2,3,-5,-2,-2);
+    path(m[k+2],-8,3,-3,1,-5,5,0,3,-1,7);
+    path(m[k],-4,-5,1,-3,4,-5);
+    at(x,y);
+    path(habit[k+1],-7,-8,-1,-6,6,-8);
+    path(bodyBrass[k+2],-7,-7,-1,-5,6,-7);
+    poly(ink,-9,5,-7,-6,3,-8,11,-3,16,-1,16,5);
+    poly(h[k+1],-8,4,-6,-5,5,-6,12,-1,12,4);
+    for(let j=0;j<4;j++) {
+      const l=3+j*4,t=-1+abs(j-1);
+      tile(ink,l,t,3,3);tile(h[k+2],l,t,2);
+      line(h[k+3],l-1,t-2,l+1,t-2);dot(h[5],l+1,t+1);
+    }
+  }
+  function silverArm(far,cx,cy,x,y,open,flash,roll) {
+    const m=mantle,h=hide,k=far?0:1,g=bodyBrass;
+    const sx=cx+(far?17:-18)+(!far?roll:0),sy=cy+1;
+    const dx=x-sx,dy=y-sy,len=hypot(dx,dy)||1;
+    // A low, bowed elbow carries the weight until the joint locks out.
+    const arc=Math.sqrt(max(0,29*29-len*len*.25))*(dx<0&&abs(dx)>abs(dy)?-1:1);
+    const ex=round((sx+x)*.5-arc*dy/len),ey=min(-14,round((sy+y)*.5+arc*dx/len));
+    at(0,0);
+    limb(sx,sy,ex,ey,15,11,m,far);
+    const b=axis(sx,sy,ex,ey),d=hypot(sx-ex,sy-ey);
+    b(m[k+1],-4,-12,d*.5,-15,d+5,-8,d+3,5,d-3,11,d*.5,13,4,9);
+    b(m[k+2],1,-11,d*.5,-14,d,-8,d-4,0,d-11,2,5,-2);
+    b(m[k+3],4,-11,d*.5,-13,d-3,-9,d-9,-9,9,-6);
+    b(m[k],5,4,d-7,3,d-1,-3,d-4,6,d-9,9);
+    at(sx,sy);
+    tile(m[0],-1,-1,16,15,7);tile(m[k+1],-2,-3,15,12,6);
+    poly(m[k+2],-17,2,-16,-8,-10,-14,-3,-17,8,-13,14,-6,4,-9,7,-5,1,-7,-8,-3,-8,-6);
+    poly(m[k+3],-18,-4,-14,-12,-6,-18,2,-17,9,-12,3,-13,-5,-11,-3,-9,-11,-8);
+    path(m[k+4],-14,-11,-8,-16,-2,-17,4,-15);
+    poly(m[k+1],-11,-8,-20,2,-15,1,-20,9,-11,5,-13,12,-3,7,6,9,10,3);
+    path(m[k+3],-16,3,-11,-2,-6,-4,-9,0,2,-4);
+    path(m[k],-10,8,-1,5,4,0,3,6,10,3);
+    at(0,0);
+    limb(ex,ey,x,y,13,10,m,far);
+    const a=axis(ex,ey,x,y),n=hypot(x-ex,y-ey);
+    a(m[k+2],-9,-3,-3,-11,6,-13,n-5,-9,n-10,-2,5,0,8,-4,0,0,1,-3);
+    a(m[k+3],-9,-5,-4,-11,4,-12,12,-9,2,-8,3,-6,-2,-7);
+    a(m[k+1],-10,-4,-14,1,-9,0,-13,6,-5,5,-8,10,2,7,7,8);
+    a(m[k+2],-14,-5,-7,-10,-10,-11,-3,-11,4,-9,-4,-6,-5,-8);
+    a(m[k+3],-13,2,-7,-4,-5,-3,2,-5,-3,-1,-5,-2);
+    a(m[k],-8,7,0,3,-3,7,5,4,0,9);
+    // Carmine wrist wraps and the gold knot at the end of the cord.
+    a(ink,n-21,-12,n-9,-12,n-6,12,n-18,12);
+    a(habit[k+1],n-20,-11,n-10,-11,n-7,11,n-17,11);
+    for(const offset of [19,14]) {
+      a(g[3],n-offset,-11,n-offset+2,-11,n-offset+5,11,n-offset+3,11);
+      a(g[5],n-offset,-11,n-offset+2,-11,n-offset+3,-4,n-offset+1,-4);
+    }
+    at(x,y);
+    tile(ink,0,0,14,13,6);
+    tile(h[k+1],0,0,13,12,6);
+    poly(h[k+2],-11,1,-12,-5,-4,-12,6,-11,12,-6,6,0,-2,-2,-7,4);
+    for(let i=0;i<4;i++) {
+      const l=8+(i===1||i===2?2:0),o=i*6-9;
+      const tip=open?l+7:l;
+      if(open) {span(ink,l-3,o,tip,o*1.4,4,3);span(h[k+2],l-3,o,tip,o*1.4,3,2);}
+      const j=open?round(o*1.4):o;
+      tile(ink,tip,j,4,3,2);tile(h[k+2],tip,j,3,2,1);
+      line(h[k+3],tip-2,j-2,tip+1,j-2);line(h[k+1],tip-2,j+1,tip-1,j+1);
+      if(flash>.25)line(g[5],tip+3,j-1,tip+3,j+1);
+    }
+    poly(ink,-10,-4,-6,-11,2,-12,9,-8,8,-4,2,-4,-1,-5,-5,-1);
+    poly(h[k+3],-9,-5,-5,-10,1,-11,7,-8,7,-6,2,-6,0,-7,-6,-3);
+    path(h[k+4],-7,-7,-4,-10,1,-10,5,-8);
+    if(flash>.25)path(g[4],-7,-11,-3,-13,8,-13,13,-9,15,-3);
+  }
+  function silverTorso(hx,hy,cx,cy,t,wind) {
+    const m=mantle,h=hide,g=bodyBrass;
+    at(0,0);
+    span(ink,cx,cy,hx,hy,23,15);span(h[1],cx,cy,hx,hy,22,14);
+    for(let j=1;j<=3;j++) {
+      const x=round(mix(cx,hx,j*.23)),y=round(mix(cy,hy,j*.23));
+      tile(h[2],x+4,y,10,5,3);tile(h[3],x+6,y-2,8,3,2);
+      line(h[1],x+5,y-3,x+5,y+2);
+    }
+    at(cx,cy);
+    poly(ink,-24,0,-20,-15,-6,-21,11,-18,22,-11,27,1,21,14,10,20,-13,16);
+    poly(m[2],-24,0,-21,-12,-7,-21,8,-17,23,-9,25,0,19,12,10,17,-12,15);
+    poly(m[4],-25,-7,-19,-17,-13,-16,-11,-21,0,-19,12,-13,-7,-13,-6,-10,-16,-13);
+    // Obliques under two separated pectorals.
+    poly(h[1],-16,6,-8,-5,16,-5,24,0,24,10,17,16,8,14,4,17,-10,16);
+    poly(h[2],-15,4,-8,-6,11,-4,24,1,23,10,17,14,9,12,6,15,-8,13);
+    poly(h[3],-12,4,-8,-4,4,-3,8,7,5,12,-6,11);
+    poly(h[3],10,6,15,-2,21,0,23,6,19,10,12,11);
+    path(h[4],-9,6,-5,2,2,3,5,7);
+    path(h[4],15,3,19,2,21,6);
+    path(h[1],5,1,8,5,9,11,7,15);
+    // Polished amber rosary sways across the chest.
+    const sway=round(2*sin(t)-wind*3);
+    for(const s of [-1,1])for(let i=0;i<=5;i++) {
+      const x=round(5+s*(6-i)*(s>0?2.7:3.4)+sway*i/5),y=round(-3+i*3.3);
+      tile(ink,x,y,2);tile(i%3?g[3]:habit[3],x,y,1);dot(g[5],x-1,y-1);
+    }
+    reliquary(5+sway,16,true);
+    at(hx,hy);
+    const flap=round(wind*11+sin(t)*2);
+    // Torn, gold-edged half habit, with an intact knotted cord.
+    poly(ink,-18,-9,15,-7,20,12,9,9,7,15,-8,9,-17,12,-15,7,-30-flap,9,-22,2,-40-flap,3);
+    poly(habit[1],-17,-8,14,-6,19,10,8,7,6,13,-8,7,-16,10,-13,5,-27-flap,8,-20,1,-35-flap,3);
+    poly(habit[2],-17,-8,14,-6,13,4,8,3,3,9,-4,4,-6,0,-15,4,-21,3,-15,0,-31-flap,2);
+    poly(habit[3],-12,-4,4,-6,-1,1,-7,2,-4,-2,-15,3,-11,-2,-27-flap,1);
+    path(habit[4],-33-flap,2,-18,-4,-7,-6,13,-7);
+    path(g[3],-11,7,-6,6,5,11,8,6,16,8);
+    path(g[4],-16,-7,-7,-4,13,-7);
+    cincture(hx,hy,16,-round(wind*5));
+  }
+
+  const emergence=[
+    [14,1,-32,7,-66,-48,-43,55,-49,0,6,1.6],
+    [17,-2,-44,-6,-85,-61,-93,56,-93,0,9,1.9],
+    [20,-1,-43,-5,-84,-57,-99,54,-98,0,8,1.6],
+    [24,3,-30,16,-60,-24,-14,55,-15,0,11,1.9],
+    [27,1,-31,14,-61,-25,-14,54,-17,0,8,1.3],
+    [31,0,-37,8,-69,-23,-17,49,-44,0,5,.5]
+  ];
+  function silverback(pose,tick,p,f,grip) {
+    const t=tick*PI/18,phase=tick*PI/10;
+    const nod=round(2*sin(t)),step=pose==='walk'?sin(phase):0;
+    const walk=pose==='walk',jump=pose==='jump',hurt=pose==='hurt'||pose==='grabbed'||pose==='daze'||pose==='ko';
+    const k=f.action?.time??round(p*31),def=f.action?.def;
+    const route=f.route,vary=f.variant,stage=strikes.indexOf(pose);
+    let hx=round(cos(t)),hy=-37+nod,cx=8+round(cos(t)),cy=-69+nod;
+    let bx=-29,by=-6,fx=26,fy=-6,x=-24+nod,y=-17+nod,u=49+nod,v=-44-nod;
+    let wind=.24,roar=0,roll=0,open=false,glint=0;
+    if(grip) {
+      ({hx,hy,cx,cy,bx,by,fx,fy,x,y,u,v,wind,open}=grip);
+      hy-=5;cy-=10;bx-=5;fx+=5;
+      if(pose==='carry'&&f.carry?.kind==='crate') {x-=5;y=min(-14,y+4);u+=3;}
+    } else if(pose==='ultimate') {
+      // The last keyed pose is the beast's stance, so place the helper's
+      // automatic return to human idle one tick beyond the action.
+      const frame=keyPose(rigs.james,33,emergence,max(k,14));
+      [,hx,hy,cx,cy,x,y,u,v,,,wind]=frame;
+      fx+=frame[10]-5;
+      roar=1-ease((k-22)/7);glint=roar;
+    } else if(stage>=0) {
+      const [coil,hit,follow]=timing('james',stage,p,vary,def);
+      const hits=def?.hits||[],rising=vary==='rising'||route==='M',air=vary==='air'||route==='AJ'||route==='AK';
+      const drive=vary==='drive'&&(stage===2||route==='Q'),sweep=vary==='sweep';
+      let i=0;
+      while(i+1<hits.length&&hits[i+1].start<=k)i++;
+      const start=hits[i]?.start??0,next=hits[i+1]?.start;
+      const withdraw=next?sin(PI*clamp((k-start)/(next-start))):0;
+      const far=vary==='rapid'?((i+(next&&k>(start+next)*.5?1:0))%2===0):vary==='jab'||route==='J';
+      const power=hit*(1-withdraw*.78);
+      const reach=(hits[i]?.reach??rigs.james.reach[stage])-4;
+      hx=round(-6*coil+hit*(drive?13:7));
+      hy+=round(coil*9+hit*(rising?-6:drive||sweep?10:3));
+      cx=hx+round(8-8*coil+(drive?16:7)*hit);cy=hy-32+round(6*coil+3*hit);
+      fx+=round(10*hit);bx-=round(5*coil);
+      const impactY=rising?-41-42*follow:sweep?-32:air?-18:drive?-44:-48;
+      x=round(mix(cx-34-8*coil,far?-8:reach,power));
+      y=round(mix(cy+42+6*coil,far?-41:impactY,power));
+      u=round(mix(cx+40-(far?29:12)*coil,far?reach:cx+15,power));
+      v=round(mix(cy+23+(far?6:-9)*coil,far?impactY:-33,power));
+      if(drive&&i===0) {
+        // Tuck the fists behind a rolling shoulder on the armored charge.
+        x=round(mix(x,18,power));y=round(mix(y,-28,power));
+        roll=round(35*power);
+      } else if(!far)roll=round(15*power);
+      if(air||sweep||route==='JJK'||drive&&i) {
+        u=round(mix(u,reach-4,power));v=round(mix(v,impactY-10,power));
+      }
+      if(air) {by=-19;fy=-17;fx=14;}
+      wind=hit*1.4;roar=power;glint=power;
+    } else if(walk) {
+      const gait=round(27*step);
+      bx=-gait;fx=gait;
+      by-=round(12*max(0,-cos(phase)));fy-=round(12*max(0,cos(phase)));
+      cx+=5;cy+=round(6*abs(step));hy+=round(5*abs(step));
+      x-=round(15*step);u+=round(9*step);
+      y-=round(14*max(0,cos(phase)));v+=round(14*cos(phase));wind=1;
+    } else if(jump) {
+      hy=-35;cx+=4;cy=-65;fx=18;fy=-27;by=-17;
+      x=-36;y=-57+2*nod;u=53;v=-79+nod;wind=1;open=true;
+    } else if(pose==='guard') {
+      cx=4;hy+=7;cy+=9;x=31;y=-60;u=39;v=-41;roll=11;
+    } else if(pose==='daze') {
+      const d=dazeMotion(p);cx+=round(12*d.sway);cy+=round(14*d.drop);
+      hy+=round(7*d.drop);x=-28+cx;y=-16;u=35+cx;v=-19;open=true;
+    } else if(hurt) {
+      const recoil=1-ease(p);cx-=round(21*recoil);cy+=round(6*recoil);
+      x=-39;y=-44;u=27;v=-26;open=true;
+    } else if(pose==='win') {
+      cy-=8;cx-=6;roar=1;x=-46;y=-96;u=51;v=-100;
+    }
+    silverLeg(true,hx,hy,bx,by);
+    silverLeg(false,hx,hy,fx,fy);
+    silverArm(true,cx,cy,u,min(open?-18:-14,v),open,glint,0);
+    silverTorso(hx,hy,cx,cy,t,wind);
+    at(cx+8,cy-3-round(roar*3));
+    silverHead(roar,hurt,round(wind*2));
+    silverArm(false,cx,cy,x,min(open?-18:-14,y),open,glint,roll);
+  }
+
   // Empty-hand choreography. Keep the wrist targets in arena coordinates
   // so the same box and collar heights work for the whole cast.
   const tossKeys=[
@@ -3345,6 +3639,8 @@
       open=follow>.4;wind=1.45*push;
     }
 
+    if(ape&&f.beast>0)
+      return silverback(pose,tick,p,f,{hx,hy,cx,cy,bx,by,fx,fy,x,y,u,v,wind,open});
     // James braces high behind his broad forearms. Keep his visor visible.
     if(ape&&!victim)cy-=4;
     if(yang) {
@@ -3395,6 +3691,11 @@
     if(pose==='grab'||pose==='carry'||pose==='grabbed'||pose==='throw'||
        (pose==='hurt'&&f.thrown>0)||(id==='leoni'&&pose==='special'&&f.route==='L'&&f.variant==='toss'))
       return unarmed(id,pose,tick,p,f);
+    if(id==='james') {
+      const awakened=pose==='ultimate'&&(f.action?.time??round(31*p))>=14;
+      if(f.beast>0||awakened&&f.beast==null)return silverback(pose,tick,p,f);
+      if(awakened)pose='idle'; // The player can end the form during recovery.
+    }
     if(id==='yang')return drawYang(pose,tick,p,f);
     if(pose==='ultimate')return finale(id,p,f);
     if(id==='nikolaos'&&pose==='heavy'&&f.variant==='knee')
@@ -3779,7 +4080,7 @@
     const frame=pose==='idle'?floor(tick/2)*2:tick;
     const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
       f.action?.time,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
-      f.thrownKind,f.throwPitch,f.thrown>0].join('/');
+      f.thrownKind,f.throwPitch,f.thrown>0,f.beast==null?'':f.beast>0].join('/');
     if(cache.key!==key) {
       base.fill(0);
       const prop=drawRig(id,pose,frame,clamp(progress),f);

@@ -105,6 +105,9 @@
   const lastShot = (frame,kind,damage,opts={}) => shot(frame,kind,damage,{
     finisher:true,limit:1,stun:29,push:12,lift:6,...opts
   });
+  const beastCost=6;
+  const beastProfile={...profiles.james,speed:profiles.james.speed*1.25};
+  const superReady=f=>f.energy>=100 && !f.beast && (f.id!=='james'||f.hp>1);
   const supers = {
     leo: fire(70,[
       ...salvo(12,'bullet',7,4,2,{speed:19,push:.25,lift:0,stun:18}),
@@ -128,10 +131,7 @@
       })),
       lastShot(48,'arrow',16,{effect:'giant',speed:22,r:15,charge:1})
     ],{armorTo:48,phases:{35:'draw',48:'shot'}}),
-    james: move('drive',70,[hit(12,62,7,.3),hit(20,65,7,.5,0,30)],{
-      armorTo:46,dash:dash(2,21,9),jumpAt:27,phases:{27:'air',42:'sweep'},
-      shots:[lastShot(46,'wave',18,{r:31,speed:13,push:13,lift:7})]
-    }),
+    james: move('drive',32,[lastHit(14,112,18,10,5,23,5)],{armorTo:14,beastAt:14}),
     yang: move('sweep',70,[
       hit(12,70,4,.4),hit(19,72,4,.4),hit(26,74,4,.4),hit(33,76,4,.4,4,22),
       lastHit(48,85,14,12,6.5,30,6)
@@ -354,7 +354,13 @@
   window.FightGuide.tony.tip='积蓄星轨可追加电针。「生命回路」回复5点生命，必杀「心室风暴」回复9点。';
   window.FightGuide.seer.tip='持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。';
   window.FightGuide.leoni.tip='先抛烧鸡拦截起跳，再掷出娃娃鱼，命中后禁言 1.5 秒。近身用「穿影」绕后，受击前可弹反。';
-  window.FightGuide.james.tip='铁肩冲撞有霸体并能击晕。重击有25%概率击晕，烈阳震地的冲击波有50%概率击晕。';
+  for(const guide of Object.values(window.FightGuide)) {
+    if(guide.system==='blade')guide.tip+='近身斩击有 25% 概率破盾。';
+    if(guide.system==='gun')guide.tip+='子弹与炮弹被防御时不造成伤害。';
+    if(guide.system==='orbit')guide.tip+='必杀优先打断其他系必杀，命中无视霸体。';
+  }
+  window.FightGuide.x.tip+='手枪射击可被完全防御。';
+  window.FightGuide.james.tip='铁肩冲撞有霸体并能击晕。超级猩猩释放震波后，近战伤害提高35%，移速提高25%，拳程更远。每秒消耗6点生命，剩1点时解除。再按必杀可提前解除。';
 
   // A playback contains ordinary player inputs, including ticks during
   // impact freeze. The second player can mirror left/right to practice.
@@ -465,6 +471,7 @@
       gunMode:false, switchTap:0, switchCD:0,
       interactTap:null, grabCD:0, grabTime:0, carry:null, grabbed:false,
       throwTime:0, thrown:0, throwPitch:0, thrownKind:'',
+      beast:0, beastHeld:false, endBeast:false,
       clock:0, dirs:[], lastDir:5, pending:null, pursuit:'', juggle:'', juggleLock:0
     };
     meter(f);
@@ -668,6 +675,9 @@
         this.wait=Math.round(duration);
         return command;
       };
+      // Stop paying health when hurt or unable to close the distance.
+      if(me.beast && (me.hp<=24 || me.beast>180 && d>270))
+        return choose({ultimate:!me.beastHeld},1);
       if(me.carry || me.grabbed || me.throwTime || me.grabTime) {
         this.rollInput.length=0;
         this.route='';
@@ -688,7 +698,8 @@
       }
       if (me.pursuit==='AJ' && !me.action) return choose({light:true},1);
       if (me.pursuit==='AK' && me.route==='AJ') return choose({heavy:true},1);
-      if (me.pursuit==='U' && me.energy>=100) return choose({ultimate:true},1);
+      const canSuper=superReady(me) && (me.id!=='james'||me.hp>24);
+      if (me.pursuit==='U' && canSuper) return choose({ultimate:true},1);
       if (--this.reaction<=0) {
         this.reaction=Math.round(13-8*k+Math.random()*4);
         const incoming=duel.projectiles.some(p=>p.owner===0 && Math.abs(p.x-me.x)<p.r+110 && (me.x-p.x)*p.vx>=0);
@@ -772,7 +783,9 @@
       if (me.system==='orbit' && !me.powerCD && !me.mute &&
           (me.id!=='tony' || d<=96+foe.s.width || me.hp<=me.maxHp-8) &&
           roll(.24+.32*k))return choose({parry:true},1);
-      if (!me.mute && me.energy>=100 && (d<165 || !supers[me.id].dash) && roll(.45+.47*k)) {
+      const ultInReach=me.id==='james' ? d<=supers.james.hits[0].reach+foe.s.width :
+        d<165 || !supers[me.id].dash;
+      if (!me.mute && canSuper && ultInReach && roll(.45+.47*k)) {
         return choose({ultimate:true},8);
       }
       const shortSkill=me.system==='fist'||me.id==='pan'||me.id==='yang'||me.id==='leo';
@@ -1098,6 +1111,14 @@
     // player enter JJK quickly instead of pressing on individual hit frames.
     input(f,keys={}) {
       f.clock++;
+      // Keep the raw edge separate from the attack queue. An active
+      // transformation can be switched off even in hitstop or a grab.
+      if(f.id==='james') {
+        const down=!!keys.ultimate;
+        if(f.beast && down && !f.beastHeld)f.endBeast=true;
+        if(down && (f.beast||f.beastHeld))keys={...keys,ultimate:false};
+        f.beastHeld=down;
+      }
       if(keys.interact && !f.previous.interact && (f.carry||this.canGrab(f))) {
         f.interactTap={dir:Number(!!keys.right)-Number(!!keys.left),
           pitch:keys.jump?-1:keys.guard||keys.down?1:0};
@@ -1160,7 +1181,7 @@
     }
 
     available(f,letter,prefix) {
-      if (letter==='U' && (f.energy<100 || !grounded(f))) return false;
+      if (letter==='U' && (!superReady(f) || !grounded(f))) return false;
       if (letter==='L' && (f.cd || !grounded(f))) return false;
       const knee=f.id==='nikolaos'&&grounded(f);
       if (f.reload && !prefix && (!knee && letter==='K' && f.system==='gun' ||
@@ -1207,6 +1228,55 @@
       this.emit('attack',f,f.x,f.y-42,{airSuper});
     }
 
+    canLink(f) {
+      const a=f.action;
+      // Wait for the last rapid jab or shot before starting the next move.
+      return !a.def.gunMode && a.connected && branches[f.id].has(f.route) && a.time-a.hitTime>=3 &&
+        (a.def.variant!=='rapid'||a.hitIndex===a.def.hits.length-1) &&
+        (!a.def.shots.length||a.time>a.def.shots.at(-1).start);
+    }
+
+    // The cut-in prompt is for an immediate response, not for a tap that
+    // might remain in the queue until a jump, throw or attack ends.
+    canCounter(f,other) {
+      if(other.system==='orbit' && f.system!=='orbit')return false;
+      if(!this.available(f,'U') || f.silence || f.mute || f.stun || f.block || f.grabbed || f.carry ||
+         f.grabTime || f.throwTime || f.drawing || f.pending || f.queue.length>=4)return false;
+      return f.action?this.canLink(f):!(f.held.guard || f.guardTap || f.parry || f.jumpTap);
+    }
+
+    // Resolve both committed inputs together, before either gets a hitbox.
+    // An orbit super outranks other systems. Within a tier the counter wins.
+    resolveSupers(a,b) {
+      const first=a.route==='U' && a.action?.time===0;
+      const second=b.route==='U' && b.action?.time===0;
+      if(!first&&!second)return;
+      const active=f=>f.action?.name==='ultimate' || this.projectiles.some(p=>p.owner===f.side && p.move==='ultimate');
+      if(!active(a)||!active(b))return;
+      const tier=Number(a.system==='orbit')-Number(b.system==='orbit');
+      const result=tier || Number(first)-Number(second);
+      if(result<=0)this.interrupt(a,b,!result);
+      if(result>=0)this.interrupt(b,a,!result);
+      this.freeze=Math.max(this.freeze,5);
+    }
+
+    interrupt(f,other,tie) {
+      const casting=f.route==='U' && !!f.action;
+      const duration=casting?12:0;
+      // A shot still in flight can be cancelled after recovery. Never
+      // cancel the owner's next action, a reflected shot or a prior trap.
+      this.projectiles=this.projectiles.filter(p=>p.owner!==f.side || p.move!=='ultimate');
+      this.events=this.events.filter(e=>e.owner!==f.side || e.type!=='attack' || e.route!=='U');
+      if(other.juggle==='U') {
+        other.juggle='';
+        other.juggleLock=0;
+        other.stun=Math.min(other.stun,12);
+      }
+      if(casting)this.stagger(f,duration,0);
+      this.emit('interrupt',f,f.x,f.y-42,
+        {attacker:other.side,tie,duration,route:'U',move:'ultimate'});
+    }
+
     start(f,key,prefix='') {
       const route=key==='U'?'U':prefix+key;
       if (route==='K' && f.system==='bow' && grounded(f)) {
@@ -1235,7 +1305,25 @@
       this.emit('orbit',f);
     }
 
+    setBeast(f,active,reason) {
+      // Swap only this fighter's profile, including in mirror matches.
+      f.s=active?beastProfile:profiles.james;
+      f.beast=active?1:0;
+      f.endBeast=false;
+      f.queue=f.queue.filter(t=>t.letter!=='U');
+      this.emit('beast',f,f.x,f.y-42,{active,reason});
+    }
+
     timers(f) {
+      if(f.beast) {
+        if(f.endBeast || f.hp<=1)this.setBeast(f,false,f.endBeast?'cancel':'empty');
+        else if(f.beast++%60===0) {
+          const amount=Math.min(beastCost,f.hp-1);
+          f.hp-=amount;
+          this.emit('drain',f,f.x,f.y-82,{amount});
+          if(f.hp===1)this.setBeast(f,false,'empty');
+        }
+      }
       if(f.grabCD)f.grabCD--;
       if(f.thrown)f.thrown--;
       for(const key of ['cd','powerCD','mute','bind','parry','parryCD','slipCD','switchCD','riposte','block','stun','daze','dazeCD','wakeup','starterLock','silence']) if(f[key]>0) f[key]--;
@@ -1294,7 +1382,7 @@
       const next=route==='M'?'AJ':route==='AJ'?'AK':'U';
       if (!f.pursuit || f.pursuit!==next || (a && (!a.connected || a.time-a.hitTime<2))) return false;
       const tap=f.queue.findIndex(q=>q.letter===next.at(-1));
-      if (tap<0 || (next==='U'&&f.energy<100)) return false;
+      if (tap<0 || (next==='U'&&!superReady(f))) return false;
       f.queue.splice(tap,1);
       f.face=sign(other.x-f.x);
       if (next==='U') {
@@ -1424,14 +1512,10 @@
             if (held.guard || f.guardTap) this.guard(f);
             else this.jump(f,dir);
           } else f.x+=dir*f.s.speed*.85;
-        } else if (!a.def.gunMode && a.connected && onGround && since>=3 && branches[f.id].has(prefix)) {
-          // A quick press outranks held auto-combo. Wait for the second
-          // rapid jab before advancing a three-stack fist string.
-          if ((a.def.variant!=='rapid'||a.hitIndex===a.def.hits.length-1) &&
-              (!a.def.shots.length || a.time>a.def.shots.at(-1).start)) {
-            const key=this.pick(f,prefix,since>=5);
-            if(key) this.start(f,key,prefix);
-          }
+        } else if (onGround && this.canLink(f)) {
+          // A quick press outranks held auto-combo.
+          const key=this.pick(f,prefix,since>=5);
+          if(key) this.start(f,key,prefix);
         }
       } else {
         f.face=sign(other.x-f.x);
@@ -1517,11 +1601,6 @@
       if (f.system==='bow' && f.variant==='draw') f.charge=clamp((time-32)/14,0,1);
       if (time===def.orbitAt)this.orbit(f,3);
       if (!f.bind && time===def.jumpAt) f.vy=f.route==='U'?-6.2:-4;
-      if (time===def.healAt) {
-        const amount=Math.min(f.maxHp-f.hp,def.heal);
-        f.hp+=amount;
-        this.emit('heal',f,f.x,f.y-8,{amount});
-      }
       if (!f.bind && ((def.blinkAt && time===def.blinkAt) || def.blinks?.includes(time) || time===f.action.smokeAt)) {
         if (time===f.action.smokeAt) f.variant='guard';
         this.emit('blink',f);
@@ -1580,6 +1659,12 @@
       const a=f.action;
       if(!a) return;
       const {def,time}=a;
+      if(time===def.beastAt && f.hp>1)this.setBeast(f,true,'start');
+      if (time===def.healAt) {
+        const amount=Math.min(f.maxHp-f.hp,def.heal);
+        f.hp+=amount;
+        this.emit('heal',f,f.x,f.y-8,{amount});
+      }
       for (const item of def.shots) {
         if (time!==item.start) continue;
         if (def.ammo && (!def.gunMode || item===def.shots[0])) {
@@ -1597,9 +1682,10 @@
         if (time<h.start||time>=h.start+h.frames||a.hitIndex>=i) continue;
         const x=(target.x-f.x)*f.face;
         const origin=f.y-(!grounded(f)&&!f.aim?30:42);
-        const reach=h.reach*Math.cos(f.aim);
+        const length=h.reach+(f.beast && f.route!=='U'?10:0);
+        const reach=length*Math.cos(f.aim);
         const y=origin+clamp(x,0,reach)*Math.tan(f.aim);
-        if (time===h.start) this.emit('swing',f,f.x,origin,{reach:h.reach,aim:f.aim,finisher:!!h.finisher});
+        if (time===h.start) this.emit('swing',f,f.x,origin,{reach:length,aim:f.aim,finisher:!!h.finisher});
         if (this.protected(target,f.route)||x< -2||x>reach+target.s.width||
             y<target.y-90||y>target.y+12) continue;
         a.connected=true;
@@ -1642,6 +1728,7 @@
         vx,vy,aim:aimed?f.aim:undefined,r:item.r||spec.r,face:vx?sign(vx):f.face,age:0,move:f.action.name,route:f.route,
         item,source:f.action,hits:0,nextHit:kind==='meteor'?13:0,weapon:kind==='arrow'?'bow':undefined};
       if(kind==='arrow')p.distance=0;
+      if(kind==='bullet'||kind==='shell'||(kind==='blast'&&f.system==='gun'))p.firearm=true;
       if(kind==='trap' && f.platform)p.platform=f.platform;
       this.projectiles.push(p);
       if (item.release) p.launched=false;
@@ -1819,14 +1906,15 @@
     }
 
     impact({f,target:t,power,move,face,route,x,y,p,def}) {
-      const blocked=t.pose==='guard';
-      const armor=t.action && t.action.time<=t.action.def.armorTo;
+      const piercing=move==='ultimate' && f.system==='orbit';
+      const armor=!piercing && t.action && t.action.time<=t.action.def.armorTo;
       const {push,lift}=power;
       let stun=power.stun, dazed=false;
       const source=route==='G'?null:p?.source||f.action;
       // Scale each move as a whole, so rounding cannot favor rapid fire.
       // Bare firearms retain the previously reduced magazine damage.
       const scale=route==='G' || p?.reflected || source?.def.gunMode || (f.system==='gun' && (route==='K'||route==='L')) ? 1 :
+        f.beast && !p && route!=='U' ? 1.2*1.35 :
         (f.system==='blade'||f.system==='fist')?1.2:.8;
       const prev=source?.baseDamage||0;
       const damage=Math.round((prev+power.damage)*scale)-Math.round(prev*scale);
@@ -1835,11 +1923,20 @@
         this.parry(f,t,p,x,y,damage);
         return;
       }
+      // Parry always resolves first. Only actual blade contact can crack
+      // guard, never a flying slash, a thrown object or pistol fire.
+      const guardBreak=t.pose==='guard' && !p && f.system==='blade' && !f.gunMode && roll(.25);
+      const blocked=t.pose==='guard' && !guardBreak;
+      const bulletGuard=blocked && !!p?.firearm;
+      if(guardBreak) {
+        t.block=t.guardTap=0;
+        this.emit('guardBreak',t,x,y,{attacker:f.side});
+      }
       const air=route==='AJ'||route==='AK';
       const motion=route==='M'?motions[f.id].guide.name:'';
       let dealt;
       if (blocked) {
-        dealt=Math.max(0,Math.min(t.hp-1,Math.floor(damage*.2)));
+        dealt=bulletGuard?0:Math.max(0,Math.min(t.hp-1,Math.floor(damage*.2)));
         t.block=Math.round(stun*.46);
         t.vx=face*Math.max(1.45,Math.abs(push)*.52);
       } else {
@@ -1952,7 +2049,7 @@
       this.emit(blocked?'block':'hit',f,x,y,{
         damage:dealt,combo:blocked?0:f.combo,face,move,route,kind:p?.kind,effect:p?.effect,finisher,
         stun:blocked||armor?0:stun,dazed,bounces:p?.bounces||0,distance:p?.distance||0,
-        rangeBonus:power.rangeBonus||0,
+        rangeBonus:power.rangeBonus||0,guardBreak,bulletGuard,
         projectileX:p?.x,projectileY:p?.y,motion,air,airSuper:!!source?.airSuper
       });
     }
@@ -1964,6 +2061,8 @@
       this.crates=[];
       this.freeze=0;
       for (const f of this.fighters) {
+        if(f.beast)this.setBeast(f,false,'finish');
+        f.beastHeld=false;
         f.carry=f.interactTap=null;
         f.grabbed=false;
         f.throwTime=f.grabTime=f.thrown=0;
@@ -1999,6 +2098,7 @@
       if(a.interactTap||b.interactTap)this.interactions();
       this.control(a,b);
       this.control(b,a);
+      this.resolveSupers(a,b);
       // Collect before resolving damage to allow true trades and double KOs.
       const contacts=[];
       if(a.carry)this.hold(a,b,contacts);
@@ -2015,6 +2115,7 @@
         this.padInput(a,b);
         this.padInput(b,a);
       }
+      for(const f of this.fighters)if(f.beast && f.hp===1)this.setBeast(f,false,'empty');
       meter(a);
       meter(b);
       if (!a.hp||!b.hp) this.finish(a.hp===b.hp?-1:a.hp?0:1);
@@ -2051,7 +2152,7 @@
       const events=super.step(keys,{guard:this.blocking});
       const [player,dummy]=this.fighters;
       player.energy=100;
-      player.hp=player.maxHp;
+      if(!player.beast)player.hp=player.maxHp;
       dummy.hp=dummy.maxHp;
       for(const e of events) {
         if(e.owner!==0 || (e.type!=='hit' && e.type!=='block')) continue;

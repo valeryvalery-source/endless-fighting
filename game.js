@@ -11,13 +11,23 @@ const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓
 const guide=h=>window.FightGuide[h.id];
 const category=h=>classes[guide(h).system];
 const stages=[
- ['废弃方舟',5,'废弃船坞收到方舟的呼号。托尼·李率人马营封锁了通往奇迹海沟的入口。'],
- ['奇迹海沟',4,'杰西卡正在海底站测试小型星门。她射出的箭带回了许氏重工的厂徽。'],
- ['许氏重工',1,'“重力”号即将首航。登船前，佐伊要亲自考核搜救队员的近身格斗能力。'],
- ['损毁星门',6,'星门碎片堵住航道。米多士守在气闸前，坚持让运送伤员的民船先走。'],
- ['星轨幻境',7,'斯嘉丽用六颗卫星铺设引力航道。穿过这条航道，就能抵达白洞边缘。'],
- ['白洞边缘',8,'艾克斯拦住了搜救队。他的面罩里存着十七份撤离记录，每份都有你的名字。'],
- ['大学城',4,'红砖楼里每九秒就响一次上课铃。杰西卡举起星门弓，瞄准第二次走进校门的你。']
+ ['废弃方舟',5,'「方舟」失联三年后，白洞研究所收到了救生舱的信号。两支搜救队争抢最后一个泊位，托尼·李带人封锁了船坞。'],
+ ['奇迹海沟',4,'中继站的时钟快了两秒。杰西卡请你在海底站与她对练，用高速摄影记录箭矢穿过星门的时间。'],
+ ['许氏重工',1,'「重力」号即将试航。佐伊和志愿船员逐一对练，考核他们在失重时能否拦住惊慌中冲向气闸的乘客。'],
+ ['损毁星门',6,'受损的星门每次只能放行一艘船。搜救队想抢在窗口关闭前通过，米多士坚持让伤员先走。'],
+ ['星轨幻境',7,'两条可能的航迹都经过强引力区。斯佳丽在模拟舱里重建了当地的引力场。你得在她的干扰下守住对接口。'],
+ ['白洞边缘',8,'救生舱近在眼前，防卫机器人却把搜救队当成了劫匪。它用的那套格斗动作，佐伊在表哥艾克斯的大学训练录像里见过。'],
+ ['大学城',4,'海沟和大学的时钟相差两秒。杰西卡把两套计时器搬到了同一个靶场，请你配合她重做当年的射箭实验。']
+];
+// A different participant takes the other side when playing the usual opponent.
+const alternateStories=[
+ '托尼·李奉命清空船坞，给搜救队腾出泊位。凯恩斯的回收设备还没卸完，他挡在吊车前要求再给五分钟。',
+ '杰西卡要校准海底站的时钟。山姆波尔带来了联邦的测速器，两人约好用一场弓与枪的对决同步设备。',
+ '「重力」号准备试航。约翰·潘负责登船演练，他要试试船员能否在狭窄的气闸里挡住闯入者。',
+ '医疗船正在过门。山姆波尔要求优先放行一船救援物资，米多士没有让开。',
+ '斯佳丽发现两条航迹都经过陨石带。凯恩斯在模拟舱里扮演受困的船员，测试遭遇撞击时能否安全脱身。',
+ '防卫机器人拒绝让搜救队接近。潘调出艾克斯失踪前的训练录像，与模拟对手交手，寻找这套防卫程序的弱点。',
+ '莉莉带来了海沟的观测记录。她和杰西卡约在大学操场对射，让两套计时器同时记录箭矢落地的瞬间。'
 ];
 // Keep the optional campus victory separate from the six-stage campaign save.
 const campusStage=6;
@@ -38,14 +48,7 @@ const localDuel=()=>versus&&!cpuOpponent;
 const sideName=p=>p&&!localDuel()?'CPU':(p+1)+'P';
 const digits=n=>String(n).padStart(2,'0');
 const tag=(action,label,classes='')=>'<button class="'+classes+'" data-action="'+action+'">'+label+'</button>';
-const portrait=(i,cls='')=>{
- if(heroes[i].id==='sample')return '<div aria-hidden="true" class="face agent-face '+cls+'"></div>';
- if(heroes[i].id==='yang')return '<div aria-hidden="true" class="face yang-face '+cls+'"></div>';
- const recruit=heroes[i].recruitTile;
- if(recruit>=0)return '<div aria-hidden="true" class="face recruit-face '+cls+'" style="--col:'+recruit%3+';--row:'+Math.floor(recruit/3)+'"></div>';
- const tile=heroes[i].tile;
- return '<div aria-hidden="true" class="face face'+Math.floor(tile/16)+' '+cls+'" style="--col:'+tile%4+';--row:'+Math.floor(tile%16/4)+'"></div>';
-};
+const portrait=(i,cls='')=>'<div aria-hidden="true" class="face '+cls+'" style="--col:'+i%4+';--row:'+Math.floor(i/4)+'"></div>';
 const heroName=i=>heroes[i].name;
 const backBtn=$('.back');
 const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE','KeyI','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit0','Digit7']];
@@ -94,11 +97,11 @@ const preview=(h,p)=>'<canvas class="demo" data-i="'+h.i+'" data-p="'+p+'" width
 const sigil=n=>n<0?'':'<canvas class="seal" data-seal="'+n+'" width="64" height="64" aria-hidden="true"></canvas>';
 const faction=h=>Factions.names.indexOf(h.faction);
 const factionNotes=[
- '阿特拉斯联邦由五个星区组成，居民通过五座星门往来。大学城事故后，联邦派人马营进驻白洞边境，协助研究人员寻找方舟上的初代星门图纸。',
+ '阿特拉斯联邦的五个星区依靠星门运送人员和物资。大学研究船「方舟」失联后，船员家属每年都向议会申请重启搜救。救生舱的信号传来，议会终于拨款，人马营奉命在白洞附近设立救援基地。',
  '艾克努阿斯皇朝由摄政王里奥主持朝政。王庭希望掌握白洞星门的通行权，许氏重工则出资组建私人搜救队，以“重力”号试航为契机寻找失踪船员。',
- '旧共和国封锁了运送氧气的航线，边境驻军随即脱离共和国，在一艘医院船上升起起义军的旗帜。起义军控制的各处军港都为医疗船保留专用泊位。',
- '太阳兄弟会是白洞星系的游猎部族，在没有恒星的航道上建造灯塔，接应失联船只。侦察员常驻外港，负责联络船队。成员见面时互道“愿阳光普照汝。”',
- '异星联盟由白洞之外的多个种族在战时缔结。月庭与奇迹海沟的居民把第一份互助条约刻在活珊瑚上。如今，成员遇险时仍可通过珊瑚向联盟求援。'
+ '旧共和国封锁了边境的供氧航线，当地驻军脱离共和国，组建了起义军。如今他们负责维护损毁的星门。搜救船接连抵达，港口仍按战时条例优先放行运送伤员的船只。',
+ '太阳兄弟会的修士在白洞沿线经营灯塔和客舍，靠过往船队捐助维持开支。各国对星门通行权争执不下，兄弟会仍接待各方船员，派熟悉支线航道的侦察员运送物资和信件。',
+ '异星联盟由月庭、奇迹海沟等地的居民共同组建。根据互助条约，成员可以向各港口借调救援船。得知「方舟」的消息后，联盟要求搜救队公开定位记录，让家属也能查阅搜救进度。'
 ];
 function seals(n){
  return '<nav class="crests" aria-label="阵营">'+Factions.names.map((name,i)=>
@@ -302,9 +305,7 @@ function moveStage(dir){
 }
 function stageMenu(){
  const campus=stage===campusStage;
- const story=selected[0]!==stages[stage][1]?stages[stage][2]:campus?
-  '上课铃又响了。莉莉刚刚目送杰西卡走进教室，转身却看见另一个杰西卡站在操场上。':
-  '信号发生偏移。'+heroName(opponent(stage))+'正守在另一条航线上。';
+ const story=selected[0]===stages[stage][1]?alternateStories[stage]:stages[stage][2];
  menu.innerHTML='<div class="screen routes"><h2>'+(versus?'选择场地':'关卡模式')+'</h2>'+
  '<div class="stage-grid">'+stages.map(([name],i)=>{
  const locked=!stageAvailable(i),special=i===campusStage;
@@ -345,6 +346,9 @@ function help(){
  '<p><strong>武器动作</strong>　按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。</p>'+
  '<p>士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。</p>'+
  '<p>攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。艾克斯按当前武器计算。</p>'+
+ '<p><strong>防御</strong>　按住防御可完全挡住子弹和炮弹。刀剑和巨剪的近身攻击每次有 25% 的概率破盾，造成完整伤害。</p>'+
+ '<p><strong>必杀反制</strong>　异能系必杀优先打断其他系。优先级相同时，后出招的打断先出招的，同帧出招则双方抵消。对手的必杀特写中也可按键反制。</p>'+
+ '<p><strong>超级猩猩</strong>　高瑞拉变身后每秒消耗 6 点生命，近战伤害提高 35%，移动加快 25%，攻击距离增加。再按必杀可还原，剩 1 点生命时自动还原。</p>'+
  '<p>禁言会封锁技能、必杀和异能，仍可普攻。束缚时无法走动或跳跃，还可以攻击和防御。眩晕时无法行动。</p>'+
  '<p><strong>场地</strong>　站上地面弹跳板后起跳可跳得更高。弹跳板与移动浮台均不会反射弓箭。</p>'+
  '<p>跳上移动浮台可搭乘，按住防御再跳可下穿。站在浮台或弹跳板上连按两次轻击，释放冲击波并回复 20 点能量。每块板独立冷却 4 秒。</p>'+
@@ -806,7 +810,7 @@ function beginRound(){
    duel.fighters[theater.p].energy=100;
    const user=duel.fighters[theater.p];
    if(['nikolaos','tony'].includes(user.id))user.hp-=20;
-   theater.initialHP=user.hp;
+   theater.initialHP=user.hp;theater.elapsed=0;
  }else if(delay>118)versusIntro();else showRound();
  drawBattle();
 }
@@ -872,6 +876,13 @@ function eventFX(e){
   banner(e.kind?'弹反 · 反射':'弹反 · 反震');
   flash=4;zoom=15;shake=6;focusX=f.x;break;
  case 'chain':banner(e.name,55);break;
+ case 'guardBreak':banner('破盾',44);shake=Math.max(6,shake);break;
+ case 'interrupt':
+  banner(e.tie?'必杀抵消':e.duration?'必杀被打断':'弹幕被打断',55);shake=Math.max(6,shake);break;
+ case 'beast':
+  if(e.reason!=='finish')banner(e.active?'超级猩猩':e.reason==='empty'?'体力耗尽 · 还原':'已还原',48);
+  if(e.active){shake=Math.max(8,shake);flash=Math.max(3,flash)}
+  break;
  case 'daze':shake=Math.max(7,shake);break;
  case 'silence':
   callout[p]=0;
@@ -881,14 +892,15 @@ function eventFX(e){
  }
 }
 function simulate(){
- // Both sides may start a super on the same tick. Show both in input order.
  if(takes.length){
    const shot=takes[0];
    if(++shot.t===SuperArts.cue)sound.phrase(shot.h,SuperArts.lines[shot.h.id],true);
    if(shot.t>=SuperArts.lengthFor(shot.h)){
      takes.shift();zoom=14;focusX=duel.fighters[shot.p].x;
    }
-   taps.clear();return;
+   // Save one counter (or a manual transformation exit) for the first live frame.
+   for(const code of taps)if(code!==keys[1-shot.p][7])taps.delete(code);
+   return;
  }
  clock++;
  if(training()){
@@ -913,6 +925,16 @@ function simulate(){
  }
  const pads=theater?[{},{}]:[input(0),localDuel()?input(1):{}];
  if(theater?.pending){pads[theater.p].ultimate=true;theater.pending=false}
+ if(theater&&team[theater.p].id==='james'){
+  const frames=++theater.elapsed,f=duel.fighters[theater.p];
+  // Let the audience see the transformed run and punches as well as the roar.
+  if(f.beast&&frames>46&&frames<202){
+   const dx=duel.fighters[1-theater.p].x-f.x;
+   if(Math.abs(dx)>44)pads[theater.p][dx>0?'right':'left']=true;
+   else if(!f.action)pads[theater.p][frames<103?'light':'heavy']=true;
+  }
+  if(frames===229&&f.beast)pads[theater.p].ultimate=true;
+ }
  const events=duel.step(...pads);
  if(!reduceMotion&&!training()&&!theater){
    const [left,right]=duel.fighters;
@@ -947,7 +969,7 @@ function finishRound(){
  sound.play(localDuel()||win?'win':'lose');
  const title=versus?sideName(duel.winner)+' 获胜':clear?'挑战通关':draw?'平局':campus&&win?'支线完成':win?'关卡胜利':'挑战失败';
  let message=versus?team[0].name+'　'+score.join(' : ')+'　'+team[1].name:
-  clear?'白洞的另一边，方舟传回第一声回应。':campus&&win?'第十秒，红砖楼里终于响起了下课铃。':
+  clear?'救生舱的外锁卡住了。潘正要动手切割，佐伊叫他等等。她在舱门上敲了两下。几秒后，里面回了一声。':campus&&win?'两台相机拍下了同一支箭，时间相差两秒。杰西卡把两份原始记录都发给了斯佳丽。':
   win?'已解锁　'+stages[stage+1][0]:stages[stage][0]+'　·　'+team[1].name;
  showModal('result','<h2>'+title+'</h2>'+portrait(star.i,'medal')+'<p>'+message+'</p>'+
  (versus||campus||clear||!win?tag('restart',!versus&&!win?'再试一次':'再战一场','primary'):tag('next','下一关 '+icon('next'),'primary'))+
@@ -1008,11 +1030,32 @@ function updateHUD(){
     if(key){setText(key,sealed?'封锁':cd||'异能');key.classList.toggle('cool',sealed||!!cd)}
    }
   }
-  const ready=f.energy>=100&&!sealed;
-  setText(ult,sealed?'已封锁':ready?(cpu?'必杀就绪':hints[p][7]+' 必杀!'):Math.floor(f.energy)+'%');
-  ult.classList.toggle('ready',ready);
-  setText(combo,f.comboTimer>0&&f.combo>=2?f.combo+' HIT':'');
+  const low=f.id==='james'&&f.hp<=1;
+  const ready=f.energy>=100&&!sealed&&!low&&!f.beast;
   const other=duel.fighters[1-p];
+  const incoming=!cpu&&takes[0]?.p===1-p&&ready;
+  const counter=incoming&&duel.canCounter(f,other);
+  const keyHint=cpu?'':hints[p][7]+' ';
+  let prompt=Math.floor(f.energy)+'%';
+  if(f.beast)prompt=keyHint+'还原';
+  else if(sealed)prompt='已封锁';
+  else if(low)prompt='血量不足';
+  else if(counter)prompt=keyHint+'反制';
+  else if(incoming&&other.system==='orbit'&&f.system!=='orbit')prompt='异能优先';
+  else if(ready&&!incoming)prompt=cpu?'必杀就绪':keyHint+'必杀!';
+  setText(ult,prompt);
+  ult.classList.toggle('ready',counter||ready&&!incoming||!!f.beast);
+  if(!cpu){
+   const button=$('#touch .pad'+p+' .t7');
+   if(button){
+    const action=f.beast?'还原':counter?'反制':'必';
+    setText(button,action);
+    button.classList.toggle('response',!!(counter||f.beast));
+    const label=(p+1)+'P '+(action==='必'?labels[7]:action);
+    if(button.ariaLabel!==label)button.ariaLabel=label;
+   }
+  }
+  setText(combo,f.comboTimer>0&&f.combo>=2?f.combo+' HIT':'');
   const cue=!cpu&&other.stun&&other.juggleLock?
    f.pursuit==='AJ'?hints[p][4]+' 空中轻击':f.pursuit==='AK'?hints[p][5]+' 空中重击':
    f.pursuit==='U'&&f.energy>=100?hints[p][7]+' 接必杀':f.route==='M'&&other.juggle==='M'?hints[p][2]+' 跳起追击':'':'';
@@ -1030,7 +1073,8 @@ function updateHUD(){
   }
   if(f.mechanic){
    const role=f.system==='fist'?(f.slipCD?'闪步 '+(f.slipCD/60).toFixed(1)+'s':'闪步就绪'):'';
-   setText(reserve,(f.gunMode?'枪 ':'')+f.mechanic.label+(role?' · '+role:''));
+   setText(reserve,f.beast?'生命 '+f.hp+'  −6/s':(f.gunMode?'枪 ':'')+f.mechanic.label+(role?' · '+role:''));
+   reserve.classList.toggle('draining',!!f.beast);
    reserve.style.setProperty('--charge',Math.round(f.mechanic.ratio*100)+'%');
    reserve.classList.toggle('full',f.mechanic.ratio>=1);
   }
@@ -1140,7 +1184,8 @@ function drawBattle(){
   drawFighter(ctx,f.id,f.pose,clock,f.progress,f);ctx.restore();
   if(theater||f.pose==='ko'||f.pose==='win')return;
   ctx.fillStyle=p?'#ff6cb0':'#65efff';
-  ctx.fillRect(x-5,y-102,10,2);ctx.fillRect(x-3,y-100,6,2);ctx.fillRect(x-1,y-98,2,2);
+  const marker=y-(f.beast?130:102);
+  ctx.fillRect(x-5,marker,10,2);ctx.fillRect(x-3,marker+2,6,2);ctx.fillRect(x-1,marker+4,2,2);
  });
  if(!entering)fx.draw(ctx,duel,true);
  if(training())drawPostDamage(ctx,station.damage,clock);
@@ -1153,7 +1198,7 @@ function drawBattle(){
    const damage=foe.maxHp-foe.hp;
    theater.hits=Math.max(theater.hits||0,user.combo);
    const healed=user.hp-theater.initialHP;
-   if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+' 伤害'+(healed>0?'　回复 '+healed:''));
+   if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+' 伤害'+(healed>0?'　回复 '+healed:healed<0?'　消耗 '+(-healed)+' 生命':''));
  }
 }
 function frame(t){

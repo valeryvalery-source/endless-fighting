@@ -8,7 +8,8 @@ function tick(d,keys) {
   const events=d.step(keys,{light:true,ultimate:true});
   const [a,b]=d.fighters;
   assert.equal(a.energy,100);
-  assert.equal(a.hp,a.maxHp);
+  if(a.beast)assert(a.id==='james' && a.hp>1 && a.hp<=a.maxHp);
+  else assert.equal(a.hp,a.maxHp);
   assert.equal(b.hp,b.maxHp);
   assert.equal(d.winner,null);
   assert(!b.action&&!events.some(e=>e.type==='ko'||(e.type==='attack'&&e.owner===1)));
@@ -32,14 +33,16 @@ for(const [id,guide] of Object.entries(FightGuide)){
   assert(hits.at(-1).airSuper&&hits.at(-1).finisher,id);
   assert.equal(d.stats.hits,hits.length);
   const prior=d.stats.total;
-  for(let t=0;t<1200;t++)tick(d,{ultimate:true});
+  // Super Gorilla toggles on button edges. Alternate activation and
+  // release while the other fighters repeat their held supers.
+  for(let t=0;t<1200;t++)tick(d,{ultimate:id!=='james'||t%54===0});
   assert(d.stats.total>prior+d.fighters[1].maxHp,id);
 }
 
 // Current numbers survive idle frames, reset on the next clean hit, and
 // exclude chip damage, which still counts toward the session total.
 {
-  const d=new TrainingDuel('pan'), [a,b]=d.fighters;
+  const d=new TrainingDuel('zoe'), [a,b]=d.fighters;
   const home=b.x;
   let airborne=false;
   for(let t=0;t<150;t++){

@@ -228,7 +228,7 @@
   function shield(c,f,t,color) {
     const ready=f.parry>0, flash=f.block>0;
     c.save();
-    c.translate(18,0);
+    c.translate(f.beast?43:18,f.beast?-10:0);
     c.globalAlpha*=ready||flash ? .95:.55+.12*sin(t*.16);
     for(let y=-30;y<=30;y++) {
       const u=round(9-abs(y)*.5);
@@ -242,6 +242,69 @@
     if(flash||ready) arc(c,-3,0,17,32,ready?gold:ice,-1.3,2.6,2);
     if(ready) star(c,14,f.parry*6-26,7,12,white);
     c.restore();
+  }
+  // The two shield states share their outline. A moving jagged seam
+  // separates the halves on a break. A successful bullet guard stays whole.
+  function guardSigil(c,e,k) {
+    const broken=e.type==='guardBreak',phase=ease(k),s=broken?1:-e.face;
+    const gap=broken?2+round(12*phase):0;
+    const y=broken?-7+round(24*k*k-13*sin(k*PI)):-3;
+    c.translate(broken?-e.face*7:s*9,y);
+    glow(c,0,0,25,28,broken?crimson:blue);
+    if(!broken){
+      for(const d of [-1,1]){
+        const a=d*1.09+(s<0?PI:0),r=12+24*phase;
+        shard(c,r*cos(a),r*sin(a),-9*cos(a),-9*sin(a),3,gold);
+        star(c,r*cos(a),r*sin(a),3,4,white);
+      }
+    }
+    for(let j=-15;j<=16;j++) {
+      const r=j<-10?3+(15+j)*2:j<5?13:13-round((j-5)**1.32*.54);
+      const crack=broken?round(2*sin(.39*j)+1.6*sin(.9*j)):0;
+      for(const side of [-1,1]) {
+        const u=side*gap, v=j+side*round(gap*.42);
+        const len=r-side*crack;
+        if(len<0)continue;
+        const x=u+(side<0?-r:crack);
+        box(c,x,v,len+1,1,ink);
+        if(len<2||j<=-14||j>=15)continue;
+        box(c,x+(side<0?1:0),v,len,1,side<0?white:cyan);
+        if(len<5||j<=-12||j>=13)continue;
+        box(c,x+(side<0?3:0),v,len-2,1,side<0?'#167ce4':'#3341ae');
+        if(broken)box(c,u+crack,v,2,1,side<0?gold:flame);
+      }
+    }
+    if(broken) {
+      if(k<.6)fracture(c,0,0,-1.37,37*(1-k),5*(1-k),crimson);
+      for(let i=0;i<10;i++) {
+        const a=i*2.4,r=18+(15+i)*phase;
+        shard(c,r*cos(a),r*sin(a),8*cos(a+1),8*sin(a+1),4*(1-k),i%2?cyan:gold);
+      }
+    } else {
+      line(c,-6,-2,-2,3,white,3);
+      line(c,-2,3,6,-6,white,3);
+      star(c,s*12,-8,4,5,ice);
+    }
+  }
+  function interrupt(c,e,k) {
+    // Ruptured halo with a crossed-out centre. Both casters share one
+    // colour on a simultaneous clash, distinct from a single interruption.
+    const hot=e.tie?lilac:crimson,light=e.tie?cyan:gold;
+    const r=14+27*ease(k),w=29*(1-k*.5);
+    for(let i=0;i<6;i++){
+      const a=i*PI/3+.65*k;
+      const x=cos(a),y=sin(a);
+      arc(c,0,0,r,r,hot,a,.57,3);
+      arc(c,0,0,r,r,white,a,.39);
+      shard(c,x*r,y*r,11*x,11*y,5*(1-k),light);
+    }
+    for(const s of [-1,1]){
+      const x=w*s,y=w*.78;
+      line(c,-x,-y,x,y,ink,7);
+      line(c,-x,-y,x,y,hot,5);
+      line(c,-x,-y,x,y,light,2);
+    }
+    if(k<.55)flare(c,0,0,21*(1-k*1.8),white,.12,6);
   }
   const dizzyStar=[
     '.....k.....',
@@ -264,12 +327,11 @@
   }
   function dazed(c,f,age,duration) {
     if(!f.daze||f.pose==='ko'||f.pose==='win')return;
-    // The player marker occupies y -102..-97. Even the topmost glint of
-    // this shallow ellipse stays below it. A new hit can end the orbit early.
+    // Keep the orbit and its timer just below the player marker in either form.
     const fade=clamp(f.daze/5),phase=age*(reduced ? .08:.225);
     const radius=18+3*fade+4*clamp(1-age/6);
     c.save();
-    c.translate(round(f.x),round(f.y)-84);
+    c.translate(round(f.x),round(f.y)-(f.beast?111:84));
     c.globalAlpha*=fade;
     for(let i=0;i<3;i++) {
       const a=phase+i*TAU/3;
@@ -307,9 +369,9 @@
   }
   function silence(c,f,span) {
     // A barred speech bubble is a spell lock. Long Talk keeps its heart.
-    const d=f.daze?35:24,x=f.x<d+10?d:f.x>630-d?-d:-d*f.face;
+    const d=f.beast?45:f.daze?35:24,x=f.x<d+10?d:f.x>630-d?-d:-d*f.face;
     c.save();
-    c.translate(round(f.x)+x,round(f.y)-78);
+    c.translate(round(f.x)+x,round(f.y)-(f.beast?111:78));
     box(c,-10,-8,21,16,ink);
     box(c,-8,-9,17,18,ink);
     if(f.mute) {
@@ -351,6 +413,7 @@
   }
   function actor(c,f,pal,t,front) {
     if(f.pose==='ko') return;
+    if(!front&&f.beast&&f.route!=='U')beastAura(c,f);
     c.save();
     c.translate(round(f.x),round(f.y)-42);
     c.scale(f.face,1);
@@ -1257,33 +1320,96 @@
       star(c,43,0,14*k,23*k,white);
     }
   }
-  function sunQuake(c,t,front) {
-    if(!front&&t<47) {
-      const r=round(37*ease(t/19)), y=-23-30*pulse(t,26,47,10);
-      glow(c,0,y,r+25,r+25,flame);
-      for(let i=0;i<14;i++) {
-        const a=i*TAU/14+t*.036;
-        shard(c,r*cos(a),y+r*sin(a),19*cos(a),19*sin(a),8,i%2?flame:gold);
-      }
-      oval(c,0,y,r,r,ember);
-      oval(c,0,y,r*.88,r*.88,gold);
-      oval(c,0,y,r*.65,r*.65,'#fffbc1');
-      for(let i=0;i<6;i++) {
-        const w=r*(1.34-.12*i);
-        box(c,-w,y+i*5,w*2,2,i%2?flame:ember);
-      }
+  const ruby='#a01657',sunlight='#fff29b';
+  function reliquary(c,x,y,r) {
+    for(const [w,col] of [[5,ruby],[3,gold],[1,white]]){
+      line(c,x,y-r,x,y+1.6*r,col,w);
+      line(c,x-.74*r,y-.29*r,x+.74*r,y-.29*r,col,w);
     }
-    if(t>=46) {
-      const k=(t-46)/24;
-      if(!front)plume(c,32,42,k,colors.james,124);
-      else for(const s of [-1,1])for(let i=0;i<4;i++){
-        const x=32+s*(i*11+71*ease(k)),h=(46-9*i)*sin(k*PI);
-        shard(c,x,42,s*12,-h,9*(1-k),flame);
-        shard(c,x,42,s*8,-h*.7,5*(1-k),gold);
+    diamond(c,x,y-.29*r,3,crimson,sunlight);
+  }
+  function awakening(c,t,front) {
+    // A circular rosary rises behind the monk, expanding as the form changes.
+    const rise=ease(t/12),burst=ease((t-14)/10);
+    const r=20+22*rise+18*burst,y=-6-5*rise-9*burst;
+    if(!front) {
+      glow(c,0,y,r+20,r+18,crimson);
+      arc(c,0,y,r,r,ruby,0,TAU,6);
+      arc(c,0,y,r,r,gold,0,TAU,2);
+      arc(c,0,y,r-6,r-6,sunlight);
+      for(let i=0;i<24;i++){
+        const a=i*PI/12,u=cos(a),v=sin(a),x=r*u,h=y+r*v;
+        if(i%6===0){
+          if(i===0||i===12)reliquary(c,x,h,9);
+          else if(i===18)diamond(c,x,h,4,ruby,sunlight);
+        } else {
+          const scale=(t<14?rise:1-burst*.75)*(i%2?11:26);
+          shard(c,x,h,scale*u,scale*v,5,i%2?gold:crimson);
+          diamond(c,x,h,i%2?3:5,ruby,i%2?sunlight:gold);
+        }
       }
+      if(t>=14)for(const s of [-1,1])for(let i=0;i<4;i++) {
+        const x=s*(41+9*i),h=(91-i*8)*(1-burst*.54);
+        shard(c,x,40,s*18,-h,13,ruby);
+        shard(c,x,40,s*16,-h*.92,9,flame);
+        shard(c,x,40,s*12,-h*.77,5,sunlight);
+      }
+    } else if(t<14) {
+      const h=36-24*rise;
+      for(const s of [-1,1])arc(c,0,-2,h+10,h*.63,gold,.04,PI-.08,2,s*.42);
+      if(t>=7)reliquary(c,10+(t-7),3+.68*(t-7),4+3*rise);
+    } else if(t<20){
+      star(c,4,-17,round(35*(1-burst)),round(31*(1-burst)),sunlight);
     }
   }
-  const finales={leo:royalSalvo,tony:heartStorm,seer:mindFire,leoni:shadowHunt,lily:coralRain,james:sunQuake};
+  function beastAura(c,f) {
+    // The persistent effect sits behind the fighter, freeing both arms
+    // and the face for guard, throw and hit animations.
+    const t=reduced?0:f.beast,breath=sin(t*.09);
+    c.save();
+    c.translate(round(f.x),round(f.y));
+    c.globalAlpha*=f.pose==='hurt' ? .47 : .81;
+    glow(c,0,-54,59+4*breath,56+5*breath,crimson);
+    for(const s of [-1,1]){
+      for(let i=0;i<5;i++){
+        const h=(i*21+t*1.4)%106,x=s*(36+7*cos(t*.08+i)+h*.16),y=-9-h;
+        if(i%2===0) {
+          shard(c,x,y,s*5,-14,5,ruby);
+          shard(c,x,y,s*5,-11,2,flame);
+        }
+        diamond(c,x,y,i%2?2:3,gold,sunlight);
+      }
+      arc(c,0,-2,43+4*breath,7,gold,t*.04+s*PI*.5,1.98,2);
+    }
+    c.restore();
+  }
+  function beastBurst(c,e,k) {
+    const r=e.radius*ease(k*1.6),fade=1-k;
+    c.scale(e.face,1);
+    arc(c,0,0,r,r*.15,crimson,0,TAU,5);
+    arc(c,0,0,r,r*.15,gold,0,TAU,2);
+    arc(c,0,-46,r,63,gold,-1.26,2.31,5);
+    arc(c,0,-46,r,63,white,-1.26,2.31,2);
+    for(let i=0;i<(reduced?4:10);i++){
+      const x=(i%2?1:-1)*r*(.47+i*.06),h=(54+i*2)*sin(k*PI);
+      shard(c,x,0,x*.09,-h,10*fade,ruby);
+      shard(c,x,0,x*.09,-h*.82,6*fade,gold);
+      diamond(c,x,-h-9,4,flame,sunlight);
+    }
+  }
+  function beastDrain(c,e,k) {
+    // Use the actual drain amount, including a partial final HP tick.
+    const d=aimDigits[e.amount],u=reduced?0:ease(k);
+    c.translate(0,-round(15*u));
+    const drop=['....k....','...krk...','...krk...','..krrrk..','.kwrrrrk.',
+      '.kwwrrrk.','kwwrrrrrk','kwrrrrrrk','krrrrrrrk','.krrrrrk.','..kkkkk..'];
+    stamp(c,-13,-6,drop,{k:ink,r:crimson,w:white});
+    box(c,-3,-2,7,4,ink);box(c,-2,-1,5,2,'#ff8b90');
+    for(const offset of [1,0])for(let j=0;j<5;j++)for(let i=0;i<3;i++){
+      if(d[j]&(4>>i))box(c,5+2*i-offset,2*j-5-offset,2+2*offset,2+2*offset,offset?ink:'#ff8b90');
+    }
+  }
+  const finales={leo:royalSalvo,tony:heartStorm,seer:mindFire,leoni:shadowHunt,lily:coralRain,james:awakening};
 
   function cinematic(c,f,foe,front) {
     const {id,action,face}=f, t=action.time, k=pulse(t+1,0,action.def.length,7);
@@ -1610,7 +1736,7 @@
     if(id==='sample'||id==='scarlett7'||id==='zoe'||id==='nikolaos') {
       plume(c,0,floor-e.y,k,id==='nikolaos'?flame:color,96);
     }
-    if(id==='james'||id==='leo'||id==='seer') {
+    if(id==='leo'||id==='seer') {
       plume(c,0,floor-e.y,k,color,88);
     } else if(id==='tony') {
       for(let i=0;i<6;i++)bolt(c,0,0,r*cos(i*PI/3),r*sin(i*PI/3),e.age+i,crimson);
@@ -2705,6 +2831,25 @@
         const finisher=e.finisher||e.route?.length>=3;
         const pos={id,owner,face};
         switch(type) {
+          case 'beast':
+            if(e.active){
+              this.scatter(x,y,14,[crimson,flame,gold],5,-.17);
+            } else if(e.reason!=='finish'){
+              this.add('revert',x,y-12,16,gold,{front:false});
+            }
+            break;
+          case 'drain':
+            if(e.amount>0)this.add('drain',max(16,min(624,x-face*56)),max(106,y-5),28,crimson,{amount:e.amount});
+            break;
+          case 'interrupt':
+            this.items=this.items.filter(item=>item.owner!==owner||item.move!=='ultimate');
+            this.add(type,x,y,16,e.tie?lilac:crimson,{...pos,tie:e.tie});
+            this.scatter(x,y,10,[e.tie?lilac:crimson,white,gold],5,.02);
+            break;
+          case 'guardBreak':
+            this.add(type,x,y,17,crimson,pos);
+            this.scatter(x,y,9,[cyan,white,gold],4);
+            break;
           case 'grab':
             this.add('grip',x,y,10,kind==='crate'?gold:color,{...pos,kind});
             this.scatter(x,y,5,[gold,white],2);
@@ -2797,6 +2942,10 @@
             this.scatter(x,y,10,[color,ice,white],4,0);
             break;
           case 'swing':
+            if(ultra&&id==='james'){
+              this.add('beastBurst',x,f.y,17,gold,{...pos,move,radius:e.reach,front:false});
+              break;
+            }
             if(ultra&&id==='x')this.add('tear',x+face*33,y,13,color,{...pos,angle:f.action?.time<16 ? .61 : f.action?.time<24?-.7:.04});
             this.add('arc',x,y,e.variant==='rapid'?6:ultra?12:move==='light'?8:10,color,{
               ...pos,move,aim:e.aim,route:e.route,reach:e.reach,variant:e.variant||f.variant,foot:f.y,flurry:f.flurry||0,finisher,final:e.finisher||f.action?.time>35,
@@ -2853,6 +3002,21 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(e.bulletGuard){
+              // Keep a volley readable as one shield rather than a stack
+              // of shield icons, while each bullet still sheds a spark.
+              const guard=this.items.find(q=>q.type==='bulletGuard'&&q.owner===owner);
+              if(guard)Object.assign(guard,{x,y,age:0,face});
+              else this.add('bulletGuard',x,y,11,blue,pos);
+              this.scatter(x,y,4,[blue,ice,white],3,.06);
+              break;
+            }
+            if(e.guardBreak)break;
+            if(id==='james'&&ultra&&e.finisher){
+              this.add('flash',x,y,10,gold,{radius:26});
+              this.scatter(x,y,8,[crimson,gold,white],5);
+              break;
+            }
             if(type==='explode'&&kind==='trap'){
               this.add('sulphur',x,y,20,gold,{front:false});
               this.scatter(x,y-16,12,[gold,flame,white],5,.15);
@@ -2898,6 +3062,7 @@
         if(f.route==='Q'&&f.action)rush(c,f,f.action.time,front);
         if(!front&&f.route==='P'&&f.action)orbitPower(c,f,duel.fighters[1-f.side]);
         if(f.action?.name!=='ultimate') continue;
+        if(f.id==='james'&&f.action.time>=14&&!f.beast)continue;
         if(!front&&!shaded) {
           const k=pulse(f.action.time+1,0,f.action.def.length,9);
           speedLines(c,f,f.action.time,k,colors[f.id]);
@@ -2915,6 +3080,17 @@
         c.translate(round(e.x),round(e.y));
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
+          case 'beastBurst': beastBurst(c,e,k); break;
+          case 'drain': beastDrain(c,e,k); break;
+          case 'revert':
+            for(let i=0;i<10;i++){
+              const angle=i*TAU/10+k*.77;
+              diamond(c,54*fade*cos(angle),51*fade*sin(angle),3,ruby,gold);
+            }
+            arc(c,0,0,54*fade,56*fade,gold,0,TAU,2);
+            break;
+          case 'interrupt': interrupt(c,e,k); break;
+          case 'guardBreak': case 'bulletGuard': guardSigil(c,e,k); break;
           case 'splinters': splinters(c,e,k); break;
           case 'grip': {
             const f=duel.fighters[e.owner],target=f.carry?.box||duel.fighters[1-e.owner];

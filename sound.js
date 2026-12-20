@@ -600,6 +600,24 @@
         }
         break;
       }
+      case 'bulletGuard':
+        tone('triangle',1170,2690,.105,.23);
+        hiss(dest,t,.084,.31,6500,2300);
+        break;
+      case 'guardBreak':
+        rush(8400,1450,.22,.69);
+        for(let i=0;i<4;i++)tone('triangle',2250-i*385,980-i*185,.14,.13,.028*i);
+        break;
+      case 'interrupt':
+        tone(pulse,554,96,.14,.27);
+        tone('sine',214,40,.29,.56,.05);
+        rush(6550,330,.21,.45);
+        break;
+      case 'beast':
+        tone(velvet,91,47,.57,.39);
+        tone(velvet,120,64,.46,.22,.1);
+        rush(670,175,.43,.43,.07);
+        break;
       case 'block':
         tone('triangle', 727, 602, 0.27, 0.27);
         tone('sine', 1210, 1130, 0.16, 0.095);
@@ -670,7 +688,10 @@
         return;
       case 'block':
         if(payload)cue(payload);
-        return cue('block');
+        return cue(e.bulletGuard?'bulletGuard':'block');
+      case 'beast': if(e.active)cue('beast');return;
+      case 'interrupt': if(!e.tie||!e.owner)cue('interrupt');return;
+      case 'guardBreak':return cue('guardBreak');
       case 'explode':return cue(payload||'detonate');
       case 'mute':case 'bind':case 'pulse':case 'grab':case 'throw':
       case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':case 'silence':
