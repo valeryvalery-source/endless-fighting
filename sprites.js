@@ -76,6 +76,12 @@
       pace:24, breath:72, stride:22, lean:5, ready:[6,15,22,8,-12], win:[-8,-11,19,10,-121], reach:[46,48,47] }
   };
 
+  // The escort keeps the weapon and motion data of its combat rig. Separate
+  // rig objects also keep its cached sprite independent in a mirror match.
+  const escortRigs={
+    x:{...rigs.x,escort:true},
+    leo:{...rigs.leo,escort:true}
+  };
   let ox,oy;
   function at(x,y) { ox = X+round(x); oy = Y+round(y); }
   function dot(c,x,y) { base[(y+oy)*W + x+ox] = c; }
@@ -156,6 +162,147 @@
       a(pal[k+2],2,-w,4,-w,6,w-1,5,w-1);
       a(pal[k+3],4,-w,9,1-w,7,3-w,5,3-w);
       a(pal[k],d-4,-r,d-1,-r,d+1,r-1,d-1,r-1);
+    }
+  }
+
+  // The carrier's stamped casing, black flexible joints and red transit seals.
+  const alloy=ramp('090e1b 1b2637 414f63 788798 b5c6d1 ecf6ff');
+  const lens=ramp('360c23 710d29 c81832 ff3046 ff8a75 ffe9bb');
+  function escortHead(t,hurt) {
+    const m=alloy;
+    // Short neck, armoured skull, rear hinge and split jaw vents.
+    rect(ink,-6,-9,11,13);
+    for(let i=0;i<3;i++)rect(m[2],-5,-4+i*3,8,1);
+    poly(ink,-12,-15,-7,-22,6,-22,12,-16,12,-7,9,0,3,1,-7,-4,-12,-7);
+    poly(m[2],-11,-15,-6,-21,5,-21,11,-16,9,-7,2,-6,-10,-9);
+    poly(m[3],-9,-15,-5,-21,5,-21,11,-16,3,-14);
+    poly(m[4],-6,-17,-4,-21,5,-21,12,-15,3,-15);
+    path(m[5],-7,-18,-4,-21,5,-21,10,-16);
+    path(m[2],-6,-19,0,-19,4,-15);
+    line(m[5],0,-20,4,-20);
+    for(let i=0;i<3;i++)line(m[1],-8+i*2,-17,-7+i*2,-16);
+    poly(m[1],-7,-10,10,-10,9,-4,8,-1,4,-1,-2,-4);
+    poly(m[3],-5,-8,0,-7,4,-2,2,-2,-4,-5);
+    path(m[4],-3,-7,1,-5,4,-1,8,-1);
+    for(let i=4;i<=8;i+=2)line(m[3],i,-6,i,-3);
+    tile(ink,-9,-10,5,6,3);
+    tile(m[3],-9,-10,4,5,2);
+    tile(m[1],-9,-10,3,4,2);
+    tile(m[2],-9,-10,2);rect(m[4],-11,-12,3,1);
+    // A single moving aperture inside a recessed visor. On impact the
+    // blast shutter closes, leaving just a narrow strip of red light.
+    tile(ink,4,-11,9,5,3);
+    path(m[5],-3,-15,10,-15,12,-14);
+    path(m[3],-3,-7,0,-6,10,-6);
+    rect(lens[0],-3,-12,15,3);
+    const eye=6+round(1.6*sin(2*t));
+    if(hurt){
+      rect(lens[1],-2,-11,13,1);rect(lens[3],eye-2,-11,5,1);
+      path(m[2],-2,-14,2,-13,10,-13);
+    }else{
+      tile(lens[1],eye,-11,5,4,2);tile(lens[2],eye,-11,4,4,2);
+      tile(lens[3],eye,-11,3,3,1);line(lens[3],0,-11,11,-11);
+      tile(lens[4],eye,-11,2);tile(lens[5],eye,-11,1,1,0);
+      dot(white,eye+1,-12);dot(white,eye-2,-13);
+    }
+  }
+
+  function escortPack(cx,cy,hx,hy) {
+    // Rigid equipment rack behind the near shoulder and a jointed feed.
+    at(0,0);
+    span(ink,cx-20,cy+4,hx-12,hy,4,3);
+    span(alloy[2],cx-20,cy+4,hx-12,hy,2,1);
+    at(cx,cy);
+    tile(ink,-17,0,7,16,4);
+    tile(alloy[1],-17,0,6,15,3);
+    rect(alloy[3],-22,-12,3,21);
+    rect(alloy[4],-22,-12,1,9);
+    rect(alloy[2],-19,-14,6,4);
+    rect(lens[2],-21,-12,9,2);
+    rect(lens[4],-20,-12,4,1);
+    for(let i=0;i<3;i++)rect(alloy[1],-23,1+i*3,5,1);
+    line(alloy[3],-21,11,-17,14);
+  }
+
+  function escortTorso(hx,hy,cx,cy) {
+    const m=alloy;
+    at(0,0);
+    limb(hx,hy-1,cx,cy+4,8,11,m,true);
+    for(let i=0;i<3;i++){
+      const t=.25+i*.14;
+      at(mix(hx,cx,t),mix(hy,cy,t));
+      path(ink,-7,-1,1,1,8,0);line(m[3],2,0,7,-1);
+    }
+    at(hx,hy);
+    tile(ink,0,-1,11,5,3);tile(m[2],0,-1,10,4,2);
+    rect(m[1],-10,-4,20,3);rect(m[3],-8,-4,7,2);
+    tile(ink,5,-2,4,3,1);rect(m[4],3,-4,5,4);rect(m[1],4,-3,3,2);
+    at(cx,cy);
+    tile(ink,1,5,13,9,5);
+    poly(m[2],-11,3,-5,-3,10,-3,14,2,12,10,6,14,-4,12,-10,8);
+    poly(m[4],-10,2,-5,-3,8,-2,13,1,5,8,-5,6);
+    poly(m[3],-5,6,5,8,13,1,12,6,6,11,-2,9);
+    path(m[5],-8,0,-4,-2,6,0,11,-1);
+    path(m[1],-4,3,4,7,11,4);
+    // Three ports above the red receipt plate.
+    for(let i=0;i<3;i++)tile(ink,2+i*3,3,1);
+    tile(ink,5,10,5,3,1);rect(lens[2],1,8,9,4);
+    rect(lens[3],2,8,7,2);rect(lens[5],2,8,4,1);
+  }
+
+  function escortPivot(x,y,far){
+    const k=far?0:1;
+    tile(ink,x,y,5,5,3);tile(alloy[k+1],x,y,4,4,2);
+    line(alloy[k+3],x-2,y-3,x+2,y-3);
+    tile(alloy[0],x,y,3,3,2);tile(alloy[k+2],x,y,1,1,0);
+    dot(alloy[k+4],x-1,y-1);
+  }
+
+  function escortLeg(far,hx,hy,kx,ky,x,y) {
+    const m=alloy,k=far?0:1;
+    at(0,0);
+    limb(hx,hy,kx,ky,8,5,m,far,true);
+    limb(kx,ky,x,y,7,5,m,far,true);
+    const shin=axis(kx,ky,x,y),d=hypot(x-kx,y-ky);
+    shin(m[k+2],3,-6,d-4,-5,d-2,-3,d-5,0,6,1);
+    shin(m[k+3],5,-5,d-6,-5,d-4,-3,7,-2);
+    shin(m[0],6,2,d-2,1,d-4,4,6,4);
+    escortPivot(kx+1,ky,far);
+    at(x,y);
+    poly(ink,-6,-5,4,-6,7,-2,11,0,12,5,-6,5);
+    poly(m[k],-5,-4,3,-5,6,-1,10,1,11,4,-5,4);
+    poly(m[k+2],-4,-4,3,-5,5,-1,10,1,4,2,-4,0);
+    path(m[k+3],3,-4,6,-1,9,0);
+    rect(ink,-4,1,6,3);rect(lens[k+1],-3,2,4,1);
+    rect(m[k+2],4,3,6,1);
+  }
+
+  function escortArm(sx,sy,ex,ey,x,y,far,open) {
+    const m=alloy,k=far?0:1;
+    at(0,0);
+    limb(sx,sy,ex,ey,7,5,m,true);
+    at(sx,sy);
+    tile(ink,-1,0,10,9,4);tile(m[k],-1,0,9,8,3);
+    poly(m[k+1],-10,4,-9,-5,-3,-8,5,-6,8,-2,7,3,-2,7);
+    poly(m[k+2],-10,1,-8,-5,-3,-8,5,-6,8,-2,2,-2);
+    poly(m[k+3],-8,-5,-3,-8,5,-6,7,-4,0,-5);
+    path(m[k+4],-9,-4,-4,-8,2,-7);
+    path(ink,-9,3,2,0,7,1);
+    for(let j=0;j<3;j++)line(lens[k+2],-7+j*4,4-j,-5+j*4,2-j);
+    at(0,0);
+    limb(ex,ey,x,y,7,5,m,far,true);
+    const cuff=axis(ex,ey,x,y),d=hypot(x-ex,y-ey);
+    cuff(m[k+3],4,-5,d-5,-4,d-3,-2,6,0);
+    cuff(m[0],4,1,d-3,0,d-3,3,7,4);
+    cuff(lens[k+1],6,1,d-4,1,d-5,2,7,3);
+    escortPivot(ex,ey,far);
+    at(x,y);
+    tile(ink,0,0,5,5,2);tile(m[k+1],0,0,4,4,1);
+    rect(m[k+3],-3,-4,6,2);
+    for(let j=-1;j<=1;j++){
+      const u=open?8:4,v=j*(open?5:2);
+      line(ink,0,j*2+1,u,v+1);line(m[k+2],1,j*2,u,v);
+      rect(m[k+3],u-1,v,2,1);
     }
   }
 
@@ -969,6 +1116,7 @@
 
   function leg(id,rig,back,hx,hy,kx,ky,fx,fy,kick) {
     const joint = back ? -4 : 4;
+    if(rig.escort)return escortLeg(back,hx+joint,hy,kx,ky,fx,fy);
     if(rig.recruit)return recruitLeg(id,rig,back,hx+joint,hy,kx,ky,fx,fy);
     if(id==='sample')return commandLeg(back,hx+joint,hy,kx,ky,fx,fy);
     const w=rig.thigh, r=rig.shin, tech=id==='river';
@@ -1166,8 +1314,9 @@
       line(h[7],shine,-6,shine+1,-7);
     }
   }
-  function face(id,t,wind,hurt) {
-    if(rigs[id].recruit)return extraHead(id,t,wind,hurt);
+  function face(id,rig,t,wind,hurt) {
+    if(rig.escort)return escortHead(t,hurt);
+    if(rig.recruit)return extraHead(id,t,wind,hurt);
     if(id==='sample') return commander(t,wind,hurt);
     if(id==='pan') return doberman(hurt);
     if(id==='river') return soldier(hurt);
@@ -1256,8 +1405,9 @@
 
   // Character silhouettes: hardware rides the shoulders, while ribbons and
   // braids have a slower clock and respond to the acceleration of the pose.
-  function equipment(id,cx,cy,hx,hy,t,wind,holster) {
-    if(rigs[id].recruit)return extraEquipment(id,cx,cy,hx,hy,t,wind,holster);
+  function equipment(id,rig,cx,cy,hx,hy,t,wind,holster) {
+    if(rig.escort)return escortPack(cx,cy,hx,hy);
+    if(rig.recruit)return extraEquipment(id,cx,cy,hx,hy,t,wind,holster);
     at(cx,cy);
     const trail=round(9*wind), lift=round(5*wind+3*sin(t*1.5));
     if(id==='pan') {
@@ -1429,6 +1579,7 @@
   }
 
   function tails(id,rig,hx,hy,cx,cy,t,wind,front) {
+    if(rig.escort)return;
     if(rig.recruit)return extraTails(id,rig,hx,hy,cx,cy,t,wind,front);
     if(id==='sample')return commandCoat(hx,hy,t,wind,front);
     const scar=id==='scarlett7', short=id==='pan'||id==='lee'||id==='nikolaos';
@@ -1479,6 +1630,7 @@
   }
 
   function torso(id,rig,hx,hy,cx,cy) {
+    if(rig.escort)return escortTorso(hx,hy,cx,cy);
     if(rig.recruit)return extraTorso(id,rig,hx,hy,cx,cy);
     if(id==='sample')return commandUniform(hx,hy,cx,cy);
     const {shirt:p,width:w,glow:g}=rig;
@@ -1588,6 +1740,7 @@
   }
 
   function armSegment(id,rig,sx,sy,ex,ey,x,y,far,cast,glint) {
+    if(rig.escort)return escortArm(sx,sy,ex,ey,x,y,far,cast);
     if(rig.recruit)return recruitArm(id,rig,sx,sy,ex,ey,x,y,far,cast,glint);
     if(id==='sample')return commandSleeve(sx,sy,ex,ey,x,y,far,cast);
     const mech=id==='river'&&!far, grace=id==='scarlett7';
@@ -1804,7 +1957,7 @@
   let fallingRuler;
   window.drawSteelRuler=function(ctx,x,y,angle=PI*.5) {
     if(!fallingRuler) {
-      base.fill(0);steelRuler(0,0,0);expose(0,'sample');
+      base.fill(0);steelRuler(0,0,0);expose(0,rigs.sample);
       fallingRuler=document.createElement('canvas');
       fallingRuler.width=58;fallingRuler.height=14;
       fallingRuler.getContext('2d').putImageData(buffer,16-X,7-Y);
@@ -1907,8 +2060,8 @@
   window.greatswordTip=(f,time)=>projectBlade(true,bladeStrike(true,f,time,strikes.indexOf(f.pose)));
   window.rulerTip=(f,time)=>projectBlade(false,bladeStrike(false,f,time,strikes.indexOf(f.pose)));
 
-  function steelFighter(id,pose,tick,p,f) {
-    const sword=id==='x',rig=rigs[id],stage=strikes.indexOf(pose);
+  function steelFighter(id,pose,tick,p,f,rig) {
+    const sword=id==='x',stage=strikes.indexOf(pose);
     const t=tick*PI*2/rig.breath,step=tick*PI*2/rig.pace;
     const gait=sin(step),bob=round(sin(t)*1.5),walk=pose==='walk';
     const d=pose==='daze'&&dazeMotion(p),hit=pose==='hurt',guard=pose==='guard';
@@ -1957,7 +2110,7 @@
     const fy=jump?-23:walk?-5-round(10*max(0,cos(step))):-5;
     const bx=walk?-round(rig.stride*gait):jump?-24:-rig.stride;
     const fx=walk?round(rig.stride*gait):jump?10:rig.stride-2+round(shift);
-    equipment(id,cx,cy,hx,hy,t,wind,true);
+    equipment(id,rig,cx,cy,hx,hy,t,wind,true);
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
     leg(id,rig,true,hx,hy,round((hx+bx)/2+4),round((hy+by)/2),bx,by);
     leg(id,rig,false,hx,hy,round((hx+fx)/2+11),round((hy+fy)/2-4),fx,fy);
@@ -1982,8 +2135,8 @@
       greatsword(x,y,angle,t,load);
     }
     const overheadGrip=sword&&y<headY-9;
-    if(d)dazedHead(id,headX,headY+round(d.drop*3),t,wind,d.tilt);
-    else if(!overheadGrip){at(headX,headY);face(id,t,wind,hit);}
+    if(d)dazedHead(id,rig,headX,headY+round(d.drop*3),t,wind,d.tilt);
+    else if(!overheadGrip){at(headX,headY);face(id,rig,t,wind,hit);}
     if(sword) {
       // Curl both hands around the same hilt. The sliver of exposed grip
       // between them stays visible as the rear elbow changes sides.
@@ -1991,7 +2144,7 @@
       at(x,y);tile(ink,0,0,5);tile(steel[2],0,0,4);tile(steel[3],1,-1,3);
       for(let j=-1;j<=1;j++)line(steel[1],-2,j*2,4,j*2);
       rect(aqua[3],-3,-3,2,5);dot(white,-3,-3);
-      if(overheadGrip){at(headX,headY);face(id,t,wind,false);}
+      if(overheadGrip){at(headX,headY);face(id,rig,t,wind,false);}
     } else {
       steelRuler(x,y,angle,f.paint,load,t);
       hand(false,x,y);
@@ -2628,11 +2781,11 @@
     stock(steel[2],-18,-3,19,-3,19,2,-18,3);
     stock(steel[4],-13,-3,18,-3,18,-2,-13,-2);
     stock(willow[3],15,-3,17,-3,17,3,15,3);
-    equipment(id,shoulder,neck,hip,waist,t,wind,true);
+    equipment(id,rig,shoulder,neck,hip,waist,t,wind,true);
     leg(id,rig,true,hip,waist,rx,ry+round(7*lift),bx,by);
     armSegment(id,rig,shoulder+9,neck+2,u-4,v+round(16-6*push),u,v,true,false,0);
     torso(id,rig,hip,waist,shoulder,neck);
-    at(shoulder+5+round(wind),neck);face(id,t,wind,false);
+    at(shoulder+5+round(wind),neck);face(id,rig,t,wind,false);
     armSegment(id,rig,shoulder-9,neck+2,shoulder-round(16+10*push),neck+15,
       x+round(10*lift),y+round(12*lift),false,false,0);
     leg(id,rig,false,hip,waist,kx,ky,fx,fy);
@@ -2838,7 +2991,7 @@
     if(parry)fx+=step;
     const rad=degrees*PI/180;
     const angle=rad>PI?rad-2*PI:rad;
-    equipment(id,cx,cy,hx,hy,t,wind,true);
+    equipment(id,rig,cx,cy,hx,hy,t,wind,true);
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
     leg(id,rig,true,hx,hy,rx??round((bx+hx)*.5+6),ry??round((by+hy)*.5+1),bx,by);
     leg(id,rig,false,hx,hy,kx??round((fx+hx)*.5+11),ky??round((fy+hy)*.5-3),fx,fy,kick);
@@ -2851,7 +3004,7 @@
       armSegment(id,rig,sx,sy,ex,ey,a,b,far,scar||zoe,flash);
     };
     hand(true,u,v);torso(id,rig,hx,hy,cx,cy);
-    at(cx+4+round(wind),cy-1);face(id,t,wind,false);
+    at(cx+4+round(wind),cy-1);face(id,rig,t,wind,false);
     hand(false,x,y);
     if(gesture) {
       orbitGestureLight(id,k,x,y,u,v,t,power);
@@ -2884,8 +3037,8 @@
     }
   }
 
-  function finale(id,p,f) {
-    const rig=rigs[id],{lean,hips,width,stride,ready,glow:g}=rig;
+  function finale(id,p,f,rig) {
+    const {lean,hips,width,stride,ready,glow:g}=rig;
     const [duration,keys]=finales[id];
     const k=round(f.action?.time??p*(duration-1)), t=k*.16;
     // The instant of the smoke step depends on where the ball made contact.
@@ -2976,7 +3129,7 @@
       kx+=round(5*bend);rx-=round(10*bend);
       ry-=round(4*bend);
     }
-    equipment(id,cx,cy,hx,hy,t,wind,k<5||k>32);
+    equipment(id,rig,cx,cy,hx,hy,t,wind,k<5||k>32);
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
     leg(id,rig,true,hx,hy,rx,ry,bx,by);
     leg(id,rig,false,hx,hy,kx,ky,fx,fy,kick);
@@ -3006,7 +3159,7 @@
     arm(true,u,v);
     torso(id,rig,hx,hy,cx,cy);
     at(cx+4+round(wind),cy-1);
-    face(id,t,wind,false);
+    face(id,rig,t,wind,false);
     arm(false,x,y);
     if(id==='leo') {
       const fire=royalBurst||k>=48&&k<51;
@@ -3472,11 +3625,11 @@
 
   // Tilt only the head around the neck, keeping a crisp native-pixel grid.
   // The output buffer is free until expose() outlines the finished pose.
-  function dazedHead(id,x,y,t,wind,tilt) {
+  function dazedHead(id,rig,x,y,t,wind,tilt) {
     pixels.set(base);
     base.fill(0);
     if(id==='yang')yangFace(0,0,t,wind,true);
-    else {at(0,0);face(id,t,wind,true);}
+    else {at(0,0);face(id,rig,t,wind,true);}
     const a=cos(tilt), b=sin(tilt);
     for(let j=-39;j<=20;j++)for(let i=-41;i<=35;i++) {
       const c=base[(Y+round(a*j-b*i))*W+X+round(a*i+b*j)];
@@ -3526,7 +3679,7 @@
     yangLeg(hx+3,hy,...front,false);
     yangArm(cx,cy,...hands[0],true);
     yangDress(hx,hy,cx,cy,t,wind,air?14:0);
-    if(daze)dazedHead('yang',cx+2,cy-1+round(3*daze.drop),t,wind,daze.tilt);
+    if(daze)dazedHead('yang',rigs.yang,cx+2,cy-1+round(3*daze.drop),t,wind,daze.tilt);
     else yangFace(cx+2,cy-1,t,wind,hurt||fall);
     yangArm(cx,cy,...hands[1],false);
     const flash=(strikes.includes(pose)||pose==='ultimate')&&gap<=1;
@@ -3870,9 +4023,9 @@
     [33,5,-30,15,-50,-5,-35,36,-40,0,11,.7],
     [39,0,-35,8,-56,-11,-35,25,-49,0,2,.3]
   ];
-  function unarmed(id,pose,tick,p,f) {
+  function unarmed(id,pose,tick,p,f,rig) {
     const yang=id==='yang',ape=id==='james';
-    const rig=rigs[id], {hips=39,stride=12,width=7,lean=1}=rig;
+    const {hips=39,stride=12,width=7,lean=1}=rig;
     const t=tick*PI*2/(rig.breath||76), bob=sin(t);
     const flung=pose==='hurt', victim=pose==='grabbed'||flung;
     const lift=ease(p);
@@ -3968,7 +4121,7 @@
       yangLeg(hx-3,hy,bx,by,victim?4:0,true);
       yangLeg(hx+3,hy,fx,fy,victim?8:0,false);
     } else {
-      equipment(id,cx,cy,hx,hy,t,wind,true);
+      equipment(id,rig,cx,cy,hx,hy,t,wind,true);
       tails(id,rig,hx,hy,cx,cy,t,wind,false);
       leg(id,rig,true,hx,hy,round((bx+hx)/2+5),round((by+hy)/2),bx,by);
       leg(id,rig,false,hx,hy,round((fx+hx)/2+11),round((fy+hy)/2-3),fx,fy);
@@ -4002,17 +4155,17 @@
     } else {
       torso(id,rig,hx,hy,cx,cy);
       at(cx+(id==='sample'?2:id==='pan'||id==='river'?6:4),cy-1);
-      face(id,t,wind,victim);
+      face(id,rig,t,wind,victim);
     }
     arm(false,x,y);
     return prop;
   }
 
-  function drawRig(id,pose,tick,p,f) {
-    if(f.haulFrame)return unarmed(id,'grabbed',tick,p,f);
+  function drawRig(id,pose,tick,p,f,rig) {
+    if(f.haulFrame)return unarmed(id,'grabbed',tick,p,f,rig);
     if(pose==='grab'||pose==='carry'||pose==='grabbed'||pose==='throw'||
        (pose==='hurt'&&f.thrown>0)||(id==='leoni'&&pose==='special'&&f.route==='L'&&f.variant==='toss'))
-      return unarmed(id,pose,tick,p,f);
+      return unarmed(id,pose,tick,p,f,rig);
     if(id==='james') {
       const awakened=pose==='ultimate'&&(f.action?.time??round(31*p))>=14;
       if(f.beast>0||awakened&&f.beast==null)return silverback(pose,tick,p,f);
@@ -4022,22 +4175,22 @@
       id==='x'&&(!f.gunMode||f.action?.def?.greatsword||pose==='special'||pose==='ultimate'||
         strikes.includes(pose)&&['M','Q','AJ','AK'].includes(f.route))||
       id==='sample'&&f.rulerMode&&pose!=='ultimate'
-    ))return steelFighter(id,pose,tick,p,f);
+    ))return steelFighter(id,pose,tick,p,f,rig);
     if(id==='yang')return drawYang(pose,tick,p,f);
-    if(pose==='ultimate')return finale(id,p,f);
+    if(pose==='ultimate')return finale(id,p,f,rig);
     if(id==='nikolaos'&&pose==='heavy'&&(f.variant==='knee'||f.variant==='charge')){
       const k=f.variant==='charge'?0:f.action?.time??round(23*p);
       return medicKnee(max(k,round(4*heavyCoil(f))),Number.isFinite(f.aim)?f.aim:0);
     }
     if(pose==='special'&&f.route==='P'&&orbitGestures[id])
-      return technique(id,f.action?.time??round(p*(orbitGestures[id][0]-1)),'P',rigs[id],f.action?.def);
+      return technique(id,f.action?.time??round(p*(orbitGestures[id][0]-1)),'P',rig,f.action?.def);
     if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='leoni'))
-      return technique(id,9-(f.parry||5),'parry',rigs[id]);
+      return technique(id,9-(f.parry||5),'parry',rig);
     if(strikes.includes(pose)&&['M','Q','AJ','AK'].includes(f.route)) {
       const end=f.action?.def?.length??(f.route==='Q'?15:f.route==='AJ'?17:f.route==='AK'?22:launchers[id][0]+18);
-      return technique(id,f.action?.time??round(p*(end-1)),f.route,rigs[id],f.action?.def);
+      return technique(id,f.action?.time??round(p*(end-1)),f.route,rig,f.action?.def);
     }
-    const rig=rigs[id], {hips,width,lean,stride,breath,pace,ready,win,glow}=rig;
+    const {hips,width,lean,stride,breath,pace,ready,win,glow}=rig;
     const stage=strikes.indexOf(pose), active=stage>=0, light=stage===0, heavy=stage===1;
     const special=stage===2;
     const zoe=id==='zoe',scar=id==='scarlett7',lee=id==='lee',river=id==='river';
@@ -4153,7 +4306,7 @@
         bx+=round(strike*19);rx+=round(strike*5);
       }
     }
-    equipment(id,cx,cy,hx,hy,t,wind,true);
+    equipment(id,rig,cx,cy,hx,hy,t,wind,true);
     if(down){bx=round(mix(-12,2,fall));by=-5;rx=1;ry=-20;fx=6;fy=-7;kx=10;ky=-24;}
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
     if(!walk||stridePhase>0) {
@@ -4382,14 +4535,14 @@
     }
     arm(true);
     torso(id,rig,hx,hy,cx,cy);
-    if(daze)dazedHead(id,headX,headY+round(3*daze.drop),t,wind,daze.tilt);
-    else {at(headX,headY);face(id,t,wind,hurt||down);}
+    if(daze)dazedHead(id,rig,headX,headY+round(3*daze.drop),t,wind,daze.tilt);
+    else {at(headX,headY);face(id,rig,t,wind,hurt||down);}
     arm(false);
     if(bowPose)energyBow(...bowPose,id==='lily');
   }
   // Dark one-pixel silhouette is applied after all layers have been composed.
-  function expose(fall,id) {
-    const rim=rigs[id].glow;
+  function expose(fall,rig) {
+    const rim=rig.escort?alloy:rig.glow;
     const a=cos(fall*PI*.5), b=sin(fall*PI*.5);
     let floorY=-Infinity;
     pixels.fill(0);
@@ -4437,13 +4590,14 @@
   // fighters to share the same native pixel renderer without sharing clocks.
   window.drawFighter = function drawFighter(ctx,id,pose='idle',tick=0,progress=0,f={}) {
     if(!Object.hasOwn(rigs,id)||!Number.isFinite(tick)||!Number.isFinite(progress))return;
-    let cache=surfaces.get(id);
+    const rig=f.escort===true&&escortRigs[id]||rigs[id];
+    let cache=surfaces.get(rig);
     if(!cache) {
       const layer=document.createElement('canvas');
       layer.width=W;
       layer.height=H;
       cache={layer,paint:layer.getContext('2d')};
-      surfaces.set(id,cache);
+      surfaces.set(rig,cache);
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
     const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
@@ -4451,8 +4605,8 @@
       f.thrownKind,f.throwPitch,f.thrown>0,f.beast==null?'':f.beast>0].join('/');
     if(cache.key!==key) {
       base.fill(0);
-      const prop=drawRig(id,pose,frame,clamp(progress),f);
-      expose(pose==='ko'?ease(progress/.68):0,id);
+      const prop=drawRig(id,pose,frame,clamp(progress),f,rig);
+      expose(pose==='ko'?ease(progress/.68):0,rig);
       cache.paint.putImageData(buffer,0,0);
       if(prop&&window.drawThrownItem)
         window.drawThrownItem(cache.paint,prop.kind,X+prop.x,Y+prop.y,prop.age);

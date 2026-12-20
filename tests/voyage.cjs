@@ -6,7 +6,7 @@ global.sound={play(){},unlock(){}};
 global.document={};
 require('../roster.js');
 require('../i18n.js');
-require('../voyage/log.js');
+for(const part of ['orders','witness','embers','log','manifest'])require('../voyage/'+part+'.js');
 require('../voyage/pilot.js');
 
 const records=new Map();
@@ -37,15 +37,16 @@ assert.deepEqual(firstShips(create()),firstShips(flight));
 for(let r=0;r<5;r++){
  flight.setCourse(r);
  assert.equal(flight.target,0);
- const {stops,crew,notes}=flight.route;
+ const {stops,chapters}=flight.route;
+ const crew=flight.crew;
  assert.ok(crew.every(k=>flight.hero(k)));
  assert.equal(stops.length,7);
- assert.equal(notes.length,7);
+ assert.equal(chapters.length,7);
  for(let i=0;i<7;i++){
   assert.equal(flight.save.wins,i);
   assert.equal(flight.target,i);
   visited.add(flight.at);
-  assert.ok(flight.hero(flight.port.foe));
+  assert.ok(flight.hero(flight.chapter.foe));
   assert.ok(flight.port.terrain>=0&&flight.port.terrain<7);
   if(i<6){
    flight.navigate(i+1);
@@ -72,7 +73,7 @@ for(let r=0;r<5;r++){
 assert.equal(visited.size,12);
 assert.equal(records.size,1);
 records.set('voyage','{"route":99,"records":[{"wins":-1,"crew":["x","x","unknown"]}]}');
-assert.deepEqual(create().save,{wins:0,crew:['x']});
+assert.deepEqual(create().save,{wins:0,crew:['pan'],owned:['pan']});
 records.set('voyage','{');
 assert.equal(create().routeIndex,0);
 console.log('Ship names, flight, drag, recharge, chapter gates and campaign saves passed');

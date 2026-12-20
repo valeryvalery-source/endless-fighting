@@ -3,7 +3,7 @@
 const {createCanvas,Image}=require('@napi-rs/canvas');
 const fs=require('node:fs');
 global.window=global;global.Image=Image;global.document={createElement:()=>createCanvas(1,1)};
-require('../combat.js');require('../sprites.js');
+require('../sprites.js');require('../cover.js');
 let seed=72819;
 const rnd=n=>(seed=(Math.imul(1103515245,seed)+12345)>>>0)%n;
 const image=createCanvas(640,360),c=image.getContext('2d');
@@ -100,10 +100,6 @@ for(let s of [0,1]){
  for(let j=0;j<2;j++)for(let x=0;x<149;x++)b(x,8+j*12+27*sin((x+29)*.018)-x*.23,2,j+1,navy);
  b(0,0,111,7,navy);c.restore();
 }
-const fighters=new Duel('pan','x').fighters;
-for(const i of [0,1]){
- const s=i?-1:1,x=i?501:96,scale=2.5;
- c.save();c.translate(x,296);c.scale(s*scale,scale);
- drawFighter(c,fighters[i].id,'idle',28,0,fighters[i]);c.restore();
-}
+fs.writeFileSync('gantry.webp',image.toBuffer('image/webp',100));
+drawCoverDuel(c,0);
 fs.writeFileSync('cover.webp',image.toBuffer('image/webp',100));

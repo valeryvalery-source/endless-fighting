@@ -1,0 +1,164 @@
+// Fleet progress, first-clear rewards and chapter opponents. No UI required.
+const assert=require('node:assert/strict');
+global.window=global;
+global.document={};
+require('../roster.js');
+require('../i18n.js');
+require('../voyage/orders.js');
+require('../voyage/witness.js');
+require('../voyage/embers.js');
+require('../voyage/log.js');
+require('../voyage/manifest.js');
+
+const captains=['pan','zoe','lily','leoni','seer'];
+function storage(old){
+ let data=JSON.stringify(old);
+ const get=(key,def)=>key==='voyage'?data??def:def;
+ const put=(key,value)=>{assert.equal(key,'voyage');data=value};
+ return ()=>new VoyageManifest({cast:I18n.cast,get,put});
+}
+
+function campaign(){
+ const v=storage()();
+ assert.deepEqual(v.routes.map(r=>r.captain),captains);
+ assert.deepEqual(v.routes.flatMap(r=>r.members).sort(),v.cast.map(h=>h.id).sort());
+ assert.equal(v.collectionSize,5);
+ assert.equal(v.packs,0);
+ assert.equal(v.openPack(),undefined);
+ return v.routes.map((route,i)=>{
+  v.routeIndex=i;
+  assert.deepEqual(v.save,{wins:0,owned:[captains[i]],crew:[captains[i]]});
+  assert.equal(v.limit,0);
+  v.target=1;
+  assert.equal(v.finish(),false,'a locked chapter gave a pack');
+  assert.equal(v.save.wins,0);
+  assert.equal(route.chapters.length,7);
+  const ids=route.chapters.map((chapter,j)=>{
+   v.target=j;
+   const label=route.ship+' #'+(j+1);
+   assert.equal(v.foe.id,chapter.foe,label);
+   assert.notEqual(v.foe.faction,v.hero(route.captain).faction,label);
+   assert.equal(!!v.foe.escort,j===6,label);
+   assert.ok(chapter.before.length&&chapter.after.length,label);
+   for(const text of [chapter.goal,...chapter.before.map(d=>d[1]),...chapter.after.map(d=>d[1])]){
+    assert.ok(text?.trim(),label);
+    assert.equal(/\p{Script=Han}/u.test(text),!I18n.en,label+' '+text);
+   }
+   return chapter.foe;
+  });
+  assert.equal(new Set(ids).size,7,route.ship+' repeats an opponent');
+  return ids;
+ });
+}
+const zh=campaign();
+I18n.toggle();
+assert.deepEqual(campaign(),zh);
+I18n.toggle();
+
+// Each ship starts a separate run. Assert the entire draw pool, so any random
+// choice is valid and off-faction drops cannot go unnoticed by chance.
+for(let start=0;start<5;start++){
+ const load=storage(),seen=new Set(captains);
+ let v=load();
+ for(let win=0;win<35;win++){
+  v.routeIndex=(start+Math.floor(win/7))%5;
+  v.target=win%7;
+  assert.equal(v.finish(),win<11);
+  assert.equal(v.finish(),false,'a replay gave a pack');
+  assert.equal(v.save.wins,v.target+1);
+  assert.equal(v.packs,win<11?1:0);
+  v=load();
+  if(win>=11){
+   assert.equal(v.openPack(),undefined);
+   continue;
+  }
+  const missing=v.cast.filter(h=>!seen.has(h.id));
+  const local=missing.filter(h=>h.faction===v.route.faction);
+  assert.deepEqual([...v.pool].sort(),(local.length?local:missing).map(h=>h.id).sort());
+  const {hero,index,joined}=v.openPack();
+  assert.equal(index===v.routeIndex,local.length>0);
+  assert.equal(v.routes[index].faction,hero.faction);
+  assert(!seen.has(hero.id));
+  seen.add(hero.id);
+  v=load();
+  v.target=v.save.wins-1;
+  assert.equal(v.finish(),false,'a spent pack was restored by replaying');
+  assert(v.records[index].owned.includes(hero.id));
+  assert.equal(joined,v.records[index].crew.includes(hero.id));
+  assert.equal(v.records[index].crew.length,Math.min(3,v.records[index].owned.length));
+  assert.equal(v.packs,0);
+  assert.equal(v.collectionSize,seen.size);
+ }
+ assert.equal(seen.size,16);
+ assert.deepEqual(v.records.map(r=>r.wins),[7,7,7,7,7]);
+ assert.deepEqual(v.pool,[]);
+}
+
+// Legacy mixed parties keep stage clears as unopened packs, without importing
+// visiting fighters or locked recruits into a ship's permanent roster.
+const migrate=storage({route:1,records:[
+ {wins:3,crew:['x','sample','pan']},{wins:2,crew:['river','x','x']},
+ {wins:-1,crew:['missing']}
+]});
+let v=migrate();
+assert.equal(v.routeIndex,1);
+assert.equal(v.packs,5);
+assert.deepEqual(v.records.map(r=>r.crew),captains.map(id=>[id]));
+assert.deepEqual(v.records.map(r=>r.wins),[3,2,0,0,0]);
+assert.equal(v.openPack().index,1);
+v=migrate();
+assert.equal(v.packs,4);
+const full=storage({records:captains.map(()=>({wins:99}))})();
+assert.equal(full.packs,11);
+assert(full.records.every(r=>r.wins===7));
+const mixed=storage({version:2,route:42,records:[
+ {wins:1,owned:['x','lee','lee','unknown'],crew:['x','lee','sample','lee']}
+]})();
+assert.equal(mixed.routeIndex,0);
+assert.deepEqual(mixed.save,{wins:1,owned:['pan','lee'],crew:['lee']});
+assert.equal(mixed.packs,0);
+
+// A pending pack, a squad and locked chapters survive free mode, including a
+// reload while the switch is on. Only the separate practice lineup can change.
+const saved=structuredClone(v.records);
+v.target=v.save.wins;
+v.toggleFree();
+assert(VoyageManifest.free(v.get));
+assert.equal(v.limit,6);
+assert.equal(v.finish(),false);
+assert.equal(v.openPack(),undefined);
+assert.deepEqual(v.owned,v.route.members);
+v.crew=['river','leo','river','pan','tony','zoe'];
+assert.deepEqual(v.crew,['river','leo','tony']);
+v.persist();
+v=migrate();
+assert(v.all);
+assert.deepEqual(v.crew,['river','leo','tony']);
+v.target=6;
+v.toggleFree();
+assert.equal(v.target,2);
+v=migrate();
+assert.equal(VoyageManifest.free(v.get),false);
+assert.deepEqual(v.records,saved);
+assert.deepEqual(v.crew,saved[1].crew);
+assert.equal(v.packs,4);
+assert.equal(v.limit,2);
+console.log('Five starting captains, 11 recruits, save migration, free mode and 35 bilingual encounters passed');
+
+// A first clear in Arcade contributes to the very same pool. Switching
+// language or launching again cannot double-count either kind of clear.
+const arcadeData={cleared:'1',campusCleared:'1'};
+const arcade=()=>new VoyageManifest({cast:I18n.cast,get:(key,def)=>arcadeData[key]??def,put:(key,v)=>arcadeData[key]=v});
+const shared=arcade();
+assert.equal(shared.packs,2);
+const draw=shared.openPack().hero;
+assert(arcade().unlocked(draw.id));
+assert.equal(arcade().packs,1);
+arcadeData.cleared='2';
+assert.equal(arcade().packs,2);
+shared.toggleFree();
+assert(arcade().unlocked('leo'));
+assert.equal(arcade().openPack(),undefined);
+arcade().toggleFree();
+assert.equal(arcade().unlocked('leo'),false);
+assert.equal(arcade().packs,2);

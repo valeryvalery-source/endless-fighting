@@ -7,6 +7,7 @@
  const ui={
   '飞船远征':'Star Voyage',
   '战斗曲库':'Jukebox',
+  '约翰·潘用光剑弹回佐伊的引力弹':"John Pan deflects Zoe’s gravity orb with his plasma saber",
   '格斗挑战':'FIGHTING ARENA','主菜单':'Main menu','选择模式':'Select mode','ENDLESS 格斗挑战':'ENDLESS Fighting Arena',
   '关卡模式':'Arcade','自由对战':'Versus','修炼空间站':'Training','同机双人或挑战电脑':'Local two-player or CPU match',
   '任选英雄，向木桩练招':'Practice with a training dummy','英雄登场':'Featured fighter','上一位英雄':'Previous fighter','下一位英雄':'Next fighter',
@@ -60,8 +61,8 @@
  // Bind static menu text once. Leave the icons and event listeners in place.
  const fixed=[];
  if(document.documentElement){
-  for(const el of document.querySelectorAll('#home, #home *, #arena, #station-tools, .back')){
-   for(const node of el.childNodes)if(node.nodeType===3 && ui[node.data.trim()]){
+  for(const el of document.querySelectorAll('#clash, #home, #home *, #arena, #station-tools, .back')){
+   for(const node of el.childNodes)if(node.nodeType===3 && (ui[node.data.trim()]||castWords[node.data.trim()])){
     const original=node.data;
     fixed.push(()=>node.data=original.replace(original.trim(),t(original.trim())));
    }

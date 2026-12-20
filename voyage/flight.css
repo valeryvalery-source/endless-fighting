@@ -3,7 +3,7 @@
 #home .mode{height:min(8dvh,5.2vw)}
 @media(aspect-ratio <= 11/10){
  #home #modes{top:45.6%;gap:.84dvh}
- #home .mode{height:min(13vw,7.14dvh)}
+ #home .mode{height:min(13vw,6.32dvh)}
 }
 @media(11/10 < aspect-ratio <= 13/10){
  #home #modes{top:43%}

@@ -1,0 +1,46 @@
+// Inspect the native RGBA frames without requiring a browser or a canvas library.
+const assert=require('node:assert/strict');
+global.window=global;
+global.document={
+  createElement(){
+    const layer={};
+    layer.getContext=()=>({
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      putImageData:({data})=>{layer.frame=Buffer.from(data)}
+    });
+    return layer;
+  }
+};
+require('../roster.js');
+require('../sprites.js');
+
+function draw(id,pose='idle',state={},p=.4){
+  const ctx={save(){},restore(){},rotate(){},translate(){},drawImage(layer){this.frame=layer.frame}};
+  drawFighter(ctx,id,pose,18,p,state);
+  assert.ok(ctx.frame?.some(Boolean),id+' '+pose+' is empty');
+  return ctx.frame;
+}
+
+for(const {id} of endlessCast){
+  const normal=draw(id),escort=draw(id,'idle',{escort:true});
+  if(id!=='x'&&id!=='leo'){
+    assert.ok(escort.equals(normal),id+' should keep the original skin');
+    continue;
+  }
+  assert.ok(!normal.equals(escort));
+  // In a mirror match both sides may be on exactly the same animation frame.
+  assert.strictEqual(draw(id),normal);
+  assert.strictEqual(draw(id,'idle',{escort:true}),escort);
+  for(const [pose,extra] of [
+    ['walk'],['jump'],['guard'],['light'],['heavy'],['special'],['ultimate'],
+    ['idle',{gunMode:true,aiming:true,aim:-.4}],['light',{gunMode:true,variant:'shot'}],
+    ['heavy',{route:'AK'}],['hurt'],['daze'],['ko'],['win'],['grab'],['grabbed'],
+    ['carry',{carry:{kind:'crate',time:10,walk:true}}],['throw',{throwPitch:-1}],
+    ['hurt',{thrown:6}],['grabbed',{haulFrame:37}]
+  ]){
+    const robot=draw(id,pose,{...extra,escort:true});
+    const fighter=draw(id,pose,extra);
+    assert.ok(!robot.equals(fighter),id+' lost its armour during '+pose);
+  }
+}
+console.log('Escort armour, weapon poses and mirror-match caches passed');

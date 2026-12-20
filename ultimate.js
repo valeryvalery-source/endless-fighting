@@ -19,7 +19,7 @@ const lengthFor=h=>Math.max(duration,40+4*lines[h.id].length);
 const clamp=n=>Math.min(1,Math.max(0,n));
 const ease=t=>1-(1-clamp(t))**3;
 function draw(c,{h,p,t},still){
- const en=window.I18n.en,accent=h.color,line=(en?english:lines)[h.id];
+ const en=window.I18n.en,accent=h.color,line=h.escort?h.line:(en?english:lines)[h.id];
  const tick=still?35:t;
  const open=still?1:Math.min(ease(t/9),ease((lengthFor(h)-t)/9));
  const half=Math.ceil(105*open), drift=Math.round(55*(1-ease(tick/16))-tick*.075);
@@ -62,7 +62,9 @@ function draw(c,{h,p,t},still){
  }
  c.save();
  shape(null,0,75,350,75,278,285,0,285);
- if(atlas.naturalWidth){
+ if(h.escort){
+   c.drawImage(h.portrait,15-drift,45,270,270);
+ }else if(atlas.naturalWidth){
    const w=atlas.naturalWidth/4,H=atlas.naturalHeight/4,x=h.i%4*w,y=Math.floor(h.i/4)*H;
    const size=still?307:305+Math.floor(tick/5);
    c.drawImage(atlas,x+3,y+3,w-6,H-6,7-drift,Math.round(179-size*.493),size,size);

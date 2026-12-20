@@ -1,0 +1,143 @@
+(() => {
+'use strict';
+const {pick}=I18n;
+const number=n=>String(n).padStart(2,'0');
+const button=(key,label,cls='',attrs='')=>'<button class="'+cls+'" data-fly="'+key+'" '+attrs+'>'+label+'</button>';
+function crew(v){
+ const r=v.route;
+ const cards=r.members.map(id=>{
+  const h=v.hero(id),order=v.temp.indexOf(id),locked=!v.owned.includes(id);
+  const state=locked?pick('尚未招募','Locked'):order<0?pick('候补','Reserve'):number(order+1);
+  return button('add'+h.i,
+   v.portrait(h.i)+'<span>'+h.name+'</span><small>'+(locked?icon('lock'):'')+state+'</small>',
+   'd-fighter'+(locked?' unclaimed':''),'style="--accent:'+h.color+'" aria-pressed="'+(order>=0)+'" '+
+    (locked||order<0&&v.temp.length===3?'disabled':''));
+ }).join('');
+ return '<p>'+r.ship+'　·　'+pick('仅限本阵营，最多三人接力。队员代替当事人复演战斗，舰长负责通讯。','Pick up to three allies to reenact the fights. Your captain stays on comms.')+'</p>'+
+ '<div class="d-crew" style="--count:'+r.members.length+'">'+cards+'</div>'+
+ '<div class="v-order">'+(v.temp.map(id=>v.hero(id).name).join('  ›  ')||pick('请选择首发成员','Choose a starter'))+'</div>'+
+ (r.captain==='seer'?'<p class="d-avatar">'+pick('为复现失踪期间的战斗，X 使用方舟意识芯片里的格斗投影出战。','The Ark chip projects X in battle to replay events during his disappearance.')+'</p>':'')+
+ '<div class="d-actions">'+button('packs',pick('招募卡包 ','Packs ')+(!v.all?'× '+v.packs:''),'d-secondary')+
+ button('confirm',pick('确认编队','Confirm'),'v-go',v.temp.length?'':'disabled')+'</div>';
+}
+function packs(v){
+ const complete=v.collectionSize===v.cast.length;
+ const local=v.pool.some(id=>v.route.members.includes(id));
+ const rule=v.all?pick('全解锁已开启。可自由体验全部队员与关卡，暂停发放和开启卡包。','All access is on. All fighters and stages are available. Rewards and draws are paused.'):
+  complete?pick('五支舰队已全部招募完毕。切换航线，调整各舰的出战顺序。','All five crews are complete. Choose a ship to set its fighting order.'):
+  pick('远征或单人关卡首通奖励一包。每包随机招募一人，集齐即止。','First clears in Voyage or Arcade earn one pack. Each draw recruits a new fighter.');
+ const buttonText=v.all||complete?pick('查看编队','View crew'):v.packs?pick('开一包','Open pack'):pick('前往任务','To mission');
+ const roster=v.routes.map((r,i)=>{
+  const owned=v.records[i].owned;
+  return '<div class="d-album-row"><span>'+r.ship+'</span>'+r.members.map(id=>{
+   const h=v.hero(id);
+   return '<div title="'+h.name+'" class="d-tile '+(owned.includes(id)?'':v.all?'borrowed':'unclaimed')+'">'+v.portrait(h.i)+(!v.all&&!owned.includes(id)?icon('lock'):'')+'</div>';
+  }).join('')+'<small>'+owned.length+'/'+r.members.length+'</small></div>';
+ }).join('');
+ const details=v.all||complete?'':local?pick('优先招募','First pick')+' · '+v.route.ship:pick('本舰已满，支援其他舰队','Crew full. Recruiting for other ships.');
+ return '<div class="d-store"><div class="d-pouch"><canvas width="96" height="120"></canvas><b>× '+number(v.packs)+'</b></div>'+
+ '<section><h3>'+pick('已招募 ','Recruited ')+v.collectionSize+' / '+v.cast.length+'</h3>'+roster+'</section></div>'+
+ '<p>'+rule+'</p><div class="d-note">'+details+'</div><div class="d-actions">'+
+ button('toggle',v.all?pick('恢复正常进度','Restore progress'):pick('全解锁','Unlock all'),'d-secondary')+
+ button(v.all||complete?'crew':v.packs?'draw':'cancel',buttonText,'v-go')+'</div>';
+}
+function reward(v,card){
+ const {hero:h,index,joined}=card,ship=v.routes[index].ship;
+ return '<div class="d-reveal" style="--accent:'+h.color+'"><div class="d-ticket">'+
+ '<small>'+v.routes[index].name+'</small>'+v.portrait(h.i)+'<strong>'+h.name+'</strong><span>'+h.weapon+'</span></div></div>'+
+ '<p class="d-caption">'+ship+'　·　'+(joined?pick('已加入出战队伍','Added to the squad'):pick('已加入候补，可在编队中替换','In reserve. Edit your squad to deploy.'))+'</p>'+
+ (h.id==='x'?'<p>'+pick('出战的是方舟意识芯片保存的 X 战斗投影。','The Ark chip projects X in combat.')+'</p>':'')+
+ '<div class="d-actions">'+button('packs',pick('返回卡包','Packs'),'d-secondary')+
+ button('join'+index,(v.routeIndex===index?pick('调整编队','Manage crew'):pick('切换至','Go to ')+ship),'v-go')+'</div>';
+}
+function toggle(v){
+ return '<section class="d-free"><h3>'+pick('开启全解锁？','Enable all access?')+'</h3><p>'+
+ pick('可体验全部 16 位角色、35 次远征任务和所有单人关卡。编队仍按阵营分开。','Play all 16 fighters, 35 missions and all Arcade stages. Squads stay within their factions.')+
+ '</p><p>'+pick('体验期间不记录通关和招募。随时回到卡包关闭，即可恢复正常队伍、进度和未开卡包。','Clears and recruitment pause. Turn this off in Packs to restore your saved crews, progress and packs.')+
+ '</p></section><div class="d-actions">'+button('packs',pick('暂不开启','Cancel'),'d-secondary')+button('unlock',pick('确认开启','Enable'),'v-go')+'</div>';
+}
+function open(v,kind,focusKey,card){
+ const heading=kind==='crew'?pick('出战编队','Squad'):kind==='reveal'?pick('招募成功','New recruit'):kind==='toggle'?pick('全解锁','All access'):pick('招募卡包','Recruitment');
+ const el=v.$('.v-chooser');
+ el.setAttribute('aria-label',heading);
+ el.innerHTML='<div class="v-window d-desk"><header><strong>'+heading+'</strong>'+button('cancel','×','','aria-label="'+pick('关闭','Close')+'"')+'</header>'+
+ (kind==='crew'?crew(v):kind==='reveal'?reward(v,card):kind==='toggle'?toggle(v):packs(v))+'</div>';
+ if(kind==='packs')RelicArt.pack(el.querySelector('canvas'),v.routeIndex);
+ const primary=el.querySelector('.d-actions .v-go:enabled');
+ (focusKey&&el.querySelector('[data-fly="'+focusKey+'"]:enabled')||primary||el.querySelector('button:enabled')).focus({preventScroll:true});
+}
+function action(v,key){
+ if(key==='toggle'&&!v.all){open(v,'toggle');return true}
+ if(key==='toggle'||key==='unlock'){
+  v.toggleFree();v.updateUI();open(v,'packs');sound.play('beacon');return true;
+ }
+ if(key==='draw'){
+  const card=v.openPack();
+  if(card){v.pilot=0;v.updateUI();open(v,'reveal',null,card);sound.play('beacon')}
+  return true;
+ }
+ if(key.startsWith('join')){
+  const i=Number(key.slice(4));
+  if(i!==v.routeIndex){v.setCourse(i);v.persist();v.updateUI()}
+  v.choose('crew');return true;
+ }
+ return false;
+}
+window.FleetDesk={open,action};
+
+// The same viewer handles the approach, the debrief and a spoiler-safe replay.
+window.Transmission=class Transmission{
+ constructor(v,mode,show,done){
+  this.v=v;this.mode=mode;this.show=show;this.done=done;
+  const {before,after}=v.chapter;
+  const recap=mode==='review'&&(v.target<v.save.wins||v.all);
+  this.lines=mode==='after'?after:recap?[...before,...after]:before;
+  this.at=0;this.display();
+ }
+ step(delta){
+  if(this.at+delta>=this.lines.length){this.done();return}
+  if(this.at+delta<0)return;
+  this.at+=delta;
+  this.display();
+ }
+ display(){
+  const v=this.v,at=this.at,mode=this.mode;
+  const [id,words]=this.lines[at],captain=v.route.captain;
+  const h=v.hero(id),who=h?.name||(id==='he'?pick('禾婶','Aunt He'):pick('公共频道','Open channel'));
+  const after=mode==='after'||at>=v.chapter.before.length;
+  const right=id!==captain?id:v.boss?(after?'he':'escort'):v.chapter.foe;
+  const art=key=>key==='he'?'<canvas class="d-keeper" width="64" height="64"></canvas>':key==='escort'?'<canvas class="d-machine" width="64" height="64"></canvas>':
+    v.hero(key)?v.portrait(v.hero(key).i):
+    '<div class="d-wave" aria-hidden="true">'+[2,4,3,7,5,11,8,4,6,3,8,4,2].map(n=>'<i style="height:'+n*6+'%"></i>').join('')+'</div>';
+  const tint=h?.color||(id==='he'?'#88eed3':'#ffe196');
+  const btn=(code,txt,cls='',off=false)=>'<button data-action="talk'+code+'" class="'+cls+'" '+(off?'disabled':'')+'>'+txt+'</button>';
+  const final=mode==='review'?pick('返回星图','Back'):after?pick('任务结算','Results'):pick('开始战斗','Fight');
+  const last=at===this.lines.length-1;
+  const station=v.port;
+  const label=after?pick('战后','After'):pick('战前','Before');
+  const phase=v.boss?(after?pick('现在 · 碑原渡口','Now · Ferry landing'):pick('一年前 · 伞柄胶片','Film reel · 1 year ago')):
+   v.target===0&&!after?pick('三年前 · 道口复演','Crossing replay · 3 years ago'):
+   v.route.ship+pick(' · 舰长通讯',' · Captain’s channel');
+  const next=v.ports[v.route.stops[v.target+1]];
+  const goal=after?(next?pick('下一站　','Next stop  ')+next.area+' · '+next.name:pick('航线完成 · 列夫金芯片','Route complete · The Levkin chip')):
+   pick('击败','Defeat ')+v.foe.name+'　/　'+v.chapter.goal;
+  this.show('talk','<article class="d-scene" role="dialog" aria-label="'+station.name+'" style="--com:'+tint+'">'+
+   '<canvas class="d-place" width="320" height="180"></canvas><div class="d-shade"></div>'+
+   '<header><div><small>'+number(v.target+1)+' / 07　'+v.route.title+'</small><h2>'+station.area+' · '+station.name+'</h2><span class="d-period">'+phase+'</span></div>'+
+   btn('Skip',mode==='review'?pick('关闭','Close'):pick('跳过  »','Skip  »'),'d-skip')+'</header>'+
+   '<div class="d-actors"><div class="d-actor '+(id===captain?'speaks':'')+'">'+art(captain)+'</div>'+
+   '<div class="d-actor '+(id!==captain?'speaks':'')+'">'+art(right)+'</div></div>'+
+   '<section class="d-box" aria-live="polite"><div class="d-meta"><b>'+who+'</b><small>'+label+'　'+number(at+1)+' / '+number(this.lines.length)+'</small></div>'+
+   btn('Next',words,'d-speech')+'<footer><div class="d-objective">'+icon('target')+'<span>'+goal+'</span></div>'+
+   btn('Prev','◀','d-prev',!at)+btn('Next',last?final:pick('继续 ▶','Next ▶'),'d-advance')+'</footer></section></article>');
+  const root=document.querySelector('#overlay .d-scene');
+  v.scene(root.querySelector('.d-place'));
+  const machine=root.querySelector('.d-machine');
+  if(machine)RelicArt.machine(machine);
+  const keeper=root.querySelector('.d-keeper');
+  if(keeper)RelicArt.keeper(keeper);
+  root.querySelector('.d-prev').setAttribute('aria-label',pick('上一句','Previous line'));
+  root.querySelector('.d-advance').focus({preventScroll:true});
+ }
+};
+})();

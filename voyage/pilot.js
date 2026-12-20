@@ -40,34 +40,18 @@ function crop(canvas,atlas,index,w,h){
 const text=(el,str)=>{if(el.textContent!==str)el.textContent=str};
 const btn=(key,word,cls='')=>'<button class="'+cls+'" data-fly="'+key+'">'+word+'</button>';
 const canvas=(w,h,cls)=>'<canvas class="'+cls+'" width="'+w+'" height="'+h+'" aria-hidden="true"></canvas>';
-const valid=value=>Number.isInteger(value)&&value>=0;
 const vector={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-class Voyage {
- constructor({root,cast,get,put,portrait,toast,reduce,onDock}){
-  Object.assign(this,{root,cast,get,put,portrait,toast,reduce,onDock},VoyageLog());
-  this.$=s=>root.querySelector(s);
+class Voyage extends VoyageManifest {
+ constructor(options){
+  super(options);
+  this.$=s=>this.root.querySelector(s);
   this.inputs=new Set();
   this.t=0;
   this.stars=Array.from({length:116},()=>[Math.random(),Math.random(),Math.random()]);
-  this.routeIndex=0;
-  let save;
-  try{save=JSON.parse(get('voyage','{}'))}catch{}
-  if(valid(save?.route)&&save.route<this.routes.length)this.routeIndex=save.route;
-  this.saves=this.routes.map((r,i)=>{
-   const slot=save?.records?.[i];
-   const crew=Array.isArray(slot?.crew)?[...new Set(slot.crew.filter(id=>this.hero(id)))].slice(0,3):[];
-   return {wins:valid(slot?.wins)?Math.min(7,slot.wins):0,crew:crew.length?crew:r.crew.slice()};
-  });
   load();
   this.setCourse(this.routeIndex);
  }
- hero(id){return this.cast.find(h=>h.id===id)}
- get route(){return this.routes[this.routeIndex]}
- get save(){return this.saves[this.routeIndex]}
- get port(){return this.ports[this.route.stops[this.target]]}
- get at(){return this.route.stops[this.target]}
- get active(){return this.save.crew[this.pilot]}
- persist(){this.put('voyage',JSON.stringify({route:this.routeIndex,records:this.saves}))}
+ scene(el){crop(el,'grounds',this.at,320,180)}
  setCourse(i){
   this.routeIndex=(i+this.routes.length)%this.routes.length;
   this.target=Math.min(last,this.save.wins);
@@ -89,6 +73,8 @@ class Voyage {
      </div>
      <div class="v-line">
        <div class="v-squad"></div>
+       ${btn('packs','','v-packs')}
+       ${btn('review',icon('book')+pick('剧情','Story'),'v-review')}
        <div class="v-chapters"></div>
      </div>
      <div class="v-bottom">
@@ -127,14 +113,16 @@ class Voyage {
   this.root.style.setProperty('--tint',hues[this.routeIndex]);
   text(this.$('.v-title strong'),r.name+' · '+r.ship);
   text(this.$('.v-title small'),pad(this.routeIndex)+' / 05　'+r.title+' ▾');
-  this.$('.v-squad').innerHTML=btn('crew',rec.crew.map(id=>this.portrait(this.hero(id).i)).join('')+'<b>'+pick('编队','Crew')+' ＋</b>');
+  this.$('.v-squad').innerHTML=btn('crew',this.crew.map(id=>this.portrait(this.hero(id).i)).join('')+'<b>'+pick('编队','Crew')+' ＋</b>');
+  this.$('.v-packs').innerHTML=icon('flag')+(this.all?pick('全解锁','All on'):pick('卡包 ','Packs ')+'<b>'+this.packs+'</b>');
+  this.$('.v-packs').classList.toggle('bright',this.packs>0||this.all);
   this.$('.v-chapters').innerHTML=r.stops.map((k,i)=>{
    const label=pad(i)+' '+this.ports[k].name;
-   return '<button data-fly="nav'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(this.target===i)+'" class="'+(i<rec.wins?'v-won':'')+'" '+(i>rec.wins?'disabled':'')+'>'+pad(i)+'</button>';
+   return '<button data-fly="nav'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(this.target===i)+'" class="'+(i<rec.wins?'v-won':'')+'" '+(i>this.limit?'disabled':'')+'>'+pad(i)+'</button>';
   }).join('');
   text(this.$('.v-report small'),pad(this.target)+' / 07　'+p.area);
   text(this.$('.v-report strong'),p.name);
-  text(this.$('.v-report div'),r.notes[this.target]);
+  text(this.$('.v-report div'),this.chapter.goal);
   crop(this.$('.v-scene'),'grounds',this.at,320,180);
   this.inRange=false;
   this.feedback();
@@ -155,48 +143,39 @@ class Voyage {
   el.hidden=false;
   this.$('.v-hud').inert=true;
   el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-  this.temp=this.save.crew.slice();
-  const crew=kind==='crew';
-  el.innerHTML='<div class="v-window"><header><strong>'+(crew?pick('编队','Crew'):pick('选择航线','Choose a route'))+'</strong>'+btn('cancel','×')+'</header>'+
-  (crew?'<p>'+pick('按选择顺序出战。点击队员可移除，最多三人。','Pick up to three fighters in relay order. Tap again to remove.')+'</p><div class="v-roster"></div><div class="v-order"></div><div class="v-edit-actions">'+btn('reset',pick('推荐队伍','Preset'))+btn('confirm',pick('确认编队','Confirm'),'v-go')+'</div>':
+  this.temp=this.crew.slice();
+  if(kind==='packs'||kind==='crew'){FleetDesk.open(this,kind);return}
+  el.innerHTML='<div class="v-window"><header><strong>'+pick('选择航线','Choose a route')+'</strong>'+btn('cancel','×')+'</header>'+
    '<div class="v-routes">'+this.routes.map((r,i)=>
-    btn('course'+i,canvas(64,48,'')+'<span>'+r.name+' · '+r.ship+'<small>'+r.title+'</small></span><em>'+this.saves[i].wins+' / 7</em>',i===this.routeIndex?'current':'')).join('')+'</div>')+'</div>';
-  if(crew)this.crewGrid();
-  else this.paintShips();
+    btn('course'+i,canvas(64,48,'')+'<span>'+r.name+' · '+r.ship+'<small>'+r.title+'</small></span><em>'+this.records[i].wins+' / 7</em>',i===this.routeIndex?'current':'')).join('')+'</div></div>';
+  this.paintShips();
   el.setAttribute('aria-label',el.querySelector('header strong').textContent);
   el.querySelector('header button').setAttribute('aria-label',pick('关闭','Close'));
-  el.querySelector(crew?'.v-edit-actions .v-go':'.current').focus({preventScroll:true});
+  el.querySelector('.current').focus({preventScroll:true});
  }
  paintShips(){this.root.querySelectorAll('.v-routes canvas').forEach((el,i)=>crop(el,'ships',i,64,48))}
- crewGrid(){
-  const grid=this.$('.v-roster');
-  const active=document.activeElement?.dataset.fly;
-  grid.innerHTML=this.cast.map(h=>{
-   const i=this.temp.indexOf(h.id);
-   return '<button data-fly="add'+h.i+'" title="'+h.name+'" aria-label="'+h.name+'" aria-pressed="'+(i>=0)+'" '+(i<0&&this.temp.length>=3?'disabled':'')+'>'+this.portrait(h.i)+(i>=0?'<b>'+(i+1)+'</b>':'')+'</button>';
-  }).join('');
-  if(active)grid.querySelector('[data-fly="'+active+'"]')?.focus({preventScroll:true});
-  text(this.$('.v-order'),this.temp.map(id=>this.hero(id).name).join('  ›  ')||pick('请选择首发成员','Select the first fighter'));
-  this.$('[data-fly=confirm]').disabled=!this.temp.length;
- }
  cancel(){
+  const kind=this.editing;
   this.$('.v-chooser').hidden=true;this.$('.v-chooser').replaceChildren();
   this.$('.v-hud').inert=false;
   this.editing=false;
+  if(kind)this.$('[data-fly='+kind+']')?.focus({preventScroll:true});
  }
  action(key){
   if(this.docking)return;
-  if(key==='crew'||key==='select'){sound.play('select');this.choose(key);return}
+  if(key==='review'){this.release();this.onReview();return}
+  if(key==='packs'||key==='crew'||key==='select'){sound.play('select');this.choose(key);return}
   if(key==='cancel'){this.cancel();this.feedback();return}
-  if(key==='reset'){this.temp=this.route.crew.slice();this.crewGrid();return}
+  if(FleetDesk.action(this,key))return;
   if(key==='confirm'){
-   if(this.temp.length){this.save.crew=this.temp.slice();this.pilot=0;this.persist();this.cancel();this.updateUI();sound.play('select')}
+   if(this.temp.length){this.crew=this.temp;this.pilot=0;this.persist();this.cancel();this.updateUI();sound.play('select')}
    return;
   }
   if(key.startsWith('add')){
    const id=this.cast[+key.slice(3)].id,j=this.temp.indexOf(id);
+   if(!this.owned.includes(id))return;
    if(j>=0)this.temp.splice(j,1);else if(this.temp.length<3)this.temp.push(id);
-   sound.play('move');this.crewGrid();return;
+   sound.play('move');FleetDesk.open(this,'crew',key);return;
   }
   if(key==='prev'||key==='next'||key.startsWith('course')){
    this.cancel();this.release();
@@ -211,7 +190,8 @@ class Voyage {
   }
  }
  navigate(i){
-  if(i>this.save.wins){this.toast(pick('先完成上一站','Clear the previous stop first'));return}
+  if(this.resetPosition&&this.ctx)this.resize();
+  if(i>this.limit){this.toast(pick('先完成上一站','Clear the previous stop first'));return}
   this.release();
   if(i!==this.target){this.target=i;this.bonus=false;this.updateUI()}
   this.auto=true;this.goal=this.nodes[i];this.feedback();sound.play('flightThrust');
@@ -256,7 +236,7 @@ class Voyage {
    if(code!=='Space'&&document.activeElement.matches('button:focus-visible'))return false;
    this.action('engage');return true;
   }
-  const key={KeyQ:'prev',KeyE:'next',KeyC:'crew',KeyR:'select'}[code];
+  const key={KeyQ:'prev',KeyE:'next',KeyC:'crew',KeyR:'select',KeyB:'packs',KeyT:'review'}[code];
   if(key){this.action(key);return true}
   return false;
  }
@@ -266,9 +246,6 @@ class Voyage {
   this.$('.v-landing').hidden=false;
   this.root.classList.add('docking');
   sound.play('dock');
- }
- finish(){
-  this.save.wins=Math.max(this.save.wins,this.target+1);this.persist();
  }
  advance(){this.target=Math.min(last,this.target+1);this.pilot=0;this.bonus=false}
  // Cruise and manual flight share the same limits and acceleration.
@@ -324,7 +301,7 @@ class Voyage {
  }
  bound(s){
   const edge=this.radius*.66;
-  const min=-1.18*this.step,max=(Math.min(last,this.save.wins+1)+.52)*this.step;
+  const min=-1.18*this.step,max=(Math.min(last,this.limit+1)+.52)*this.step;
   s.x=clamp(this.vertical?edge:min,s.x,this.vertical?this.span-edge:max);
   s.y=clamp(this.vertical?-max:edge,s.y,this.vertical?-min:this.span-edge);
   return s;
@@ -448,7 +425,7 @@ class Voyage {
    const {x,y}=screen(node);
    if(x<-r-10||x>w+r+10||y<-r-10||y>h+r+10)continue;
    if(!this.visible(i))continue;
-   const active=i===this.target,done=i<this.save.wins,locked=i>this.save.wins;
+   const active=i===this.target,done=i<this.save.wins,locked=i>this.limit;
    const R=active?r:r*.76,size=active?r*1.9:r*1.32;
    const col=active?(this.inRange?'#75ffdd':'#ffd366'):done?'#73ebd7':'#8294c1';
    if(active){

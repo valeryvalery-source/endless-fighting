@@ -5,7 +5,7 @@ const $$=s=>[...document.querySelectorAll(s)];
 const game=$('#game'), menu=$('#menu'), overlay=$('#overlay'), arena=$('#arena'), ctx=arena.getContext('2d');
 const {t:tr,pick}=I18n;
 let heroes=I18n.cast;
-let {stages,alternateStories,factionNotes}=campaignText();
+let {stages,factionNotes}=campaignText();
 const rosterCols=4;
 const previewStage={pan:0,zoe:2,river:2,sample:3,jessie:1,lee:0,nikolaos:3,scarlett7:4,x:5,yang:4,
  leo:0,tony:2,seer:5,leoni:3,lily:1,james:4};
@@ -28,7 +28,7 @@ const campusArt=new Image();
 campusArt.src='campus.webp?v=ac2de';
 // Custom matches keep the same stages and scoring with either kind of opponent.
 let cpuOpponent=false;
-let station=null,voyage=null;
+let station=null,voyage=null,transmission=null;
 const flightRoot=$('#voyage');
 const training=()=>!!station&&!theater;
 const localDuel=()=>versus&&!cpuOpponent;
@@ -174,9 +174,18 @@ function demo(t){
   }
  }
 }
+const fleet=()=>new VoyageManifest({cast:heroes,get,put});
+function recruitsFor(h){
+ const route=faction(h);
+ action('voyage');
+ voyage.action('course'+route);
+ voyage.choose('packs');
+}
 function roster(){
  const book=page==='archive',duo=versus&&!book,h=heroes[selected[0]];
  const current=heroes[selected[duo?active:0]],index=faction(current);
+ const record=duo||station?null:fleet();
+ const pending=record&&!record.unlocked(h.id);
  menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?tr('英雄图鉴'):station?tr('修炼空间站'):tr('选择英雄'))+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
  (duo?playerCard(h,0):portraitCard(h))+'<div class="pick-center">'+
  (duo?'<div class="tabs">'+tag('player0','1P WASD',active?'':'active')+
@@ -184,11 +193,12 @@ function roster(){
  tag('cpu',tr('电脑 V'),active&&cpuOpponent?'active':'')+'</div>':'')+
  '<div class="grid" style="--columns:'+rosterCols+'">'+heroes.map(({i,name,id,color})=>{
   const first=selected[0]===i,second=duo&&selected[1]===i;
-  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+'" aria-label="'+name+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+'">'+portrait(i)+
-  (first&&!book?'<b>1P</b>':'')+(second?'<b class="second">'+sideName(1)+'</b>':'')+'</button>';
+  const locked=!book&&record&&!record.unlocked(id);
+  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+(locked?' recruit-locked':'')+'" aria-label="'+name+(locked?pick(' 未招募',' Locked'):'')+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+'">'+portrait(i)+
+  (locked?'<b>'+icon('lock')+'</b>':first&&!book?'<b>1P</b>':'')+(second?'<b class="second">'+sideName(1)+'</b>':'')+'</button>';
  }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,tr(label),guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
  (duo?playerCard(heroes[selected[1]],1):soloDetail(h,book))+
- '</div><div class="foot">'+(book?tag('playHero',tr('使用该英雄闯关'),'primary'):tag('pick',(station?tr('进入木桩修炼'):duo?tr('选择场地'):tr('选择关卡'))+' '+icon('next'),'primary'))+'</div></div>';
+ '</div><div class="foot">'+(pending?tag('recruit',icon('lock')+pick(' 招募卡包',' Recruit'),'primary'):book?tag('playHero',tr('使用该英雄闯关'),'primary'):tag('pick',(station?tr('进入木桩修炼'):duo?tr('选择场地'):tr('选择关卡'))+' '+icon('next'),'primary'))+'</div></div>';
  const now=performance.now();
  demos=$$('.demo').map(canvas=>{
   const hero=heroes[+canvas.dataset.i],p=+canvas.dataset.p;
@@ -206,8 +216,7 @@ function pickHero(i,p=active){
  if(!muted)speakerTimer=setTimeout(()=>opening.speak(heroes[i].id,muted),150);
 }
 function opponent(s){
- const foe=stages[s][1];
- return foe===selected[0]?[2,3,0,3,2,0,14][s]:foe;
+ return campaignMatch(heroes[selected[0]],s,heroes).index;
 }
 function openGuide(p,fromPause=false,ruler=fromPause&&duel.fighters[p].rulerMode,route=fromPause&&station?station.route:0){
  const h=fromPause?team[p]:heroes[selected[p]],base=guide(h),g=ruler?base.ruler:base;
@@ -307,10 +316,11 @@ function featureHero(i,audible=false){
  if(audible)opening.speak(h.id,muted);
 }
 function homeFrame(t){
+ if(!reduceMotion)coverFrame(t);
  if(!attract||(!reduceMotion&&t-leadAt>=4750))featureHero(attract?lead+1:lead);
  attract.render(reduceMotion?0:(t-leadAt)*.06);
 }
-const stageAvailable=i=>!!stages[i]&&(versus||i===campusStage||i<=unlocked);
+const stageAvailable=i=>!!stages[i]&&(versus||i===campusStage||i<=unlocked||VoyageManifest.free(get));
 function chooseStage(i){
  if(!stageAvailable(i))return;
  if(i===campusStage&&stage!==i)campusFrom=stage;
@@ -330,7 +340,7 @@ function moveStage(dir){
 }
 function stageMenu(){
  const campus=stage===campusStage;
- const story=selected[0]===stages[stage][1]?alternateStories[stage]:stages[stage][2];
+ const story=versus?'':campaignMatch(heroes[selected[0]],stage,heroes).story;
  menu.innerHTML='<div class="screen routes"><h2>'+(versus?tr('选择场地'):tr('关卡模式'))+'</h2>'+
  '<div class="stage-grid">'+stages.map(([name],i)=>{
  const locked=!stageAvailable(i),special=i===campusStage;
@@ -351,7 +361,7 @@ function stageMenu(){
 }
 function showModal(type,content){
  modal=type;overlay.hidden=false;overlay.innerHTML='<div class="panel '+type+'">'+content+'</div>';
- for(let item of [menu,$('#battle'),$('#home'),backBtn,$('#toolbar')])item.inert=true;
+ for(let item of [menu,$('#battle'),$('#home'),flightRoot,backBtn,$('#toolbar')])item.inert=true;
  const focus=overlay.querySelector('button');if(focus)focus.focus({preventScroll:true});
 }
 let disc=0,playing=false;
@@ -381,7 +391,7 @@ function selectDisc(index,start=true){
 }
 function hideModal(){
  overlay.hidden=true;modal='';overlay.innerHTML='';
- for(let item of [menu,$('#battle'),$('#home'),backBtn,$('#toolbar')])item.inert=false;
+ for(let item of [menu,$('#battle'),$('#home'),flightRoot,backBtn,$('#toolbar')])item.inert=false;
 }
 function openDojo(p,ruler=page==='battle'&&duel.fighters[p].rulerMode){
  const h=page==='battle'?team[p]:heroes[selected[p]];
@@ -484,7 +494,12 @@ function pause(){
 function resume(){
  hideModal();clearInputs();sound.scene('battle');last=performance.now();acc=0;
 }
+function talk(mode,next){
+ const done=()=>{transmission=null;hideModal();next()};
+ transmission=new Transmission(voyage,mode,showModal,done);
+}
 function back(){
+ if(transmission){transmission.done();return}
  if(modal==='jukebox'){
   sound.scene('menu');sound.enable(!muted);hideModal();featureHero(lead);return;
  }
@@ -507,6 +522,11 @@ function back(){
 }
 function action(a){
  sound.unlock();
+ if(transmission){
+  if(a==='talkSkip')transmission.done();
+  else if(a==='talkNext'||a==='talkPrev'){sound.play('move');transmission.step(a==='talkNext'?1:-1)}
+  return;
+ }
  if(a==='tracks'){showMusic();return}
  if(modal==='jukebox'&&a!=='close'&&a!=='back'){
    if(a.startsWith('disc'))selectDisc(+a.slice(4));
@@ -517,7 +537,7 @@ function action(a){
  if(a==='language'&&page==='home'){
    I18n.toggle();
    heroes=I18n.cast;
-   ({stages,alternateStories,factionNotes}=campaignText());
+   ({stages,factionNotes}=campaignText());
    labels=controlLabels();
    setSound();updateFullscreen();
    opening.stop();featureHero(lead);sound.play('select');
@@ -576,18 +596,28 @@ function action(a){
  case 'readBio':case 'bioPrev':case 'bioNext':readBio(a==='readBio'?0:a==='bioNext'?1:-1);break;
  case 'voyage':
   station=null;versus=false;cpuOpponent=false;active=0;
-  voyage=new Voyage({root:flightRoot,cast:heroes,get,put,portrait,toast,reduce:reduceMotion,onDock:()=>startMatch()});
+  voyage=new Voyage({root:flightRoot,cast:heroes,get,put,portrait,toast,reduce:reduceMotion,onDock:()=>talk('before',()=>startMatch()),
+   onReview:()=>talk('review',()=>flightRoot.querySelector('.v-review').focus({preventScroll:true}))});
   to('voyage');break;
  case 'chart':to('voyage');break;
  case 'sail':voyage.advance();to('voyage');break;
+ case 'collect':voyage.advance();to('voyage');voyage.choose('packs');break;
  case 'story':case 'versus':case 'station':
   station=a==='station'?{}:null;
   versus=a==='versus';cpuOpponent=false;active=0;
   if(versus&&selected[1]===selected[0])selected[1]=(selected[0]+1)%heroes.length;
+  if(a==='story'){
+   const progress=fleet(),h=heroes[selected[0]];
+   if(!progress.unlocked(h.id))selected[0]=progress.hero(progress.routes[faction(h)].captain).i;
+  }
   stage=versus?2:Math.min(5,unlocked);to('roster');break;
  case 'archive':active=0;to('archive');break;
- case 'playHero':versus=false;active=0;stage=Math.min(5,unlocked);to('stages');break;
- case 'pick':if(station)startMatch();else to('stages');break;
+ case 'recruit':recruitsFor(heroes[selected[0]]);break;
+ case 'playHero':case 'pick':
+  if(station){startMatch();break}
+  if(a==='playHero'){versus=false;active=0;stage=Math.min(5,unlocked)}
+  if(!versus&&!fleet().unlocked(heroes[selected[0]].id)){recruitsFor(heroes[selected[0]]);break}
+  to('stages');break;
  case 'pinCombo':
   station.link=lab.link;station.route=Math.max(0,lab.idx);station.ruler=!lab.link&&lab.ruler;lab=null;station.fromField=false;
   station.completed=0;station.far=false;station.guard=false;
@@ -656,6 +686,12 @@ document.addEventListener('keydown',e=>{
  sound.unlock();
  if(code==='Escape'||(code==='KeyP'&&page==='battle')){
   e.preventDefault();back();return;
+ }
+ if(transmission){
+  if(['ArrowRight','ArrowLeft','KeyD','KeyA'].includes(code)||isEnter&&!document.activeElement?.matches('#overlay button')){
+   e.preventDefault();action(code==='ArrowLeft'||code==='KeyA'?'talkPrev':'talkNext');
+  }
+  return;
  }
  if(page==='voyage'){
   if(voyage.key(e))e.preventDefault();
@@ -878,11 +914,15 @@ function startMatch(relayHP=0){
  if(voyage){
   if(!relayHP)voyage.pilot=0;
   stage=voyage.port.terrain;
-  team=[voyage.hero(voyage.active),voyage.hero(voyage.port.foe)];
+  team=[voyage.hero(voyage.active),voyage.foe];
  }else{
   team=[heroes[selected[0]]];
   if(station)station={far:false,guard:false,route:0};
-  else team.push(heroes[versus?selected[1]:opponent(stage)]);
+  else{
+   const foe=heroes[versus?selected[1]:opponent(stage)];
+   team.push(!versus&&stage===5&&foe.id==='x'?
+    {...foe,escort:true,name:pick('防卫机器人','Pod Sentry'),line:pick('舱门已封锁。','Hatch secured.'),color:'#ff6557'}:foe);
+  }
  }
  to('battle');sound.play('start');
  touch.className=localDuel()?'two':'one';touch.innerHTML=makePad(0)+(localDuel()?makePad(1):'');
@@ -988,6 +1028,7 @@ function beginRound(relayHP=0){
  }else{
    const aiLevel=voyage?Math.min(6,1+voyage.target):theater||localDuel()?0:versus||stage===campusStage?3:stage+1;
    duel=new Duel(team[0].id,team[1].id,aiLevel,theater?-1:stage);
+   if(team[1].escort)duel.fighters[1].escort=true;
    if(!theater)duel.enablePlatforms();
    if(voyage){
     if(relayHP)duel.fighters[1].hp=relayHP;
@@ -996,20 +1037,24 @@ function beginRound(relayHP=0){
    fx=new BattleFX(team.map(h=>h.color));
    duel.fighters[1].mirror=team[0]===team[1];
  }
- clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion&&!voyage?118+faceOff:118);shake=flash=zoom=panOffset=0;takes=[];
+ clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion&&!voyage&&!team[1]?.escort?118+faceOff:118);shake=flash=zoom=panOffset=0;takes=[];
  callout=[0,0];shout=['',''];trail=[1,1];
  last=performance.now();acc=0;
  impacts=[];cameraScale=1;
  sound.scene('battle',team[theater?.p||0].id,theater?null:team[1]?.id);
- $('#hud').innerHTML=team.map((h,p)=>'<div class="status side'+p+'">'+portrait(h.i)+
+ $('#hud').innerHTML=team.map((h,p)=>'<div class="status side'+p+'">'+(h.escort?'<canvas width="64" height="64" class="face v-unit"></canvas>':portrait(h.i))+
  '<div class="meters"><div class="name"><b>'+sideName(p)+'</b> '+h.name+
  (guide(h).power?'<span class="power-name"></span>':'')+
  (versus?'<span class="wins">'+[0,1].map(n=>'<s class="'+(score[p]>n?'lit':'')+'"></s>').join('')+'</span>':'')+'</div>'+
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
  '<div class="combo"></div><div class="move"></div></div>').join('')+
- (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(voyage?digits(voyage.target+1)+' / 07　'+voyage.port.name+'　'+pick('队员 ','Crew ')+(voyage.pilot+1)+'/'+voyage.save.crew.length:(versus?pick('第 '+round+' 局','Round '+round):stage===campusStage?tr('支线'):pick('第 '+(stage+1)+' 关','Stage '+(stage+1)))+'　'+stages[stage][0])+'</div>'+
+ (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(voyage?digits(voyage.target+1)+' / 07　'+voyage.port.name+'　'+pick('队员 ','Crew ')+(voyage.pilot+1)+'/'+voyage.crew.length:(versus?pick('第 '+round+' 局','Round '+round):stage===campusStage?tr('支线'):pick('第 '+(stage+1)+' 关','Stage '+(stage+1)))+'　'+stages[stage][0])+'</div>'+
  '<button class="pause-btn" data-action="pause" aria-label="'+tr('暂停')+'">'+icon('pause')+'</button>');
+ if(team[1]?.escort){
+   team[1].portrait=$('#hud .v-unit');
+   RelicArt.machine(team[1].portrait);
+ }
  huds=$$('.status').map((el,p)=>{
    if(team[p].id==='sample'){
      const face=el.querySelector('.face');
@@ -1141,7 +1186,7 @@ function eventFX(e){
 function simulate(){
  if(takes.length){
    const shot=takes[0];
-   if(++shot.t===SuperArts.cue)sound.phrase(shot.h,SuperArts.lines[shot.h.id],true);
+   if(++shot.t===SuperArts.cue)sound.phrase(shot.h,shot.h.escort?shot.h.line:SuperArts.lines[shot.h.id],true);
    if(shot.t>=SuperArts.lengthFor(shot.h)){
      takes.shift();zoom=14;focusX=duel.fighters[shot.p].x;
    }
@@ -1205,19 +1250,27 @@ function simulate(){
 }
 function finishVoyage(){
  const win=duel.winner===0;
- if(duel.winner===1&&voyage.pilot+1<voyage.save.crew.length){
+ if(duel.winner===1&&voyage.pilot+1<voyage.crew.length){
   voyage.pilot++;
   startMatch(Math.max(1,duel.fighters[1].hp));
   return;
  }
- const completed=win&&voyage.target===voyage.route.stops.length-1;
- if(win)voyage.finish();
+ const pack=win&&voyage.finish();
  sound.play(win?'win':'lose');
+ if(win)talk('after',()=>expeditionResult(true,pack));
+ else expeditionResult(false,false);
+}
+function expeditionResult(win,pack){
+ const completed=win&&voyage.target===voyage.route.stops.length-1;
  const title=completed?pick('远征完成','Voyage complete'):win?tr('关卡胜利'):duel.winner<0?tr('平局'):tr('挑战失败');
- const report=completed?voyage.route.end:win?voyage.route.notes[voyage.target]:voyage.port.name+' · '+team[1].name;
- const onward=win&&!completed?tag('sail',pick('继续航行 ','Set course ')+icon('next'),'primary'):'';
- showModal('result','<h2>'+title+'</h2>'+portrait(team[0].i,'medal')+'<p>'+report+'</p>'+onward+
-  tag('chart',pick('返回星图','Star chart'),completed?'primary':'')+
+ const next=voyage.ports[voyage.route.stops[voyage.target+1]];
+ const report=!win?voyage.port.name+' · '+team[1].name:completed?
+  voyage.route.title+'　07 / 07':pick('下一站　','Next stop  ')+next.area+' · '+next.name;
+ const onward=win&&!completed?tag('sail',pick('继续航行 ','Set course ')+icon('next'),pack?'':'primary'):'';
+ const prize=pack?tag('collect',pick('首通奖励 · 开卡包','First clear · Open pack'),'primary'):
+  voyage.all?'<small>'+pick('全解锁体验中 · 不写入进度','All access · Progress paused')+'</small>':'';
+ showModal('result','<h2>'+title+'</h2>'+portrait(team[0].i,'medal')+'<p>'+report+'</p>'+prize+onward+
+  tag('chart',pick('返回星图','Star chart'),completed&&!pack?'primary':'')+
   tag('restart',win?tr('再战一场'):tr('再试一次'),!win?'primary':'')+tag('home',tr('返回主菜单')));
  if(!win)overlay.querySelector('[data-action=restart]').focus({preventScroll:true});
 }
@@ -1227,17 +1280,20 @@ function finishRound(){
  const win=duel.winner===0, draw=duel.winner===-1, clear=!versus&&win&&stage===5;
  const campus=!versus&&stage===campusStage;
  const star=team[versus?duel.winner:0];
- if(campus&&win){
+ const previous=!versus&&win?fleet().packs:0;
+ if(campus&&win&&!VoyageManifest.free(get)){
    campusCleared=true;put('campusCleared','1');
- }else if(!versus&&win){
+ }else if(!versus&&win&&!VoyageManifest.free(get)){
    unlocked=Math.max(unlocked,stage+1);put('cleared',unlocked);
  }
  sound.play(localDuel()||win?'win':'lose');
  const title=versus?sideName(duel.winner)+pick(' 获胜',' wins'):clear?tr('挑战通关'):draw?tr('平局'):campus&&win?tr('支线完成'):win?tr('关卡胜利'):tr('挑战失败');
  let message=versus?team[0].name+'　'+score.join(' : ')+'　'+team[1].name:
   clear?pick('救生舱的外锁卡住了。潘正要动手切割，佐伊叫他等等。她在舱门上敲了两下。几秒后，里面回了一声。','The lock has jammed. Zoe stops Pan before he cuts it open. She knocks twice. After a long pause, a single knock comes from inside.'):campus&&win?pick('同一支箭，两台计时器的读数相差两秒。杰西卡把实验记录发给了斯佳丽。','One arrow. Two readings, exactly two seconds apart. Jessica sends the results to Scarlett.'):
-  win?pick('已解锁　','Unlocked  ')+stages[stage+1][0]:stages[stage][0]+'　·　'+team[1].name;
+  win?(VoyageManifest.free(get)?pick('下一关　','Next  '):pick('已解锁　','Unlocked  '))+stages[stage+1][0]:stages[stage][0]+'　·　'+team[1].name;
+ const award=!versus&&win&&fleet().packs>previous;
  showModal('result','<h2>'+title+'</h2>'+portrait(star.i,'medal')+'<p>'+message+'</p>'+
+ (award?tag('recruit',pick('首通奖励 · 开卡包','First clear · Open pack')):'')+
  (versus||campus||clear||!win?tag('restart',!versus&&!win?tr('再试一次'):tr('再战一场'),'primary'):tag('next',pick('下一关 ','Next stage ')+icon('next'),'primary'))+
  tag('stages',versus?tr('更换场地'):tr('选择关卡'))+tag('roster',tr('重选英雄'))+tag('home',tr('返回主菜单')));
 }
@@ -1437,7 +1493,7 @@ function drawBattle(){
  const order=training()||(duel.fighters[0].carry?.kind==='fighter'||duel.fighters[1].hauled)?[1,0]:[0,1];
  order.forEach(p=>{
   const f=duel.fighters[p];
-  if(entering&&(!voyage||p!==0)){
+  if(entering&&!f.escort&&(!voyage||p!==0)){
     opening.entry(ctx,team[p],f,118-delay);return;
   }
   const x=Math.round(f.x),y=Math.round(f.y);
@@ -1473,7 +1529,7 @@ function frame(t){
  if(modal==='dojo'&&dojo){dojo.frame(t,input,taps);}
  if(modal==='faction')drawSeals(t);
  if(page==='home'&&!modal)homeFrame(t);
- if(page==='voyage')voyage.tick(t,Math.max(0,t-last));
+ if(page==='voyage'&&!modal)voyage.tick(t,Math.max(0,t-last));
  if((page==='roster'||page==='archive')&&!modal)demo(t);
  if(page==='battle'&&!modal){
    acc+=Math.max(0,Math.min(125,t-last));
