@@ -5,10 +5,13 @@ const atlas=new Image();
 atlas.src='overdrive.webp';
 const pistol=new Image();
 pistol.src='sample-pistol.webp';
+const shears=new Image();
+shears.src='yang.webp';
 const lines={
  pan:'惊了。', zoe:'就连光也别想逃。', river:'册那娘个文笔！',
  sample:'列欧尼...我会把你当拖把在地上拖一圈！', jessie:'每扇门，都是靶心。', lee:'你该健身了，弱鸡。',
- nikolaos:'伤员交给我，趴下！', scarlett7:'群星，该转向了。', x:'你已经输过一次了。'
+ nikolaos:'伤员交给我，趴下！', scarlett7:'群星，该转向了。', x:'你已经输过一次了。',
+ yang:'月亮落下之前，剪断一切。'
 };
 const duration=86, cue=13;
 const lengthFor=h=>Math.max(duration,40+4*lines[h.id].length);
@@ -58,11 +61,11 @@ function draw(c,{h,p,t},still){
  }
  c.save();
  shape(null,0,75,350,75,278,285,0,285);
- const custom=h.id==='sample'&&pistol.naturalWidth;
- const sheet=custom?pistol:atlas;
+ const sheet=h.id==='yang'?shears:h.id==='sample'&&pistol.naturalWidth?pistol:atlas;
  if(sheet.naturalWidth){
-   const w=sheet.naturalWidth/(custom?2:3),H=sheet.naturalHeight/(custom?1:3);
-   const x=custom?w:h.i%3*w,y=custom?0:Math.floor(h.i/3)*H;
+   let w=sheet.naturalWidth,H=sheet.naturalHeight,x=0,y=0;
+   if(sheet===atlas){w/=3;H/=3;x=h.i%3*w;y=Math.floor(h.i/3)*H}
+   if(sheet===pistol){w/=2;x=w}
    const size=still?307:305+Math.floor(tick/5);
    c.drawImage(sheet,x+3,y+3,w-6,H-6,7-drift,Math.round(179-size*.493),size,size);
  }

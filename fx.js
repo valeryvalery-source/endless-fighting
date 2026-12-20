@@ -232,10 +232,10 @@
   // Signature attacks read the simulation clock. A paused game or a preview
   // stepped by a single frame will always render the same phase of a move.
   const ink='#08071d',violet='#7f37ff',rose='#ff3188',ember='#ff3821';
-  const aqua='#20fcd0',mint='#b7ff5c',indigo='#2245dd';
+  const aqua='#20fcd0',mint='#b7ff5c',indigo='#2245dd',crimson='#ff3863';
   const colors={
     pan:cyan,zoe:'#ff5dff',river:'#ffba26',sample:'#ef87ff',lee:aqua,
-    nikolaos:mint,scarlett7:'#fff244',jessie:'#57efff',x:'#828bff'
+    nikolaos:mint,scarlett7:'#fff244',jessie:'#57efff',x:'#828bff',yang:'#9bbdff'
   };
   function pulse(t,start,end,edge=5) {
     return clamp(min(t-start,end-t)/edge);
@@ -729,6 +729,10 @@
     if(id==='x') {
       fracture(c,r-17,0,-.97,47+26*a,8*(1-k),rose);
       for(let i=-2;i<=2;i++)box(c,r-24+7*i,i*11-33*a,21,3,cyan);
+    } else if(id==='yang') {
+      crescent(c,8,0,r-9,h,1.6,-3.13,9,k,col,white);
+      crescent(c,15,0,r-22,h+8,1.42,-2.97,5,k,crimson,white);
+      star(c,r-19,26-70*a,7,10,white);
     } else if(id==='zoe'||id==='scarlett7') {
       for(let j=0;j<3;j++) {
         const x=r-17,y=24-65*((k+j/3)%1),w=26-j*3;
@@ -774,6 +778,58 @@
     arc(c,0,35,39,7,color,0,TAU,2);
   }
 
+  function moonGarden(c,action,front) {
+    // The moon follows the blink. Each snip leaves another red thread
+    // across its face until the last hit severs all four at once.
+    const {time:t,def:{hits}}=action;
+    const finish=hits[hits.length-1].start;
+    const x=49,y=-19, split=clamp((t-finish)/16);
+    const r=round(48*ease(t/12)+16*split);
+    const col=colors.yang;
+    if(!front) {
+      glow(c,x,y,r+20,r+20,col);
+      oval(c,x,y,r,r,'#1c2057');
+      for(let j=-r;j<=r;j++){
+        const w=round(Math.sqrt(r*r-j*j));
+        const light=round((r+j)*.48);
+        box(c,x-w,y+j,min(w*2,light),1,col);
+        box(c,x-w,y+j,min(w*2,light*.48),1,white);
+      }
+      arc(c,x,y,r,r,ice);
+      for(let j=0;j<22;j++) {
+        const a=j*2.4,d=r*(.22+(j%7)*.11);
+        const u=x+d*cos(a),v=y+d*sin(a);
+        if(j%7===0)star(c,u,v,2,3,ice);
+        else box(c,u,v,1,1,col);
+      }
+      for(let i=0;i<hits.length-1;i++) {
+        if(t<hits[i].start)continue;
+        const dx=r*cos(i*.73+.3),dy=r*sin(i*.73+.3);
+        for(const s of [-1,1]){
+          const u=x+dx*s,v=y+dy*s;
+          line(c,x+dx*s*split,y+dy*s*split,u,v,crimson,2);
+          star(c,u,v,4,4,white);
+        }
+      }
+    } else if(t>=finish-11 && t<finish) {
+      const spread=58*(1-ease((t-finish+11)/14));
+      for(const s of [-1,1]) {
+        const h=s*spread;
+        line(c,16,h,89,-h,s>0?crimson:col,3);
+        line(c,16,h,89,-h,white);
+        star(c,89,-h,7,7,white);
+      }
+    }
+    if(!front||t<finish||split===1)return;
+    c.globalAlpha*=1-split;
+    for(let i=0;i<16;i++){
+      const a=i*2.4,dist=18+ease(split)*(47+i%6*7);
+      const u=x+dist*cos(a),v=dist*sin(a)+36*split*split;
+      shard(c,u,v,7*cos(a+1),7*sin(a+1),4,i%3?crimson:col);
+      box(c,u,v,2,2,white);
+    }
+  }
+
   function cinematic(c,f,foe,front) {
     const {id,action,face}=f, t=action.time, k=pulse(t+1,0,action.def.length,7);
     if(!k) return;
@@ -784,7 +840,9 @@
     c.globalAlpha*=k;
     const tx=round((foe.x-f.x)*face), ty=round(foe.y-f.y);
     // Each hero has a different anticipation silhouette and a follow-through.
-    if(id==='pan') {
+    if(id==='yang') {
+      moonGarden(c,action,front);
+    } else if(id==='pan') {
       if(!front && t<33) {
         for(let i=0;i<4;i++) {
           const y=-15+10*i,x=-13-(t*7+i*37)%63;
@@ -1095,7 +1153,9 @@
     if(id==='sample'||id==='scarlett7'||id==='zoe'||id==='nikolaos') {
       plume(c,0,floor-e.y,k,id==='nikolaos'?flame:color,96);
     }
-    if(id==='nikolaos') {
+    if(id==='yang') {
+      for(const s of [-1,1])fracture(c,0,0,s*.61,1.4*r,round(10*(1-k)),s>0?crimson:color);
+    } else if(id==='nikolaos') {
       for(let i=0;i<10;i++) {
         const a=i*TAU/10, x=r*.69*cos(a),y=r*.58*sin(a)-k*35;
         const radius=round((1-k)*(16+i%4*4));
@@ -1449,6 +1509,21 @@
     }
     star(c,x,0,r*.69,r*.73,white);
   }
+  function snip(c,e,k) {
+    const {reach,variant,move,color}=e;
+    const power=move==='special'||move==='ultimate'||e.finisher;
+    const low=variant==='sweep'||variant==='air', rise=variant==='rising';
+    const h=low?15:rise?40:power?34:22;
+    const x=reach-8, y=low?6:rise?-8:0;
+    // The two trails meet at the tips and peel away in opposite directions.
+    for(const s of [-1,1]){
+      const a=s*1.17;
+      crescent(c,11,y,x-9,h,a,-a*1.26,power?7:4,k,s>0?crimson:color,white);
+      if(power)shard(c,x,y,-31*(1-k),s*(h+4),3,s>0?crimson:ice);
+    }
+    star(c,x,y,(power?12:7)*(1-k),5*(1-k),white);
+  }
+
   function swing(c,e,k) {
     if(e.route==='M') return launcher(c,e,k);
     c.scale(e.face,1);
@@ -1458,7 +1533,8 @@
       crescent(c,9,0,e.reach-2,strong?40:32,a,strong?3.13:-3.02,strong?7:5,k,col,white);
       if(strong)arc(c,5,0,e.reach+7,46,white,-1.28,2.56,2);
     }
-    if(e.id==='pan'||e.id==='x') sword(c,e,k);
+    if(e.id==='yang') snip(c,e,k);
+    else if(e.id==='pan'||e.id==='x') sword(c,e,k);
     else if(e.id==='zoe'||e.id==='scarlett7') celestialStrike(c,e,k);
     else strike(c,e,k);
   }

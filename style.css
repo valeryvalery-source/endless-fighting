@@ -290,10 +290,10 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 .face{background-size:400% 400%;background-position:calc(var(--col)*33.33333%) calc(var(--row)*33.33333%)}
 .face0{background-image:url(roster0.webp)}
 .face1{background-image:url(roster1.webp)}
-.choose .select-layout{grid-template-columns:18em 20.5em 18em;gap:2em}
+.choose .select-layout{grid-template-columns:18em 24em 18em;gap:2em}
 .choose h3{font-size:1.53em;white-space:nowrap}
 .choose .hero-info p{font-size:.95em}
-.choose .grid{grid-template-columns:repeat(3,1fr);gap:.61em}
+.choose .grid{grid-template-columns:repeat(var(--columns),1fr);gap:.61em}
 .choose .portrait{width:15.7em;margin:0 auto 1em}
 .choose .slot{aspect-ratio:1}
 .slot.p1:after,.slot.p2:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 .1em var(--deep)}
@@ -372,7 +372,7 @@ button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:cen
  .choose .hero-info h3{font-size:1.28em}
  .choose .hero-info p{font-size:.88em;letter-spacing:0}
  .choose .hero-info small{font-size:.64em}
- .choose .pick-center,.choose .solo .pick-center{width:19em}
+ .choose .pick-center,.choose .solo .pick-center{width:24em}
  .choose .profile{width:24.5em;display:grid;grid-template-columns:9em 1fr;align-items:center}
  .profile .demo{grid-row:1/span 2;width:10.5em;margin-left:-.45em}
  .profile .demo-title{display:none}
@@ -521,6 +521,7 @@ button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:cen
 @media(pointer:coarse) and (orientation:landscape){.cinematic #touch{opacity:.2}}
 /* Pixel insignia and affiliation effects */
 .face.agent-face{background-image:url(sample-pistol.webp);background-position:0 0;background-size:200% 100%}
+.face.yang-face{background-image:url(yang.webp);background-position:center;background-size:cover}
 .roster-head,.crests,.members,.coach-head{display:flex;align-items:center;justify-content:center}
 .roster-head{gap:1.65em}
 .roster-head h2{font-size:1.7em}

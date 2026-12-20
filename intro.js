@@ -32,6 +32,7 @@ function entry(c,h,f,t) {
  case 'nikolaos': y=-220*(1-u*u);x=-19*a;pose='jump';landing='guard';break;
  case 'scarlett7': x=-40*a;y=-118*a*a-15*b;landing='win';break;
  case 'x': x=-145*(1-clamp((u-.38)*5));y=-9*b;ghost=true;break;
+ case 'yang': x=-105*a*a;y=-74*a-32*b;pose='jump';tilt=.13*b;break;
  }
  if(u===1){pose=v<1?landing:'idle';p=v}
  const burst=sin(v*PI);
@@ -46,6 +47,16 @@ function entry(c,h,f,t) {
   c.globalAlpha=1;
  }else if(id==='sample'){
   for(let i=0;i<3;i++)speck(c,36+i*4,-47-i*5,13+i*12,1,i===1?'white':color);
+ }else if(id==='yang'){
+  // Two threads separate on landing, leaving falling rose petals behind.
+  c.globalAlpha=1-v;
+  for(const s of [-1,1])ring(c,45+34*burst,-42,s*.05*t,s*(.64+v),s<0?'#ff446b':color,64);
+  for(let i=0;i<16;i++){
+   const dx=sin(i*4.72+t*.06)*57,dy=(i*47+t*1.7)%108-108;
+   speck(c,dx,dy,3,2,i%3?'#d51f55':color);
+   speck(c,dx+1,dy-1,2,1,i%3?'#ff9cac':'#fff');
+  }
+  c.globalAlpha=1;
  }
  if(ghost&&u<1)for(let i=3;i>=1;i--){
   c.save();c.translate(-12*i,0);c.globalAlpha=.13*(4-i)*b;drawFighter(c,id,pose,t-i*2,p);c.restore();

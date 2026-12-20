@@ -7,10 +7,11 @@ const mirror={1:3,3:1,4:6,6:4};
 const buttons={J:4,K:5,L:6};
 const asText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
 const dirs=(m,p)=>[...m].map(n=>p&&mirror[n]?mirror[n]:+n);
-const weight={pan:'弹反',x:'弹反 / 切换',lee:'闪步',river:'闪步',sample:'换弹',nikolaos:'换弹'};
+const weight={blade:'弹反',fist:'闪步',gun:'换弹'};
 class Dojo {
  static template({h,p,hints:r,kb,tag,pad}){
-  const {motion:m}=FightGuide[h.id];
+  const {motion:m,system}=FightGuide[h.id];
+  const weapon=h.id==='x'?'弹反 / 切换':weight[system];
   const press=r[buttons[m.key]];
   const shortcut=dirs(m.short,p).map(n=>({4:r[0],2:r[3],6:r[1]})[n]).concat(press);
   const moves=dirs(m.dirs,p).map(n=>arrow[n]).join(' ')+' + '+press;
@@ -21,7 +22,7 @@ class Dojo {
    '<div class="air-layout"><div class="air-mat"><canvas width="640" height="360"></canvas>'+
    '<div class="air-status"><span></span><b></b></div><div class="air-commands">'+
    tag('doReplay','看演示')+tag('doTry','自己试')+tag('doSlow','半速')+
-   (weight[h.id]?tag('doWeapon',weight[h.id]):'')+'</div></div>'+
+   (weapon?tag('doWeapon',weapon):'')+'</div></div>'+
    '<div class="air-notes"><div class="air-title"><strong>'+m.name+'</strong><span>'+(p?'2P 朝左':'1P 朝右')+'</span></div>'+
    '<div class="air-short">简化输入　'+shortcut.map(kb).join(' › ')+'</div>'+
    '<div class="air-rows">'+rows+'</div><p>'+m.desc+'。命中后立刻跳起，空中依次轻击、重击，再接必杀。换边时左右反向。</p></div></div>'+

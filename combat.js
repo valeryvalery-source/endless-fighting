@@ -12,6 +12,7 @@
   // Weapon reach is the tip distance, before adding the opponent's hurtbox.
   const profiles = {
     pan:      { system: 'blade', hp: 155, speed: 3.10, jump: 10.1, width: 14, light: 52, heavy: 63, windup: 5 },
+    yang:     { system: 'blade', hp: 151, speed: 3.23, jump: 10.5, width: 13, light: 53, heavy: 65, windup: 5 },
     x:        { system: 'blade', hp: 157, speed: 3.17, jump: 10.4, width: 14, light: 49, heavy: 60, windup: 5, mag:8 },
     zoe:      { system: 'orbit', hp: 153, speed: 3.00, jump: 10.4, width: 13, light: 44, heavy: 52, windup: 5 },
     scarlett7:{ system: 'orbit', hp: 151, speed: 3.24, jump: 10.3, width: 13, light: 46, heavy: 53, windup: 5 },
@@ -51,6 +52,7 @@
   }
   const specials = {
     pan: () => move('drive',31,[hit(10,69,16,9,3.5,22,10)],{dash:dash(3,20,11)}),
+    yang: () => move('drive',34,[hit(9,66,6,-1.5),hit(17,72,10,9,4,22,6)],{dash:dash(3,18,8.5)}),
     x: () => move('sweep',29,[hit(10,61,15,7,3,20,6)],{blinkAt:6}),
     zoe: h => orbitMove(h,11),
     scarlett7: h => orbitMove(h,11,true),
@@ -67,6 +69,10 @@
     finisher:true,limit:1,stun:29,push:12,lift:6,...opts
   });
   const supers = {
+    yang: move('sweep',70,[
+      hit(12,70,4,.4),hit(19,72,4,.4),hit(26,74,4,.4),hit(33,76,4,.4,4,22),
+      lastHit(48,85,14,12,6.5,30,6)
+    ],{blinkAt:9,distance:56,armorTo:48,phases:{16:'rapid',30:'rising',37:'sweep'}}),
     pan: fire(68,[
       ...salvo(10,'bullet',6,4,2,{speed:18,push:0.25,lift:0,stun:17}),
       lastShot(44,'rift',16,{effect:'saber',speed:18,r:31})
@@ -111,6 +117,13 @@
   // The guide and the simulation share these definitions. Each route has a
   // distinct finisher, including its own startup, recovery and hit geometry.
   const combos = {
+    yang: [
+      ['JJK','裁云','合拢双刃，向上挑飞对手',move('rising',26,[hit(7,70,13,5,6.5,26)],{dash:dash(1,8,3)})],
+      ['JKL','碎月三裁','踏步连剪三次，最后一剪击退对手',move('rapid',32,[hit(5,62,4),hit(10,66,5),hit(15,72,8,10,4,22)],{dash:dash(1,16,4)})],
+      ['JJL','回针引线','勾回对手，再反手横剪',move('sweep',31,[hit(7,68,6,-4),hit(15,64,10,6,3,23)])],
+      ['KJK','飞燕穿花','跃起追击浮空对手，向前剪飞',move('air',28,[hit(7,70,12,12,5,24)],{jumpAt:2,dash:dash(1,9,5)})],
+      ['JKJL','银梭断锦','上挑后追身双剪，将对手击飞',move('drive',32,[hit(6,68,5),hit(13,73,9,13,5,25)],{dash:dash(1,14,6)})]
+    ],
     pan: [
       ['JJK','月弧挑斩','上挑光剑，击飞对手',move('rising',26,[hit(7,71,14,6,6,26)],{dash:dash(1,7,3)})],
       ['JKL','方阵突围','向前突进，连续斩击两次',move('drive',31,[hit(6,69,8),hit(12,72,10,11,3,24)],{dash:dash(1,13,9)})],
@@ -203,6 +216,7 @@
       def:move(variant,start+18,[hit(start,reach,damage,.28,10.2,46)],opts)};
   }
   const motions={
+    yang: launcher('236','26','K','挑月裁','向前滑步，用剪刃挑起对手','rising',10,72,11,{dash:dash(3,11,6)}),
     pan: launcher('236','26','K','天狼升刃','滑步后光刃上挑','rising',10,72,11,{dash:dash(3,11,7)}),
     x: launcher('214','24','J','裂界反斩','折跃近身劈开裂隙','sweep',9,63,10,{blinkAt:5}),
     zoe: launcher('41236','426','L','逆重力井','近距离反转重力，积蓄星轨','cast',12,87,10,{bonusOrbit:1}),
@@ -218,6 +232,7 @@
     [id,{system,tip:tips[system],motion:motions[id].guide,
       combos:combos[id].map(([keys,name,desc])=>({keys,name,desc}))}]));
   window.FightGuide.x.tip='空间刃可按弹反键反震攻击。切换手枪后轻击单发，重击近距离散射，按换弹键装填。';
+  window.FightGuide.yang.tip='月牙双剪先勾后剪。受击前按弹反键格开攻击或反射飞行道具，再按重击突进反击。';
 
   // A playback contains ordinary player inputs, including ticks during
   // impact freeze. The second player can mirror left/right to practice.
@@ -504,7 +519,7 @@
       if (me.energy>=100 && (d<165 || !supers[me.id].dash) && roll(.45+.47*k)) {
         return choose({ultimate:true},8);
       }
-      if (!me.cd && d<(me.system==='fist'||me.id==='pan'?210:560) && roll(.14+.30*k)) {
+      if (!me.cd && d<(me.system==='fist'||me.id==='pan'||me.id==='yang'?210:560) && roll(.14+.30*k)) {
         return choose({special:true},8);
       }
       if (ranged && !me.reload && d>reach+12 && roll(.34+.37*k)) {

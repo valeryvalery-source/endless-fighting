@@ -230,7 +230,8 @@
   // One small pitch pattern per fighter. Text has no speech or recorded samples.
   const motifs = [
     [55,62,55,58,50], [74,69,72,77,81], [62,65,69,62,74], [77,74,77,72,69],
-    [81,77,81,84,79], [60,62,67,69,74], [50,55,57,53,50], [72,76,79,84,88], [57,69,58,70,50]
+    [81,77,81,84,79], [60,62,67,69,74], [50,55,57,53,50], [72,76,79,84,88], [57,69,58,70,50],
+    [81,84,77,76,69,72]
   ];
   let caption;
   function hush(){
@@ -246,7 +247,7 @@
     const mix=caption=gain(fx,superMove?1:.85);
     const chars=[...text],start=ctx.currentTime;
     const pattern=motifs[h.i]||motifs[0],step=superMove?4/60:chars.length>12?.07:.078;
-    const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse][h.i]||pulse;
+    const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse,velvet][h.i]||pulse;
     chars.forEach((ch,i)=>{
       if(/[，。！、？…：；,.!?\s]/.test(ch))return;
       const t=start+i*step;
@@ -405,6 +406,14 @@
         tone(velvet,550,83,.29,.22);
         rush(920,4700,.24,.38,.05);
         break;
+      case 'snip':
+        // Steel scraping shut, the stop at the hinge, then a pair of overtones.
+        rush(2300,6500,.078,.47,.015);
+        rush(5100,700,.065,.41,.002,.038);
+        tone(pulse,440,122,.071,.17,.038);
+        tone('sine',1760,1738,.26,.105,.044);
+        tone('sine',2600,2586,.15,.055,.044);
+        break;
       case 'fire':
         tone(pulse, 596, 84, 0.33, 0.24);
         rush(2800, 690, 0.39, 0.45, 0.033);
@@ -524,6 +533,9 @@
     const cue=name=>play(name,f);
     const payload=kind==='truck'?'wreck':kind==='ball'?'detonate':null;
     switch(type) {
+      case 'swing':
+        if(f?.id==='yang')cue('snip');
+        return;
       case 'attack':
         if(move==='ultimate')return cue('ultimate');
         if(route==='Q')return; // Slip has its own event.

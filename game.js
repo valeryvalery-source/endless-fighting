@@ -4,6 +4,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const game=$('#game'), menu=$('#menu'), overlay=$('#overlay'), arena=$('#arena'), ctx=arena.getContext('2d');
 const heroes=window.endlessCast;
+const rosterCols=5;
 const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓矢'};
 const guide=h=>window.FightGuide[h.id];
 const category=h=>classes[guide(h).system];
@@ -25,6 +26,7 @@ const digits=n=>String(n).padStart(2,'0');
 const tag=(action,label,classes='')=>'<button class="'+classes+'" data-action="'+action+'">'+label+'</button>';
 const portrait=(i,cls='')=>{
  if(heroes[i].id==='sample')return '<div aria-hidden="true" class="face agent-face '+cls+'"></div>';
+ if(heroes[i].id==='yang')return '<div aria-hidden="true" class="face yang-face '+cls+'"></div>';
  const tile=heroes[i].tile;
  return '<div aria-hidden="true" class="face face'+Math.floor(tile/16)+' '+cls+'" style="--col:'+tile%4+';--row:'+Math.floor(tile%16/4)+'"></div>';
 };
@@ -138,7 +140,7 @@ function roster(){
  menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?'英雄图鉴':'选择英雄')+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
  (duo?playerCard(h,0):portraitCard(h))+'<div class="pick-center">'+
  (duo?'<div class="tabs">'+[0,1].map(p=>tag('player'+p,(p+1)+'P　'+(p?'方向键':'WASD'),p===active?'active':'')).join('')+'</div>':'')+
- '<div class="grid">'+heroes.map(({i,name,id,color})=>{
+ '<div class="grid" style="--columns:'+rosterCols+'">'+heroes.map(({i,name,id,color})=>{
   const first=selected[0]===i,second=duo&&selected[1]===i;
   return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+'" aria-label="'+name+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+'">'+portrait(i)+
   (first&&!book?'<b>1P</b>':'')+(second?'<b class="second">2P</b>':'')+'</button>';
@@ -273,7 +275,7 @@ function openDojo(p){
 function help(){
  showModal('help','<h2>操作说明</h2><div class="bindings"><div class="head"><span>动作</span><span class="cyan">1P</span><span class="pink">2P</span></div>'+
  ['移动','跳跃 / 追击','下 / 防御','轻击','重击','技能','必杀','武器动作','艾克斯切换'].map((label,i)=>'<div><span>'+label+'</span>'+hints.map(row=>'<span>'+(i?kb(row[i+1]):kb(row[0])+kb(row[1]))+'</span>').join('')+'</div>').join('')+
- '</div><p>选角时按 C 查连招，按 R 练搓招。挑空命中后立刻跳起，轻击接重击，满能量可再接必杀。</p><p>武器动作按 Q 或 5。刀剑弹反，徒手闪步，枪械换弹。艾克斯按 E 或 6 换武器。</p><p>枪手受击硬直更久。刀剑和拳脚短时间内命中三次能击晕对手。2P 可用小键盘 1–6。Esc 或 P 暂停。</p>'+
+ '</div><p>选角时按 C 查连招，按 R 练搓招。挑空命中后立刻跳起，轻击接重击，满能量可再接必杀。</p><p>武器动作按 Q 或 5。刀剑与巨剪弹反，徒手闪步，枪械换弹。艾克斯按 E 或 6 换武器。</p><p>枪手受击硬直更久。刀剑、巨剪和拳脚短时间内命中三次能击晕对手。2P 可用小键盘 1–6。Esc 或 P 暂停。</p>'+
  tag('close','返回','primary'));
 }
 function pause(){
@@ -438,7 +440,7 @@ document.addEventListener('keydown',e=>{
     highlight(num);$$('#modes button,#home .links button')[num].focus();sound.play('move');
    }else if(page==='roster'||page==='archive'){
     const p=versus&&page==='roster'&&b!==-1?1:0;
-    pickHero((selected[p]+[-1,1,-3,3][dir]+heroes.length)%heroes.length,p);
+    pickHero((selected[p]+[-1,1,-rosterCols,rosterCols][dir]+heroes.length)%heroes.length,p);
    }else if(page==='stages'){
     const cols=matchMedia('(max-aspect-ratio:11/10)').matches?2:3;
     const count=versus?6:Math.min(6,unlocked+1);
@@ -500,7 +502,7 @@ function showSuper(direction){
  const count=heroes.length;
  const i=theater.index=(theater.index+direction+count)%count;
  const h=heroes[i],p=theater.p;
- stage=[0,2,2,3,1,0,3,4,5][i];
+ stage=[0,2,2,3,1,0,3,4,5,4][i];
  team=[heroes[0],heroes[0]];
  team[p]=h;team[1-p]=heroes[(i+1)%count];
  $('#battle').classList.remove('cinematic');

@@ -43,6 +43,7 @@
   // The pivot and cadence are specific to each style of movement.
   // Hands: forward x/y, rear x/y (relative to collar), angle of weapon.
   const rigs={
+    yang:{glow:steel},
     pan:{ hips:34, width:9, arm:6, thigh:7, shin:6, shirt:steel, trim:steel, glow:aqua,
       pace:22, breath:63, stride:22, lean:6, ready:[-4,20,20,6,22], win:[-14,-20,16,22,-131], reach:[52,63,69] },
     zoe:{ hips:40, width:7, arm:5, thigh:6, shin:5, shirt:black, trim:purple, glow:pink,
@@ -53,8 +54,8 @@
       pace:21, breath:48, stride:22, lean:4, ready:[4,13,24,4,0], win:[-11,-21,14,2,0], reach:[45,52,57] },
     lee:{ hips:35, width:10, arm:6, thigh:7, shin:6, shirt:silver, trim:silver, glow:turquoise,
       pace:19, breath:36, stride:21, lean:7, ready:[4,6,22,0,0], win:[13,-17,-9,-18,0], reach:[45,51,57] },
-    sample:{ hips:38, width:7, arm:4, thigh:5, shin:5, shirt:silver, trim:silver, glow:lavender,
-      pace:20, breath:72, stride:16, lean:1, ready:[17,19,8,22,-19], win:[17,-8,7,19,-87], reach:[43,46,45] },
+    sample:{ hips:42, width:7, arm:4, thigh:5, shin:4, shirt:silver, trim:silver, glow:lavender,
+      pace:20, breath:72, stride:15, lean:-1, ready:[22,9,8,17,-56], win:[25,-5,8,18,-92], reach:[43,46,45] },
     scarlett7:{ hips:40, width:6, arm:4, thigh:5, shin:4, shirt:ivory, trim:ivory, glow:aqua,
       pace:27, breath:85, stride:15, lean:-3, ready:[20,16,-8,20,0], win:[22,-13,-12,5,0], reach:[46,53,59] },
     jessie:{ hips:32, width:7, arm:5, thigh:6, shin:5, shirt:black, trim:black, glow:ghost,
@@ -146,8 +147,38 @@
     }
   }
 
+  function commandLeg(back,hx,hy,kx,ky,fx,fy) {
+    at(0,0);
+    const p=pearl, a=amethyst, k=back?0:1;
+    const thigh=axis(hx,hy,kx,ky),d=hypot(kx-hx,ky-hy);
+    limb(hx,hy,kx,ky,5,3,black,back);
+    thigh(p[k+1],2,-4,d-2,-2,d-5,0,4,1);
+    thigh(ink,7,-4,10,-4,12,4,9,4);
+    thigh(a[k+2],8,-4,9,-4,11,4,10,4);
+    // Tall tapered boots with a faceted kneecap and a light heel.
+    limb(kx,ky,fx,fy,4,2,black,back);
+    const boot=axis(kx,ky,fx,fy), n=hypot(fx-kx,fy-ky);
+    boot(p[k],-3,0,4,-4,10,-3,n,-2,n,2,8,3,3,3);
+    boot(p[k+1],1,0,4,-4,10,-3,n-2,-2,8,0);
+    boot(lilac[k+2],4,-4,6,-4,n-2,-1,n-3,0);
+    boot(p[k+3],2,-3,4,-4,6,-3,3,-2);
+    tile(ink,kx+1,ky,3,4,2);
+    tile(p[k],kx+1,ky,2,3,1);
+    path(p[k+3],kx-1,ky-1,kx+1,ky-3,kx+3,ky-1);
+    tile(a[k+2],kx+2,ky,1);dot(a[k+4],kx+2,ky-1);
+    at(fx,fy);
+    const toe=back?7:9;
+    poly(ink,-4,-3,3,-4,5,0,toe+1,2,toe+1,5,3,5,-1,2,-2,5,-4,5);
+    poly(p[k],-3,-3,2,-3,4,0,toe,2,toe,4,4,4,-2,1,-3,4);
+    poly(p[k+1],-2,-3,1,-3,5,1,toe,2,toe,3,5,3);
+    path(p[k+3],1,-2,4,0,toe-1,2);
+    line(lilac[k+2],4,4,toe,4);
+    rect(a[k+2],-3,0,2,2);
+  }
+
   function leg(id,rig,back,hx,hy,kx,ky,fx,fy,kick) {
     const joint = back ? -4 : 4;
+    if(id==='sample')return commandLeg(back,hx+joint,hy,kx,ky,fx,fy);
     const w=rig.thigh, r=rig.shin, tech=id==='river';
     const pal=id==='scarlett7'?pale:id==='pan'||tech?steel:rig.shirt;
     const boot=id==='scarlett7'?pale:id==='zoe'?purple:id==='pan'?steel:id==='lee'?silver:black;
@@ -285,43 +316,66 @@
 
 
   // Pale cold profile, blunt lavender fringe and fine lower-rim glasses.
-  function researcher(t,wind,hurt) {
-    const h=lavender,r=round(wind*4+sin(t*1.3));
-    // The back of the bob and the high white mantle move independently.
-    poly(h[1],-10,-16,-6,-21,3,-22,9,-18,10,-12,7,-5,2,1,-7,6,-15-r,5,-13-r,-10);
-    poly(h[2],-10,-15,-9,-18,-5,-20,-2,-21,0,-8,-5,5,-12-r,4,-10-r,0,-13-r,3,-12-r,-8);
-    poly(h[3],-11,-13,-8,-18,-3,-20,-7,-8,-10-r,3,-12-r,0);
-    path(h[4],-11-r,0,-10-r,-9,-8,-15,-5,-19);
-    // Nose, cheek plane and the shadow from her bangs.
-    poly(ash[4],-5,-13,2,-17,8,-14,9,-9,11,-7,10,-5,9,-1,6,1,2,0,-4,-4);
-    poly(pale[3],-4,-13,6,-15,9,-9,11,-7,9,-5,9,-2,7,0,3,-1,-3,-5);
-    poly(pale[5],-3,-12,7,-14,8,-9,10,-7,8,-6,8,-2,6,-1,1,-4);
-    path(h[2],0,-13,3,-12,8,-12);
-    line(ash[4],-4,-10,1,-10);
-    path(ash[4],1,-10,1,-8,3,-7,7,-7,9,-9,10,-9);
-    line(white,3,-7,4,-7);
-    path(h[0],2,-11,4,-10,8,-10);
-    if(!hurt) {
-      rect(white,4,-9,4,1);
-      rect(h[1],6,-9,2,1);
-      dot(h[3],6,-8);
+  // Samplè's bangs and glasses are drawn pixel by pixel. The fringe stays
+  // registered to the eyes while the hair behind her moves with the coat.
+  const lilac=ramp('201134 46215e 723791 9955bb c78bf3 e3bcff f9e8ff ffffff');
+  const pearl=ramp('191433 39305d 696197 9e96cf d5d2ff f1efff ffffff');
+  const amethyst=ramp('190d30 3e175a 7427b9 b853ff ed95ff fff5ff');
+  const blush=ramp('592041 9f4262 dd7891 fda6ac ffd0bb ffe4d1 fff4e5');
+  const sampleInk={
+    ...lilac, a:blush[0], b:blush[1], c:blush[2], d:blush[3],
+    e:blush[4], f:blush[5], g:blush[6], w:white, v:amethyst[3], p:amethyst[2]
+  };
+  const sampleHead=[
+    '..........555555........',
+    '.......566776655554.....',
+    '......67555445554555....',
+    '.....6655443455444555...',
+    '....765444354454435545..',
+    '...76543445445445445546.',
+    '...65334554556555454555.',
+    '..765226777676676655656.',
+    '..6500154565455545444556',
+    '.665vp034454355344543455',
+    '.6500034454354d344533454',
+    '.650vp04453d3ee3434d3d45',
+    '6540034453caabe3d33bad35',
+    '654344354000000befb00004',
+    '543344354edw0w0fegfw0vd3',
+    '543453454eew0pvfegfepvd3',
+    '543543454d3eded43gfeee43',
+    '534543354ed56653egcf553.',
+    '534532354edpepffggffd3..',
+    '534431245decedfffeef3...',
+    '.34221354cdeefbaaed3....',
+    '.33211345abdeefcde......',
+    '..22112345aabdeeef.......',
+    '...1110234....abb........'
+  ].map(row=>Array.from(row,c=>sampleInk[c]));
+  function commander(t,wind,hurt) {
+    const h=lilac, sweep=round(4*wind+sin(t*1.4));
+    // Bob, turned under at the ends.
+    poly(h[0],-8,-16,-11,-12,-14-sweep,-4,-13-sweep,1,-6,2,1,-2,10,-2,12,-10,8,-15);
+    poly(h[2],-9,-16,-12-sweep,-8,-14-sweep,-3,-10-sweep,1,-6,-5);
+    path(h[4],-9,-15,-12-sweep,-6,-12-sweep,-3,-10-sweep,-1);
+    path(h[3],-7,-10,-8-sweep,-3,-6,1);
+    path(h[5],-9,-14,-12-sweep,-7,-13-sweep,-4);
+    for(let j=0;j<sampleHead.length;j++) {
+      const row=sampleHead[j];
+      for(let i=0;i<row.length;i++)if(row[i])dot(row[i],i-12,j-23);
     }
-    line(h[1],2,-6,3,-4);line(h[2],5,-6,5,-5);
-    line(h[1],6,-3,9,-3);dot(h[2],7,-2);
-    // Fine strands and a single dark metal hair clip.
-    poly(h[2],-11,-12,-9,-18,-5,-21,0,-22,5,-21,9,-17,11,-11,8,-13,7,-16,6,-12,3,-15,3,-12,1,-16,-2,-10,-3,1,-6,4,-6,-8);
-    poly(h[3],-11,-11,-9,-17,-5,-21,1,-21,6,-20,9,-16,10,-13,7,-16,5,-14,4,-17,3,-14,1,-17,-3,-11,-5,1,-7,-6,-6,-14);
-    path(h[4],-10,-15,-7,-19,-4,-21,2,-21,6,-19,8,-16);
-    path(h[4],-6,-3,-6,-13,-2,-18,1,-18,5,-15);
-    path(h[5],-8,-17,-6,-19,-3,-20);
-    path(h[2],-2,-20,-3,-16,-3,-10,-5,-3);
-    rect(h[1],-8,-12,2,5);rect(h[4],-8,-11,1,3);
-    poly(silver[2],-13,-3,-9,-1,-4,2,7,2,12,-1,8,7,-5,8,-13,4);
-    poly(white,-12,-3,-6,1,0,3,7,3,11,0,6,6,-6,6);
-    path(h[2],-10,0,-4,3,-1,6);line(h[1],7,3,5,6);
+    if(hurt) {
+      rect(blush[4],-2,-10,7,3);rect(blush[4],7,-10,3,3);
+      path(h[0],-2,-9,0,-8,4,-9);line(h[0],7,-9,9,-8);
+      line(blush[0],3,-3,6,-4);
+    } else if(sin(t*.5)>.94) {
+      // A short reflection moves along the lower rim of her glasses.
+      const shine=round(1-8*cos(t*.5));
+      line(h[7],shine,-6,shine+1,-7);
+    }
   }
   function face(id,t,wind,hurt) {
-    if(id==='sample') return researcher(t,wind,hurt);
+    if(id==='sample') return commander(t,wind,hurt);
     if(id==='pan') return doberman(hurt);
     if(id==='river') return soldier(hurt);
     if(id==='x') return walker(hurt,t,wind);
@@ -484,13 +538,16 @@
       path(gold[3],-10,-7,x+2,y-5,x+7,y);
       path(turquoise[3],-13,-4,x+7,y-3,x+10,y);
     } else if(id==='sample') {
-      const x=-14-round(trail*.55),y=11-round(lift*.5);
-      poly(lavender[1],1,-16,-6,-20,-11,-14,x,y-4,x+5,y-6,x+2,y,-5,6);
-      poly(lavender[3],-5,-17,-10,-14,x+2,y-6,x+8,y-9,x+4,y-2,0,-4);
-      path(lavender[5],-6,-18,-10,-14,x+2,y-8);
-      path(lavender[4],-4,-16,-7,-6,x+7,y-6);
-      poly(silver[3],-6,-4,-17,-8,-18,1,-8,8);
-      path(white,-17,-8,-17,-3,-12,4);
+      // Two silk tabs of the command collar ripple with different phases.
+      const u=-27-round(trail*.9),v=7-lift+round(sin(t+.4)*3);
+      const q=-18-round(trail*.6),r=6-round(wind*6+sin(t*1.4));
+      poly(lilac[0],-7,-5,q,r-3,u+3,v-2,u-4,v-4,u+1,v+2,q+1,r+2,-6,0);
+      poly(amethyst[2],-7,-4,q,r-2,u+3,v-1,u-2,v-3,u+2,v+1,q,r+1,-7,-1);
+      path(lilac[4],-8,-4,q,r-2,u+3,v-1,u-1,v-3);
+      path(lilac[5],q,r-2,q-3,r-2);
+      poly(lilac[1],-7,-4,q+2,r+6,u-3,v+11,q+3,r+10,-4,0);
+      path(amethyst[3],-7,-3,q+2,r+7,u-1,v+10);
+      path(lilac[5],q-2,r+8,u+2,v+9);
     } else if(id==='scarlett7') {
       const x=-39-trail,y=17-lift;
       // Layered curls and a loose gold sash behind the train.
@@ -512,13 +569,79 @@
   }
   // Loose cloth is anchored to the hip. Separate panels fall in front of and
   // behind the legs. The hem trails changes of speed and direction.
+  // A split swallowtail coat. The lining swings behind both legs and
+  // the shorter, pearly panel nearest the camera follows a beat later.
+  function commandCoat(hx,hy,t,wind,front) {
+    at(hx,hy);
+    const l=lilac, p=pearl, a=amethyst;
+    const draft=min(1.5,wind), lift=round(10*draft);
+    const x=-29-round(10*draft+2*sin(t*1.3));
+    const y=min(-hy-4,28-lift+round(2*sin(t*1.6)));
+    if(!front) {
+      poly(ink,-6,-6,7,-6,14,9,9,y-4,-5,y-9,x+1,y+2,x+9,y-7);
+      poly(a[0],-6,-5,7,-5,13,8,8,y-5,-6,y-10,x+3,y+1,x+10,y-7);
+      poly(l[1],3,0,12,9,8,y-7,3,y-11);
+      poly(l[2],7,3,13,8,9,y-8);
+      poly(a[1],-4,3,1,y-9,x+4,y+1,x+12,y-7);
+      path(a[3],x+4,y,-9,y-11,1,y-11,8,y-6);
+      return;
+    }
+    const u=x-5+round(2*sin(t+.5)),v=y-7-round(2*sin(t*1.6-.8));
+    // Turned-up outer seam and an inset stripe of violet satin.
+    poly(ink,-7,-8,-13,3,u+9,v-3,u-3,v,u+4,v+2,u,v+6,-10,v+1,3,3,5,-4);
+    poly(l[1],-7,-7,-13,4,u+9,v-2,u,v,u+7,v+1,u+2,v+5,-10,v,2,3,4,-4);
+    poly(p[3],-7,-6,-12,4,u+9,v-2,u,v,u+11,v+2,-7,10,0,-3);
+    poly(p[5],-7,-5,-12,5,u+9,v-1,u+2,v,u+14,v+1,-8,8);
+    path(p[6],-8,-4,-12,4,u+9,v-2,u+1,v);
+    poly(p[2],-4,0,-11,12,u+5,v+4,-11,v-2,1,5);
+    path(l[4],u+5,v+4,-11,v-1,1,4);
+    path(a[3],u+10,v+2,-13,v-2,-8,10);
+    // Short tunic, dark piping and side vent.
+    poly(ink,-7,-6,7,-6,11,4,12,8,4,7,2,5,0,8,-13,11);
+    poly(p[3],-7,-5,7,-5,11,7,5,6,2,2,-1,7,-12,10);
+    poly(p[5],-6,-4,3,-4,-3,6,-10,8);
+    poly(p[6],4,-4,7,-4,10,6,5,5);
+    path(l[2],-11,8,-2,5,2,-1);
+    line(p[6],-10,9,-1,7);
+  }
+
+  function commandUniform(hx,hy,cx,cy) {
+    const p=pearl, a=amethyst;
+    at(0,0);
+    // Fitted jacket. Pin the hem to the pelvis as the shoulders turn.
+    poly(ink,hx-8,hy-3,hx-7,hy-10,cx-10,cy+3,cx-6,cy-3,cx+7,cy-3,cx+12,cy+6,cx+10,cy+10,hx+7,hy-8,hx+9,hy-3);
+    poly(p[2],hx-7,hy-5,hx-6,hy-10,cx-9,cy+3,cx-5,cy-2,cx+7,cy-2,cx+11,cy+6,cx+9,cy+10,hx+6,hy-8,hx+8,hy-4);
+    poly(p[4],hx-4,hy-5,cx-5,cy+2,cx+6,cy-1,cx+11,cy+6,cx+9,cy+9,hx+5,hy-7,hx+6,hy-5);
+    poly(p[6],cx-2,cy+4,cx+8,cy+2,cx+11,cy+6,cx+9,cy+8,cx+4,cy+9,hx+5,hy-6,hx,hy-6);
+    path(p[2],cx+6,cy+6,cx+4,cy+10,hx+2,hy-6);
+    at(hx,hy);
+    poly(ink,-8,-7,7,-6,8,-2,-8,-3);
+    line(p[1],-7,-6,7,-5);
+    rect(p[3],1,-6,6,4);rect(a[1],2,-5,4,2);rect(a[4],3,-5,2,1);
+    rect(p[6],1,-6,3,1);
+    tile(ink,-6,-3,3,4,1);rect(p[1],-8,-5,5,5);rect(p[3],-8,-6,5,2);
+    rect(a[3],-7,-4,2,1);
+    at(cx,cy);
+    // Stand collar with a ruby service pin and dark cravat.
+    poly(p[0],-4,-7,7,-6,11,-1,5,10,-4,3);
+    poly(a[2],0,0,8,0,5,8);
+    poly(lilac[4],3,1,6,2,5,6);
+    dot(p[6],5,3);
+    poly(p[1],-13,-7,-6,-4,4,8,-7,4);
+    poly(p[5],-12,-6,-6,-3,2,6,-8,2);
+    poly(p[1],7,1,13,-4,10,3,6,7);
+    poly(p[6],8,1,12,-2,10,2,7,5);
+    rect(red[2],9,1,2,2);dot(red[4],10,1);
+  }
+
   function tails(id,rig,hx,hy,cx,cy,t,wind,front) {
+    if(id==='sample')return commandCoat(hx,hy,t,wind,front);
     const scar=id==='scarlett7', short=id==='pan'||id==='lee'||id==='nikolaos';
     if(id==='river') return;
     const p=id==='zoe'?purple:rig.shirt;
-    const edge=scar?gold:id==='zoe'?pink:id==='x'?ghost:id==='sample'?lavender:p;
+    const edge=scar?gold:id==='zoe'?pink:id==='x'?ghost:p;
     const drag=round(10*wind+sin(t*1.3)*3), v=round(sin(t)*2-7*wind);
-    const length=min(-hy-2,short?13:scar?-hy-2:id==='sample'?23:26);
+    const length=min(-hy-2,short?13:scar?-hy-2:26);
     const x=(short?-18:scar?-32:-27)-drag, y=min(-hy-2,length+v);
     if(!front) {
       if(scar) {
@@ -561,8 +684,9 @@
   }
 
   function torso(id,rig,hx,hy,cx,cy) {
+    if(id==='sample')return commandUniform(hx,hy,cx,cy);
     const {shirt:p,width:w,glow:g}=rig;
-    const scar=id==='scarlett7', uniform=id==='lee'||id==='sample', zoe=id==='zoe';
+    const scar=id==='scarlett7', uniform=id==='lee', zoe=id==='zoe';
     at(0,0);
     limb(hx,hy-1,cx,cy+4,7,w+2,p,false);
     at(hx,hy);
@@ -606,12 +730,7 @@
       poly(silver[4],9,-6,14,-9,7,10);
       poly(steel[3],-12,-10,-6,-7,-2,1,-6,-2);
       path(white,-14,-13,-4,-8,5,14);
-      if(id==='sample') {
-        poly(white,-9,-3,10,-1,7,15,-7,13);
-        path(lavender[2],-11,-6,1,2,4,13);
-        path(lavender[3],10,-3,7,0,5,6);
-        rect(lavender[2],6,9,2,2);
-      } else for(let i=0;i<3;i++) rect(gold[3],7,5+i*4,2,2);
+      for(let i=0;i<3;i++) rect(gold[3],7,5+i*4,2,2);
       return;
     }
     if(id==='jessie') {
@@ -640,7 +759,40 @@
     }
   }
 
+  function commandSleeve(sx,sy,ex,ey,x,y,far,cast) {
+    at(0,0);
+    const p=pearl, a=amethyst, k=far?0:1;
+    limb(sx,sy,ex,ey,4,3,p,far);
+    const upper=axis(sx,sy,ex,ey), reach=hypot(ex-sx,ey-sy);
+    upper(p[k+3],0,-3,reach-2,-2,reach,1,4,2);
+    upper(p[k+5],0,-3,reach-3,-2,reach-5,-1,3,0);
+    if(!far) {
+      // Tapered shoulder flap with a violet chevron and service pin.
+      at(sx,sy);
+      poly(p[0],-6,3,-5,-2,-2,-5,4,-4,5,1,1,5);
+      poly(p[4],-5,3,-4,-2,-2,-4,3,-3,4,0,1,4);
+      poly(p[6],-5,1,-4,-2,-2,-4,3,-3,3,0,-1,2);
+      path(p[1],-5,1,-1,3,4,0);
+      path(a[3],-4,2,-1,4,3,2);
+      tile(p[1],-1,-1,2,1,1);rect(red[2],-2,-1,3,1);dot(red[4],0,-2);
+    }
+    at(0,0);
+    limb(ex,ey,x,y,3,2,black,far);
+    const cuff=axis(ex,ey,x,y),d=hypot(x-ex,y-ey);
+    cuff(p[k+1],-2,-2,4,-4,d-5,-2,d-6,3,1,3);
+    cuff(p[k+3],-2,-2,4,-3,d-6,-2,d-8,1,0,2);
+    cuff(p[k+5],0,-2,5,-3,d-7,-1,2,0);
+    cuff(a[k+2],d-7,-3,d-5,-3,d-6,3,d-8,3);
+    tile(ink,x,y,3);tile(p[k],x,y,2);
+    line(p[k+2],x-1,y-2,x+1,y-2);
+    if(cast)for(let i=-1;i<=1;i++) {
+      line(ink,x,y+i*2,x+6,y+i*4);
+      line(p[3],x+1,y+i*2-1,x+5,y+i*4-1);
+    }
+  }
+
   function armSegment(id,rig,sx,sy,ex,ey,x,y,far,cast,glint) {
+    if(id==='sample')return commandSleeve(sx,sy,ex,ey,x,y,far,cast);
     const mech=id==='river'&&!far, grace=id==='scarlett7';
     const p=id==='river'?(mech?silver:pale):grace?pale:rig.shirt;
     const t=id==='river'?p:rig.trim;
@@ -663,13 +815,9 @@
         }
         line(gold[5],-8,-4,3,-8);
         if(id==='pan')rect(steel[5],-4,3,4,1);
-      } else if(id==='sample'||id==='nikolaos') {
-        if(id==='sample') {
-          tile(white,-1,0,6,5,3);tile(steel[3],-2,0,3,2,1);rect(red[3],-3,-1,3,2);
-        } else {
-          tile(steel[1],-1,0,4,4,2);tile(silver[4],-1,0,3,3,1);
-          rect(willow[2],-2,-2,2,5);rect(willow[2],-3,0,5,1);
-        }
+      } else if(id==='nikolaos') {
+        tile(steel[1],-1,0,4,4,2);tile(silver[4],-1,0,3,3,1);
+        rect(willow[2],-2,-2,2,5);rect(willow[2],-3,0,5,1);
       } else if(mech) {
         tile(silver[4],0,0,6);
         path(steel[1],-6,0,-1,-4,5,0);
@@ -701,9 +849,9 @@
       a(g[3],4,2-r,d-2,3-r,d-5,-1,7,-1);
       a(g[5],5,2-r,d-3,3-r,7,3-r);
     }
-    if(id==='lee'||id==='sample'||grace) {
-      a(id==='sample'?lavender[2]:gold[2],d-7,-r,d-4,-r,d-2,r,d-5,r);
-      a(id==='sample'?lavender[4]:gold[5],d-6,-r,d-5,-r,d-3,r,d-4,r);
+    if(id==='lee'||grace) {
+      a(gold[2],d-7,-r,d-4,-r,d-2,r,d-5,r);
+      a(gold[5],d-6,-r,d-5,-r,d-3,r,d-4,r);
     }
     at(x,y);
     const hand=mech?silver:id==='river'?pale:grace?ivory:id==='lee'?steel:black;
@@ -818,18 +966,33 @@
     a(ink,-5,-7,16,-7,16,-3,12,-2,10,0,-4,0);
     a(steel[2],-3,-6,15,-6,15,-4,9,-3,8,-1,-2,-2);
     a(g[3],10,-2,15,-3,13,-2,9,-1);
-    // The flat pale slide and dark grip give a compact L-shaped profile.
-    a(ink,slide-5,-8,slide+15,-8,slide+15,-3,slide-5,-3);
-    a(silver[3],slide-4,-7,slide+14,-7,slide+14,-4,slide-4,-4);
-    a(white,slide-4,-7,slide+14,-7,slide+13,-6,slide-4,-6);
-    a(black[1],slide+10,-8,slide+12,-8,slide+12,-4,slide+10,-4);
-    a(g[3],slide+12,-8,slide+14,-9,slide+14,-7,slide+12,-7);
-    for(let j=0;j<3;j++) {
-      const z=slide-3+2*j;
-      a(steel[2],z,-7,z+1,-7,z,-4,z-1,-4);
-    }
-    a(capacity&&ammo<=1?red[3]:purple[3],slide+3,-6,slide+9,-6,slide+9,-5,slide+3,-5);
-    if(rift) {
+    if(!rift) {
+      // Recessed charge strip and ported muzzle on Samplè's pistol.
+      const s=slide;
+      a(ink,s-5,-8,s+13,-8,s+16,-6,s+16,-3,s-4,-2);
+      a(pearl[2],s-4,-7,s+13,-7,s+15,-6,s+15,-4,s-4,-3);
+      a(pearl[4],s-4,-7,s+13,-7,s+14,-6,s+11,-5,s-4,-5);
+      a(white,s-4,-7,s+12,-7,s+10,-6,s-4,-6);
+      a(ink,s+11,-7,s+13,-7,s+12,-3,s+10,-3);
+      a(ink,s-3,-6,s+9,-6,s+8,-3,s-4,-3);
+      a(capacity&&ammo<=1?red[3]:amethyst[3],s+1,-5,s+8,-5,s+7,-4,s,-4);
+      a(amethyst[4],s+12,-9,s+14,-9,s+14,-7,s+12,-7);
+      // Gloved fingers curled over the grip.
+      a(ink,-5,-2,1,-2,5,-1,4,1,1,1,0,5,-5,4);
+      a(pearl[1],-4,-1,0,-1,0,3,-4,3);
+      a(pearl[3],-3,-2,4,-2,4,-1,-3,-1);
+      for(let j=0;j<=2;j+=2)a(pearl[2],-3,j,0,j,0,j+1,-3,j+1);
+    } else {
+      a(ink,slide-5,-8,slide+15,-8,slide+15,-3,slide-5,-3);
+      a(silver[3],slide-4,-7,slide+14,-7,slide+14,-4,slide-4,-4);
+      a(white,slide-4,-7,slide+14,-7,slide+13,-6,slide-4,-6);
+      a(black[1],slide+10,-8,slide+12,-8,slide+12,-4,slide+10,-4);
+      a(g[3],slide+12,-8,slide+14,-9,slide+14,-7,slide+12,-7);
+      for(let j=0;j<3;j++) {
+        const z=slide-3+2*j;
+        a(steel[2],z,-7,z+1,-7,z,-4,z-1,-4);
+      }
+      a(capacity&&ammo<=1?red[3]:purple[3],slide+3,-6,slide+9,-6,slide+9,-5,slide+3,-5);
       a(black[2],-4,-7,10,-7,10,-3,-4,-3);
       a(ghost[3],-2,-6,10,-6,10,-5,-2,-5);
       a(ghost[4],10,-8,15,-8,15,-5,10,-5);
@@ -1562,7 +1725,313 @@
     const release=ease((p-start)/.32)*(1-ease((p-.67)/.33));
     return [coil,extend,release];
   }
+  // Yang Shiyuan. The dress, ribbons and shears share the arena pixel grid.
+  const night=ramp('09081d 151235 282058 443487 6857bc 9786f8 c4bbff');
+  const silk=ramp('151239 3b3879 6467ac 959ddf bbcaff e2f4ff ffffff');
+  const rose=ramp('370831 7b113f c41445 f33359 ff788c ffc4b3');
+  const doll=ramp('4b234d 8a4770 c77790 f3a3ac ffcaba ffe4d8 fff3e4');
+  const yangInk={
+    ...night,a:doll[0],b:doll[1],c:doll[2],d:doll[3],e:doll[4],f:doll[5],g:doll[6],
+    r:rose[2],R:rose[3],s:rose[4],v:night[5],w:white,A:silk[2],B:silk[3],C:silk[4],D:silk[5],E:silk[6]
+  };
+  const yangHead=[
+    '.........DD..DDD..........',
+    '......DDEECDDEECDDD.......',
+    '....DEECDECBEEDBEDBCDD....',
+    '...DEDDCDECBDDDBDDACDCB...',
+    '..EDDCDACCCBBBBBCCAABCCB..',
+    '..EDCAABBCDDDDDDDDBAABCB..',
+    '.DEDAACDDCBA22222ACDBACDB.',
+    '.DCABCDB211000000112ABCDB.',
+    '.DBACB1000121000000112ABA.',
+    '..BCB110012100001001112A..',
+    '...B11001231000100001221..',
+    '...210012320001100b001311.',
+    '..210012401001110BCC01231.',
+    '..11203404102211dBBrB0111.',
+    '..12212502103210eCCBC0112.',
+    '...1210211012101edcbb0112.',
+    'dca012101101101dcbbd01121.',
+    '.edb01100000110ee0000012..',
+    '..cce011ew0w001efw0v0112..',
+    '...ba101dw0R011gef41e112..',
+    '....11012dRRde012fdd021...',
+    '...2121102ddefe11gfe01....',
+    '..21001110eeeffffeff1.....',
+    '....011210abdeffaaef1.....',
+    '...1210121aabbeeeef1.......',
+    '.....10.10....aaaa........'
+  ].map(row=>Array.from(row,c=>yangInk[c]));
+  function yangFace(cx,cy,t,wind,hurt) {
+    at(cx,cy);
+    const flutter=round(2*sin(t*1.6)+5*wind);
+    // Short side tails, narrow wired ribbon loops and a cross earring.
+    for(const side of [-1,1]) {
+      const x=side*10,y=-14;
+      const tip=x+side*7-flutter, end=-6-round(4*wind+sin(t+side));
+      poly(night[0],x,y-3,x+side*5,y,x+side*4,end-2,tip,end,x,end-1,x-side*3,end+1);
+      path(night[3],x,y-2,x+side*4,y,x+side*4,end-3,tip,end);
+      path(rose[1],x,y,x+side*7,y-2,x+side*5,y+4,x,y);
+      path(rose[3],x,y,x+side*6,y-2,x+side*5,y+1);
+      path(rose[2],x,y,tip,end-1,tip-side*2,end+4);
+      tile(rose[2],x,y,2);dot(rose[4],x,y-1);
+    }
+    for(let j=0;j<yangHead.length;j++) {
+      const row=yangHead[j];
+      for(let i=0;i<row.length;i++)if(row[i])dot(row[i],i-13,j-25);
+    }
+    line(night[4],-9,-15,-6,-12);line(night[4],-9,-12,-6,-15);
+    dot(night[6],-9,-15);dot(night[6],-6,-15);
+    line(silk[2],-12,-7,-12,-1);line(silk[4],-14,-4,-10,-4);dot(white,-12,-6);
+    if(hurt) {
+      rect(doll[4],-5,-8,4,3);rect(doll[4],5,-8,3,3);
+      line(ink,-5,-7,-2,-6);line(ink,5,-6,7,-7);rect(doll[4],-4,-5,3,1);
+    }
+  }
+
+  function yangLeg(hx,hy,fx,fy,lift,back) {
+    at(0,0);
+    const x=round((hx+fx)*.5+4+lift*.7),y=round((hy+fy)*.5-lift*.5);
+    const k=back?0:1;
+    limb(hx,hy,x,y,5,3,night,back);
+    limb(x,y,fx,fy,4,3,silk,back);
+    const d=hypot(fx-x,fy-y),boot=axis(x,y,fx,fy);
+    boot(silk[k+3],1,-3,d,-2,d,1,6,3);
+    boot(silk[k+5],2,-2,d-1,-2,d-3,0,4,0);
+    if(!back) {
+      boot(night[2],2,3,4,3,d,-2,d-2,-2);
+      boot(night[2],2,-3,4,-3,d,2,d-2,2);
+      tile(rose[2],x,y+2,2);dot(rose[4],x,y+1);
+    }
+    at(fx,fy);
+    poly(ink,-4,-2,3,-3,5,0,9,1,10,5,-4,5);
+    poly(night[k+1],-3,-1,2,-2,4,1,8,2,8,3,-3,3);
+    path(gold[k+2],-2,-1,1,-2,4,1);
+    line(silk[k+3],5,1,8,2);
+  }
+
+  function yangDress(hx,hy,cx,cy,t,wind,lift) {
+    const p=silk, m=night;
+    at(hx,hy);
+    const x=-21-round(14*wind+2*sin(t)),y=18-round(11*wind+2*sin(t*1.4));
+    const edge=19+round(lift*.5), hem=min(-hy-4,19-round(lift*.7+wind*4));
+    // Plum overskirt and scalloped ivory apron.
+    poly(ink,-7,-6,7,-6,edge,hem-3,edge-2,hem+1,6,hem+4,-10,hem+4,x,y+2,x+3,y-7);
+    poly(m[3],-7,-5,7,-5,edge-1,hem-2,edge-3,hem,-2,hem+3,x+1,y+1,x+5,y-7);
+    poly(m[4],-7,-4,-1,-1,-9,hem+1,x+2,y,x+9,y-9);
+    poly(m[2],-5,-3,x+10,y-4,x+3,y+1,-5,hem+2,4,8);
+    path(m[5],-8,-2,x+7,y-8,x+2,y);
+    path(ivory[2],x+2,y+1,-7,hem+2,5,hem+2,edge-2,hem);
+    const left=round(x*.66), h=hem-2;
+    poly(m[1],-4,-3,7,-4,edge,h-2,4,h+2,left,h,-7,5);
+    poly(p[3],-3,-3,7,-4,edge-1,h-3,6,h+1,left+1,h-1);
+    poly(p[5],2,-3,7,-3,edge-2,h-4,9,h-1,0,h-1);
+    poly(p[4],1,-3,-1,h-1,left+2,h-2);
+    poly(p[6],5,0,10,h-2,5,h-1);
+    for(let j=0;j<7;j++) {
+      const xx=round(mix(left+2,edge-3,j/6)),yy=h-round(2*(j/3-1)**2);
+      tile(p[2],xx,yy,2,2);tile(p[5],xx,yy-1,2,1);dot(p[6],xx,yy+1);
+      if(j%2){line(m[4],xx-1,yy-2,xx+1,yy);line(m[4],xx-1,yy,xx+1,yy-2);}
+    }
+    path(m[1],0,-2,-1,h-9,-3,h-5);
+    for(let i=1;i<h-5;i+=3)tile(rose[i%2+1],-round(i*.16),i,1,2);
+    tile(rose[2],-3,h-5,1,2);dot(rose[4],-3,h-6);
+    tile(rose[1],11,h-6,2);tile(rose[3],11,h-7,1);line(teal[2],9,h-4,13,h-5);
+    at(0,0);
+    limb(hx,hy-3,cx,cy+2,6,8,m,false);
+    span(m[1],hx+1,hy-4,cx+4,cy+2,5,6);
+    span(rose[1],hx+2,hy-7,cx+4,cy+3,1,2);
+    line(rose[3],hx+2,hy-8,cx+4,cy+4);
+    at(hx,hy);
+    rect(m[0],-7,-6,15,4);line(ivory[2],-7,-3,7,-3);
+    tile(gold[3],1,-4,2);tile(rose[2],1,-4,1);dot(lemon,1,-5);
+    at(cx,cy);
+    for(const s of [-1,1]) {
+      for(let j=0;j<3;j++) {
+        const x=s*(9-j*2),y=j*4;
+        tile(p[2],x,y,3,4);tile(p[4],x,y-1,3,3);
+        path(p[6],x-2,y,x,y-3,x+2,y-2);
+      }
+    }
+    poly(m[0],-4,0,4,2,10,-1,9,6,4,4,-3,6);
+    tile(rose[2],4,3,1);dot(lemon,4,2);
+  }
+
+  function yangArm(cx,cy,x,y,far) {
+    at(0,0);
+    const sx=cx+(far?7:-7),sy=cy+3,dx=x-sx,dy=y-sy;
+    const d=hypot(dx,dy)||1, arc=Math.sqrt(max(0,14*14-d*d*.25));
+    const ex=round((sx+x)/2-arc*dy/d),ey=round((sy+y)/2+arc*dx/d);
+    limb(sx,sy,ex,ey,4,3,night,far);
+    const band=axis(sx,sy,ex,ey);
+    band(rose[1],4,-4,7,-4,9,4,6,4);
+    band(ivory[2],4,-4,5,-4,7,4,6,4);
+    if(!far) {
+      tile(silk[3],sx,sy-2,4,3);tile(silk[5],sx,sy-3,4,2);
+      line(ink,sx-1,sy-4,sx+1,sy-2);line(ink,sx+1,sy-4,sx-1,sy-2);
+    }
+    limb(ex,ey,x,y,4,2,silk,far);
+    const glove=axis(ex,ey,x,y),n=hypot(x-ex,y-ey);
+    glove(silk[far?3:5],0,-3,n-3,-2,n-3,2,0,2);
+    glove(silk[far?4:6],0,-3,n-5,-2,n-4,-1,1,-1);
+    glove(night[2],n-6,-3,n-3,-3,n-3,3,n-6,3);
+  }
+
+  // Both blades turn about one rivet. The handles are on the extensions
+  // of the same axes, so the two hands can track them through every cut.
+  function shearBlade(x,y,angle,side,flash) {
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle)),s=side,p=silk;
+    const point=(l,r)=>[l*cos(angle)-r*sin(angle),l*sin(angle)+r*cos(angle)];
+    const loop=[point(0,0),point(-8,-7*s),point(-14,-9*s),point(-19,-6*s),
+      point(-18,-2*s),point(-14,0),point(-7,0),point(0,0)].flat();
+    for(let i=2;i<loop.length;i+=2)span(ink,loop[i-2],loop[i-1],loop[i],loop[i+1],1.3);
+    path(p[3],...loop);
+    path(gold[4],...loop.slice(4,10));
+    a(ink,-1,1*s,4,7*s,16,8*s,27,6*s,37,0,12,-2*s,2,-2*s);
+    a(p[2],0,0,5,6*s,16,7*s,27,5*s,35,0,12,-s,2,-s);
+    a(p[s<0?4:3],2,0,7,5*s,16,6*s,26,4*s,35,0,14,s);
+    a(p[s<0?5:4],2,0,8,4*s,18,5*s,33,0,14,s);
+    a(p[6],3,0,12,-s,36,0,12,s);
+    a(p[6],8,4*s,12,5*s,19,s,16,s);
+    a(p[5],18,5*s,20,5*s,25,s,23,s);
+    if(flash) {
+      a(ice,1,0,6,4*s,25,4*s,39,0,10,-s);
+      a(white,3,0,13,2*s,40,0,13,-s);
+    }
+  }
+
+  // Keyframes: frame, hips x/y, forward lean, grip x/y, blade pitch,
+  // half opening angle, step. Close the cutting edges on the hit frames.
+  const shearMoves={
+    special:[
+      [5,-5,-32,-3,4,-31,-74,28,-3],
+      [9,6,-34,6,19,-45,6,0,8],
+      [13,3,-30,1,10,-29,-11,34,5],
+      [17,9,-35,8,25,-41,-5,0,13],
+      [22,10,-31,8,26,-37,12,2,12],
+      [27,3,-37,1,16,-44,-29,8,5]
+    ],
+    launcher:[
+      [5,-6,-27,-4,3,-24,7,19,-3],
+      [8,2,-25,7,18,-22,1,24,7],
+      [10,8,-31,10,26,-32,-12,0,10],
+      [13,6,-42,7,22,-56,-62,1,9],
+      [16,2,-44,-4,13,-67,-92,8,6],
+      [21,-2,-40,-2,14,-51,-64,12,3]
+    ],
+    ultimate:[
+      [5,-6,-33,-4,9,-35,-87,1,-3],
+      [9,-4,-28,0,10,-27,-46,38,-2],
+      [12,9,-34,9,23,-43,4,0,10],
+      [16,6,-28,8,22,-23,2,23,8],
+      [19,7,-39,4,26,-42,-15,0,11],
+      [22,0,-43,-4,16,-56,-73,26,5],
+      [26,10,-27,11,27,-40,11,0,11],
+      [30,5,-25,5,18,-24,3,21,9],
+      [33,9,-37,7,30,-40,-14,0,13],
+      [37,1,-45,-4,14,-60,-91,2,5],
+      [43,-5,-32,-6,9,-35,-21,42,-3],
+      [46,4,-30,8,19,-38,1,41,9],
+      [48,13,-31,11,38,-39,0,0,17],
+      [54,13,-31,11,38,-39,0,0,17],
+      [61,5,-35,5,24,-34,15,4,8],
+      [65,0,-38,1,13,-41,-25,10,2]
+    ],
+    win:[
+      [7,1,-34,5,17,-32,13,3,4],
+      [14,-1,-41,-3,20,-54,-63,20,0],
+      [22,-2,-39,-2,19,-39,-85,0,-6],
+      [30,1,-34,6,14,-30,-69,0,-6],
+      [36,1,-34,6,14,-30,-69,0,-6]
+    ]
+  };
+  function shearPose(ready,keys,k,end) {
+    let from=ready;
+    for(const to of keys) {
+      if(k<to[0])return shearTween(from,to,(k-from[0])/(to[0]-from[0]));
+      from=to;
+    }
+    return from[0]===end?from:shearTween(from,ready,(k-from[0])/(end-from[0]));
+  }
+  function shearTween(a,b,u) {
+    const v=mix(clamp(u),ease(u),.75);
+    return a.map((x,i)=>mix(x,b[i],v));
+  }
+
+  function yangMove(pose,p,f,ready) {
+    const def=f.action?.def, route=f.route, variant=f.variant;
+    if(pose==='ultimate')return shearPose(ready,shearMoves.ultimate,69*p,69);
+    if(pose==='win')return shearPose(ready,shearMoves.win,36*p,36);
+    if(pose==='guard') {
+      const lock=f.parry?sin((9-f.parry)*PI/9):0;
+      return [0,-3+6*lock,-32,0,18+8*lock,-33,-80+25*lock,5+15*lock,3];
+    }
+    if(pose==='ko')return shearTween([0,-3,-32,-7,9,-28,13,4,0],[0,0,-36,-2,1,-31,89,0,-6],p*2);
+    if(pose==='hurt')return shearTween([0,-5,-32,-8,6,-29,13,10,0],ready,p);
+    if(pose==='jump')return [0,0,-39,4,13,-44,-22,10,0];
+    if(!strikes.includes(pose))return ready;
+    if(route==='M')return shearPose(ready,shearMoves.launcher,p*27,27);
+    if(route==='L'||(pose==='special'&&!route))return shearPose(ready,shearMoves.special,p*33,33);
+
+    // Follow the actual hit list for cancels, counterattacks and multi-cuts.
+    const heavy=pose==='heavy',end=(def?.length??(heavy?30:19))-1,k=p*end;
+    const hits=def?.hits||[{start:heavy?10:5,reach:heavy?65:53}];
+    const rising=variant==='rising',air=variant==='air'||route==='AJ'||route==='AK';
+    const sweep=variant==='sweep'||(!variant&&heavy);
+    const keys=[];
+    for(let i=0;i<hits.length;i++) {
+      const {start,reach}=hits[i], reverse=!!(i%2)||variant==='cross';
+      const windup=i?(hits[i-1].start+start)*.5:start*.58;
+      const pitch=rising?-18:air?(route==='AK'?26:-7):reverse?-9:sweep?10:0;
+      const grip=reach-46, y=rising?-32:air?-42:reverse?-31:sweep?-40:-39;
+      keys.push([windup,i?2:-3,rising?-26:-36,-2,9,rising?-24:reverse?-32:-48,
+        rising?10:reverse?0:sweep?-78:-32,rising?15:25,i?4:-2]);
+      keys.push([start,grip*.33,rising?-35:sweep?-30:-37,6,grip,y,pitch,0,grip*.4]);
+    }
+    const last=keys.at(-1);
+    keys.push([last[0]+4,5,rising?-43:-32,rising?-2:8,rising?16:last[4]+2,
+      rising?-60:air?-33:-34,rising?-80:air?29:sweep?25:-10,2,7]);
+    return shearPose(ready,keys,k,end);
+  }
+
+  function drawYang(pose,tick,p,f) {
+    const t=tick*PI/38,bob=sin(t),walk=pose==='walk',fall=pose==='ko',hurt=pose==='hurt';
+    const air=pose==='jump'||(strikes.includes(pose)&&(f.variant==='air'||f.route==='AJ'||f.route==='AK'));
+    const gait=walk?tick*PI/11:0,step=sin(gait),lift=walk?cos(gait):0;
+    const ready=[0,cos(t),-39+bob+abs(step)*2,1+step*3,14+step*3,-40+2*bob,-48+3*cos(t)+5*step,12+2*sin(t+.4),0];
+    const [,hx,hy,lean,x,y,angle,gap,stride]=yangMove(pose,p,f,ready).map(round);
+    const cx=hx+lean,cy=hy-20+round(abs(lean)*.23);
+    const gust=air?.72:walk?.55:min(1,abs(stride)/11);
+    const wind=fall?0:gust;
+    const rad=angle*PI/180;
+    const px=round(x+11*cos(rad)),py=round(y+11*sin(rad));
+    // The two hand targets follow opposite sides of the handle.
+    const hands=[-1,1].map(s=>{
+      const a=rad+s*gap*PI/180;
+      return [round(px-14*cos(a)+s*5*sin(a)),round(py-14*sin(a)-s*5*cos(a))];
+    });
+    const rear=air?[-15,-14,4]:walk?[-16*step,-5-11*max(0,-lift),0]:[fall?-4:-9,-5,0];
+    const front=air?[7,-18,15]:walk?[16*step,-5-11*max(0,lift),0]:[8+stride,-5,0];
+    yangLeg(hx-3,hy,...rear,true);
+    yangLeg(hx+3,hy,...front,false);
+    yangArm(cx,cy,...hands[0],true);
+    yangDress(hx,hy,cx,cy,t,wind,air?14:0);
+    yangFace(cx+2,cy-1,t,wind,hurt||fall);
+    yangArm(cx,cy,...hands[1],false);
+    const flash=(strikes.includes(pose)||pose==='ultimate')&&gap<=1;
+    shearBlade(px,py,rad-gap*PI/180,-1,flash);
+    shearBlade(px,py,rad+gap*PI/180,1,flash);
+    at(px,py);
+    tile(ink,0,0,3);tile(gold[3],0,0,2);tile(rose[2],0,0,1);dot(white,-1,-1);
+    for(const [u,v] of hands) {
+      at(u,v);tile(ink,0,0,3);tile(silk[3],0,0,2);
+      rect(silk[5],-1,-2,3,3);line(silk[6],-1,-2,1,-2);
+    }
+  }
+
   function drawRig(id,pose,tick,p,f) {
+    if(id==='yang')return drawYang(pose,tick,p,f);
     if(pose==='ultimate')return finale(id,p,f);
     if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='x'))
       return technique(id,9-(f.parry||5),'parry',rigs[id]);
@@ -1628,7 +2097,7 @@
     const leanX=kick?-24:bow&&(shot||holding)?-6:shot?2:cast?2:light?5:drive?9:7;
     const cx=hx+round(lean+(walk?5:jump?3:guard?-4:0)-prep*7+strike*leanX-hit*11-fall*2-triumph*4+parry*8);
     const cy=hy-(lee||medic||pan?23:21)+round(bob+strike*(kick?10:air?6:light?1:2)+prep*3+hit*5);
-    const headX=cx+round((pan||river?6:4)+strike*2-hit*5-triumph*2);
+    const headX=cx+round((pan||river?6:sample?2:4)+strike*2-hit*5-triumph*2);
     const headY=cy-1+round((guard?3:0)+hit*3-triumph*2+prep*2);
     const extension=finisher?7:0;
     const target=(prevHit||firstHit)?.reach||rig.reach[min(2,max(0,stage))]+extension;
@@ -1637,6 +2106,9 @@
     let kx=round((walk?10+11*stridePhase:stride)+hx*.85+(guard?2:0));
     let ky=round((hy+fy)*.5-3-abs(fx-13)*.16);
     let rx=round((walk?9-11*stridePhase:-stride*.54)+hx*.65), ry=round((hy+by)*.5+1-run);
+    if(sample&&!walk) {
+      kx-=2; rx-=2;
+    }
     if(jump||air) {
       fx=5+lean; fy=-16-round(beat*2); kx=stride+6; ky=-hips+2;
       bx=-stride;by=-10;rx=lean-4;ry=-17;
@@ -1699,6 +2171,7 @@
       if(guard) {
         u=cx+(far?17:13)+(parry?11:0);
         v=cy+(far?2:-7)+(parry?4:0);
+        if(sample&&!far){u+=9;v+=5;}
         angle=gun?-48:bow?0:parry?-38:-77;
       } else if(jump) {
         u=cx+(far?19:-12);v=cy+(far?-4:18);
@@ -1798,7 +2271,7 @@
       u=round(u);v=round(v);
       if(bow&&far)v=min(-29,v);
       const dx=u-sx,dy=v-sy,len=hypot(dx,dy)||1;
-      const radius=bow?13:15;
+      const radius=bow?13:sample?16:15;
       const arc=Math.sqrt(max(0,radius*radius-len*len*.25));
       const dir=triumph>.5&&!far&&win[0]<0?-1:1;
       const ex=round((sx+u)*.5-dir*dy*arc/len),ey=round((sy+v)*.5+dir*dx*arc/len);
