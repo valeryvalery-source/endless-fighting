@@ -16,13 +16,13 @@ function crew(v){
  return '<p>'+r.ship+'　·　'+pick('选派本阵营至多三人接力出战，舰长负责联络。','Deploy up to three allies in relay. Your captain stays on comms.')+'</p>'+
  '<div class="d-crew" style="--count:'+r.members.length+'">'+cards+'</div>'+
  '<div class="v-order">'+(v.temp.map(id=>v.hero(id).name).join('  ›  ')||pick('请选择首发成员','Choose a starter'))+'</div>'+
- (r.captain==='seer'?'<p class="d-avatar">'+pick('X 仍在白洞内。随舰出战的是方舟意识芯片保存的旧投影。','X is still inside the White Hole. An older projection from the Ark chip fights in his place.')+'</p>':'')+
+ (r.captain==='seer'?'<p class="d-avatar">'+pick('X 仍在白洞内。想使用他，请前往自由对战或修炼空间站。','X is still inside the White Hole. Play as him in Versus or Training.')+'</p>':'')+
  '<div class="d-actions">'+button('packs',pick('招募卡包 ','Packs ')+(!v.all?'× '+v.packs:''),'d-secondary')+
  button('confirm',pick('确认编队','Confirm'),'v-go',v.temp.length?'':'disabled')+'</div>';
 }
 function packs(v){
- const complete=v.collectionSize===v.cast.length;
- const rule=v.all?pick('全解锁已开启。可自由体验全部队员与关卡，暂停发放和开启卡包。','All access is on. All fighters and stages are available. Rewards and draws are paused.'):
+ const complete=v.collectionSize===v.rosterSize;
+ const rule=v.all?pick('全解锁已开启。所有队员与关卡可用，卡包暂停。X 仅限自由对战与修炼。','All crews and stages are open. Packs are paused. X is exclusive to Versus and Training.'):
   complete?pick('五支舰队已全部招募完毕。切换航线，调整各舰的出战顺序。','All five crews are complete. Choose a ship to set its fighting order.'):
   pick('远征或单人关卡首通奖励一包。每包从所有阵营等概率抽取一名未招募角色。','First clears in Voyage or Arcade earn a pack. All unrecruited fighters have equal odds.');
  const buttonText=v.all||complete?pick('查看编队','View crew'):v.packs?pick('开一包','Open pack'):pick('前往任务','To mission');
@@ -35,7 +35,7 @@ function packs(v){
  }).join('');
  const details=v.all||complete?'':'<div class="d-note">'+pick('单卡概率','Odds each')+'<br>1 / '+v.pool.length+'</div>';
  return '<div class="d-store"><div class="d-pouch"><canvas width="96" height="120"></canvas><b>× '+number(v.packs)+'</b>'+details+'</div>'+
- '<section><h3>'+pick('已招募 ','Recruited ')+v.collectionSize+' / '+v.cast.length+'</h3>'+roster+'</section></div>'+
+ '<section><h3>'+pick('已招募 ','Recruited ')+v.collectionSize+' / '+v.rosterSize+'</h3>'+roster+'</section></div>'+
  '<p>'+rule+'</p><div class="d-actions">'+
  button('toggle',v.all?pick('恢复正常进度','Restore progress'):pick('全解锁','Unlock all'),'d-secondary')+
  button(v.all||complete?'crew':v.packs?'draw':'cancel',buttonText,'v-go')+'</div>';
@@ -45,14 +45,13 @@ function reward(v,card){
  return '<div class="d-reveal" style="--accent:'+h.color+'"><div class="d-ticket">'+
  '<small>'+v.routes[index].name+'</small>'+v.portrait(h.i)+'<strong>'+h.name+'</strong><span>'+h.weapon+'</span></div></div>'+
  '<p class="d-caption">'+ship+'　·　'+(joined?pick('已加入出战队伍','Added to the squad'):pick('已加入候补，可在编队中替换','In reserve. Edit your squad to deploy.'))+'</p>'+
- (h.id==='x'?'<p>'+pick('出战的是方舟意识芯片保存的 X 战斗投影。','The Ark chip projects X in combat.')+'</p>':'')+
  '<div class="d-actions">'+button('packs',pick('返回卡包','Packs'),'d-secondary')+
  button('join'+index,(v.routeIndex===index?pick('调整编队','Manage crew'):pick('切换至','Go to ')+ship),'v-go')+'</div>';
 }
 function toggle(v){
  const missions=v.routes.reduce((n,r)=>n+r.chapters.length,0);
  return '<section class="d-free"><h3>'+pick('开启全解锁？','Enable all access?')+'</h3><p>'+
- pick('可体验全部 '+v.cast.length+' 位角色、'+missions+' 次远征任务和所有单人关卡。编队仍按阵营分开。','Play all '+v.cast.length+' fighters, '+missions+' missions and all Arcade stages. Squads stay within their factions.')+
+ pick('可体验 '+v.rosterSize+' 位队员、'+missions+' 次远征任务和所有单人关卡。按阵营编队。X 仅限自由对战与修炼。','Play '+v.rosterSize+' fighters, '+missions+' missions and all Arcade stages. Squads stay within their factions. X is exclusive to Versus and Training.')+
  '</p><p>'+pick('体验期间不记录通关和招募。随时回到卡包关闭，即可恢复正常队伍、进度和未开卡包。','Clears and recruitment pause. Turn this off in Packs to restore your saved crews, progress and packs.')+
  '</p></section><div class="d-actions">'+button('packs',pick('暂不开启','Cancel'),'d-secondary')+button('unlock',pick('确认开启','Enable'),'v-go')+'</div>';
 }
@@ -160,7 +159,7 @@ window.Transmission=class Transmission{
   const next=v.ports[v.route.stops[v.target+1]];
   const challenge=!after&&at===v.chapter.before.length-1;
   const goal=after?(last&&next?pick('下一站　','Next stop  ')+next.area+' · '+next.name:
-    v.route.name+'　/　'+v.route.title):v.foe.name+'　/　'+v.chapter.goal;
+    (v.route.shortName||v.route.name)+'　/　'+v.route.title):v.foe.name+'　/　'+v.chapter.goal;
   const portrait=key=>'<div class="d-actor '+(key===id?'speaks':'')+(key==='x'?' d-silver':'')+'">'+art(key)+'</div>';
   this.show('talk','<article class="d-scene'+(id==='scene'?' d-cut':'')+(challenge?' d-clash':'')+'" role="dialog" aria-label="'+station.name+'" style="--com:'+tint+'">'+
    '<canvas class="d-place" width="320" height="180"></canvas><canvas class="d-place d-tides" width="320" height="180" aria-hidden="true"></canvas><div class="d-shade"></div>'+

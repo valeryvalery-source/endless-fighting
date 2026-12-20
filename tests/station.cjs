@@ -68,15 +68,18 @@ for(const [id,guide] of Object.entries(FightGuide)){
 
 // Current numbers survive idle frames, reset on the next clean hit, and
 // exclude chip damage, which still counts toward the session total.
-{
-  const d=new TrainingDuel('jessie'), [a,b]=d.fighters;
+for(const id of ['jessie','lily']){
+  const d=new TrainingDuel(id), [a,b]=d.fighters;
   const home=b.x;
-  let airborne=false;
+  let airborne=false,dazed=0;
   for(let t=0;t<150;t++){
     tick(d,{heavy:t===0});
     if(b.y<303&&b.x>home)airborne=true;
+    dazed=Math.max(dazed,b.daze);
   }
-  assert(airborne&&b.x===home);
+  assert.equal(b.x,home);
+  assert.equal(airborne,id==='lily');
+  assert.equal(dazed,id==='jessie'?12:0);
   const first=d.stats.damage;
   d.blocking=true;
   const events=[];

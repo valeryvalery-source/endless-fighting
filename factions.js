@@ -3,6 +3,8 @@
 (() => {
   'use strict';
   const names=['联邦','皇朝','起义军','兄弟会','异星'];
+  // Keep roster keys stable. Profile headings use the formal names.
+  const fullNames=['联合体','艾克努阿斯皇朝','起义军','太阳兄弟会','异星联盟'];
   const colors=['#746bff','#ffc34a','#24de89','#ff7342','#f24ead'];
   const {sin,cos,round,min,max,abs,PI}=Math;
   const TAU=2*PI;
@@ -75,7 +77,7 @@
     dot(white,x,y);
     if(size>2)disc(white,x,y,1);
   }
-  function federation(t,on) {
+  function union(t,on) {
     const b=blue;
     const y=22-round(on*sin(t*.082));
     // Sapphire crown, table and two pairs of opposing pavilion facets.
@@ -247,7 +249,7 @@
     }
   }
 
-  const glyphs=[federation,dynasty,uprising,brotherhood,alien];
+  const glyphs=[union,dynasty,uprising,brotherhood,alien];
   const accents=colors.map(rgb);
   let frame;
   function draw(ctx,index,t=0,active=false) {
@@ -309,5 +311,5 @@
     if(!active)still[index]=out;
     ctx.putImageData(out,0,0);
   }
-  window.Factions={names,colors,draw};
+  window.Factions={names,fullNames,colors,draw};
 })();

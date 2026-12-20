@@ -1,6 +1,6 @@
 // Stop indices follow the port artwork. Terrain selects the existing arena fixtures.
 window.VoyageLog = () => {
-  const {pick} = I18n;
+  const {pick,t} = I18n;
   return {
     ports: [
       {name:pick('中立环线','Neutral Line'), area:pick('洛克洛格','Locklog'), terrain:0},
@@ -18,23 +18,23 @@ window.VoyageLog = () => {
     ],
     routes: [
       {
-        name:pick('联合体','Federation'), title:pick('夺芯令','The Levkin Order'), ship:pick('东方号','Vostok'),
+        name:t('联合体'), title:pick('夺芯令','The Levkin Order'), ship:pick('东方号','Vostok'),
         mission:pick('夺取列夫金芯片','Secure the Levkin chip'), captain:'pan', stops:[2,0,4,5,8,9,11], chapters:VoyageChapters.pan()
       },
       {
-        name:pick('艾克努阿斯皇朝','Aknuas Dynasty'), title:pick('带他回家','Bring Him Home'), ship:pick('帝王引擎','Imperial Engine'),
+        name:t('艾克努阿斯皇朝'), title:pick('带他回家','Bring Him Home'), ship:pick('帝王引擎','Imperial Engine'),
         mission:pick('奉命将 X 活着带回','Bring X back alive'), captain:'zoe', stops:[0,2,4,5,6,9,11], chapters:VoyageChapters.zoe()
       },
       {
-        name:pick('起义军','Rebels'), title:pick('两军之间','Between Armies'), ship:pick('逆潮号','Riptide'),
+        name:t('起义军'), title:pick('两军之间','Between Armies'), ship:pick('逆潮号','Riptide'),
         mission:pick('查清两军为何出动','Investigate both fleets'), captain:'lily', stops:[0,5,6,7,8,9,11], chapters:VoyageChapters.lily()
       },
       {
-        name:pick('太阳兄弟会','Sun Brotherhood'), title:pick('渡船不等人','Last Ferry'), ship:pick('引灯号','Lamplighter'),
+        name:t('太阳兄弟会'), shortName:pick('太阳兄弟会',t('兄弟会')), title:pick('渡船不等人','Last Ferry'), ship:pick('引灯号','Lamplighter'),
         mission:pick('护送两岸平民撤离','Evacuate the riverbanks'), captain:'leoni', stops:[3,10,4,6,7,9,11], chapters:VoyageChapters.leoni()
       },
       {
-        name:pick('异星联盟','Alien Alliance'), title:pick('老师的警告','A Teacher’s Warning'), ship:pick('余烬号','Ember'),
+        name:t('异星联盟'), title:pick('老师的警告','A Teacher’s Warning'), ship:pick('余烬号','Ember'),
         mission:pick('救出 X，警告各方停用仿制芯片','Rescue X and warn the fleets'), captain:'seer', stops:[2,1,4,5,6,9,11], chapters:VoyageChapters.seer()
       }
     ]

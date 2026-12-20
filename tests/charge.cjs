@@ -30,15 +30,20 @@ function strike(id,side,pistol,frames){
   assert(events.some(e=>e.type==='attack'&&e.route==='K'&&e.charge===strength));
   if(id==='nikolaos')assert.equal(a.variant,'knee');
   if(id==='leo')assert.equal(a.variant,'headbutt');
+  if(id==='jessie')assert.equal(a.variant,'railBow');
   for(let t=0;t<75;t++)events.push(...step({}));
   assert.equal(events.filter(e=>e.type==='attack').length,1);
   const hits=events.filter(e=>e.type==='hit');
-  assert.equal(hits.length,pistol?5:id==='steve'?7:1);
+  const count=id==='jessie'?1+Number(frames>=14)+Number(frames>=28):pistol?5:id==='steve'?7:1;
+  assert.equal(hits.length,count,id+' K '+frames);
   if(id==='steve')assert(hits.every(e=>e.kind==='splash'&&!e.stun));
   assert(hits.every(e=>e.owner===side&&e.route==='K'&&e.charge===strength));
   assert(events.filter(e=>e.type==='fire').every(e=>e.charge===strength));
   assert.equal(a.mag-a.ammo,id==='sample'||pistol?1:0);
-  if(a.system==='bow'||id==='leo')assert(!events.some(e=>e.type==='fire'));
+  if(id==='jessie'){
+    assert.equal(events.filter(e=>e.type==='fire'&&e.kind==='arrow').length,count);
+    assert(hits.every(e=>e.kind==='arrow'));
+  }else if(a.system==='bow'||id==='leo')assert(!events.some(e=>e.type==='fire'));
   assert(!a.action&&!a.charge);
   return b.maxHp-b.hp;
 }
@@ -54,7 +59,7 @@ for(const id of Object.keys(FightGuide))for(const side of [0,1]){
   for(let t=0;t<12;t++)step({heavy:true});
   assert(a.y<303&&a.charging&&!a.action);
   step({});
-  assert(a.y<303&&a.route==='K'&&a.action.charge===11/42);
+  assert(a.y<303&&a.route===(a.system==='blade'?'AK':'K')&&a.action.charge===11/42);
   if(id==='nikolaos')assert.equal(a.variant,'shot');
 }
 

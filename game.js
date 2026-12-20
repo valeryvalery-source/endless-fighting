@@ -130,7 +130,7 @@ function showFaction(i){
  clearTimeout(speakerTimer);opening.stop();sound.play('move');
  const members=heroes.filter(h=>faction(h)===i);
  showModal('faction','<div class="crest-main" style="--fc:'+Factions.colors[i]+'">'+sigil(i)+
-  '<h2>'+tr(Factions.names[i])+'</h2><p>'+factionNotes[i]+'</p></div>'+
+  '<h2>'+tr(Factions.fullNames[i])+'</h2><p>'+factionNotes[i]+'</p></div>'+
   (members.length?'<div class="members">'+members.map(h=>tag('member'+h.i,portrait(h.i)+'<span>'+h.name+'</span>')).join('')+'</div>':'')+
   seals(i)+tag('close',tr('返回选角'),'primary'));
  drawSeals(performance.now());
@@ -155,8 +155,8 @@ function desc(h,p=0){
 }
 function abilityNotes(h,details=false){
  if(h.id==='steve')return pick(
-  'J 弹出壶盖，K 蓄力泼酒，L 飞壶回收。U 酒幕移动 10 秒，打断并封锁敌人 L 和必杀。走出光幕即可解除。',
-  'J snaps the lid. Charge K to spray. L throws and recalls. U moves for 10s, interrupting and locking enemy L and Supers until they leave.'
+  'J 快速弹壶，高伤害、高硬直。K 蓄力泼酒，L 飞壶回收。U 酒幕移动 10 秒，打断并封锁敌人 L 和必杀。走出光幕即可解除。',
+  'J hits fast and hard with high hitstun. Charge K to spray. L throws and recalls. U moves for 10s, interrupting and locking enemy L and Supers until they leave.'
  )+(details?pick(' Q 引杯拉近敌人。星轨会强化 L 的去程。',' Q pulls foes closer. Stars power up the outgoing shaker.'):'');
  if(h.id==='fei')return pick(
   'J 挥钩，K 蓄力砸钩，L 拉近。三招命中甩钩，连段打完有 25% 概率召来周姐。U 拔出背上的霰弹枪旋转扫射。',
@@ -225,6 +225,7 @@ function roster(){
  const book=page==='archive',duo=versus&&!book,h=heroes[selected[0]];
  const current=heroes[selected[duo?active:0]],index=faction(current);
  const record=duo||station?null:fleet();
+ const restricted=record&&!VoyageManifest.canDeploy(h.id);
  const pending=record&&!record.unlocked(h.id);
  menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?tr('英雄图鉴'):station?tr('修炼空间站'):tr('选择英雄'))+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
  (duo?playerCard(h,0):portraitCard(h))+'<div class="pick-center">'+
@@ -234,11 +235,11 @@ function roster(){
  '<div class="grid" style="--columns:'+2*rosterCols+'">'+heroes.map(({i,name,id,color})=>{
   const first=selected[0]===i,second=duo&&selected[1]===i;
   const locked=!book&&record&&!record.unlocked(id);
-  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+(locked?' recruit-locked':'')+'" aria-label="'+name+(locked?pick(' 未招募',' Locked'):'')+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+';--slot:'+rosterSlots[i].column+'">'+portrait(i)+
+  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+(locked?' recruit-locked':'')+'" aria-label="'+name+(locked?(!VoyageManifest.canDeploy(id)?pick(' 仅限对战和修炼',' Versus and training only'):pick(' 未招募',' Locked')):'')+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+';--slot:'+rosterSlots[i].column+'">'+portrait(i)+
   (locked?'<b>'+icon('lock')+'</b>':first&&!book?'<b>1P</b>':'')+(second?'<b class="second">'+sideName(1)+'</b>':'')+'</button>';
  }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,tr(label),guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
  (duo?playerCard(heroes[selected[1]],1):soloDetail(h,book))+
- '</div><div class="foot">'+(pending?tag('recruit',icon('lock')+pick(' 招募卡包',' Recruit'),'primary'):book?tag('playHero',tr('使用该英雄闯关'),'primary'):tag('pick',(station?tr('进入木桩修炼'):duo?tr('选择场地'):tr('选择关卡'))+' '+icon('next'),'primary'))+'</div></div>';
+ '</div><div class="foot">'+(restricted?tag('trainOnly',pick('X 仅限对战和修炼 · 进入修炼','X · Versus or training only · Train'),'primary'):pending?tag('recruit',icon('lock')+pick(' 招募卡包',' Recruit'),'primary'):book?tag('playHero',tr('使用该英雄闯关'),'primary'):tag('pick',(station?tr('进入木桩修炼'):duo?tr('选择场地'):tr('选择关卡'))+' '+icon('next'),'primary'))+'</div></div>';
  const now=performance.now();
  demos=$$('.demo').map(canvas=>{
   const hero=heroes[+canvas.dataset.i],p=+canvas.dataset.p;
@@ -458,11 +459,14 @@ function help(){
    "<strong>X</strong>　按 E 或 6 切换星陨巨剑和手枪。巨剑出招慢、距离远，轻击突刺，重击劈砍。剑身无法被弹反，命中防御时有 75% 概率破盾并击晕 0.5 秒。手枪轻击单发，重击散射。",
    "<strong>X</strong> E or 6 swaps between the Starfall Greatsword and pistol. The slow, long-reaching thrust and cleave cannot be parried. Each sword hit has a 75% chance to break guard and stun for 0.5s. The pistol fires single shots or a heavy spread."),
   pick(
+   "<strong>X 的援护</strong>　手枪 J、K 合计命中三次，随机触发一组援护。飞哥拉回对手，周姐一拳眩晕半秒，或佐伊用引力球束缚 2 秒。同一枪只计一次，格挡不计。",
+   "<strong>X’s assists</strong> Land three pistol attacks with J or K. Fei reels the foe in for Zhou’s 0.5s stun, or Zoe binds them for 2s. A spread counts once. Blocked shots do not count."),
+  pick(
    "<strong>山姆波尔</strong>　按 E 或 6 切换指令手枪和长钢尺。两种武器共用头像下的三格油彩，每命中一招点亮一格，连射只算一招。集满后钢尺从天而降，看到落点标记可走开、防御或弹反。",
    "<strong>Samplè</strong> E or 6 swaps between pistol and steel ruler. Both fill the three paint marks on her portrait. Each landed move counts once, even a burst. When full, a ruler drops on the marked spot. Step away, block or parry it."),
   pick(
-   "<strong>蓄力重击</strong>　按住 K、2 或「重」蓄力，松手出招。0.7 秒蓄满，最高增伤 75%，按防御取消。连招、搓招和空中追击中的重击仍可快速接续。",
-   "<strong>Charged Heavy</strong> Hold K, 2 or Heavy, then release. Full charge takes 0.7s for up to 75% more damage. Guard cancels. Heavy inputs in combos and air chases stay quick."),
+   "<strong>蓄力重击</strong>　按住 K、2 或「重」蓄力，松手出招。0.7 秒蓄满，最高增伤 75%，可边走边蓄力，按防御取消。连招、搓招和空中追击中的重击仍可快速接续。",
+   "<strong>Charged Heavy</strong> Hold K, 2 or Heavy, then release. Full charge takes 0.7s for up to 75% more damage. Move while charging or guard to cancel. Heavy inputs in combos and air chases stay quick."),
   pick(
    "<strong>异能粒子</strong>　轻击连射三枚中近距离粒子。每颗穿透防御造成 1 点伤害，可用弹反反射。每轮首次命中积蓄一枚星轨。",
    "<strong>Psyche</strong> Light fires three short-range particles. Each deals 1 HP through a guard. A well-timed parry can reflect them. The first hit of each burst builds one Star."),
@@ -470,11 +474,11 @@ function help(){
    "<strong>抓投</strong>　靠近对手点「抓」，靠近货箱点「拿」。选好方向后再点「抛」。左右换向，上高抛，下低抛。超时会自动投出。键盘用 H 或 7。",
    "<strong>Throws</strong> Tap Grab near a rival or Lift by a crate. Steer, then tap Throw. Left and right set the direction, up throws high and down throws low. Wait too long and your fighter throws automatically. Use H or 7 on a keyboard."),
   pick(
-   "<strong>弓箭</strong>　轻重击近战。按住 L、3 或「拉弓」，上下滑动瞄准，松手射箭。键盘用 W / S 或 ↑ / ↓ 调角。Q 或 5 收弓。",
-   "<strong>Bows</strong> Light and Heavy strike in melee. Hold L, 3 or Draw to aim. Slide or press W / S or ↑ / ↓. Release to shoot. Cancel with Q or 5."),
+   "<strong>弓箭</strong>　按住 L、3 或「拉弓」，上下滑动瞄准，松手射箭。键盘用 W / S 或 ↑ / ↓ 调角。Q 或 5 收弓。",
+   "<strong>Bows</strong> Hold L, 3 or Draw to aim. Slide or press W / S or ↑ / ↓. Release to shoot. Cancel with Q or 5."),
   pick(
-   "杰西卡用弓身格斗，L 箭命中后有 60% 概率燃烧、冰冻或眩晕。莉莉用刀近战，L 毒箭每次未被格挡时叠一层毒，持续 406 帧。每层每秒扣 1 点生命，下一箭每层增伤 2 点。",
-   "Jessica fights with the bow frame. L has a 60% chance to burn, freeze or stun. Lily uses a blade. Each unblocked L stacks poison for 406 frames. Each stack deals 1 HP per second and adds 2 to the next arrow."),
+   "杰西卡 J 挥特斯拉电棍，K 蓄力 14 帧升为两箭，28 帧升为三箭。直箭眩晕 0.2 至 0.8 秒。L 命中随机燃烧 4 秒、冰冻 1 秒或眩晕 0.9 秒。莉莉用刀近战，L 毒箭每次未被格挡时叠一层毒，持续 406 帧。每层每秒扣 1 点生命，下一箭每层增伤 2 点。",
+   "Jessica swings a Tesla baton on J. Hold K for 14 or 28 frames to fire two or three straight arrows. Stun grows from 0.2 to 0.8s. L burns for 4s, freezes for 1s or stuns for 0.9s. Lily uses a blade. Each unblocked L stacks poison for 406 frames. Each stack deals 1 HP per second and adds 2 to the next arrow."),
   pick(
    "箭飞得越远，伤害越高，最多增加 60%。上方和两侧的反射板可让箭反弹两次，反弹前后的路程合并计算。",
    "Longer flights deal up to 60% extra damage. Arrows can bounce twice off the mirrors above and on either side. The full path counts."),
@@ -488,8 +492,14 @@ function help(){
    "<strong>充能</strong>　所有英雄必杀充能放慢。异能系快 25%，枪炮系慢 25%。未格挡时，受到枪炮或法术攻击的受击充能加倍。L 通常冷却 3.5 秒，泽妮丝的激光飞刀冷却 15 秒。",
    "<strong>Meter</strong> All fighters build Super more slowly. Psyche gains 25% more, Guns 25% less. Taking unguarded gunfire or magic doubles the defender’s meter gain. Skills cool down in 3.5s, except Zenith’s Laser Knife (15s)."),
   pick(
-   "<strong>枪炮与异能</strong>　轻重普攻和普通枪弹不造成硬直，霰弹仍能打停对手。装填期间挨打会中断换弹，格挡也会中断。Q 或 5 可重新装填。",
-   "<strong>Guns and Psyche</strong> Basic Light, Heavy and ordinary shots cause no hitstun. Scattershot still staggers. Any hit, even a blocked one, interrupts a reload. Use Q or 5 to restart."),
+   "<strong>枪炮与异能</strong>　普通枪弹和异能粒子不会打停对手。霰弹和史蒂夫的弹壶轻击可造成硬直。里奥 L 八连射，换弹时无法行动 0.4 秒。装填期间挨打会中断换弹，格挡也会中断。Q 或 5 可重新装填。",
+   "<strong>Guns and Psyche</strong> Ordinary shots and particles cause no hitstun. Scattershot and Steve’s J stagger. Leo fires eight rounds on L. Reloading locks him for 0.4s. Any hit, even a blocked one, interrupts a reload. Use Q or 5 to restart."),
+  pick(
+   "<strong>跳劈</strong>　刀剑系和持钢尺的山姆波尔在空中松开重击就能跳劈。约翰·潘与列欧尼的光刃会伸长。可提前落在移动平台上。",
+   "<strong>Plunge</strong> Release Heavy in the air with a blade or Samplè’s ruler. Pan and Leoni extend their energy blades. A platform can break the fall."),
+  pick(
+   "<strong>天降攻击</strong>　落星和陨石禁言 3 秒。轨道激光封锁轻重普攻 3 秒，仍可用技能。空降钢尺、卡车和天降刺剑使人眩晕 1.5 秒。格挡可免除这些效果。",
+   "<strong>Overhead attacks</strong> Falling stars and meteors silence for 3s. The orbital laser locks J and K for 3s. Falling rulers, trucks and summoned rapiers stun for 1.5s. Block to avoid these effects."),
   pick(
    "<strong>刀剑硬直</strong>　地面刀剑或巨剪起手，轻击和近战技能首击额外造成 4 帧硬直，重击额外造成 6 帧。格挡和连段追击不追加。",
    "<strong>Blade stagger</strong> Open with a grounded blade or shears hit for 4 extra frames of hitstun on Light or melee Skill and 6 on Heavy. Blocks and combo extensions get no bonus."),
@@ -661,10 +671,12 @@ function action(a){
   }
   stage=versus?2:Math.min(5,unlocked);to('roster');break;
  case 'archive':active=0;to('archive');break;
+ case 'trainOnly':versus=false;active=0;station={};startMatch();break;
  case 'recruit':recruitsFor(heroes[selected[0]]);break;
  case 'playHero':case 'pick':
   if(station){startMatch();break}
   if(a==='playHero'){versus=false;active=0;stage=Math.min(5,unlocked)}
+  if(!versus&&!VoyageManifest.canDeploy(heroes[selected[0]].id)){action('trainOnly');break}
   if(!versus&&!fleet().unlocked(heroes[selected[0]].id)){recruitsFor(heroes[selected[0]]);break}
   to('stages');break;
  case 'pinCombo':
@@ -855,7 +867,11 @@ function updateInteractPad(d,p){
 function updateWeaponPad(d,p){
  const f=d.fighters[p];
  const field=d===duel,root=(field?'#touch':'.drill-pad')+' .pad'+p;
- // Both attack buttons can charge on an archer, but only L draws the bow.
+ for(const i of [4,5]){
+  const btn=$(root+' .t'+i);
+  if(btn)btn.classList.toggle('cool',!!f.disarm);
+ }
+ // L draws a manually aimed arrow. Jessica's K stays horizontal.
  for(const i of f.system==='bow'?[5,6]:[5]){
   const btn=$(root+' .t'+i);
   if(!btn)continue;
@@ -986,6 +1002,10 @@ function leaveTheater(){
  to(returnPage);
 }
 function startMatch(relayHP=0){
+ if(!station&&!versus&&!VoyageManifest.canDeploy(voyage?voyage.active:heroes[selected[0]].id)){
+  toast(pick('X 仅限对战和修炼。','X is only available in Versus and Training.'));
+  to(voyage?'voyage':'roster');return;
+ }
  score=[0,0];round=1;
  if(voyage){
   if(!relayHP)voyage.pilot=0;
@@ -1133,8 +1153,8 @@ function beginRound(relayHP=0){
    RelicArt.machine(team[1].portrait);
  }
  huds=$$('.status').map((el,p)=>{
-   if(['sample','fei'].includes(team[p].id)){
-     const label=team[p].id==='fei'?pick('回旋钩','Chain spin'):tr('天降钢尺');
+   if(!team[p].escort&&['sample','fei','x'].includes(team[p].id)){
+     const label=team[p].id==='x'?pick('手枪援护','Pistol assist'):team[p].id==='fei'?pick('回旋钩','Chain spin'):tr('天降钢尺');
      const face=el.querySelector('.face');
      face.removeAttribute('aria-hidden');
      face.innerHTML='<div class="paint-meter" role="meter" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="3"><i></i><i></i><i></i></div>';
@@ -1162,8 +1182,10 @@ function beginRound(relayHP=0){
 function showRound(){
  showcases=[];delete announce.dataset.speaker;
  announce.className='intro-text';
- announce.innerHTML='<b>'+['ROUND ONE','ROUND TWO','FINAL ROUND'][round-1]+'</b>';
- opening.stop();sound.play('round');
+ const relay=voyage?.pilot>0;
+ announce.innerHTML='<b>'+(relay?pick('接力出战','TAG IN'):['ROUND ONE','ROUND TWO','FINAL ROUND'][round-1])+'</b>';
+ opening.stop();
+ if(relay)opening.speak(team[0].id,muted);else sound.play('round');
 }
 function fightCue(){
  announce.className='intro-text fight-text';announce.innerHTML='<b>FIGHT!</b>';
@@ -1219,6 +1241,7 @@ function eventFX(e){
   if(training()&&p===0){if(!station.link)station.ruler=e.rulerMode;station.completed=0;pinRoute()}
   banner(f.id==='sample'?tr(e.rulerMode?'长钢尺 · 可弹反':'指令手枪 · 点射'):
    tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
+ case 'disarm':banner(pick('普攻封锁','J/K locked'),40);break;
  case 'reloadCancel':banner(pick('装填中断','Reload interrupted'),42);break;
  case 'reload':banner(tr('更换弹匣'),28);break;
  case 'steveCall':
@@ -1434,6 +1457,7 @@ function controlLabel(f,post=false){
  if(f.grabbed)return tr('被抓住');
  if(f.frozen)return pick('冰冻 ','Frozen ')+remaining(f.frozen);
  if(post&&f.lLock)return pick('L 封锁 ','L locked ')+remaining(f.lLock);
+ if(f.disarm)return pick('普攻封锁 ','J/K locked ')+remaining(f.disarm);
  if(!f.bind&&!f.mute&&!f.daze) {
   if(f.poison)return pick('中毒 ×','Poison ×')+f.poisonStacks+' '+remaining(f.poison);
   if(f.burn)return pick('燃烧 ','Burn ')+remaining(f.burn);
@@ -1469,7 +1493,7 @@ function updateHUD(){
   if(station&&p===1)return;
   const [lost,life,meter,skill,ult,combo,move,reserve,powerName,paint]=huds[p];
   if(paint){
-   const marks=f.id==='fei'?(f.hookSpin?3:f.hookMarks):f.paint||(duel.projectiles.some(q=>q.kind==='ruler'&&q.owner===p&&!q.reflected)?3:0);
+   const marks=f.id==='x'?f.gunHits:f.id==='fei'?(f.hookSpin?3:f.hookMarks):f.paint||(duel.projectiles.some(q=>q.kind==='ruler'&&q.owner===p&&!q.reflected)?3:0);
    if(paint.ariaValueNow!==String(marks)){
     paint.setAttribute('aria-valuenow',marks);
     paint.title=paint.getAttribute('aria-label')+' '+marks+'/3';
@@ -1514,7 +1538,7 @@ function updateHUD(){
   }
   const low=f.id==='james'&&f.hp<=1;
   const serving=f.bar?.age>=0;
-  const ready=f.energy>=100&&!sealed&&!low&&!f.beast&&!serving;
+  const ready=!(f.id==='leo'&&f.reload)&&f.energy>=100&&!sealed&&!low&&!f.beast&&!serving;
   const other=duel.fighters[1-p];
   const incoming=!cpu&&takes[0]?.p===1-p&&ready;
   const counter=incoming&&duel.canCounter(f,other);
@@ -1548,7 +1572,7 @@ function updateHUD(){
   const read=f.id==='seer'&&f.orbits&&!cpu&&!f.action?mindRead(other):'';
   const grab=grabHint(f,p);
   const tech=f.wallHit&&!f.daze&&!f.bind;
-  const warning=f.barLocked?pick('酒幕 · L / 必杀封锁','Bar · L / Super locked'):tech?pick('防御受身','Guard to recover'):duel.canReturn(f)?hints[p][8]+pick(' 回弹',' Return'):'';
+  const warning=f.id==='leo'&&f.reload?pick('换弹硬直 ','Reloading ')+remaining(f.reload):f.barLocked?pick('酒幕 · L / 必杀封锁','Bar · L / Super locked'):tech?pick('防御受身','Guard to recover'):duel.canReturn(f)?hints[p][8]+pick(' 回弹',' Return'):'';
   const link=f.linkTime&&SkillLinks[f.id];
   const linkHint=link?pick(...link.name)+' '+remaining(f.linkTime):'';
   setText(move,f.carry?grab:warning|| (f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:'')||linkHint||tr(f.chainName)||padHint(f,p)||grab));
@@ -1558,7 +1582,7 @@ function updateHUD(){
    const role=f.system==='fist'?(f.slipCD?pick('闪步 ','Dodge ')+(f.slipCD/60).toFixed(1)+'s':tr('闪步就绪')):'';
    const charge=f.charging?f.charge:null;
    const resource=f.beast?pick('生命 ','HP ')+f.hp+(f.beastPause?pick(' 免耗',' Hold'):'  −6/s'):(f.gunMode?pick('枪 ','Gun '):'')+tr(f.mechanic.label)+(role?' · '+role:'');
-   setText(reserve,charge===null?resource:tr('蓄力')+' '+Math.round(charge*100)+'%');
+   setText(reserve,charge===null?resource:(f.id==='jessie'&&!f.drawing?(1+Number(charge>=1/3)+Number(charge>=2/3))+pick(' 箭 ',' × '):tr('蓄力')+' ')+Math.round(charge*100)+'%');
    reserve.classList.toggle('charging',charge!==null);
    reserve.classList.toggle('draining',!!f.beast);
    reserve.style.setProperty('--charge',Math.round((charge??f.mechanic.ratio)*100)+'%');
@@ -1604,14 +1628,19 @@ function frameAction(entering){
   const incoming=duel.fighters[1-f.side];
   const underRapiers=incoming.id==='yang'&&incoming.route==='U'&&incoming.action;
   const staff=f.id==='zenith',spin=f.hookSpin||f.variant==='spray';
-  const headroom=underRapiers?196:staff?158:f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.beast||f.carry||haul?148:113;
+  const headroom=underRapiers?196:staff?158:f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.variant==='plunge'?145:f.beast||f.carry||haul?148:113;
   fit=Math.min(fit,(303-top)/(Math.max(0,303-f.y)+headroom));
   // Frame the trailing blade, cape and bow as well as the fighter's feet.
   const sword=f.id==='x'&&!f.gunMode;
   const rear=underRapiers?108:staff||spin?92:sword?81:f.rapier?78:f.beast||haul?75:f.system==='orbit'?62:50;
-  const front=underRapiers?108:staff?f.variant==='poleThrust'?144:102:spin?94:sword?112:f.rapier?78:f.beast||haul?85:72;
+  const front=underRapiers?108:f.variant==='plunge'?f.action.def.hits[0].reach+16:staff?f.variant==='poleThrust'?144:102:spin?94:sword?112:f.rapier?78:f.beast||haul?85:72;
   minX=Math.min(minX,f.x-(f.face===1?rear:front));
   maxX=Math.max(maxX,f.x+(f.face===1?front:rear));
+  for(const g of f.supports){
+    const z=g.kind==='fei'?g.mark+g.face*42:g.x;
+    minX=Math.min(minX,g.x-42,z-34);
+    maxX=Math.max(maxX,g.x+42,z+34);
+  }
   if(f.steveAssist){
     const {mark,face}=f.steveAssist;
     minX=Math.min(minX,Math.max(0,mark-(face>0?68:48)));
@@ -1643,12 +1672,16 @@ function drawBattle(){
   ctx.fillStyle='#06051b99';ctx.beginPath();ctx.ellipse(Math.round(f.x),304,28-(303-f.y)*.10,5,0,0,Math.PI*2);ctx.fill();
  }
  if(entering)BattleFX.drawElements(ctx,duel.stage,duel.elements);
- else fx.draw(ctx,duel,false);
+ else {
+   fx.draw(ctx,duel,false);
+   for(const f of duel.fighters)if(f.supports.length)
+     SupportFX.draw(ctx,f,duel.fighters[1-f.side],reduceMotion);
+ }
  // Keep the player's hands and weapon in front of the post at close range.
  const order=training()||(duel.fighters[0].carry?.kind==='fighter'||duel.fighters[1].hauled)?[1,0]:[0,1];
  order.forEach(p=>{
   const f=duel.fighters[p];
-  if(entering&&!f.escort&&(!voyage||p!==0)){
+  if(entering&&!f.escort&&(!voyage||!voyage.pilot||p===0)){
     opening.entry(ctx,team[p],f,118-delay);return;
   }
   const x=Math.round(f.x),y=Math.round(f.y);

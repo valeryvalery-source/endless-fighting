@@ -1019,7 +1019,7 @@
   function regentRifle(x,y,angle,t,fire,ammo,capacity,reload) {
     at(x,y);
     const a=axis(0,0,cos(angle),sin(angle));
-    const shift=reload?round(9*abs(sin(reload*.09))):0;
+    const shift=reload?round(13*sin(PI*clamp(reload/24))):0;
     // Skeleton stock, receiver, barrel and stepped muzzle.
     a(ink,-17,-6,8,-6,21,-5,22,-3,32,-3,32,2,17,2,14,5,0,4,-3,1,-11,1,-16,5);
     a(steel[2],-16,-5,-4,-5,-4,-2,-13,0,-16,3);
@@ -1032,7 +1032,7 @@
     a(ink,-1,-7,1,-10,9,-10,11,-6);
     a(steel[3],1,-9,8,-9,8,-8,1,-8);
     a(gold[4],7,-9,9,-9,9,-7,7,-7);
-    const lights=capacity?Math.ceil(ammo*6/capacity):6;
+    const lights=reload?0:capacity?Math.ceil(ammo*6/capacity):6;
     for(let j=0;j<6;j++) {
       const l=1+j*3;
       a(j<lights?gold[3]:steel[2],l,-3,l+1,-3,l+1,-1,l,-1);
@@ -1048,20 +1048,21 @@
     }
   }
 
-  function stealthKnife(x,y,angle,flash,t) {
+  function stealthKnife(x,y,angle,flash,t,length=28) {
     at(x,y);
     const a=axis(0,0,cos(angle),sin(angle));
     a(ink,-7,-2,8,-2,8,3,-7,3);
     a(steel[3],-6,-1,7,-1,7,1,-6,1);
     a(ink,3,-7,8,-6,7,5,3,7);
     a(moss[4],4,-6,6,-5,6,4,4,5);
-    a(blue[2],6,-4,20,-3,28,0,17,4,6,3);
-    a(ghost[3],7,-3,18,-2,27,0,18,3,7,2);
-    a(ghost[5],7,-3,18,-2,26,0,17,0,8,-1);
-    a(ghost[2],8,0,19,0,16,2,8,2);
+    const extra=length-28;
+    a(blue[2],6,-4,20+extra,-3,length,0,17+extra,4,6,3);
+    a(ghost[3],7,-3,18+extra,-2,length-1,0,18+extra,3,7,2);
+    a(ghost[5],7,-3,18+extra,-2,length-2,0,17+extra,0,8,-1);
+    a(ghost[2],8,0,19+extra,0,16+extra,2,8,2);
     if(flash>.4) {
       const h=round(5+2*sin(t));
-      a(ice,16,0,19,-h,19,-1,25,0,20,1,18,h,18,1);
+      a(ice,16+extra,0,19+extra,-h,19+extra,-1,25+extra,0,20+extra,1,18+extra,h,18+extra,1);
     }
   }
 
@@ -1117,8 +1118,23 @@
     rect(a[k+2],-3,0,2,2);
   }
 
+  // A short shuffle underneath the held upper-body pose. Each foot plants
+  // for 19 arena pixels while the other lifts. Reversing the signed phase
+  // reverses the motion without swapping feet or turning the weapon around.
+  function chargeFoot(f,back,stance=12){
+    const phase=(f.chargeStep||0)+(back?PI:0);
+    const step=19*Math.asin(sin(phase))/PI;
+    const lift=round(max(0,cos(phase))*8);
+    return [round((back?-stance:stance)+step),-5-lift,lift];
+  }
   function leg(id,rig,back,hx,hy,kx,ky,fx,fy,kick) {
     const joint = back ? -4 : 4;
+    if(rig.chargeWalking){
+      const [x,y,lift]=chargeFoot(rig,back,round(rig.stride*.66));
+      fx=x;fy=y;
+      kx=round((hx+joint+x)/2+(back?2:8)+lift*.64);
+      ky=round((hy+y)/2-(back?1:4)-lift*.4);
+    }
     if(rig.escort)return escortLeg(back,hx+joint,hy,kx,ky,fx,fy);
     if(rig.recruit)return recruitLeg(id,rig,back,hx+joint,hy,kx,ky,fx,fy);
     if(id==='sample')return commandLeg(back,hx+joint,hy,kx,ky,fx,fy);
@@ -2055,7 +2071,42 @@
     return blendPose(first,last,mix(d,ease(d),.62));
   }
 
+  // The free jump cut follows the point of contact in the combat data. AJ → AK
+  // keeps its own airborne chase keys, including when both use the heavy pose.
+  const diveSpan={pan:35,leoni:28,x:edgeLength,sample:ruleLength,fei:26,yang:47,zenith:56};
+  const divePose=(id,f)=>f.variant==='plunge'||(f.variant==='charge'&&f.y<303&&!f.platform&&
+    id in diveSpan&&(id!=='x'||!f.gunMode)&&(id!=='sample'||f.rulerMode));
+  const aboveFloor=f=>f.action?.landedAt==null;
+  function plungePose(id,f,k) {
+    const def=f.action?.def,hit=def?.hits?.[0],base=diveSpan[id],at=hit?.start??6;
+    const reach=hit?.reach??(base+29),extend=def?.laser||id==='zenith';
+    const angle=base<45&&!extend?47:base<50&&!extend?38:id==='zenith'?26:21;
+    const span=extend?(reach-31)/cos(angle*PI/180):base;
+    const hand=reach-span*cos(angle*PI/180);
+    const endY=-max(29,span*sin(angle*PI/180)+8);
+    const settle=f.action?.landedAt;
+    const ready=[-1,-39,4,-60,14,-49,id==='x'?-137:-49,0,.22,base];
+    const high=[-6,-41,-11,-64,-12,-75,-143,-3,.94,base];
+    const held=blendPose(ready,high,.7+.3*ease((f.charge||0)*3));
+    if(f.variant==='charge')return held;
+    const slam=[9,-33,20,-51,hand,endY,angle,8,1.42,span];
+    const follow=[11,-30,23,-46,hand,endY+3,angle,12,1.28,span];
+    if(settle!=null&&k>=settle){
+      const brace=[11,-23,24,-41,hand,endY+3,angle,12,.9,span];
+      return steelFrames([[0,follow],[2,brace],[5,[7,-28,16,-48,20,-32,13,10,.6,base]],[10,ready]],k-settle);
+    }
+    return steelFrames([[0,held],[at*.37,high],[at-2,[0,-41,3,-63,11,-78,-87,0,1.1,base]],
+      [at-1,[6,-36,16,-56,30,-63,-28,5,1.4,mix(base,span,.48)]],
+      [at,slam],[at+3,follow]],k);
+  }
+  window.plungeTip=(f,k)=>{
+    const [,,,,gripX,gripY,degrees,,,length]=plungePose(f.id,f,k);
+    const angle=degrees*PI/180;
+    return {x:gripX+length*cos(angle),y:gripY+length*sin(angle),angle,gripX,gripY};
+  };
   function bladeStrike(sword,f,k,stage) {
+    const id=sword?'x':'sample';
+    if(divePose(id,f))return plungePose(id,f,k);
     const def=f.action?.def,route=f.route,variant=f.variant;
     const ready=sword?swordReady:rulerReady;
     const poke=sword?(variant==='thrust'||!variant&&stage===0):variant==='jab';
@@ -2138,7 +2189,7 @@
     const d=pose==='daze'&&dazeMotion(p),hit=pose==='hurt',guard=pose==='guard';
     const parry=guard&&f.variant==='parry',victory=pose==='win';
     const active=stage>=0||pose==='ultimate',charge=f.variant==='charge';
-    const jump=pose==='jump'||f.variant==='air'||f.route==='AJ'||f.route==='AK'||
+    const jump=divePose(id,f)?aboveFloor(f):pose==='jump'||f.variant==='air'||f.route==='AJ'||f.route==='AK'||
       active&&f.action?.def?.hits?.[0]?.start===14&&f.variant==='cleave';
     const start=sword?swordReady:rulerReady;
     const preview=pose==='ultimate'&&!f.action?.def;
@@ -2224,8 +2275,8 @@
     }
   }
 
-  function saber(id,x,y,angle,charge,t) {
-    if(id==='leoni')return stealthKnife(x,y,angle,charge,t);
+  function saber(id,x,y,angle,charge,t,extension) {
+    if(id==='leoni')return stealthKnife(x,y,angle,charge,t,extension);
     at(x,y);
     const length=35;
     const a=axis(0,0,cos(angle),sin(angle));
@@ -2235,7 +2286,7 @@
     a(ink,2,-7,6,-6,8,-3,8,4,3,7,1,6);
     a(steel[3],3,-6,6,-5,6,4,2,6);
     a(g[4],3,-5,4,-3,4,4,3,5);
-    const d=length+round(charge*2),end=0;
+    const d=extension??length+round(charge*2),end=0;
     a(g[1],4,-4,d-8,-4,d,end-3,d,end+3,4,4);
     a(g[3],5,-3,d-9,-3,d,end-3,d,end+2,5,3);
     a(g[5],6,-2,d-7,-2,d-1,end-2,d-1,end+1,6,1);
@@ -2836,8 +2887,8 @@
     [18,28,-20,22,-5,2,-16,-10,-5],
     [23,16,-23,12,-5,-8,-20,-16,-5]
   ];
-  function medicKnee(k,aim) {
-    const id='nikolaos',rig=rigs[id],t=k*.24;
+  function medicKnee(k,aim,rig=rigs.nikolaos) {
+    const id='nikolaos',t=k*.24;
     const [,hx,hy,cx,cy,x,y,u,v,,,wind]=keyPose(rig,24,kneeBody,k);
     const [,a,b,ax,ay,rx,ry,bx,by]=keyPose(rig,25,kneeLeg,k);
     const push=ease((k-4)/3)*(1-ease((k-11)/7));
@@ -2976,7 +3027,7 @@
     else focusPalm(id,u+4,v-7,t,power);
   }
 
-  function technique(id,k,route,rig,def) {
+  function technique(id,k,route,rig,def,diver) {
     const {stride,lean,hips,ready}=rig;
     const air=route==='AJ'||route==='AK',heavy=route==='AK',dash=route==='Q',parry=route==='parry';
     const gesture=route==='P'&&orbitGestures[id];
@@ -2991,7 +3042,18 @@
     const medic=id==='nikolaos',sample=id==='sample';
     let bx=-stride,by=-5,fx=stride-4,fy=-5,rx,ry,kx,ky,kick=false,flash=power;
     let pose;
-    if(gesture) {
+    let extension;
+    if(diver){
+      const [hx,hy,cx,cy,x,y,angle,step,wind,length]=plungePose(id,diver,k);
+      extension=round(length);
+      pose=[k,...[hx,hy,cx,cy,x,y,cx-15,cy+13,angle,step].map(round),wind];
+      if(aboveFloor(diver)){
+        bx=-26;by=-20;fx=10;fy=-16;rx=-9;ry=-20;kx=18;ky=-34;
+      }else{
+        bx=-17;fx+=round(step);
+      }
+      flash=diver.variant==='charge'?diver.charge:power;
+    } else if(gesture) {
       pose=keyPose(rig,gesture[0],gesture[1],k);
       fx+=pose[10];
       flash=0;
@@ -3087,7 +3149,8 @@
       focusPalm(id,x+5,y-6,t,power);
       if(!air)focusPalm(id,u+5,v-6,t+1,power*.65);
     } else if(pan||id==='leoni') {
-      saber(id,x,y,min(rad,Math.asin(clamp((-y-5)/38))),flash,t);
+      saber(id,x,y,diver?rad:min(rad,Math.asin(clamp((-y-5)/38))),flash,t,extension);
+      if(diver&&flash>.15)chargeGlint(x+extension*cos(rad),y+extension*sin(rad),t,rig.glow,flash);
       if(parry&&flash>.2) {
         at(x,y);
         const a=axis(0,0,cos(rad),sin(rad));
@@ -3398,6 +3461,191 @@
     }
   }
 
+  // Jessica carries the bow across her quiver until she draws. Its
+  // resting transform is also the first pose of her horizontal shot.
+  function fieldBow(cx,cy,t,wind) {
+    return [round(cx-21-wind*3),round(cy+8+sin(t)),2.84+.07*sin(t)-.11*wind];
+  }
+  function shoulderBow(cx,cy,t,wind) {
+    energyBow(...fieldBow(cx,cy,t,wind),t,0,true);
+  }
+
+  // Insulated grip, copper winding and a pair of live electrodes.
+  // The tip of the arc is 29 pixels forward from the gripping hand.
+  function teslaRod(x,y,a,tick,power=0) {
+    at(x,y);
+    const c=cos(a),s=sin(a),part=axis(0,0,c,s);
+    part(ink,-10,-2,4,-2,7,-5,10,-5,12,-3,25,-3,27,0,25,3,12,3,10,5,7,5,4,2,-10,2);
+    part(steel[2],-9,-1,7,-1,6,1,-9,1);
+    part(gold[3],-10,-2,-7,-2,-7,2,-10,2);
+    part(steel[4],6,-4,9,-4,9,4,6,4);
+    part(ghost[3],9,-4,11,-4,11,4,9,4);
+    part(steel[3],11,-2,25,-2,25,2,11,2);
+    part(ice,11,-2,23,-2,24,-1,11,-1);
+    for(let i=12;i<23;i+=4){
+      part(gold[2],i,-3,i+2,-3,i+3,3,i+1,3);
+      part(gold[4],i,-3,i+1,-3,i+2,0,i+1,0);
+    }
+    for(const dir of [-1,1]){
+      part(ink,22,dir*2,25,dir*6,31,dir*5,31,dir*2,28,dir*2,24,0);
+      part(steel[4],23,dir*2,26,dir*5,30,dir*4,29,dir*3,26,dir*3);
+      part(gold[3],27,dir*3,30,dir*2,30,dir*5,27,dir*5);
+      part(white,28,dir*2,30,dir*2,30,dir*4);
+      const z=sin(.78*tick+dir*2),b=round(4+z+power*3);
+      part(ghost[2],10,dir*3,16,dir*b,19,dir*3,25,dir*5,20,dir,15,dir*(b-2));
+      part(aqua[4],10,dir*3,16,dir*b,19,dir*3,26,dir*4,19,dir*2,16,dir*(b-1));
+      if(power>.25) {
+        const reach=30+power*(4+3*z);
+        part(ghost[3],26,dir*2,reach,dir*b,reach-2,dir*3,reach+4,dir*6,reach,dir,reach-1,dir*3);
+      }
+    }
+    at(x+29*c,y+29*s);
+    tile(ghost[3],0,0,2);
+    const j=sin(tick*.89)>.1?1:-1;
+    path(white,round(s*4),-round(c*4),j,0,-j,1,-round(s*4),round(c*4));
+    if(power>.5){line(ice,-4,0,4,0);line(white,0,-5,0,5);}
+    at(x,y);
+    tile(ink,0,0,4,4,2);tile(black[2],0,0,3);
+    for(const d of [-2,0,2])line(steel[3],0,d,3,d);
+    line(black[4],-2,-3,1,-3);
+  }
+
+  const rodReady=[0,0,-32,2,-54,9,-42,21,-45,-45,0,.08];
+  function teslaPose(f,time) {
+    const def=f.action?.def,h=def?.hits?.[0],route=f.route;
+    const lift=route==='JJ'||route==='KJ'||route==='JKJ'||f.variant==='rising';
+    const smash=route==='JJJ'||route==='AK';
+    const straight=route==='JK'||route==='KJJ';
+    const start=h?.start??(smash||straight?7:5),end=(def?.length??start+14)-1;
+    const reach=h?.reach??(smash||straight?58:52);
+    const air=f.variant==='air'||route==='AJ'||route==='AK'||(f.y<303&&!f.platform);
+    const k=time<start?10*time/start:10+18*(time-start)/max(1,end-start);
+    const wrist=reach-29,height=air?-33:lift?-38:smash?-45:-42;
+    const ready=lift||smash||straight?[0,4,-31,10,-52,17,-42,9,-36,-11,6,.49]:rodReady;
+    const keys=lift?[
+      [5,-5,-26,-6,-45,-8,-26,19,-46,32,0,.48],
+      [8,2,-28,7,-46,10,-29,9,-42,19,5,1.06],
+      [10,7,-31,13,-51,wrist,height,5,-38,0,11,1.3],
+      [14,9,-38,16,-59,wrist+9,-52,-2,-39,-56,11,1.28],
+      [18,6,-37,10,-59,23,-59,7,-41,-101,9,.99],
+      [23,2,-34,5,-55,17,-45,16,-39,-58,3,.35]
+    ]:smash?[
+      [4,-5,-34,-7,-57,-19,-62,18,-43,-138,1,.65],
+      [7,-2,-37,1,-59,-6,-82,23,-47,-76,6,1.05],
+      [9,5,-33,12,-53,21,-66,14,-39,-37,10,1.28],
+      [10,9,-30,17,-47,wrist,height,3,-35,0,13,1.6],
+      [13,12,-25,24,-41,32,-29,1,-36,48,14,1.76],
+      [18,10,-27,18,-45,23,-26,7,-36,29,13,1.08],
+      [23,4,-31,6,-52,11,-36,18,-46,-12,5,.38]
+    ]:straight?[
+      [4,-5,-32,-7,-52,-14,-39,18,-47,-15,0,.61],
+      [8,1,-30,6,-50,4,-40,18,-38,-4,5,.93],
+      [10,10,-29,19,-47,wrist,height,10,-37,0,13,1.33],
+      [13,11,-28,20,-46,wrist+1,height+1,9,-37,3,13,1.48],
+      [19,4,-32,9,-53,10,-37,17,-39,12,9,.78]
+    ]:[
+      [4,-4,-32,-5,-53,-13,-53,17,-43,-113,-2,.65],
+      [7,0,-33,4,-54,4,-63,16,-39,-65,4,1.08],
+      [10,6,-30,11,-49,wrist,height,5,-39,0,9,1.24],
+      [13,8,-29,15,-47,24,-35,3,-41,33,9,1.32],
+      [19,5,-31,9,-50,19,-36,13,-42,15,6,.61]
+    ];
+    return shearPose(ready,[...keys,[28,...rodReady.slice(1)]],k,28);
+  }
+  window.teslaTip=(f,k=f.action?.time??0)=>{
+    const pose=teslaPose(f,k),x0=round(pose[5]),y0=round(pose[6]),angle=pose[9]*PI/180;
+    return {x0,y0,angle,x:round(x0+29*cos(angle)),y:round(y0+29*sin(angle))};
+  };
+  // The release always uses the horizontal ray through (30, -42).
+  // The off hand takes the bow over her shoulder, then the near palm
+  // draws the nock to her cheek. An angled L still uses manual aim.
+  function railStance(f,k,t) {
+    const a=f.action,d=a?.def,holding=f.variant==='charge';
+    const charge=clamp(a?.charge??f.charge??0);
+    const tier=d?.tier??(charge>=2/3?3:charge>=1/3?2:1);
+    const start=d?.shots?.[0]?.start??7,end=(d?.length??29)-1;
+    const fired=!holding&&k>=start;
+    const recoil=fired?sin(clamp((k-start)/6)*PI):0;
+    const lower=fired?ease((k-start-5)/max(end-start-5,1)):0;
+    const raise=ease(charge*5+(holding?0:k/5))*(1-lower);
+    const pull=(.26+.74*charge)*raise;
+    const wind=.09+raise*(.33+charge*.23+recoil*.72);
+    const hx=round(-3*raise-3*recoil),hy=round(-32+3*pull+recoil);
+    const cx=round(hx+2-3*raise-3*recoil),cy=hy-22;
+    const [bx,by,br]=fieldBow(cx,cy,t,wind);
+    const aBow=shearPose([0,bx,by,br],[
+      [.22,bx-1,cy-11,2.51],[.48,cx+1,cy-26,1.52],[.73,22,cy-11,.53],
+      [1,30-3*recoil,-42-3*recoil,-.14*recoil]
+    ],raise,1);
+    const [,fx,fy,alpha]=aBow;
+    const nock=round(6+21*pull);
+    const x=round(fired?mix(fx-nock,fx-6,ease((k-start-2)/5)):fx-nock);
+    const y=round(fy+2*recoil);
+    const lead=shearPose([0,9,-42],[
+      [.22,bx+3,cy-7],[.48,cx-7,cy-16],[.73,6,-45],[1,x,y]
+    ],raise,1);
+    const palm=shearPose([0,22,-44],[
+      [.22,15,-41],[.48,14,-58],[.73,fx,fy],[1,fx,fy]
+    ],raise,1);
+    return {frame:[0,hx,hy,cx,cy,lead[1],lead[2],palm[1],palm[2],0,6*raise,wind],
+      bx:round(fx),by:round(fy),alpha,raise,pull,nock,tier,fired,charge};
+  }
+  function chargedBow(bow,t) {
+    const {bx,by,alpha,raise,pull,nock,tier,fired,charge}=bow;
+    energyBow(bx,by,alpha,t,fired?0:pull,true);
+    if(fired||raise<.9)return;
+    at(bx,by);
+    const a=axis(0,0,cos(alpha),sin(alpha));
+    for(let i=0;i<tier;i++){
+      const h=(i-(tier-1)/2)*10;
+      const light=tier===3?ice:aqua[4];
+      a(ghost[1],-nock,h-1,14,h-1,14,h+2,-nock,h+2);
+      a(ghost[3],-nock,h-1,14,h-1,14,h+1,-nock,h+1);
+      a(white,-nock,h,16,h,16,h+1,-nock,h+1);
+      a(ghost[2],10,h-4,22,h,10,h+5,13,h);
+      a(light,13,h-3,21,h,13,h+3,15,h);
+      a(white,14,h-1,22,h,14,h+1);
+      for(const s of [-1,1])a(light,-nock,h+s*4,-nock+5,h,-nock+1,h);
+    }
+    chargeGlint(bx+19,by,t,ghost,charge);
+  }
+  function jessieWeaponRig(pose,tick,p,f,rig,rail) {
+    const d=f.action?.def,t=tick*PI*2/rig.breath;
+    const time=f.action?.time??round(p*((d?.length??(rail?29:18))-1));
+    const bow=rail&&railStance(f,time,t);
+    const frame=bow?bow.frame:teslaPose(f,time);
+    const [,hx,hy,cx,cy,x,y,u,v,,step]=frame.map(round),wind=frame[11];
+    const air=f.variant==='air'||f.route==='AJ'||f.route==='AK'||(f.y<303&&!f.platform);
+    const hit=d?.hits?.[0]?.start??5,power=rail?0:1-ease(abs(time-hit)/6);
+    const trail=air?-24:-rig.stride,lead=air?10:rig.stride-4+step;
+    const id='jessie';
+    if(!rail)shoulderBow(cx,cy,t,wind);
+    equipment(id,rig,cx,cy,hx,hy,t,wind,true);
+    if(bow&&bow.raise<.69)chargedBow(bow,t);
+    tails(id,rig,hx,hy,cx,cy,t,wind,false);
+    leg(id,rig,true,hx,hy,round((trail+hx)/2+3),round(hy*.5-(air?10:1)),trail,air?-16:-5);
+    leg(id,rig,false,hx,hy,round((lead+hx)/2+(air?16:9)),round(hy*.5-(air?15:5)),lead,air?-17:-5);
+    tails(id,rig,hx,hy,cx,cy,t,wind,true);
+    const arm=(far,a,b)=>{
+      const sx=cx+(far?rig.width:-rig.width)+round(power*(far?-4:5)),sy=cy+2;
+      const dx=a-sx,dy=b-sy,dist=max(1,hypot(dx,dy));
+      const bend=2*ease((dx+dy*(far?-.55:.65)+8)/16)-1;
+      const radius=Math.sqrt(max(0,196-dist*dist*.25));
+      const ex=round((sx+a)*.5-radius*dy*bend/dist);
+      const ey=round((sy+b)*.5+radius*(dx*bend/dist+.55*(1-abs(bend))));
+      armSegment(id,rig,sx,sy,ex,ey,a,b,far,false,0);
+    };
+    arm(true,u,v);
+    torso(id,rig,hx,hy,cx,cy);
+    const high=y<cy-2;
+    if(high)arm(false,x,y);
+    at(cx+4,cy-1);face(id,rig,t,wind,false);
+    if(!high)arm(false,x,y);
+    if(bow) {
+      if(bow.raise>=.69)chargedBow(bow,t);
+    } else teslaRod(x,y,frame[9]*PI/180,tick,power);
+  }
+
   // Wrist and collar keys for close combat. Frame 5 is the loaded pose,
   // 10 is the live contact. Coordinates are aligned to the actual hitbox.
   function closeStrike(id,pose,tick,p,f,rig) {
@@ -3442,8 +3690,7 @@
       ];
     } else {
       const u=reach-28;
-      // Jessica pommels with the riser, reverses with the lower limb,
-      // then turns the bow over both hands for the overhead hammer.
+      // The KJK finisher still strikes with the bow held in both hands.
       keys=heavy?[
         [5,-4,-35,-3,-59,-10,-81,18,-84,68,-3,.6],
         [8,0,-35,6,-58,16,-72,27,-77,86,5,1.25],
@@ -3950,13 +4197,18 @@
     const cast=pose==='ultimate',k=cast?(f.action?.time??round(95*p)):0;
     if(cast&&k>7&&k<87)return summonYang(k);
     const t=tick*PI/38,bob=sin(t),walk=pose==='walk',fall=pose==='ko',hurt=pose==='hurt';
-    const air=pose==='jump'||(strikes.includes(pose)&&(f.variant==='air'||f.route==='AJ'||f.route==='AK'));
+    const dive=divePose('yang',f);
+    const air=dive?aboveFloor(f):pose==='jump'||(strikes.includes(pose)&&(f.variant==='air'||f.route==='AJ'||f.route==='AK'));
     const gait=walk?tick*PI/11:0,step=sin(gait),lift=walk?cos(gait):0;
     const ready=[0,cos(t),-39+bob+abs(step)*2,1+step*3,14+step*3,-40+2*bob,-48+3*cos(t)+5*step,12+2*sin(t+.4),0];
     const daze=pose==='daze'&&dazeMotion(p);
     const load=pose==='heavy'?heavyCoil(f):0;
     let frame=cast?shearPose(ready,shearMoves.stow,k,95):f.variant==='charge'?ready:yangMove(pose,p,f,ready);
-    if(load)frame=shearTween(frame,[0,-4,-33,-3,11,-44,-46,31,-3],load);
+    if(dive){
+      const [hx,hy,cx,,x,y,angle,stride]=plungePose('yang',f,f.action?.time??0);
+      const open=clamp((-angle-14)/120);
+      frame=[0,hx,hy,cx-hx,x,y,angle,3+14*open,stride];
+    }else if(load)frame=shearTween(frame,[0,-4,-33,-3,11,-44,-46,31,-3],load);
     if(daze) {
       const {sway,sink,drag,weight}=daze;
       // Keep both hands on the loops and let the closed shears hang low.
@@ -3984,8 +4236,8 @@
       const a=rad+s*gap*PI/180;
       return [round(px+size*(-14*cos(a)+s*5*sin(a))),round(py+size*(-14*sin(a)-s*5*cos(a)))];
     });
-    const rear=air?[-15,-14,4]:walk?[-16*step,-5-11*max(0,-lift),0]:[fall?-4:-9,-5,0];
-    const front=air?[7,-18,15]:walk?[16*step,-5-11*max(0,lift),0]:[8+stride,-5,0];
+    const rear=f.chargeWalking?chargeFoot(f,true,9):air?[-15,-14,4]:walk?[-16*step,-5-11*max(0,-lift),0]:[fall?-4:-9,-5,0];
+    const front=f.chargeWalking?chargeFoot(f,false,9):air?[7,-18,15]:walk?[16*step,-5-11*max(0,lift),0]:[8+stride,-5,0];
     yangLeg(hx-3,hy,...rear,true);
     yangLeg(hx+3,hy,...front,false);
     yangArm(cx,cy,...hands[0],true);
@@ -4309,6 +4561,10 @@
       x=-39;y=-44;u=27;v=-26;open=true;
     } else if(pose==='win') {
       cy-=8;cx-=6;roar=1;x=-46;y=-96;u=51;v=-100;
+    }
+    if(f.chargeWalking){
+      [bx,by]=chargeFoot(f,true,19);
+      [fx,fy]=chargeFoot(f,false,19);
     }
     silverLeg(true,hx,hy,bx,by);
     silverLeg(false,hx,hy,fx,fy);
@@ -4724,6 +4980,10 @@
   };
 
   function boardingStrike(f,k,heavy) {
+    if(divePose('fei',f)){
+      const [hx,hy,cx,cy,x,y,angle,step,wind]=plungePose('fei',f,k);
+      return [k,hx,hy,cx,cy,x,y,cx-16,cy+12,angle,step,wind];
+    }
     if(f.variant==='hook'||f.route==='L')return deckCast(k,!f.action?.tether);
     const def=f.action?.def,hit=def?.hits?.[0];
     const d=(def?.length??(heavy?31:18))-1;
@@ -4794,7 +5054,8 @@
   };
 
   function drawFei(pose,tick,p,f,grip) {
-    const active=strikes.includes(pose),air=pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
+    const active=strikes.includes(pose),air=divePose('fei',f)?aboveFloor(f):
+      pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
     const walk=pose==='walk',guard=pose==='guard',hurt=pose==='hurt',fall=pose==='ko';
     const daze=pose==='daze'&&dazeMotion(p);
     const t=tick*2*PI/61,bob=sin(t),sway=cos(t),step=walk?sin(tick*PI/10):0,lift=walk?cos(tick*PI/10):0;
@@ -4836,8 +5097,15 @@
     const fx=grip?grip.fx:walk?16*step:air?9:13+stride;
     const fy=grip?grip.fy:air?-17:-5-11*max(0,lift);
     seaCoat(hx,hy,t,wind,false);
-    seaBoot(true,hx-4,hy,bx,by,(hx+bx)/2+(walk||air?7:0),(hy+by)/2);
-    seaBoot(false,hx+4,hy,fx,fy,(hx+fx)/2+(air?17:10),(hy+fy)/2-(air?14:4));
+    if(f.chargeWalking){
+      for(const far of [true,false]){
+        const [px,py,rise]=chargeFoot(f,far);
+        seaBoot(far,hx+(far?-4:4),hy,px,py,(hx+px)/2+(far?3:9)+rise*.6,(hy+py)/2-3-rise*.4);
+      }
+    }else{
+      seaBoot(true,hx-4,hy,bx,by,(hx+bx)/2+(walk||air?7:0),(hy+by)/2);
+      seaBoot(false,hx+4,hy,fx,fy,(hx+fx)/2+(air?17:10),(hy+fy)/2-(air?14:4));
+    }
     seaCoat(hx,hy,t,wind,true);
     if(!fall)shotgun(slungGun(cx,cy,wind));
     windScarf(cx,cy,t,wind,f.haulFrame ? .72 : 1);
@@ -5101,6 +5369,11 @@
     [22,25,-36],[26,6,-38],[30,-11,-42],[34,-16,-47],[39,-16,-47]
   ];
   function zenAttack(f,k,pose) {
+    if(divePose('zenith',f)){
+      const [hx,hy,cx,cy,x,y,angle,stride,wind,length]=plungePose('zenith',f,k);
+      const a=angle*PI/180;
+      return [k,hx,hy,cx,cy,x,y,angle,length,x-14*cos(a),y-14*sin(a),0,0,stride,wind];
+    }
     const a=f.action,d=a?.def,v=f.variant||d?.variant;
     const variant=v||(pose==='heavy'?'poleThrust':pose==='special'?'laserKnife':'twirl');
     if(pose==='ultimate'||f.route==='U'||variant==='staffStorm')return staffStorm(f,k);
@@ -5253,7 +5526,7 @@
     const hurt=pose==='hurt'||fall||grip?.victim;
     const stride=walk?sin(tick*PI/11):0,lift=walk?cos(tick*PI/11):0;
     const active=strikes.includes(pose)||pose==='ultimate';
-    const air=pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
+    const air=divePose('zenith',f)?aboveFloor(f):pose==='jump'||active&&(f.variant==='air'||f.route==='AJ'||f.route==='AK');
     const twin=f.twinStaff>0;
     const end=(f.action?.def?.length??(pose==='ultimate'?112:pose==='special'?40:pose==='heavy'?32:20))-1;
     const k=f.action?.time??round(p*end);
@@ -5297,8 +5570,13 @@
     const drive=knife?ease((k-9)/5)*(1-ease((k-20)/10)):0;
     const gust=grip?.victim?min(wind,.35):air?wind+.46:wind;
     zenHair(cx,cy,t,gust,side);
-    zenLeg(true,hx-4,hy,bx,by,air?4:0,side);
-    zenLeg(false,hx+4,hy,fx,fy-8*tuck,air?10:5*tuck,side);
+    if(f.chargeWalking){
+      zenLeg(true,hx-4,hy,...chargeFoot(f,true),side);
+      zenLeg(false,hx+4,hy,...chargeFoot(f,false),side);
+    }else{
+      zenLeg(true,hx-4,hy,bx,by,air?4:0,side);
+      zenLeg(false,hx+4,hy,fx,fy-8*tuck,air?10:5*tuck,side);
+    }
     zenArm(true,cx+7*side-11*drive,cy+2,u,v,side);
     if(b)zenStaff(b,!knife);
     zenHand(u,v,grip?.open);
@@ -5689,7 +5967,7 @@
     ],k,end);
     const up=v==='rising'||route==='M',air=v==='air'||route==='AJ'||route==='AK';
     const reverse=route==='JJ'||up,finish=route==='JJJ'||route==='JK'||route==='KJJL';
-    const start=hit?.start??(finish?8:6),reach=hit?.reach??77;
+    const start=hit?.start??(route==='JJJ'?4:route==='J'||route==='JJ'||route==='JK'?3:finish?8:6),reach=hit?.reach??77;
     const time=k<start?10*k/start:10+20*(k-start)/(end-start);
     const loaded=route?.length>1&&route.startsWith('J');
     const ready=loaded?[0,5,-35,11,-56,22,-42,5,-38,-13,6,8,.73]:barReady;
@@ -5766,13 +6044,18 @@
     const [,hx,hy,cx,cy,x,y,u,w,,,stride,wind]=frame;
     const windup=toss?ease(k/4)*(1-ease((k-4)/5)):0;
     const reach=cast?ease((k-22)/3)*(1-ease((k-27)/7)):0;
-    const feet=grip||(assist||walk?barStride(assist?k:tick*dir,assist,f.s?.speed||3.11):null);
+    let feet=grip||(assist||walk?barStride(assist?k:tick*dir,assist,f.s?.speed||3.11):null);
+    if(f.chargeWalking&&!assist){
+      const [bx,by]=chargeFoot(f,true),[fx,fy]=chargeFoot(f,false);
+      feet={bx,by,fx,fy};
+    }
     const bx=feet?feet.bx:air?-19:-16+5*reach;
     const by=feet?feet.by:air?-17:-5-10*reach;
     const advance=clamp(stride/13);
     const fx=feet?feet.fx:air?9:16+12*advance-3*windup;
     const fy=feet?feet.fy:air?-18:-5-4*sin(advance*PI)-11*windup;
-    const trail=walk||assist?max(0,-5-by):0,raise=walk||assist?max(0,-5-fy):0;
+    const moving=walk||assist||f.chargeWalking;
+    const trail=moving?max(0,-5-by):0,raise=moving?max(0,-5-fy):0;
     steveLeg(true,hx-4,hy,bx,by,(hx+bx)/2+(walk||air?5:-1)+.81*trail,(hy+by)/2-.5*trail,walk||assist);
     steveLeg(false,hx+4,hy,fx,fy,(hx+fx)/2+(air?17:8+6*windup+.59*raise),
       (hy+fy)/2-(air?14:3+9*windup+.6*raise));
@@ -5945,6 +6228,7 @@
       yangLeg(hx-3,hy,bx,by,victim?4:0,true);
       yangLeg(hx+3,hy,fx,fy,victim?8:0,false);
     } else {
+      if(id==='jessie')shoulderBow(cx,cy,t,wind);
       equipment(id,rig,cx,cy,hx,hy,t,wind,true);
       tails(id,rig,hx,hy,cx,cy,t,wind,false);
       leg(id,rig,true,hx,hy,round((bx+hx)/2+5),round((by+hy)/2),bx,by);
@@ -5988,6 +6272,8 @@
   }
 
   function drawRig(id,pose,tick,p,f,rig) {
+    // Keep the phase local to this fighter, even in a mirror match.
+    if(f.chargeWalking)rig={...rig,chargeWalking:true,chargeStep:f.chargeStep};
     if(f.haulFrame)return unarmed(id,'grabbed',tick,p,f,rig);
     if(pose==='grab'||pose==='carry'||pose==='grabbed'||pose==='throw'||
        (pose==='hurt'&&f.thrown>0)||(id==='leoni'&&pose==='special'&&f.route==='L'&&f.variant==='toss'))
@@ -6009,12 +6295,21 @@
     if(pose==='ultimate')return finale(id,p,f,rig);
     if(id==='nikolaos'&&pose==='heavy'&&(f.variant==='knee'||f.variant==='charge')){
       const k=f.variant==='charge'?0:f.action?.time??round(23*p);
-      return medicKnee(max(k,round(4*heavyCoil(f))),Number.isFinite(f.aim)?f.aim:0);
+      return medicKnee(max(k,round(4*heavyCoil(f))),Number.isFinite(f.aim)?f.aim:0,rig);
     }
     if(pose==='special'&&f.route==='P'&&orbitGestures[id])
       return technique(id,f.action?.time??round(p*(orbitGestures[id][0]-1)),'P',rig,f.action?.def);
     if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='leoni'))
       return technique(id,9-(f.parry||5),'parry',rig);
+    if((id==='pan'||id==='leoni')&&divePose(id,f))
+      return technique(id,f.action?.time??0,'AK',rig,f.action?.def,f);
+    if(id==='jessie'&&(pose==='light'||pose==='heavy')) {
+      const kind=f.variant||f.action?.def?.variant;
+      if(kind==='charge'||kind==='railBow'||!kind&&pose==='heavy'&&!f.route)
+        return jessieWeaponRig(pose,tick,p,f,rig,true);
+      if(kind==='tesla'||!kind&&pose==='light'&&!f.route||['KJ','KJJ','JKJ','AJ','AK'].includes(f.route))
+        return jessieWeaponRig(pose,tick,p,f,rig,false);
+    }
     // Keep the separate motion launcher and the arrow combo finishers.
     const melee=(pose==='heavy'||pose==='light')&&f.variant!=='shot'&&f.variant!=='draw'&&f.route!=='M';
     if((id==='leo'&&pose==='heavy'&&(!f.variant||f.variant==='headbutt'||f.variant==='charge'))||
@@ -6140,6 +6435,8 @@
         bx+=round(strike*19);rx+=round(strike*5);
       }
     }
+    const stowed=id==='jessie'&&!active&&!tracking;
+    if(stowed)shoulderBow(cx,cy,t,wind);
     equipment(id,rig,cx,cy,hx,hy,t,wind,true);
     if(down){bx=round(mix(-12,2,fall));by=-5;rx=1;ry=-20;fx=6;fy=-7;kx=10;ky=-24;}
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
@@ -6177,6 +6474,11 @@
       let u=cx+ready[index]+round(side*(1.6*sway+beat*.6)-stridePhase*side*(gun?4:9));
       let v=cy+ready[index+1]+round(idleSwing*(lee?3:2)+run*3);
       let angle=ready[4]+sway*4+stridePhase*9;
+      if(stowed) {
+        u=cx+(far?19:7)+round(side*sway*1.6-stridePhase*side*6);
+        v=cy+(far?9:12)+round(idleSwing*2+run*3);
+        angle=-45+sway*5+stridePhase*12;
+      }
       if(handgun) {
         u=cx+(far?9:17)+round(sway-stridePhase*5);
         v=cy+(far?24:14)+round(beat+run*3);
@@ -6211,6 +6513,16 @@
         const motion=sin(reload*.18);
         u=cx+(far?9+4*motion:12); v=cy+(far?23+motion*6:11);
         angle=-28+10*motion;
+        if(rifle){
+          const change=sin(PI*clamp(reload/24));
+          angle=-16-24*change;
+          // Lead hand holds the receiver; the other hand follows the magazine.
+          u=cx+10;v=cy+13;
+          if(far){
+            const rad=angle*PI/180,drop=8+13*change;
+            u+=9*cos(rad)-drop*sin(rad);v+=9*sin(rad)+drop*cos(rad);
+          }
+        }
       }
       if(daze) {
         const grip=far?9:gun||blade?6:0;
@@ -6354,7 +6666,11 @@
       }
       if(!far&&handgun)sidearm(u,v,rad,t,fire,f.ammo,f.mag,reload,true,heavy);
       else if(!far&&gun) firearm(id,u,v,min(rad,Math.asin(clamp((-v-6)/31))),t,fire&&!cast,f.ammo,f.mag,reload);
-      if(far&&bow) bowPose=[u,v,rad,t,loose?0:bowPull,loose];
+      if(stowed&&!far) {
+        const pitch=guard ? -.89 : jump ? .22 : hurt||daze ? .16 : rad;
+        teslaRod(u,v,pitch,tick,parry ? .85 : 0);
+      }
+      if(far&&bow&&!stowed) bowPose=[u,v,rad,t,loose?0:bowPull,loose];
       const focus=particle?strike*.45:max(load,strike);
       if(psy&&!hurt&&!daze&&(far?!active||guard:active||triumph))
         focusPalm(id,u+4,v-8,t,focus);
@@ -6440,6 +6756,8 @@
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
     const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
+      f.chargeWalking?f.chargeStep:'',f.action?.def?.tier,f.action?.def?.laser,
+      f.action?.landedAt,f.action?.def?.hits?.[0]?.start,
       // Linked bow strikes can have the same timing but a longer reach or draw.
       f.y<303&&!f.platform,!!f.bind,f.action?.def?.hits?.[0]?.reach,f.action?.def?.shots?.[0]?.charge,
       f.action?.time,!!f.assistBottle,!!f.action?.tether,f.twinStaff>0,f.action?.staffCatch,f.action?.haul?.tx,f.action?.haul?.fx,f.haulFrame,f.action?.haul?.travel,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,

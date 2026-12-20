@@ -32,7 +32,7 @@ window.campaignText=()=>{
    'The truce lets civilian ships through. Cairns drops a chain across the dock. “White paint and a deck gun? That’s your idea of a ferry?”')],
   ['yang',pick(
    '联合体要接管海沟电台。羊士元把军用天线剪成两截。“上次你们占了这儿，求救信号三天没发出去！”',
-   'The Federation moves to seize the relay. Yang Shiyuan cuts the army aerial in half. “Last time you ran this place, no one heard an SOS for three days!”')],
+   'The Union moves to seize the relay. Yang Shiyuan cuts the army aerial in half. “Last time you ran this place, no one heard an SOS for three days!”')],
   ['pan',pick(
    '约翰·潘正用光剑割开重力号的机库门。“同志，天线是我们从海里捞起来的。你们的军舰再靠近一步，我就把它拆了。”',
    'John Pan cuts through Gravity’s hangar door. “My crew fished that antenna out of the sea, Comrade. Bring your warship closer and it goes for scrap.”')],
@@ -59,11 +59,11 @@ window.campaignText=()=>{
   '太阳兄弟会的修士守着航道沿线的灯塔和客舍。每逢军方征船，他们就到列欧尼的农家菜馆登记滞留的平民。引灯号即将驶向白洞，那里还有人等着撤离。',
   '各族代表在尤大星的火山口缔结了异星联盟。皇朝随后摧毁了那座火山，双方至今敌对。余烬号这次要救出 X，也要警告各方，让士兵共享感官的技术一旦失控，会危及所有接入的人。'
  ],[
-  'Seven days after the Century War ceasefire, Federation and Dynasty guns still face each other at Locklog. Federation troops address everyone as Comrade, even across enemy lines. Parliament has sent Vostok to the White Hole to secure the Levkin chip before the Dynasty can.',
+  'Seven days after the Century War ceasefire, Union and Dynasty guns still face each other at Locklog. Union troops address everyone as Comrade, even across enemy lines. Parliament has sent Vostok to the White Hole to secure the Levkin chip before the Dynasty can.',
   'The Aknuas Dynasty controls the gate outside the White Hole. XU INDUSTRIES recruited Regent Leo and his team for Gravity. After the ceasefire, the firm and Uncle Sam Arms formed the Joint Company. On the emperor’s orders, Leo sent Zoe aboard Imperial Engine to capture the missing Professor X alive.',
-  'When the old republic cut off oxygen shipments, border garrisons broke away to form the Rebellion. They built listening posts to protect hospital ships. Both the Dynasty and the Federation are sending forces to the White Hole. Riptide must learn what each army wants there.',
-  'The monks of the Sun Brotherhood tend beacons and hostels along the shipping lanes. When the military takes the ferries, stranded civilians put their names down at Leoni’s restaurant. Lamplighter is bound for the White Hole to evacuate those still waiting.',
-  'The Alien Alliance was founded in a volcanic crater on Judah. The Dynasty destroyed the volcano, and the two remain enemies. Ember’s crew must rescue X and warn every fleet that the technology for sharing soldiers’ senses can endanger everyone on the link.'
+  'When the old republic cut off oxygen shipments, border garrisons broke away to form the Rebellion. They built listening posts to protect hospital ships. Both the Dynasty and the Union are sending forces to the White Hole. Riptide must learn what each army wants there.',
+  'The Brotherhood of Sunlight stations monks at beacons and hostels along the shipping lanes. When the military takes the ferries, stranded civilians put their names down at Leoni’s restaurant. Lamplighter is bound for the White Hole to evacuate those still waiting.',
+  'The Intergalactic Alliance was founded in a volcanic crater on Judah. The Dynasty destroyed the volcano, and the two remain enemies. Ember’s crew must rescue X and warn every fleet that the technology for sharing soldiers’ senses can endanger everyone on the link.'
  ]);
  const alternateStories=alternates.map(([,story])=>story);
  return {stages,alternateStories,factionNotes,alternates,campusBackup};

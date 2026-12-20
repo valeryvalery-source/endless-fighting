@@ -111,7 +111,7 @@ class Voyage extends VoyageManifest {
  updateUI(){
   const r=this.route,rec=this.save,p=this.port;
   this.root.style.setProperty('--tint',hues[this.routeIndex]);
-  text(this.$('.v-title strong'),r.name+' · '+r.ship);
+  text(this.$('.v-title strong'),(r.shortName||r.name)+' · '+r.ship);
   text(this.$('.v-title small'),pad(this.routeIndex)+' / 05　'+r.title+' ▾');
   this.$('.v-squad').innerHTML=btn('crew',this.crew.map(id=>this.portrait(this.hero(id).i)).join('')+'<b>'+pick('编队','Crew')+' ＋</b>');
   this.$('.v-packs').innerHTML=icon('flag')+(this.all?pick('全解锁','All on'):pick('卡包 ','Packs ')+'<b>'+this.packs+'</b>');
@@ -147,7 +147,7 @@ class Voyage extends VoyageManifest {
   if(kind==='packs'||kind==='crew'){FleetDesk.open(this,kind);return}
   el.innerHTML='<div class="v-window"><header><strong>'+pick('选择航线','Choose a route')+'</strong>'+btn('cancel','×')+'</header>'+
    '<div class="v-routes">'+this.routes.map((r,i)=>
-    btn('course'+i,canvas(64,48,'')+'<span>'+r.name+' · '+r.ship+'<small>'+r.mission+'</small></span><em>'+this.records[i].wins+' / 7</em>',i===this.routeIndex?'current':'')).join('')+'</div></div>';
+    btn('course'+i,canvas(64,48,'')+'<span>'+(r.shortName||r.name)+' · '+r.ship+'<small>'+r.mission+'</small></span><em>'+this.records[i].wins+' / 7</em>',i===this.routeIndex?'current':'')).join('')+'</div></div>';
   this.paintShips();
   el.setAttribute('aria-label',el.querySelector('header strong').textContent);
   el.querySelector('header button').setAttribute('aria-label',pick('关闭','Close'));

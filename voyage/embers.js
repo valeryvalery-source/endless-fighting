@@ -11,7 +11,7 @@ window.VoyageChapters.seer=()=>{
       before:[
         ['seer',pick('余烬号，准备去白洞接我的学生 X。起飞前，我得警告各舰，千万别接入他的实验。','Ember, we’re going to the White Hole for my student X. First I need to warn the fleet. No one is to join his experiment.')],
         ['scene',pick('阿特拉斯大学的射箭场上，学生们刚架好露天讲台。一排皇朝步枪从看台后面抬了起来。','The students have just put up a lectern on the Atlas archery field. Dynasty rifles rise above the bleachers.')],
-        ['leo',pick('教授，洛克洛格停火才七天。您就敢让异星联盟的军舰降在我军阵地上？','Seven days since the ceasefire at Locklog, Professor. You dare land an Alien Alliance warship inside my lines?')],
+        ['leo',pick('教授，洛克洛格停火才七天。您就敢让异星联盟的军舰降在我军阵地上？','Seven days since the ceasefire at Locklog, Professor. You dare land an Intergalactic Alliance warship inside my lines?')],
         ['seer',pick('里奥，世纪战争打得够久了。把你的兵从我的学生席上撤走。','The Century War went on long enough, Leo. Get your men out of my students’ seats.')],
         ['leo',pick('陛下要活着带回 X。您找了他三年，正好给我们领路。','His Majesty wants X brought back alive. You’ve spent three years looking for him. You can be our guide.')],
         ['seer',pick('他教宇宙生物神经学的时候，你们嫌他那篇论文连纸钱都不值。','When he taught cosmic neurobiology, you said his paper wasn’t worth the ink.')],
@@ -26,7 +26,7 @@ window.VoyageChapters.seer=()=>{
         ['seer',pick('我班上有个混小子，每回都最后一个走。等人走光了，就举着手给我挑错。','One little devil always stayed behind. As soon as the room emptied, up went his hand to point out my mistakes.')],
         ['leo',pick('那就看咱们谁先找到他。全队撤回洛克洛格！','Let’s see which of us finds him first. Pull back to Locklog!')],
         ['yang',pick('老师，校台的天线给他们打断了。奇迹海沟有座大功率中继站，能把消息送到每条船上。','Professor, they shot through the campus aerial. The Miracle Trench relay has the range to reach every ship.')],
-        ['seer',pick('那座站现在归联合体。把我的教具也搬上来，咱们去给老对手上一堂实操课。','The Federation holds that station. Grab my teaching kit. Our old adversaries are due for a practical.')]
+        ['seer',pick('那座站现在归联合体。把我的教具也搬上来，咱们去给老对手上一堂实操课。','The Union holds that station. Grab my teaching kit. Our old adversaries are due for a practical.')]
       ]
     },
     {
@@ -61,7 +61,7 @@ window.VoyageChapters.seer=()=>{
       goal:pick('击退托尼，切断强制试验','Stop Dr. Tony’s forced trial'),
       retry:pick('教授，您的手指比您本人听话多了。','Your fingers are much more cooperative than you are, Professor.'),
       before:[
-        ['scene',pick('白洞外缘。重力号扣下了三艘异星联盟的渔船。隔着检疫舱玻璃，船员们的右手全贴在同一处。','At the rim, Gravity has seized three Alliance fishing boats. Every sailor in quarantine presses a palm to the same spot on the glass.')],
+        ['scene',pick('白洞外缘。重力号扣下了三艘异星联盟的渔船。隔着检疫舱玻璃，船员们的右手全贴在同一处。','At the rim, Gravity seizes three Intergalactic Alliance fishing boats. Inside quarantine, every palm presses the same spot on the glass.')],
         ['seer',pick('托尼，最后一次警告。放我的同胞离舰，撤走你那些针。','Last warning, Tony. Let my people off this ship and take those needles out.')],
         ['tony',pick('他们在禁区捞鱼，我得查查有没有寄生虫。你又想去学校告我？','Fishing in restricted waters. I’m checking for parasites. Going to report me to the university again?')],
         ['seer',pick('当年去举报你的是 X。他让你给实验台上的贾克斯人松绑，你说他会咬人。','X filed that complaint. He asked you to untie a Jax patient on the table. You said the man would bite.')],
@@ -130,10 +130,10 @@ window.VoyageChapters.seer=()=>{
       ],
       after:[
         ['scene',pick('一拳砸碎桥板。铐子顺着裂缝落进急流。岸上，最后一条客船撑离了码头。','A fist goes through the planks. Cuffs tumble into the current. The last passenger boat pushes off.')],
-        ['river',pick('副官，记下来。遭异星联盟武力抵抗，全队失去抓捕能力。','Lieutenant, log this. Armed resistance by the Alien Alliance. Entire squad unable to make arrests.')],
+        ['river',pick('副官，记下来。遭异星联盟武力抵抗，全队失去抓捕能力。','Lieutenant, log this. Armed resistance by the Intergalactic Alliance. Entire squad unable to make arrests.')],
         ['seer',pick('你这只胳膊的劲头可比当年大多了。刚才掐准了往我脑袋上招呼啊。','Quite a grip you’ve got now. You aimed that last one straight at my skull.')],
         ['river',pick('当年那根线，是您拔的。我记得。……桥边还有条小船，没上锁。','I remember who pulled that plug. …There’s still a skiff by the bridge. No lock on it.')],
-        ['yang',pick('老师，门井这边，联合体弓手在两岸架起了反射板。特拉老师亲自带的队。','Professor, Federation archers have reflectors up on both banks at the Gate Shaft. Jessica Trah’s leading them herself.')],
+        ['yang',pick('老师，门井这边，联合体弓手在两岸架起了反射板。特拉老师亲自带的队。','Professor, Union archers have reflectors up on both banks at the Gate Shaft. Jessica Trah’s leading them herself.')],
         ['seer',pick('杰西卡来了？那就得走她从前在尤大星教我的那条路了。把船篷淋湿，伏低！','Jessica? Time for a trick she taught me back on Judah. Soak the canopy. Heads down!')]
       ]
     },
@@ -143,7 +143,7 @@ window.VoyageChapters.seer=()=>{
       goal:pick('破开箭阵，守住通往碑原的水路','Break the arrow screen and defend the river to the stelae'),
       retry:pick('教授同志，您忘了当年是谁教您打埋伏的？','Comrade Professor, who taught you to set an ambush?'),
       before:[
-        ['scene',pick('湿船篷上腾起一片白汽。小船借着心火烧出来的浓雾，直冲联合体的浮桥。','Heat from the crown turns the soaked canopy into a bank of steam. The skiff races for the Federation pontoon.')],
+        ['scene',pick('湿船篷上腾起一片白汽。小船借着心火烧出来的浓雾，直冲联合体的浮桥。','Heat from the crown turns the soaked canopy into a bank of steam. The skiff races for the Union pontoon.')],
         ['jessie',pick('教授同志，用我教的招数偷我的阵地，您就不能改一改？','Comrade Professor, storming my position with a trick I taught you? You could at least change it up a little.')],
         ['seer',pick('特拉老师，我来接 X。你给我留出一条水道，老规矩，算我欠你一顿饭。','I’m here for X, Professor Trah. Leave me a channel and dinner’s on me. Same deal as always.')],
         ['jessie',pick('等您带着他撤出去，再吃不迟。我奉命拿下门井，让东方号的先遣队进石库取走列夫金芯片。','After you withdraw with him. My orders are to take the shaft so Vostok’s advance party can get the Levkin chip from the vault.')],

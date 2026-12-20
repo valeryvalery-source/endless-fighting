@@ -30,10 +30,13 @@ function duel(id,side=0) {
 const random=Math.random;
 try {
  for(const side of [0,1]) {
-  for(const status of ['burn','frozen','daze','none']){
+  // Even the highest roll now applies an element. A guard prevents it.
+  for(const [status,roll] of [['burn',0],['frozen',.5],['daze',.9999]]){
+   Math.random=()=>roll;
+   const guarded=duel('jessie',side);
+   guarded.fire(true);
+   assert(!guarded.t.burn&&!guarded.t.frozen&&!guarded.t.daze);
    const {t,fire,frames}=duel('jessie',side);
-   const rolls=[status==='none'?.7:.1,{burn:.1,frozen:.5,daze:.99}[status]];
-   Math.random=()=>rolls.shift()??.9;
    const e=fire();
    assert.equal(!!t.burn,status==='burn');
    assert.equal(!!t.frozen,status==='frozen');
@@ -41,11 +44,16 @@ try {
    assert.equal(e.dazed,status==='daze');
    const hp=t.hp;
    if(t.burn){
-    const events=frames(180).filter(e=>e.type==='tickDamage');
-    assert.equal(events.length,6);assert.equal(t.hp,hp-6);assert.equal(t.burn,0);
+    assert.equal(t.burn,240);
+    const events=frames(240).filter(e=>e.type==='tickDamage');
+    assert.equal(events.length,8);assert.equal(t.hp,hp-8);assert.equal(t.burn,0);
    }else if(t.frozen){
-    assert.equal(t.stun,45);assert.equal(t.vx,0);frames(44);assert.equal(t.frozen,1);
+    assert.equal(t.stun,60);assert.equal(t.vx,0);frames(59);assert.equal(t.frozen,1);
     frames(1);assert(!t.frozen&&!t.stun);
+   }else{
+    assert.equal(t.daze,54);
+    frames(53);assert.equal(t.daze,1);
+    frames(1);assert(!t.daze&&!t.stun);
    }
   }
   const {a,t,d,fire,frames}=duel('lily',side);

@@ -25,6 +25,12 @@ for(const side of [0,1]){
     const {b,run}=bout(id,side);
     const contacts=hits(run(attack(key,held),charge,80));
     const label=id+'/'+key+'/'+held;
+    if(id==='steve'&&key==='light'){
+      assert.equal(contacts.length,1);
+      assert(contacts[0].damage>0&&contacts[0].stun>0,label);
+      assert(b.charge<1,label);
+      continue;
+    }
     assert(contacts.length&&contacts.every(e=>e.damage>0&&!e.stun&&!e.dazed),label);
     assert.equal(b.charge,1,label);
     assert(b.charging&&!b.stun&&!b.daze&&!b.block&&!b.vx&&!b.vy&&b.y===303,label);
@@ -40,7 +46,12 @@ for(const side of [0,1]){
       assert(contacts.length&&contacts.every(e=>!e.stun&&(!guard||e.bulletGuard)));
       assert(!b.block&&!b.stun&&!b.vx&&!b.vy&&b.x===x);
       if(!guard)assert(b.charging&&b.charge===1);
-      if(id==='leo')assert.equal(a.mag-a.ammo,4);
+      if(id==='leo'){
+        assert.equal(a.mag,8);
+        assert.equal(contacts.length,8);
+        assert.equal(a.ammo,8);
+        assert.equal(events.filter(e=>e.type==='reload').length,1);
+      }
       assert.equal(b.maxHp-b.hp,guard?0:total,id+' '+key);
     }
   }
@@ -50,20 +61,20 @@ for(const side of [0,1]){
     const {a,b,step,d}=bout('leo',side,'pan',62);
     a.hp=10;
     let mine=false;
-    for(let t=0;t<84;t++){
-      const events=step({special:t===0,heavy:t>=33&&t<56},
-        {guard:t>=65&&mode==='blockHead'||t>65&&mode==='guard',jump:t===66&&mode==='jump'});
+    for(let t=0;t<100;t++){
+      const events=step({special:t===0,heavy:t>=49&&t<72},
+        {guard:t>=81&&mode==='blockHead'||t>81&&mode==='guard',jump:t===82&&mode==='jump'});
       const trigger=events.find(e=>e.kind==='trap'&&e.type==='fire');
       if(trigger){
-        assert.equal(t,65);
+        assert.equal(t,81);
         assert.equal(trigger.x,b.x);
         assert.equal(trigger.y,b.y);
         assert(events.some(e=>e.type==='link'&&e.id==='leo'));
         assert(!b.stun);
         mine=true;
       }
-      if(t>65&&t<77)assert(!events.some(e=>e.kind==='trap'));
-      if(t===77){
+      if(t>81&&t<93)assert(!events.some(e=>e.kind==='trap'));
+      if(t===93){
         const hit=events.find(e=>e.kind==='trap'&&['hit','block'].includes(e.type));
         if(mode==='stand'||mode==='guard'){
           assert.equal(hit.type,mode==='stand'?'hit':'block');
@@ -101,13 +112,13 @@ for(const side of [0,1]){
     if(gun==='x')step({},{switchWeapon:true});
     b.ammo=1;
     step({},{parry:true});
-    assert.equal(b.reload,72);
+    assert.equal(b.reload,gun==='leo'?24:72);
     const events=run(attack(key),()=>({guard}),90);
     assert.equal(events.filter(e=>e.type==='reloadCancel'&&e.owner===b.side).length,1,gun);
     assert(!b.reload&&b.ammo===1);
     step({},{parry:true});
-    assert.equal(b.reload,72);
-    run(idle,idle,71);
+    assert.equal(b.reload,gun==='leo'?24:72);
+    run(idle,idle,b.reload-1);
     assert.equal(b.ammo,1);
     step();
     assert.equal(b.ammo,b.mag);
@@ -130,7 +141,7 @@ for(const side of [0,1]){
     const {a,step,run}=bout(id,side);
     a.ammo=0;
     if(id==='nikolaos')step({jump:true});
-    const events=run(attack(key),idle,30);
+    const events=run(attack(key),idle,id==='leo'?23:30);
     assert.equal(events.filter(e=>e.type==='reload').length,1);
     assert(a.reload>0&&!a.ammo&&!a.cd);
     assert(!events.some(e=>e.type==='fire'));

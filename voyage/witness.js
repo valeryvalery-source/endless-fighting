@@ -9,11 +9,11 @@ window.VoyageChapters.lily=()=>{
       goal:pick('击退瑞佛，保住截听天线','Drive River off the listening post'),
       retry:pick('莉莉，天线我拆了。你回去告诉你们司令，这道线还算数。','I took the antenna down, Lily. Tell your commander the line still stands.'),
       before:[
-        ['lily',pick('逆潮号，听清楚。起义军派咱们来，就为弄明白一件事。皇朝和联合体，往白洞调那么多兵干什么？','Listen up, Riptide. The Rebellion needs one answer. Why are the Dynasty and the Federation sending so many troops to the White Hole?')],
+        ['lily',pick('逆潮号，听清楚。起义军派咱们来，就为弄明白一件事。皇朝和联合体，往白洞调那么多兵干什么？','Listen up, Riptide. The Rebellion needs one answer. Why are the Dynasty and the Union sending so many troops to the White Hole?')],
         ['scene',pick('独立军领袖泽妮丝接入了逆潮号的内线。白面具映在屏幕上。她敲了敲话筒，两短，一长。','Zenith, leader of the Independent Army, comes on Riptide’s private line. Her white mask fills the screen. She taps her mic. Two short, one long.')],
         ['zenith',pick('莉莉，米多士，凡是跟 X 失踪有关的线索，一定给我追查到底。哪怕只听见这三声，也要记下方位。','Lily, Mitos, follow every lead on X’s disappearance to the end. Even if all you hear is those three taps, take a bearing.')],
         ['nikolaos',pick('世纪战争刚停火七天，你又把窃听器架回了老地方。','Seven days since the ceasefire ended the Century War and you’re back at the same old listening post.')],
-        ['lily',pick('老地方有老地方的好处。皇朝的军台在左耳，联合体在右耳。给，你听听。','It has its charms. Dynasty military traffic in my left ear, Federation in my right. Here, listen.')],
+        ['lily',pick('老地方有老地方的好处。皇朝的军台在左耳，联合体在右耳。给，你听听。','It has its charms. Dynasty military traffic in my left ear, Union in my right. Here, listen.')],
         ['nikolaos',pick('一个在找人，一个在找东西……奇怪，怎么两头都有人吹口哨？','One wants a man, the other wants an object… Who’s whistling on both channels?')],
         ['scene',pick('哨音才响了一半，屋瓦全飞了。瑞佛的机械臂越过中立线，铁指扣住天线底座。','Mid-whistle, the roof tiles fly off. River reaches across the neutral line and clamps the antenna mount in his steel hand.')],
         ['river',pick('还用这间岗亭啊，潘恩？当年你在这儿听了一宿，第二天我那三座炮台一座都没剩。','Still using this booth, Payne? You spent one night in here. By morning all three of my gun batteries were gone.')],
@@ -44,7 +44,7 @@ window.VoyageChapters.lily=()=>{
         ['lee',pick('再往左两步，米多士同志。你脚下那块甲板，看着可不结实。','Two steps left, Comrade Mitos. That deck under your feet looks a little shaky.')],
         ['lily',pick('托尼·李。进白洞以前我连甩了三趟假航线。你怎么跟进来的？','Tony Lee. I laid three false trails on the way in. How did you follow us?')],
         ['lee',pick('莉莉同志，你那条船左舷补过一块医院船的钢板。飞梭的时候，只有它烧得发绿。','Comrade Lily, that patch on your port side came from a hospital ship. Only thing out there that burns green on a jump.')],
-        ['lee',pick('联合体先遣队接管海图室。日志里记着列夫金芯片的去向。放下原本，双手抱头。','Federation advance party. We’re taking this room. That log says where the Levkin chip went. Put it down. Hands on your head.')],
+        ['lee',pick('联合体先遣队接管海图室。日志里记着列夫金芯片的去向。放下原本，双手抱头。','Union advance party. We’re taking this room. That log says where the Levkin chip went. Put it down. Hands on your head.')],
         ['lily',pick('我拿去给起义军议会看。你们两家找到什么宝贝，值得刚放下枪就又把枪捡起来？','Our council gets to read it. What’s so precious that both your armies are picking up the guns they only just put down?')],
         ['lee',pick('你真想看？那就别眨眼。上回在港口，打飞你望远镜的这一拳，今天冲你下巴来！','Want a closer look? Don’t blink. Remember the punch that knocked your binoculars into the harbour? Today it’s aimed at your chin!')]
       ],
@@ -55,18 +55,18 @@ window.VoyageChapters.lily=()=>{
         ['nikolaos',pick('卸货图上写着，方舟坠毁以后，船员把远古的列夫金芯片托付给了当地的河民。','Says here on the cargo map that after the crash the crew entrusted the ancient Levkin chip to the local Riverfolk.')],
         ['lily',pick('上头那条木桥还在。桥头全是军车，渡船挤在下面出不去。接引灯号，叫列欧尼来帮忙撤人。','That trestle’s still there. Army trucks on top, ferries trapped below. Call Lamplighter. Get Leoni to help evacuate.')],
         ['scene',pick('渡口的船工围拢过来。莉莉把他们的合影发给引灯号。镜头一闪，远处又有一艘船降落了。','Boatmen gather at the landing. Lily sends their photo to Lamplighter. As the flash goes off another ship lands in the distance.')],
-        ['lily',pick('米多士，你留下守住地图。联合体肯派拳头最快的来，后头准还跟着个带剑的。我去桥上。','Mitos, guard the map. Where the Federation sends its fastest fists, a swordsman usually follows. I’m going to the bridge.')]
+        ['lily',pick('米多士，你留下守住地图。联合体肯派拳头最快的来，后头准还跟着个带剑的。我去桥上。','Mitos, guard the map. Where the Union sends its fastest fists, a swordsman usually follows. I’m going to the bridge.')]
       ]
     },
     {
       foe:'jessie',
       title:pick('谁先松弦','Who Looses First'),
-      goal:pick('冲破联合体的箭阵，跟上皇朝车队','Breach the Federation cordon and tail the convoy'),
+      goal:pick('冲破联合体的箭阵，跟上皇朝车队','Breach the Union cordon and tail the convoy'),
       retry:pick('莉莉同志，下一箭还会从背后来。你听见它了吗？','Comrade Lily, the next one’s coming from behind too. Can you hear it?'),
       before:[
         ['scene',pick('一支箭擦过莉莉的颊鳍，折上半空的反射板，转眼又从背后飞来。她反手用弓背磕开。','An arrow grazes Lily’s fin, glances off a reflector overhead and comes back at her. She knocks it aside with her bow.')],
         ['lily',pick('杰西卡·特拉！我还当你回大学教书去了。树上那只望远镜也替我问个好。','Jessica Trah! Thought you’d gone back to teaching. Say hello to whoever’s behind those binoculars up in the tree.')],
-        ['jessie',pick('莉莉同志，桥北是联合体伏击区。皇朝运兵车一到，整座桥都在射界里。缴弓，退回去。','Comrade Lily, a Federation ambush lies ahead. We cover the entire bridge once those Dynasty trucks arrive. Surrender your bow and go back.')],
+        ['jessie',pick('莉莉同志，桥北是联合体伏击区。皇朝运兵车一到，整座桥都在射界里。缴弓，退回去。','Comrade Lily, a Union ambush lies ahead. We cover the entire bridge once those Dynasty trucks arrive. Surrender your bow and go back.')],
         ['lily',pick('你看看车篷下边！后轮压得那么低，篷布还在滴水。那是装活鱼的水箱！','Look under those tarps! Rear wheels riding low, water dripping off the canvas. Those are live tanks!')],
         ['jessie',pick('你们起义军拿鱼车装炮过了几次关，还记得吗？就连那套减震架，都是我替你算的。','How many cannons have the Rebels smuggled past a checkpoint in fish trucks? I did the maths on those springs for you.')],
         ['lily',pick('所以我才得上去看个清楚。你的人一放箭，皇朝运的东西就全沉河里了。','Exactly why I have to get a look inside. Once your people loose, whatever the Dynasty’s hauling goes straight to the bottom.')],
@@ -124,7 +124,7 @@ window.VoyageChapters.lily=()=>{
       goal:pick('守住发报台，公开军械署合同','Defend the transmitter and broadcast the contract'),
       retry:pick('莉莉同志，你的信我读完了。发出去的事，恕我不能答应。','Comrade Lily, I read your letter. I can’t let you send it.'),
       before:[
-        ['pan',pick('莉莉同志，离发报台远点。联合体工兵进驻这间车间了。','Step away from the transmitter, Comrade Lily. This room is under Federation military control.')],
+        ['pan',pick('莉莉同志，离发报台远点。联合体工兵进驻这间车间了。','Step away from the transmitter, Comrade Lily. This room is under Union military control.')],
         ['lily',pick('约翰，你站了多久了？','John, how long have you been standing there?')],
         ['pan',pick('问得好。打从咱俩认识，我什么时候坐下过？','Good question. In all the years you’ve known me, when have you ever seen me sit down?')],
         ['lily',pick('那就站在这儿听完。我刚找到合同副本，皇朝准备把整排士兵接在同一颗芯片上。','Then stand there and hear me out. I found the second copy. The Dynasty plans to wire whole platoons to a single chip.')],
@@ -193,7 +193,7 @@ window.VoyageChapters.lily=()=>{
       after:[
         ['scene',pick('两柄剑同时举起。珊瑚箭穿过肋甲，钉进岸边的岩缝。浪头一卷，只剩一只铁手还攥着剑柄。','Both swords rise. A coral arrow pins the machine to the rocks through its ribs. A wave breaks. Only a metal hand still grips the hilt.')],
         ['he',pick('南滩守住了。十九户都回了话。石库好好的，芯片还在咱们这儿。','The south bank held. All nineteen families checked in. The vault’s safe. We still have the chip.')],
-        ['lily',pick('米多士，给议会回话。皇朝要 X，联合体要列夫金芯片。咱们把合同交给了它的主人。','Mitos, report to the council. The Dynasty wants X. The Federation wants the Levkin chip. We gave the contract to the people who own it.')],
+        ['lily',pick('米多士，给议会回话。皇朝要 X，联合体要列夫金芯片。咱们把合同交给了它的主人。','Mitos, report to the council. The Dynasty wants X. The Union wants the Levkin chip. We gave the contract to the people who own it.')],
         ['wang',pick('愿每一位归乡的战士，平安放下手中的武器。','May every soldier coming home lay down their arms in peace.')],
         ['scene',pick('猩红教廷的钟声从公频里传来。第一声，第二声。第三声响起，逆潮号整排弓手同时抬起了右手。','The Scarlet Church bells sound over the open channel. Once. Twice. On the third stroke every archer aboard Riptide raises a right hand.'),'bell'],
         ['nikolaos',pick('莉莉，快叫他们摘掉头盔！','Lily, get those helmets off them!')],
@@ -213,10 +213,10 @@ window.VoyageChapters.leoni=()=>{
       retry:pick('列欧尼同志，征用令贴你家门上了。','Comrade Leoni, the requisition order’s on your door.'),
       before:[
         ['leoni',pick('高瑞拉，把街坊都接上引灯号。世纪战争才停火七天，咱店门口又架起机枪了。','Gorilla, get the neighbours aboard Lamplighter. Seven days since the Century War truce and the machine guns are back outside my shop.')],
-        ['james',pick('师兄，太阳兄弟会在海堤腾了间大客舍。孩子们问，能不能吃完这碗面再走？','Brother, the Sun Brotherhood has a whole lodge ready on the seawall. The kids want to know if they can finish their noodles.')],
+        ['james',pick('师兄，太阳兄弟会在海堤腾了间大客舍。孩子们问，能不能吃完这碗面再走？','The Brotherhood of Sunlight has a lodge ready on the seawall, Brother. The kids want to know if they can finish their noodles.')],
         ['leoni',pick('带碗上船！来，不吃葱的举个手。','Take the bowls with you! Hands up if you don’t want scallions.')],
         ['scene',pick('十几碗面，只有高瑞拉举了手。出菜口又伸进来一只手，握着枪。','A dozen bowls. Only Gorilla raises a hand. A second hand reaches through the serving hatch, holding a pistol.')],
-        ['sample',pick('列欧尼同志，灶台底下那把刀我替你收了。奉联合体军令，所有能飞梭的民船一律征用。','Comrade Leoni, I took the knife under the stove. By Federation order, all civilian jump ships are hereby requisitioned.')],
+        ['sample',pick('列欧尼同志，灶台底下那把刀我替你收了。奉联合体军令，所有能飞梭的民船一律征用。','Comrade Leoni, I took the knife under the stove. By Union order, all civilian jump ships are hereby requisitioned.')],
         ['leoni',pick('山姆波尔，上回把船借给你们，走的时候刷着救护标，回来的时候船底多了两个挂弹架。','Samplè, last time I lent you a ship it left with a rescue cross on the hull and came back with two bomb racks underneath.')],
         ['sample',pick('所以这回带了兵。同志们，封死后巷，谁敢上船就打谁的腿！','That’s why I brought troops. Comrades, seal the alley! Anyone tries to board, shoot for the legs!')],
         ['leoni',pick('你还记得在我这儿画过一张厨房吗？挂在收银台那儿的。','Remember that picture you painted of my kitchen? The one by the till?')],
@@ -347,7 +347,7 @@ window.VoyageChapters.leoni=()=>{
         ['leoni',pick('斯佳丽老师！当年你在我店里教夜校，在桌上画过这道弧。放低一点，渡船就能过去。','Ms. River! You drew that curve on my tables when you taught night school at the shop. Lower it and the boats can pass.')],
         ['scarlett7',pick('你还记得我用什么演示的吗？','What did I use for the demonstration?')],
         ['leoni',pick('两个鸡蛋，一碟花生。您还欠我两只碗。','Two eggs and a dish of peanuts. You still owe me two bowls.')],
-        ['scarlett7',pick('力场一偏，天上那艘船就会跟着掉头。朝着联合体的炮口可就对准你那两条渡船了。','Tilt the field and that ship rolls with it. The guns trained on the Federation will be pointing straight at your ferries.')],
+        ['scarlett7',pick('力场一偏，天上那艘船就会跟着掉头。朝着联合体的炮口可就对准你那两条渡船了。','Tilt the field and that ship rolls with it. The guns trained on the Union will be pointing straight at your ferries.')],
         ['leoni',pick('您先把炮口冲天，叫它卸完了货再瞄。那两条船已经开始进水了！','Point the guns skyward until they’re done unloading. Those boats are taking on water!')],
         ['scarlett7',pick('军令是炮口一刻也不许离开对岸。那边的炮手是我教过的学生，他知道我什么时候会手软。','Orders say keep the guns trained on the far bank. I taught their gunner at school. He knows exactly when I’ll hesitate.')],
         ['scene',pick('渡船撞上暗礁，船壳开裂。列欧尼把一把花生撒向空中。花生绕过货船，贴着水面飞回。','A ferry strikes a rock. Its hull cracks. Leoni tosses up some peanuts. They loop around the freighter and skim back over the water.')],

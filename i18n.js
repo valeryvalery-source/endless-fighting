@@ -14,7 +14,8 @@
   '上一位英雄 Q':'Previous fighter (Q)','下一位英雄 E':'Next fighter (E)','重播招式和台词像素音':'Replay the move and voice cue',
   '英雄图鉴':'Fighters','操作说明':'Controls','格斗场':'Arena','修炼操作':'Training controls','返回':'Back',
   '开启声音':'Unmute','静音':'Mute','全屏':'Full screen','退出全屏':'Exit full screen',
-  '联邦':'Federation','皇朝':'Dynasty','起义军':'Rebels','兄弟会':'Brotherhood','异星':'Alliance','阵营':'Factions',
+  '联合体':'Union','皇朝':'Dynasty','起义军':'Rebels','兄弟会':'Brotherhood','异星':'Intergalactic Alliance','阵营':'Factions',
+  '艾克努阿斯皇朝':'Aknuas Dynasty','太阳兄弟会':'The Brotherhood of Sunlight','异星联盟':'Intergalactic Alliance',
   '枪炮':'Guns','异能':'Psyche','兵器':'Blades','徒手':'Fists','弓矢':'Bows',
   '左移':'Move left','右移':'Move right','跳跃':'Jump','防御':'Guard','轻击':'Light','重击':'Heavy','技能':'Skill','必杀':'Super',
   '武器动作':'Weapon','切换武器':'Switch weapon','上下拖动瞄准':'Drag up or down to aim','抓人或拿箱':'Grab or lift',
@@ -53,7 +54,7 @@
   if(other)for(const k of ['name','line','weapon','skill','ult'])castWords[h[k]]=other[k];
  });
  function t(s){
-  if(!en&&s==='联邦')return '联合体';
+  if(s==='联邦')s='联合体';
   if(!en||!s)return s;
   const word=ui[s]??window.moveEnglish?.[s]??castWords[s];
   if(word)return word;

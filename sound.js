@@ -881,6 +881,27 @@
   }
 
   const last = {};
+  // Short nasal exertion. One glottal pulse train feeds the low hum and
+  // two quieter resonances. All three close on the same falling pitch.
+  function grunt(dest,t) {
+    const osc=ctx.createOscillator();
+    osc.type='sawtooth';
+    const pitch=osc.frequency;
+    pitch.setValueAtTime(111,t);
+    for(const [dt,hz] of [[.039,148],[.073,139],[.149,94],[.224,86],[.282,76]])
+      pitch.exponentialRampToValueAtTime(hz,t+dt);
+    for(const [from,to,q,level] of [[308,235,2.3,.97],[816,1070,4,.41],[1810,2120,5,.27]]){
+      const formant=ctx.createBiquadFilter();
+      formant.type='bandpass';formant.Q.value=q;
+      formant.frequency.setValueAtTime(from,t);
+      formant.frequency.exponentialRampToValueAtTime(to,t+.18);
+      osc.connect(formant);
+      formant.connect(envelope(dest,t,.277,level,.037,.57));
+    }
+    osc.start(t);osc.stop(t+.281);
+    hiss(dest,t,.113,.28,840,1290,.026,.63);
+    hiss(dest,t+.084,.232,.163,1660,645,.049,.61);
+  }
   // A held thruster or a noisy distance threshold must not stack voices.
   const cueGap = {move:.052,flightLaunch:.35,flightThrust:.24,beacon:.42,dock:1.2,steveBeat:0};
   function play(event, fighter) {
@@ -1017,6 +1038,22 @@
         riff(second?[81,86]:[74,77],.045,.127,.096);
         break;
       }
+      case 'plunge':
+        rush(4840,195,.239,.42,.031);
+        tone('triangle',630,109,.158,.192);
+        tone('sine',1772,1296,.171,.092,.014);
+        break;
+      case 'plungeLand':
+      case 'laserLand':
+        rush(3160,185,.228,.527);
+        tone(pulse,257,66,.133,.207);
+        note(dest,t+.011,'sine',126,.34,.371,42,.004,.18);
+        if(event==='laserLand'){
+          tone(velvet,191,814,.157,.13,.024);
+          rush(6410,1120,.135,.351,.009,.045);
+        }else for(const dt of [.034,.081,.154])
+          rush(2310*random(),420,.071,.23,.005,dt);
+        break;
       case 'slip':
         rush(760,5350,.155,.43,.035);
         rush(3160,350,.21,.38,.026,.065);
@@ -1079,6 +1116,47 @@
         tone('triangle',680,114,.155,.23);
         tone('sine',1020,412,.29,.08);
         rush(6700,1450,.27,.32,.004);
+        break;
+      case 'tesla':
+        rush(850,5440,.121,.3,.024);
+        tone('triangle',187,937,.118,.146);
+        for(const dt of [0,.017,.044])tone(pulse,1100*random(),335,.046,.103,dt);
+        break;
+      case 'teslaHit':
+        tone(velvet,321,63,.148,.285);
+        tone('sine',161,49,.196,.252);
+        for(const dt of [0,.013,.04,.093]){
+          rush(7400,1350,.051,.34,.001,dt);
+          tone('square',1490*random(),344,.049,.062,dt);
+        }
+        break;
+      case 'railBow': {
+        // One bowstring snap. Each live lane adds a separate harmonic.
+        const n=fighter?.tier||1;
+        rush(7740,506,.182,.395);
+        tone(pulse,640,92,.139,.208);
+        for(let i=0;i<n;i++){
+          const pitch=hz([86,93,98][i]);
+          note(dest,t+i*.015,'sine',pitch,.23,.137,pitch*.58,.002,.14);
+        }
+        if(n===3)tone('sine',219,63,.217,.236);
+        break;
+      }
+      case 'railHit':
+        rush(5310,410,.106,.43);
+        tone(velvet,264,86,.128,.29);
+        tone('triangle',1610,687,.172,.106);
+        break;
+      case 'elementArrow':
+        rush(7520,450,.247,.371,.007);
+        tone('triangle',849,91,.171,.196);
+        riff([81,88,96],.034,.177,.106);
+        break;
+      case 'elementHit':
+        rush(4650,217,.19,.486);
+        tone(pulse,356,82,.169,.245);
+        tone('sine',148,46,.314,.366,.01);
+        for(const dt of [.031,.071])tone('sine',1423,1090,.25,.109,dt);
         break;
       case 'drawString':
         rush(525,2160,.21,.12,.04);
@@ -1172,6 +1250,11 @@
         tone(velvet,95,39,.35,.28);
         rush(wet?5600:3600,150,.36+.15*q,.48,.011);
         rush(910,170,.4+.23*q,.29,.04,.035);
+        if(!wet){
+          tone(pulse,213,48,.292,.217,.017);
+          for(const freq of [286,738,1272])
+            note(dest,t+.022,'sine',freq,.59,.13,freq*.984,.002,.12);
+        }
         for(let j=0;j<4+4*q;j++){
           const d=.13+j*.064;
           rush(3200+j*490,600,.06,.18,.002,d);
@@ -1233,15 +1316,57 @@
         tone('sine',723,689,.29,.076,.019);
         break;
       case 'thrust':
-        rush(390,5000,.127,.52,.025);
-        tone(velvet,314,77,.127,.22);
-        tone('sine',1474,1150,.232,.116,.017);
+      case 'cleave': {
+        const chop=event==='cleave',length=chop?.339:.21;
+        rush(chop?3840:4870,310,length,.58,.026);
+        rush(967,142,length+.016,.59,.041,.01);
+        note(dest,t,velvet,chop?184:245,length,.263,48,.012,.27);
+        note(dest,t+.018,'sine',119,length*1.24,.316,37,.014,.22);
+        tone('triangle',chop?786:1320,chop?465:828,length,.107,.023);
         break;
-      case 'cleave':
-        rush(4280,240,.36,.63,.03);
-        tone(velvet,165,41,.31,.36);
-        tone('sine',90,33,.43,.38,.029);
-        tone('triangle',750,483,.37,.137,.023);
+      }
+      case 'steelHit':
+      case 'steelGuard': {
+        const blocked=event==='steelGuard';
+        rush(4650,327,.161,.527,.001);
+        tone(pulse,348,71,.138,.245);
+        if(!blocked)note(dest,t+.006,'sine',135,.325,.416,43,.003,.21);
+        for(const freq of [312,796,1704]){
+          const f=blocked?freq*1.61:freq;
+          note(dest,t+.01,'sine',f,.413,.129,f*.988,.002,.106);
+        }
+        break;
+      }
+      case 'laserCut':
+      case 'laserPlunge': {
+        // Opposing pitch bends trace the Doppler sweep of the light blade.
+        const long=event==='laserPlunge',d=long?.257:.172;
+        const hz=(fighter?.id==='pan'?121:161)*random();
+        for(const ratio of [1,2.017]){
+          const osc=ctx.createOscillator(),f=hz*ratio;
+          osc.setPeriodicWave(ratio===1?pulse:velvet);
+          osc.frequency.setValueAtTime(f*1.17,t);
+          osc.frequency.exponentialRampToValueAtTime(f*(long?4.1:3.05),t+d*.31);
+          osc.frequency.exponentialRampToValueAtTime(f*.64,t+d*.84);
+          osc.connect(envelope(dest,t,d,ratio===1?.295:.14,.022,.53));
+          osc.start(t);osc.stop(t+d);
+        }
+        rush(4860,530,d,.253,.011);
+        break;
+      }
+      case 'laserHit':
+        tone(velvet,471,83,.122,.245);
+        tone('sine',161,48,.163,.257);
+        rush(6130,760,.148,.412,.001);
+        tone('triangle',1643,473,.138,.12,.016);
+        break;
+      case 'xGrunt':grunt(dest,t);break;
+      case 'tunnel':
+        for(const s of [-1,1]){
+          const at=t+(s<0?0:.059),out=pan(dest,s*.69);
+          hiss(out,at,.253,.34,s<0?360:4910,s<0?4910:360,.038);
+          note(out,at,velvet,s<0?164:1240,.198,.151,s<0?1240:164);
+        }
         break;
       case 'steelCrack':
         tone('sine',287,245,.37,.27);
@@ -1364,11 +1489,6 @@
         rush(520,3350,.30,.41,.045);
         tone(velvet,246,392,.32,.15);
         tone('sine',505,770,.26,.12,.035);
-        break;
-      case 'stiletto':
-        rush(2350,7700,.068,.37);
-        tone('triangle',1720,950,.13,.11);
-        tone('sine',2840,2300,.18,.053);
         break;
       case 'tide':
         rush(4600,770,.22,.29);
@@ -1757,9 +1877,14 @@
     const {type,move,kind,effect,route}=e;
     const cue=name=>play(name,f);
     const contact=name=>play(name,{x:e.x,side:e.owner,id:f?.id,returns:e.returns,
-      charge:e.charge,stage:e.stage,leg:e.leg,index:e.index});
+      charge:e.charge,stage:e.stage,leg:e.leg,index:e.index,tier:e.tier});
     const payload=kind==='truck'?'wreck':kind==='ball'&&move==='ultimate'?'detonate':null;
+    const laser=f?.id==='pan'||f?.id==='leoni'&&route!=='U'&&route!=='L';
+    const blade=!kind&&laser&&route&&route!=='G';
+    const wave=kind==='rift'&&(laser||effect==='saber');
+    const steel=e.greatsword||kind==='rift'&&(f?.id==='x'||effect==='split');
     switch(type) {
+      case 'xGrunt':return contact(type);
       case 'steveCall':case 'steveBeat':case 'lLock':return contact(type);
       case 'bottleBreak':return contact('bottleDrop');
       case 'glassToss':case 'shakerToss':case 'barReady':
@@ -1772,8 +1897,13 @@
       case 'rapierReady':case 'rapierBlock':case 'rapierLaunch':return contact(type);
       case 'haul':return contact(e.phase==='quake'?'fishQuake':e.phase);
       case 'groundSmash':case 'wallCrash':return contact(type);
+      case 'plungeLand':return contact(f?.id==='x'?'groundSmash':e.laser?'laserLand':'plungeLand');
       case 'link':return contact('skillLink');
       case 'swing':
+        if(e.greatsword)return cue(e.variant==='thrust'?'thrust':'cleave');
+        if(blade)return cue(e.variant==='plunge'?'laserPlunge':'laserCut');
+        if(e.variant==='plunge')return cue('plunge');
+        if(e.variant==='tesla')return cue('tesla');
         if(e.variant==='snap')return cue('snap');
         if(f?.id==='fei' && e.variant!=='hook')return cue(e.variant==='hookHeavy'?'hookHeavy':'hookSwing');
         if(f?.id==='zenith'){
@@ -1785,19 +1915,20 @@
           if(f?.id==='lily')return cue('coralSlash');
           if(f?.id==='jessie')return cue('bowStrike');
         }
-        if(e.greatsword)return cue(e.variant==='thrust'?'thrust':'cleave');
         if(e.rulerMode)return cue('swingRuler');
         if(f?.id==='yang'&&move!=='ultimate')cue('snip');
-        if(f?.id==='leoni'&&move!=='ultimate')cue('stiletto');
         return;
       case 'attack':
+        if(['tesla','railBow','plunge'].includes(e.variant))return;
         if(move==='ultimate')return cue('ultimate');
         if(e.variant==='particle')return; // One rising note per shot.
         if(route==='K'&&e.charge>=.5)cue('chargedRelease');
         if(e.variant==='pour'||e.variant==='shaker')return cue('shakeIce');
         if(e.variant==='hook')return cue('castHook');
         if(e.variant==='laserKnife')return cue('knifeDraw');
-        if(e.greatsword)return cue('steelDraw');
+        // JKK casts a rift without a melee hit, so it lacks the weapon flag.
+        if(e.greatsword||f?.id==='x'&&route==='JKK')return cue('steelDraw');
+        if(blade)return;
         if(f?.rulerMode)return;
         if(route==='P')return cue('power');
         if(e.variant==='toss')return cue('grab');
@@ -1809,6 +1940,11 @@
             (f?.system==='gun'&&route==='K'))return; // Fire on muzzle flash.
         return cue(move==='heavy'&&f?.system==='blade'?'blade':move);
       case 'hit':
+        if(steel)return contact('steelHit');
+        if(blade||wave)return contact('laserHit');
+        if(!kind&&e.variant==='tesla')return contact('teslaHit');
+        if(e.straight)return contact('railHit');
+        if(e.coating==='element')return contact('elementHit');
         if(kind==='laserKnife')return contact('knifeHit');
         if(kind==='bottle')return contact('bottleBreak');
         if(f?.id==='leoni'&&move==='ultimate'&&f.action?.haul)return;
@@ -1827,6 +1963,10 @@
         if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
         return cue(e.damage>=12?'smash':'hit');
       case 'fire':
+        if(wave)return contact('laserCut');
+        if(kind==='rift'&&f?.id==='x')return contact('cleave');
+        if(e.straight)return contact('railBow');
+        if(e.coating==='element')return contact('elementArrow');
         if(kind==='laserKnife')return contact(kind);
         if(kind==='bottle')return contact(kind);
         if(kind==='splash'||kind==='shaker')return contact(kind);
@@ -1857,6 +1997,8 @@
         if(e.reflected)contact('reflect');
         return;
       case 'block':
+        if(steel)return contact('steelGuard');
+        if(blade||wave)return contact('laserHit');
         if(kind==='laserKnife')return contact('knifeGuard');
         if(kind==='bottle')return contact('bottleGuard');
         if(kind==='ruler')return contact('rulerImpact');
@@ -1870,9 +2012,11 @@
       case 'explode':
         if(kind==='ruler')return contact('rulerImpact');
         return cue(payload||'detonate');
+      case 'land':return e.variant==='plunge'?undefined:cue(type);
+      case 'blink':return cue(f?.id==='x'&&route==='L'?'tunnel':'blink');
       case 'mute':case 'bind':case 'pulse':case 'grab':case 'throw':
-      case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':case 'silence':
-      case 'blink':case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':
+      case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':case 'silence':
+      case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':
         return cue(type);
     }
   }

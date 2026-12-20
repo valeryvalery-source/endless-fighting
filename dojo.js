@@ -285,6 +285,7 @@ class Dojo {
   if(b.silence)return pick('感化 · 禁攻','Pacified');
   if(b.lLock)return pick('L 封锁 ','L locked ')+Math.ceil(b.lLock/60)+'s';
   if(b.bind)return pick('束缚','Bound');
+  if(b.disarm)return pick('普攻封锁','J/K locked');
   if(b.mute)return pick('禁言','Silenced');
   if(a.id==='sample'&&!this.parryDrill)return pick('油彩 ','Paint ')+a.paint+'/3';
   if(b.frozen)return pick('冰冻','Frozen');

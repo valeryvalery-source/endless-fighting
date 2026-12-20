@@ -77,7 +77,7 @@ window.moveEnglish = {
   "双羽回响": "Twin Echoes",
   "两支弧线箭连续挑飞对手": "Launch twice with arcing arrows",
   "弓弦回弹": "Bow Recoil",
-  "弓身重砸，追击后将对手打飞": "Smash with the bow, then chase and launch",
+  "直箭命中后追身抡弓击飞": "Chase a straight arrow with a bow launcher",
   "跳板连珠": "Gate Volley",
   "近身挑起后连发两支星门箭": "Launch up close and fire two gate arrows",
   // lee
@@ -307,24 +307,24 @@ window.moveEnglish = {
     "Hold Heavy to charge and release to fire. Reload manually or let the gun reload when empty.", gun);
   tip("地面重击「膝巨」近身膝顶，不耗弹。空中重击三连射，按武器动作键换弹。",
     "Ground Heavy uses Knee Strike at close range for no ammo. Air Heavy fires three shots. Press Weapon to reload.", gun);
-  tip("巨剑出招慢、距离远。轻击突刺，重击劈砍。剑身攻击无法弹反，有 75% 概率破盾并击晕 0.5 秒。按 E / 6 切换手枪。",
-    "Slow, long reach. Light thrusts, Heavy cleaves. Sword hits cannot be parried and have a 75% chance to break guard and stun for 0.5s. E / 6 draws the pistol.");
+  tip("巨剑无法弹反，75% 破盾并击晕。空中 K 跳劈，L 闪现。E / 6 换手枪，J、K 合计命中三次召来飞哥与周姐或佐伊。",
+    "Sword resists parries. 75% guard break and stun. Air K dives, L blinks. E / 6 draws the pistol. Three J or K hits call Fei and Zhou or Zoe.");
   tip("按 E / 6 切换手枪和长钢尺。手枪可换弹，钢尺可弹反。每命中三招，钢尺从对手上方落下。",
     "E / 6 swaps weapons. Reload with the pistol or parry with the ruler. Every third landed move drops a ruler from above.", gun);
   tip("月牙双剪第二剪束缚对手1秒。受击前按弹反键格开攻击，再按重击突进反击。",
     "The second cut of Twin Crescents binds for 1s. Parry just before impact, then press Heavy to dash in and counter.", blade);
-  tip("轻击挥弓，重击蓄力砸击。按住 L 瞄准，松手射箭。命中有 60% 概率触发燃烧、冰冻或眩晕。",
-    "Light swings the bow. Charge Heavy to smash. Hold L to aim, release to shoot. Clean hits have a 60% chance to burn, freeze or stun.");
+  tip("J 挥特斯拉电棍。K 蓄力直射 1 至 3 箭，眩晕 0.2 至 0.8 秒。按住 L 瞄准，命中随机燃烧、冰冻或眩晕。",
+    "J swings a Tesla baton. Charge K for 1–3 straight arrows and a 0.2–0.8s stun. Hold L to aim. Clean hits burn, freeze or stun.");
   tip("轻击挥刀，重击蓄力斩。按住 L 瞄准，松手射毒箭。未格挡时每箭叠一层毒，持续 406 帧，再次命中刷新。",
     "Light slashes. Charge Heavy for a blade strike. Hold L to aim a venom arrow. Each unblocked arrow stacks poison and refreshes its 406 frames.");
-  tip("K 蓄力头槌，L 四连射。射中后接半蓄头槌埋雷。踩雷后生命值仍高于里奥的对手禁攻 2 秒。",
-    "K charges a headbutt. L fires a burst. Follow with a half-charged headbutt to plant a mine. Victims still above Leo’s HP cannot attack for 2s.", gun);
+  tip("L 最多连射 8 发。换弹硬直 0.4 秒。射中后接半蓄 K 头槌埋雷。踩雷后生命值仍高于里奥的对手禁攻 2 秒。",
+    "L fires up to 8 rounds. Reload locks Leo for 0.4s. On hit, half-charge K to plant a mine. Victims still above Leo’s HP cannot attack for 2s.", gun);
   tip("积蓄星轨可追加电针。「生命回路」回复5点生命，必杀「心室风暴」回复9点。",
     "Build Stars for extra electric needles. Life Circuit restores 5 HP and Cardiac Storm restores 9 HP.", orbit);
   tip("持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。",
     "With at least one Star, see your foe's opening move below the HP bar. Mind Flame releases all stored Stars.", orbit);
-  tip("J 弹出半截壶身，K 蓄力泼洒。L 消耗星轨强化去程，回程带回对手。U 酒幕移动 10 秒，进入时打断技能和必杀，离开即解除封锁。",
-    "J flicks out the cap. Charge K for a splash. L spends Stars and pulls foes back on return. U moves for 10s, interrupting and blocking Skills and Supers until foes exit.");
+  tip("J 快速弹壶，伤害和硬直高。K 蓄力泼洒。L 消耗星轨强化去程，回程带回对手。U 酒幕移动 10 秒，进入时打断技能和必杀，离开即解除封锁。",
+    "J snaps out fast for heavy damage and hitstun. Charge K for a splash. L spends Stars and pulls foes back on return. U moves for 10s, interrupting and blocking Skills and Supers until foes exit.");
   tip("L 投掷激光飞刀，命中封锁对手的 L 6 秒，冷却 15 秒。直接命中有 25% 概率召来史蒂夫掷瓶。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。",
     "L throws a laser knife (15s cooldown). A hit locks the enemy’s L for 6s. Direct hits have a 25% chance to call Steve. U pulls in and launches. J and K spin twin staves for 6s afterward.", blade);
   tip("L 钩中拉自己近身，三招命中甩钩一圈。连段打完有 25% 概率召来周姐，命中眩晕 0.5 秒，冷却 8 秒。",

@@ -6,6 +6,23 @@ atlas.src='portraits.webp';
 const portraits={fei:new Image(),zenith:new Image(),steve:new Image()};
 portraits.fei.src='fei.webp?v=deck2';
 portraits.zenith.src='zenith.webp?v=leather1';
+// Keep the original master. The roster, HUD and super all display the
+// same lower-resolution sprite with nearest-neighbor scaling.
+portraits.steve.onload=function(){
+ const tile=document.createElement('canvas');
+ tile.width=tile.height=96;
+ const ctx=tile.getContext('2d');
+ ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(this,0,0,tile.width,tile.height);
+ const data=ctx.getImageData(0,0,tile.width,tile.height),rgba=data.data;
+ for(let i=0;i<rgba.length;i+=4){
+   rgba[i+3]=rgba[i+3]>=128?255:0;
+   for(let j=i;j<i+3;j++)rgba[j]=Math.round(rgba[j]/12)*12;
+ }
+ ctx.putImageData(data,0,0);
+ portraits.steve=tile;
+ document.documentElement.style.setProperty('--steve-portrait','url("'+tile.toDataURL()+'")');
+};
 portraits.steve.src='steve.webp?v=ucl1';
 const lines={
  fei:'飞吧！飞吧！飞吧',zenith:'消失吧！雪花！',
@@ -120,7 +137,7 @@ function draw(c,{h,p,t},still){
    }
    c.restore();
    // Keep the peak of Steve's cap inside the cut-in as he moves in.
-   if(art.naturalWidth){
+   if(art.naturalWidth||art.width){
      const steve=h.id==='steve';
      const size=(steve?209:246)+(still?5:Math.floor(tick/6));
      c.save();c.translate(158-drift,steve?78:177);

@@ -23,7 +23,8 @@ for(const side of [0,1])for(const guard of [false,true])for(const gap of [44,145
   for(const e of contacts){
     assert.equal(e.type,guard?'block':'hit');
     assert.equal(e.variant,'snap');
-    assert(!e.stun);
+    if(guard)assert.equal(e.stun,0);
+    else assert(e.stun>0);
   }
 }
 

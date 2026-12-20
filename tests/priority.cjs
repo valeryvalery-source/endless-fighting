@@ -100,13 +100,15 @@ for(const [id,frame] of [['nikolaos',8],['tony',8],['james',14]]){
   const d=match('yang','seer'),[a,b]=d.fighters,moves=motionDemo(a.id);
   b.x=a.x+44;
   let air=false,finished=false;
-  for(let t=0;t<200;t++){
+  // The finisher clears by tick 239 including hitstop. Inspect recovery
+  // before the independent orbiting blade can strike (earliest tick 264).
+  for(let t=0;t<250;t++){
     const events=d.step(moves.get(t),air&&!finished&&b.stun>1?U:{});
     if(events.some(e=>e.type==='attack'&&e.airSuper))air=true;
     if(events.some(e=>e.type==='hit'&&e.airSuper&&e.finisher))finished=true;
     assert(!events.some(e=>e.type==='interrupt'));
   }
-  assert(finished&&!b.stun&&!b.juggleLock&&!a.pursuit);
+  assert(finished&&!b.daze&&!b.stun&&!b.juggleLock&&!a.pursuit);
 }
 // A lit counter button means the defender can actually start a super.
 {

@@ -104,8 +104,13 @@ for(const lead of [0,1]){
 {
   const d=new Duel('leo','pan'), [a,b]=d.fighters;
   a.hp=30;
-  for(let t=0;t<60;t++)d.step({special:t===0});
-  assert.equal(a.ammo,a.mag-4);
+  let fired=0;
+  for(let t=0;t<60;t++){
+    fired+=d.step({special:t===0}).filter(e=>e.type==='fire').length;
+    if(t>=24&&t<48)assert.equal(a.reload,48-t);
+    assert.equal(a.ammo,t<48?8-fired:8);
+  }
+  assert.equal(fired,8);
   assert(b.hp<b.maxHp&&!b.silence);
 }
 

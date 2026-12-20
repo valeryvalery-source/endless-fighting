@@ -7,6 +7,9 @@ const save={'endless.fighter':'lily','endless.cleared':'4'};
 global.localStorage={getItem:k=>save[k],setItem:(k,v)=>save[k]=v};
 for(const module of ['roster','moves-en','i18n','story','combat','ultimate'])require('../'+module+'.js');
 const zh=I18n.cast;
+require('../factions.js');
+assert.deepEqual(Factions.names.map(I18n.t),['联合体','皇朝','起义军','兄弟会','异星']);
+assert(zh.every(h=>Factions.names.includes(h.faction)));
 const frames=zh.map(SuperArts.lengthFor);
 assert.equal(zh.length,19);
 assert.equal(zh[16].id,'fei');
@@ -32,6 +35,10 @@ const english=s=>{
 };
 I18n.toggle();
 assert.equal(save['endless.lang'],'en');
+assert.equal(I18n.t('联邦'),'Union');
+assert.equal(I18n.t('兄弟会'),'Brotherhood');
+assert.deepEqual(Factions.fullNames.map(I18n.t),
+  ['Union','Aknuas Dynasty','Rebels','The Brotherhood of Sunlight','Intergalactic Alliance']);
 assert.equal(SuperArts.lines.zenith,'Vanish, snowflake!');
 assert.equal(SuperArts.lines.steve,'Why is the top of your head... so pointy!');
 for(const [i,h] of I18n.cast.entries()){
@@ -53,6 +60,7 @@ for(const [i,h] of I18n.cast.entries()){
 const {stages,alternateStories,factionNotes}=campaignText();
 for(const [title,,intro] of stages){english(title);english(intro)}
 for(const note of [...alternateStories,...factionNotes])english(note);
+assert.doesNotMatch([...alternateStories,...factionNotes].join(' '),/Federation|Sun Brotherhood|Alien Alliance/i);
 I18n.toggle();
 assert.equal(I18n.cast,zh);
 for(const h of zh)assert.match(SuperArts.lines[h.id],/\p{Script=Han}/u);

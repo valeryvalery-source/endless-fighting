@@ -106,7 +106,7 @@ try {
         break;
       case 'leo':
         assert.equal(list('hit','K','trap').length,1);
-        assert.equal(list('fire','L','bullet').length,4);
+        assert.equal(list('fire','L','bullet').length,8);
         assert(!d.projectiles.some(p=>p.kind==='trap'));
         break;
       case 'tony':
@@ -164,7 +164,7 @@ try {
   const single=play('leoni',0,scripts.leoni,t=>({guard:t<21}));
   assert.equal(single.list('hit','L').length,1);
   assert.equal(single.list('link').length,0);
-  const trap=play('leo',0,[62,['L',0],['K',33,53]]);
+  const trap=play('leo',0,[62,['L',0],['K',49,69]]);
   assert.equal(trap.list('link').length,0);
   assert.equal(trap.list('hit','K').length,1);
   assert.equal(trap.list('fire','K','trap').length,0);

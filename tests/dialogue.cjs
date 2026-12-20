@@ -11,6 +11,7 @@ function score(){
   assert(s?.trim());
   assert.equal(/\p{Script=Han}/u.test(s),!I18n.en,s);
   assert.doesNotMatch(s,/[<>]|undefined/);
+  assert.doesNotMatch(s,/联邦|Federation|Sun Brotherhood|Alien Alliance/i);
  };
  let turns=0;
  const cast=v.routes.map((r,i)=>{
@@ -36,7 +37,7 @@ function score(){
    assert.equal(!!v.foe.riverbound,r.captain==='pan'&&j===5);
    if(v.foe.riverbound)assert(cues.includes('signal')&&!v.foe.escort);
    if(v.boss)assert(ch.after.some(line=>line[2]==='bell'));
-   for(const line of lines)assert.doesNotMatch(line[1],/伞柄胶片|道口复演|联邦/);
+   for(const line of lines)assert.doesNotMatch(line[1],/伞柄胶片|道口复演/);
    turns+=lines.length;
    return [ch.before.length,...lines.map(([id,text,cue])=>{
     assert(voices.has(id),id);

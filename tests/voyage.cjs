@@ -31,7 +31,11 @@ assert.equal(flight.routes.length,5);
 const firstShips=v=>v.routes.slice(0,2).map(({name,ship})=>[name,ship]);
 assert.deepEqual(firstShips(flight),[['联合体','东方号'],['艾克努阿斯皇朝','帝王引擎']]);
 I18n.toggle();
-assert.deepEqual(firstShips(create()),[['Federation','Vostok'],['Aknuas Dynasty','Imperial Engine']]);
+const english=create(),routesEN=english.routes;
+assert.deepEqual(firstShips(english),[['Union','Vostok'],['Aknuas Dynasty','Imperial Engine']]);
+assert.deepEqual(routesEN.slice(3).map(r=>r.name),['The Brotherhood of Sunlight','Intergalactic Alliance']);
+assert.equal(routesEN[3].shortName,'Brotherhood');
+assert.deepEqual(routesEN.map(r=>r.members),flight.routes.map(r=>r.members));
 I18n.toggle();
 assert.deepEqual(firstShips(create()),firstShips(flight));
 for(let r=0;r<5;r++){

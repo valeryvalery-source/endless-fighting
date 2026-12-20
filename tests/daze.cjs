@@ -14,7 +14,7 @@ function fight(id, move, chance, { foe='pan', target, defend, detach } = {}) {
   let rolls = 0;
   Math.random = () => { rolls++; return chance; };
   try {
-    for (let t=0; t<160; t++) {
+    for (let t=0; t<240; t++) {
       const input = typeof move === 'string' ? { [move]:t===0 } : move.get(t);
       const frame = duel.step(input, defend?.(t));
       events.push(...frame);
@@ -38,6 +38,15 @@ for (const id of ['lee','river']) {
     const opts = { detach:move==='ultimate' };
     const success = fight(id,move,limit-.001,opts);
     const miss = fight(id,move,limit,opts);
+    if(id==='lee' && move==='ultimate'){
+      // The overhead truck now guarantees a 90-frame daze.
+      for(const result of [success,miss]){
+        assert.equal(result.rolls,0);
+        assert.equal(result.dazes.length,1);
+        assert.equal(result.hits[0].stun,90);
+      }
+      continue;
+    }
     assert.equal(success.rolls,1);
     assert.equal(miss.rolls,1);
     assert.equal(success.dazes.length,1);
@@ -46,7 +55,7 @@ for (const id of ['lee','river']) {
   }
   const air = fight(id,motionDemo(id),0);
   assert.deepEqual(air.hits.slice(0,3).map(h=>h.route),['M','AJ','AK']);
-  assert.equal(air.rolls,1);
+  assert.equal(air.rolls,id==='lee'?0:1);
   assert(air.hits.at(-1).finisher && air.hits.at(-1).dazed);
   const combo = fight(id,new Map([[0,{heavy:true}],[10,{light:true}]]),0);
   assert(combo.hits[0].dazed && combo.hits[1].route==='KJ');

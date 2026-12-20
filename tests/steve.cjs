@@ -30,6 +30,24 @@ function test(side,id='pan',gap=190){
 }
 
 for(const side of [0,1]){
+  // Timestamp contact on the attack clock so hitstop cannot inflate startup.
+  for(const keys of ['JJJ','JK']){
+    const {a,b,tick,events}=test(side,'pan',44);
+    const contacts=[];
+    for(let t=0;t<75;t++){
+      const tap=keys[t/10];
+      const frame=tick({light:tap==='J',heavy:tap==='K'});
+      for(const e of frame)if(e.type==='hit'){
+        assert.equal(e.variant,'snap');
+        assert.equal(b.stun,e.stun);
+        contacts.push([e.route,a.action.time,e.damage,e.stun]);
+      }
+    }
+    assert.deepEqual(contacts,keys==='JJJ'?
+      [['J',3,8,20],['JJ',3,8,20],['JJJ',4,10,23]]:[['J',3,8,20],['JK',3,8,20]]);
+    assert.equal(events('fire').length,0);
+    assert.equal(events('hit').at(-1).combo,keys.length);
+  }
   {
     const {a,b,d,tick,open,events}=test(side);
     open();

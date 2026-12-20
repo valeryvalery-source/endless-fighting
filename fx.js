@@ -404,6 +404,7 @@
   }
   function arrowBurst(c,e,k){
     const frost=e.type==='frozen',toxic=e.type==='poison';
+    if(!toxic&&!reduced)c.scale(1.23,1.23);
     const r=6+(reduced?13:27)*ease(k),len=(frost?12:9)*(1-k);
     for(let i=0;i<6;i++){
       const a=i*PI/3-PI/2,x=cos(a),y=sin(a);
@@ -574,6 +575,18 @@
     c.scale(f.face,1);
     const {color,light}=pal;
     if(f.charging)charging(c,f,pal,t,front);
+    if(front&&f.id==='jessie'&&f.charging&&!f.drawing&&f.drawFrames>=8){
+      const tier=1+Number(f.charge>=1/3)+Number(f.charge>=2/3);
+      // One chevron per live lane, centered on the straight shot.
+      for(let j=0;j<tier;j++){
+        const y=(j-(tier-1)*.5)*10,x=50+(reduced?0:round(sin(t*.31)));
+        for(const s of [-1,1]){
+          line(c,x-6,y+s*3,x,y,ink,4);
+          line(c,x-6,y+s*3,x,y,railColor[tier],2);
+        }
+        box(c,x-1,y-1,2,2,white);
+      }
+    }
     if(f.system==='orbit')satellites(c,f,t,front);
     if(front && f.pose==='guard') shield(c,f,t,color);
     if(f.variant==='draw') {
@@ -2033,6 +2046,7 @@
     star(c,x+4*u,y+4*v,2,2,white);
   }
 
+  window.drawGrapnel=grapnel;
   function hookFlight(c,f,foe) {
     const t=f.action.time,tether=f.action.tether,end=tether?20:18;
     if(t<4||t>=end||!window.feiHook)return;
@@ -2884,6 +2898,79 @@
 
   const finales={leo:royalSalvo,tony:heartStorm,seer:mindFire,leoni:giantKun,lily:coralRain,james:awakening};
 
+  // Keep the lettering on the HUD plane, behind fighters. Rapid calls
+  // share the available width instead of covering an earlier caption.
+  const xTitles={
+    plunge:['猛男跳劈！！！','POWER DIVE!!!',gold,ember],
+    blink:['BLINK','BLINK',cyan,violet],
+    fei:['狂暴轰入！','RAGE CRASH!',gold,crimson],
+    zoe:['G.R.A.V.I.T.Y','G.R.A.V.I.T.Y',ice,rose]
+  };
+  function xTitlesDraw(c,words,busy){
+    if(!words.length||c.canvas.width!==640||c.canvas.height!==360)return;
+    for(const [i,w] of words.entries()){
+      const [zh,en,col,edge]=xTitles[w.key],word=window.I18n?.en?en:zh;
+      const t=w.age,blink=w.key==='blink',gravity=w.key==='zoe';
+      const pop=reduced?0:sin(PI*clamp((t+1)/11));
+      const scale=(words.length>1?.53:busy?.65:1)*(1+.17*pop);
+      const x=words.length>1?160+320*(i%2):320;
+      const y=words.length>2?100+54*(i>>1):busy?185:123;
+      c.save();c.setTransform(1,0,0,1,x,y);
+      c.globalAlpha*=clamp((w.life-t)/13);
+      c.scale(scale,scale);c.transform(1,-.042,-.14,1,0,0);
+      c.font='bold 48px Pixel, sans-serif';
+      c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+      const width=min(386,c.measureText(word).width),d=width/2;
+      if(gravity){
+        for(const s of [-1,1]){
+          arc(c,0,0,d+41,34,edge,0,TAU,3,.13*s);
+          const a=s*(reduced?1:t*.093);
+          const u=(d+41)*cos(a);
+          diamond(c,u,34*sin(a)+u*.13*s,6,edge,white);
+        }
+      }
+      for(const s of [-1,1]){
+        shard(c,0,0,(d+68)*s,-10*s,48,ink);
+        shard(c,0,24*s,(d+56)*s,-4*s,8,edge);
+        shard(c,0,22*s,(d+34)*s,-4*s,3,col);
+        if(!reduced)for(let j=0;j<5;j++){
+          const x=(d+13+(t*3+17*j)%31)*s,y=11*(j-2);
+          shard(c,x,y,s*(17+pop*31+(j%3)*11),blink?0:y*.61,3,j%2?edge:col);
+        }
+      }
+      c.strokeStyle=ink;c.lineWidth=10;c.strokeText(word,0,2,width);
+      c.strokeStyle=edge;c.lineWidth=5;c.strokeText(word,0,1,width);
+      c.fillStyle=col;c.fillText(word,0,0,width);
+      if(!reduced&&t<33){
+        const x=round(-d+2*d*clamp(t/32));
+        star(c,x,-22,10,15,white);
+      }
+      c.beginPath();c.rect(-d-5,-29,width+10,26);c.clip();
+      c.fillStyle=white;c.fillText(word,0,0,width);
+      c.restore();
+    }
+  }
+
+  function xTunnel(c,e,k){
+    const d=abs(e.width),fade=1-k,u=ease(k);
+    c.scale(e.width<0?-1:1,1);
+    for(const end of [0,d]){
+      const h=20+25*fade,r=6+10*u;
+      glow(c,end,0,19,h,blue);
+      arc(c,end,0,r,h,indigo,0,TAU,5);
+      arc(c,end,0,r,h,cyan,0,TAU,2);
+      arc(c,end,0,r+3,h+6,white,k*5+end,3.4,1);
+    }
+    const count=reduced?8:32;
+    for(let i=0;i<count;i++){
+      const a=i*2.4+(reduced?0:k*4),z=(i*.618+u)%1;
+      const x=d*z,y=sin(a)*(11+26*abs(2*z-1));
+      const length=min(x,11+d*.14)*fade;
+      shard(c,x,y,-length,3*cos(a),i%2?2:1,i%3?cyan:lilac);
+      if(i%4===0)star(c,x,y,3,4,white);
+    }
+  }
+
   function cinematic(c,f,foe,front) {
     const {id,action,face}=f, t=action.time, k=pulse(t+1,0,action.def.length,7);
     if(!k) return;
@@ -3254,6 +3341,53 @@
         shard(c,cos(a)*12,sin(a)*12,cos(a)*length,sin(a)*length,6,j%3?color:white);
       }
     }
+  }
+
+  const railColor=[null,cyan,'#b098ff',gold];
+  function railArrow(c,p) {
+    const tier=p.tier||1,col=railColor[tier],len=min(64,p.age*abs(p.vx));
+    const edge=tier===3?ember:tier===2?violet:indigo;
+    glow(c,-8,0,27,6,col);
+    if(!reduced&&len>0)shard(c,-11,0,-len,0,3,edge);
+    line(c,-19,0,5,0,ink,5);
+    line(c,-19,0,5,0,col,3);
+    line(c,-19,0,5,0,white);
+    for(const s of [-1,1]){
+      shard(c,-16,0,-7,s*3,3,col);
+      line(c,-1,s*4,7,0,edge,3);
+      line(c,-1,s*4,7,0,col,2);
+      line(c,0,s*2,7,0,white);
+    }
+    if(!reduced&&len>24)star(c,-22-(p.age*6+9)%round(len*.58),0,4,2,col);
+  }
+
+  function railBurst(c,e,k) {
+    const col=e.color,h=(e.tier-1)*5+8,u=ease(k),v=1-k;
+    c.scale(e.face,1);
+    const r=5+9*u;
+    arc(c,0,0,r,h+14*u,col,0,TAU,3);
+    arc(c,0,0,r-2,h+14*u,white);
+    for(const s of [-1,1]){
+      const y=s*(h+8*u);
+      shard(c,3,y,-v*29,s*8*v,4*v,col);
+      line(c,2,y,2-23*v,y+s*6*v,white);
+    }
+  }
+
+  function elementHit(c,e,k){
+    const u=ease(k),v=1-k,col=e.color;
+    c.scale(e.face,1);
+    const r=9+u*(reduced?16:32);
+    glow(c,0,0,r,r,col);
+    for(let i=0;i<3;i++){
+      const a=TAU*i/3+u*.8;
+      arc(c,0,0,r,r,col,a,1.53,3);
+      arc(c,0,0,r-1,r-1,white,a,1.23);
+      const x=r*cos(a),y=r*sin(a);
+      diamond(c,x,y,round(3+2*v),ink,col);
+      if(e.dazed)bolt(c,x*.26,y*.26,x,y,e.age+i*4,gold);
+    }
+    if(k<.4)flare(c,0,0,24*(1-2.5*k),col,.2,6);
   }
 
   function arrow(c,p,pal,t) {
@@ -3757,7 +3891,9 @@
         }
       }
     }
-    if(kind==='laserKnife'){
+    if(kind==='arrow'&&p.straight){
+      railArrow(c,p);
+    }else if(kind==='laserKnife'){
       laserKnife(c,p,t);
     }else if(kind==='bottle'){
       tossedBottle(c,p);
@@ -3890,11 +4026,79 @@
   }
   // Use the very same hand / blade keyframes as the sprite. Sampling the
   // tip avoids a circular slash drifting off the sword when the hips move.
+  function tesla(c,f,front){
+    const a=f.action,t=a.time,h=a.def.hits[0];
+    if(!h||!window.teslaTip)return;
+    const strength=pulse(t,h.start-5,h.start+7,3);
+    if(!strength)return;
+    const tip=window.teslaTip(f,t);
+    if(!tip)return;
+    const {x,y,angle}=tip,strong=f.route==='JK'||f.route==='JJJ';
+    c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
+    c.globalAlpha*=strength;
+    if(front){
+      glow(c,x,y,15,15,blue);
+      star(c,x,y,strong?6:4,strong?9:6,white);
+      for(const s of [-1,1]){
+        const p=angle+s*(.77+(reduced?0:.29*sin(t*1.7)));
+        bolt(c,x,y,x+12*cos(p),y+12*sin(p),t+s,indigo);
+      }
+    }else{
+      const prev=window.teslaTip(f,max(0,t-3));
+      if(prev){
+        let q=prev;
+        for(let j=1;j<=6;j++){
+          const p=window.teslaTip(f,max(0,t-3+j*.5));
+          if(!p)continue;
+          line(c,q.x,q.y,p.x,p.y,indigo,2+j);
+          line(c,q.x,q.y,p.x,p.y,blue,1+round(j*.6));
+          line(c,q.x,q.y,p.x,p.y,white);
+          q=p;
+        }
+        if(!reduced)bolt(c,prev.x,prev.y,x,y,t,strong?violet:cyan);
+      }
+    }
+    c.restore();
+  }
+
+  function teslaHit(c,e,k) {
+    const r=(e.strong?36:26)*(reduced?.68:1)*ease(k+.09);
+    for(let i=0;i<5;i++){
+      const a=TAU*i/5+.31,u=r*cos(a),v=r*sin(a);
+      bolt(c,u*k,v*k,u,v,e.age+3*i,i%2?violet:blue);
+      if(!reduced)star(c,u,v,2,3,i%2?white:gold);
+    }
+    if(k<.54)flare(c,0,0,(e.strong?19:13)*(1-k),blue,.6,6);
+  }
+
+  function plungeColor(id,laser) {
+    return laser?(id==='pan'?cyan:'#44caff'):colors[id];
+  }
+
+  function plungeLand(c,e,k) {
+    const u=ease(k),v=1-k,tint=e.color;
+    const w=15+u*(reduced?36:e.laser?71:56);
+    if(e.deck)c.translate(round(e.deck.x-e.home),0);
+    c.scale(e.face,1);
+    arc(c,7,-1,w,w*.14,tint,0,TAU,4);
+    arc(c,7,-2,w,w*.14,white);
+    if(e.laser)arc(c,7,-5,w*.83,w*.19,blue,0,TAU,2);
+    for(const s of [-1,1]){
+      for(let i=0;i<(reduced?2:4);i++){
+        const x=8+s*u*(i+1)*14,h=(i%2?25:41)*v;
+        shard(c,x,-2,s*(i+1)*6*v,-h,8*v,tint);
+        shard(c,x,-3,s*(i+1)*5*v,-h*.84,4*v,white);
+      }
+      if(e.laser&&k<.75)bolt(c,14,-4,7+w*s,-7,e.age,indigo);
+    }
+  }
+
   function weaponWake(c,f,front){
+    if(f.action&&f.variant==='tesla')return tesla(c,f,front);
     const a=f.action,x=a?.def?.greatsword,ruler=f.id==='sample'&&f.rulerMode;
-    const hook=f.id==='fei'&&f.route!=='U';
-    if(!x&&!ruler&&!hook||!a?.def.hits?.length)return;
-    const tip=x?window.greatswordTip:hook?window.feiTip:window.rulerTip;
+    const hook=f.id==='fei'&&f.route!=='U',dive=f.variant==='plunge';
+    if(!x&&!ruler&&!hook&&!dive||!a?.def.hits?.length)return;
+    const tip=dive?window.plungeTip:x?window.greatswordTip:hook?window.feiTip:window.rulerTip;
     if(!tip)return;
     const t=a.time,thrust=f.variant==='thrust',cleave=f.variant==='cleave';
     const inWindow=q=>t>=q.start-5&&t<=q.start+8;
@@ -3904,11 +4108,11 @@
     const frame=t-beat.start,point=tip(f,t);
     if(!point)return;
     const u=point.x,v=point.y,phase=pulse(frame,-5,8,4);
-    const edge=x?cyan:hook?gold:lilac;
+    const edge=dive?plungeColor(f.id,a.def.laser):x?cyan:hook?gold:lilac;
     c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
     c.globalAlpha*=phase;
     if(front){
-      if(frame<2){
+      if(frame<(dive?5:2)){
         glow(c,u,v,14,13,edge);
         star(c,u,v,frame<0?3:7,frame<0?6:11,white);
       }
@@ -3921,13 +4125,20 @@
         if(!reduced)shard(c,u-13,v+s*18,-38,s*3,2,blue);
       }
     }else{
-      const depth=x?42:hook&&f.route==='K'?27:18,span=cleave?6:4.5,steps=reduced?7:18;
+      const depth=dive?17:x?42:hook&&f.route==='K'?27:18,span=cleave?6:4.5,steps=reduced?7:18;
+      if(dive&&!reduced&&f.vy>1)for(let i=0;i<4;i++){
+        const x=-22+i*14,y=-44-(i*21+t*6)%25;
+        shard(c,x,y,-5,-26-(i%2)*18,3,edge);
+      }
       const path=[];
       let prev;
       for(let i=0;i<=steps;i++){
         const q=i/steps,at=max(0,t-span*(1-q));
         const p=tip(f,at);
         if(!p)continue;
+        // The tip is in actor space. Trail it upward by the distance
+        // already dropped, so the slash keeps sweeping during descent.
+        if(dive)p.y-=min(56,max(0,frame)*13,(t-at)*13);
         const w=depth*(.11+.89*q);
         const dx=cos(p.angle),dy=sin(p.angle);
         if(prev){
@@ -3949,6 +4160,14 @@
         for(const {px,py,u,v} of path)
           line(c,px-u*from,py-v*from,px-u*to,py-v*to,color,width);
       };
+      if(dive){
+        stripe(0,1,a.def.laser?indigo:ink,3);
+        stripe(0,.76,edge);
+        stripe(0,.22,white);
+        if(a.def.laser)stripe(1.2,1.27,blue,1);
+        c.restore();
+        return;
+      }
       stripe(0,1,x||hook?'#172863':'#5733a5',3);
       stripe(0,.68,x?'#247fff':hook?ocean:'#e4408f');
       stripe(0,.32,x?cyan:gold);
@@ -4845,6 +5064,7 @@
       this.colors=colors;
       this.palettes=colors.map(palette);
       this.items=[];
+      this.xWords=[];
       this.returnTips=new WeakMap();
       this.dazeAt=[0,0];
       this.controlSpan=[{},{}];
@@ -4852,6 +5072,10 @@
     }
     add(type,x,y,life,color,extra={}) {
       this.items.push({type,x,y,life,color,age:0,front:true,...extra});
+    }
+    xWord(key) {
+      this.xWords=this.xWords.filter(w=>w.key!==key);
+      this.xWords.push({key,age:0,life:key==='blink'?60:120});
     }
     shatter(x,y,face,strength) {
       const burst={face:face||1,power:strength*(reduced?.66:1)};
@@ -4869,6 +5093,7 @@
     }
     update(duel,events=[]) {
       this.time++;
+      if(this.xWords.length)this.xWords=this.xWords.filter(w=>++w.age<w.life);
       this.items=this.items.filter(e=>++e.age<e.life);
       if(!duel.freeze){
         for(const group of [duel.projectiles,duel.crates||[]])for(const p of group){
@@ -4925,7 +5150,7 @@
       }
       for(const p of duel.projectiles) {
         const {color,light}=this.palettes[p.owner];
-        if(p.launched===false) continue;
+        if(p.launched===false||p.straight) continue;
         if(p.kind==='chicken'||p.kind==='salamander'||p.kind==='particle'||p.kind==='splash'||p.kind==='laserKnife')continue;
         if(p.kind==='beacon' && p.age>=22) {
           this.add('spark',p.x+random()*84-42,p.y+29,20,pick([lilac,white,rose]),{
@@ -4986,6 +5211,16 @@
             });
             this.add('rubble',x,y,58,blue,{power});
             this.scatter(x,y-4,9+round(12*power),[white,gold,cyan],5+3*power,.34);
+            break;
+          }
+          case 'plungeLand': {
+            const deck=f.platform,col=plungeColor(id,e.laser);
+            if(id==='x'){
+              const power=reduced?.13:.56,at=x+face*21;
+              this.add('fault',at,y,73,blue,{power,front:false,platform:deck,home:deck?.x});
+              this.add('rubble',at,y,49,blue,{power,front:false});
+            }else this.add('plungeLand',x,y,16,col,{...pos,laser:e.laser,deck,home:deck?.x,front:false});
+            this.scatter(x,y-3,10,[white,col,e.laser?blue:gold],5,.35);
             break;
           }
           case 'beast':
@@ -5056,7 +5291,11 @@
               });
             }
             break;
+          case 'xAssist':
+            this.xWord(e.hero==='zoe'?'zoe':'fei');
+            break;
           case 'attack':
+            if(id==='x'&&e.variant==='plunge')this.xWord('plunge');
             if(e.route==='K'&&e.charge>=.25)
               this.add('chargedRelease',x,y,14,color,{...pos,charge:e.charge,front:false});
             if(move==='special'&&e.variant!=='toss'&&e.route!=='Q'&&e.route!=='P')
@@ -5104,6 +5343,16 @@
             this.scatter(x,y,11,[light,white,gold,color],5,.09);
             break;
           case 'blink':
+            if(id==='x'&&e.route==='L'){
+              const start=portals[owner];
+              if(start!==undefined){
+                this.xWord('blink');
+                this.add('xTunnel',start,y,20,blue,{width:x-start,front:false});
+              }
+              portals[owner]=x;
+              this.scatter(x,y,10,[lilac,cyan,white],5,.04);
+              break;
+            }
             if(id==='river') this.add('vanish',x,y,14,gold,{...pos,arrive:portals[owner]!==undefined});
             if(id==='leoni'&&!reduced)this.add('echo',x,f.y,12,color,{
               ...pos,pose:'idle',progress:0,front:false,snapshot:{...f}
@@ -5116,6 +5365,7 @@
             this.scatter(x,y,10,[color,ice,white],4,0);
             break;
           case 'swing':
+            if(e.variant==='tesla'||e.variant==='plunge')break;
             if(ultra&&(id==='leoni'||id==='yang')||kind==='rapier')break;
             if(id==='fei'||id==='zenith')break;
             if(id==='steve'&&(e.variant==='snap'||e.route==='P'))break;
@@ -5137,6 +5387,12 @@
             break;
           case 'fire': {
             if(kind==='gravity'||kind==='beacon'||kind==='ruler'||kind==='trap') break;
+            if(e.straight){
+              if(salvo[owner])break;
+              salvo[owner]=true;
+              this.add('railBurst',x,f.y-42,10,railColor[e.tier],{...pos,tier:e.tier});
+              break;
+            }
             if(kind==='laserKnife'){
               this.add('flash',x,y,6,rose,{radius:11});
               this.scatter(x,y,5,[white,rose,gold],3,.02);
@@ -5221,6 +5477,23 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(!kind&&e.variant==='tesla'&&type==='hit'){
+              this.add('teslaHit',x,y,12,blue,{strong:e.route==='JK'||e.route==='JJJ'});
+              break;
+            }
+            if(e.straight&&type!=='ko'){
+              const col=type==='block'?blue:railColor[e.tier];
+              this.add('flash',x,y,7,col,{radius:e.tier===1?14:9});
+              this.scatter(x,y,4,[col,white,ice],4,.08);
+              break;
+            }
+            if(type==='hit'&&e.coating==='element'){
+              const status=events.find(q=>q.attacker===owner&&['burn','frozen'].includes(q.type));
+              const col=e.dazed?gold:status?.type==='burn'?flame:status?ice:cyan;
+              this.add('elementHit',x,y,16,col,{...pos,dazed:e.dazed});
+              this.scatter(x,y,8,[col,white],6,.09);
+              break;
+            }
             if(kind==='laserKnife'&&type!=='ko'){
               this.add('knifeBurst',x,y,type==='block'?10:17,rose,{...pos,blocked:type==='block'});
               break;
@@ -5339,7 +5612,7 @@
       for(const f of duel.fighters) {
         if(f.rapier)orbitRapier(c,f,duel.fighters[1-f.side],front);
         if(f.id==='steve'&&f.action)shakerWake(c,f,front);
-        if(f.id==='zenith'&&f.action&&f.route!=='U')staffSwing(c,f,front);
+        if(f.id==='zenith'&&f.action&&f.route!=='U'&&f.variant!=='plunge')staffSwing(c,f,front);
         if(f.hookSpin)hookOrbit(c,f,front);
         if(front&&f.id==='fei'&&f.route==='L'&&f.action)hookFlight(c,f,duel.fighters[1-f.side]);
         weaponWake(c,f,front);
@@ -5356,6 +5629,7 @@
       }
       if(!front)for(const f of duel.fighters)if(f.bar)cocktails(c,f,duel.fighters[1-f.side]);
       const guest=duel.fighters[0].steveAssist||duel.fighters[1].steveAssist;
+      if(!front)xTitlesDraw(c,this.xWords,guest?.age<40||duel.fighters.some(h=>h.zhou||h.variant==='spray'));
       if(!front&&guest){
         const split=duel.fighters.some(h=>h.zhou&&h.zhou.age>=h.zhou.impact-17&&h.zhou.age<=h.zhou.impact+19);
         guestCall(c,guest,split);
@@ -5374,6 +5648,11 @@
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
           case 'frozen':case 'burn':case 'poison':arrowBurst(c,e,k);break;
+          case 'railBurst':railBurst(c,e,k);break;
+          case 'elementHit':elementHit(c,e,k);break;
+          case 'teslaHit':teslaHit(c,e,k);break;
+          case 'plungeLand':plungeLand(c,e,k);break;
+          case 'xTunnel':xTunnel(c,e,k);break;
           case 'synergy':skillLink(c,e,k);break;
           case 'staffBlow':staffBlow(c,e,k);break;
           case 'knifeBurst':knifeBurst(c,e,k);break;

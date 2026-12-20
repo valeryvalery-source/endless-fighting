@@ -163,8 +163,10 @@ for(const side of [0,1]){
 for(const rulerMode of [false,true]){
   const d=new TrainingDuel('sample'),[a,b]=d.fighters,events=[];
   a.rulerMode=rulerMode;
-  for(let t=0;t<160;t++)events.push(...d.step({light:[0,10,20].includes(t)}));
-  assert(find(events,'hit','ruler'));
+  // Leave time for the dummy to walk home after the full overhead daze.
+  for(let t=0;t<240;t++)events.push(...d.step({light:[0,10,20].includes(t)}));
+  assert.equal(find(events,'hit','ruler').stun,90);
+  assert(!b.stun&&!b.daze);
   assert.equal(b.x,Math.max(d.home,a.x+a.s.width+b.s.width+4));
   assert.deepEqual(d.stats,{hits:1,damage:9,bestHits:3,bestDamage:rulerMode?18:14,total:rulerMode?27:23});
 }

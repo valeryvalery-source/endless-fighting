@@ -47,12 +47,22 @@ try {
     const {play}=match('lee','pan',71);
     assert(play(45,{guard:true}).some(e=>e.type==='throw'&&e.owner===1&&e.kind==='fighter'));
   }
-  // Archers use melee while the aimed shot is on cooldown.
+  // With L on cooldown, both archers still connect in melee. Jessica
+  // can start a close-range string with an uncharged straight shot.
   for(const id of ['jessie','lily']) {
     const {b,play}=match('lee',id,41);
     b.cd=210;
     const contacts=play(48).filter(e=>e.type==='hit'&&e.owner===1);
-    assert(contacts.length && contacts.every(e=>e.kind!=='arrow'),id);
+    assert(contacts.some(e=>e.kind!=='arrow'),id);
+    for(const e of contacts.filter(e=>e.kind==='arrow'))
+      assert(id==='jessie'&&e.straight&&e.route==='K'&&!e.charge,id);
+  }
+  {
+    const {b,play}=match('lee','jessie',280);
+    b.cd=210;
+    const hits=play(70).filter(e=>e.type==='hit'&&e.owner===1);
+    assert.equal(hits.length,3);
+    assert(hits.every(e=>e.straight&&e.route==='K'&&e.charge===1));
   }
   // Smoke test all six difficulty bands and every roster member with
   // a reproducible mix of platforms, close pressure and projectiles.
