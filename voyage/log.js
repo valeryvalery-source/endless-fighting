@@ -1,7 +1,7 @@
 // Stop indices follow the port artwork. Terrain selects the existing arena fixtures.
 window.VoyageLog = () => {
   const {pick} = I18n;
-  const log={
+  return {
     ports: [
       {name:pick('中立环线','Neutral Line'), area:pick('洛克洛格','Locklog'), terrain:0},
       {name:pick('中继站','Relay Station'), area:pick('奇迹海沟','Miracle Trench'), terrain:1},
@@ -39,13 +39,4 @@ window.VoyageLog = () => {
       }
     ]
   };
-  // Every path can be played first. Introduce X before he speaks in the present.
-  for(const route of log.routes){
-    if(route.captain==='seer')continue;
-    const lines=route.chapters.at(-1).after;
-    lines.splice(lines.findIndex(([id])=>id==='x'),0,['radio',pick(
-      '胶片放完了。佐伊找到了失踪三年的表哥 X。他当年改航线，就是为了找这枚芯片。',
-      'End of film. Zoe found X, her missing cousin, at the gate. He changed course to find the chip.')]);
-  }
-  return log;
 };

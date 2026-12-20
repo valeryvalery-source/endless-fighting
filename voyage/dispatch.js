@@ -85,6 +85,24 @@ function action(v,key){
 }
 window.FleetDesk={open,action};
 
+// Track the two people actually talking. A stage direction keeps the shot,
+// and a rewind or replay always lands on the same pair of portraits.
+function shots(lines,captain,guest,period){
+ let left=captain,right=guest,previous=null;
+ return lines.map(([id,,cue])=>{
+  if(cue)period=cue;
+  if(id!=='scene'){
+   if(id===captain)left=captain;
+   else if(id!==left&&id!==right){
+    if(previous===right&&id!==guest)left=id;
+    else right=id;
+   }
+   previous=id;
+  }
+  return {left,right,period};
+ });
+}
+
 // The same viewer handles the approach, the debrief and a spoiler-safe replay.
 window.Transmission=class Transmission{
  constructor(v,mode,show,done){
@@ -92,6 +110,10 @@ window.Transmission=class Transmission{
   const {before,after}=v.chapter;
   const recap=mode==='review'&&(v.target<v.save.wins||v.all);
   this.lines=mode==='after'?after:recap?[...before,...after]:before;
+  const lead=v.route.captain;
+  const intro=shots(before,lead,v.boss?'escort':v.chapter.foe,v.boss?'film':'now');
+  const ending=shots(after,lead,v.boss?'he':v.chapter.foe,v.target===0?'memory':'now');
+  this.shots=mode==='after'?ending:recap?[...intro,...ending]:intro;
   this.at=0;this.display();
  }
  step(delta){
@@ -102,33 +124,40 @@ window.Transmission=class Transmission{
  }
  display(){
   const v=this.v,at=this.at,mode=this.mode;
-  const [id,words]=this.lines[at],captain=v.route.captain;
-  const h=v.hero(id),who=h?.name||(id==='he'?pick('禾婶','Aunt He'):pick('公共频道','Open channel'));
+  const [id,words]=this.lines[at];
+  const {left,right,period}=this.shots[at];
+  const voices={
+    he:pick('禾婶','Aunt He'),escort:pick('押运机','Escort Unit'),
+    scene:pick('旁白','Scene'),tugu:pick('涂谷','Tugu'),
+    elder:pick('白发老人','Survivor'),switchman:pick('扳道员','Switchman'),
+    radio:pick('公共频道','Open channel')
+  };
+  const h=v.hero(id),who=h?.name||voices[id];
   const after=mode==='after'||at>=v.chapter.before.length;
-  const right=id!==captain?id:v.boss?(after?'he':'escort'):v.chapter.foe;
   const art=key=>key==='he'?'<canvas class="d-keeper" width="64" height="64"></canvas>':key==='escort'?'<canvas class="d-machine" width="64" height="64"></canvas>':
     v.hero(key)?v.portrait(v.hero(key).i):
     '<div class="d-wave" aria-hidden="true">'+[2,4,3,7,5,11,8,4,6,3,8,4,2].map(n=>'<i style="height:'+n*6+'%"></i>').join('')+'</div>';
-  const tint=h?.color||(id==='he'?'#88eed3':'#ffe196');
+  const tint=h?.color||(id==='he'?'#88eed3':id==='scene'?'#b2c9fe':id==='escort'?'#ff826e':'#ffe196');
   const btn=(code,txt,cls='',off=false)=>'<button data-action="talk'+code+'" class="'+cls+'" '+(off?'disabled':'')+'>'+txt+'</button>';
   const final=mode==='review'?pick('返回星图','Back'):after?pick('任务结算','Results'):pick('开始战斗','Fight');
   const last=at===this.lines.length-1;
   const station=v.port;
   const label=after?pick('战后','After'):pick('战前','Before');
-  const phase=v.boss?(after?pick('现在 · 碑原渡口','Now · Ferry landing'):pick('一年前 · 伞柄胶片','Film reel · 1 year ago')):
-   v.target===0&&!after?pick('三年前 · 道口复演','Crossing replay · 3 years ago'):
-   v.route.ship+pick(' · 舰长通讯',' · Captain’s channel');
+  const phase=period==='memory'?pick('三年前 · 道口复演','Crossing · 3 years ago'):
+   period==='film'?pick('一年前 · 伞柄胶片','Film reel · 1 year ago'):
+   v.boss?pick('现在 · 北渡口','Now · North ferry'):pick('现在 · ','Now · ')+v.route.ship;
   const next=v.ports[v.route.stops[v.target+1]];
-  const goal=after?(next?pick('下一站　','Next stop  ')+next.area+' · '+next.name:pick('航线完成 · 列夫金芯片','Route complete · The Levkin chip')):
-   pick('击败','Defeat ')+v.foe.name+'　/　'+v.chapter.goal;
-  this.show('talk','<article class="d-scene" role="dialog" aria-label="'+station.name+'" style="--com:'+tint+'">'+
+  const challenge=!after&&at===v.chapter.before.length-1;
+  const goal=after?(last&&next?pick('下一站　','Next stop  ')+next.area+' · '+next.name:
+    v.route.name+'　/　'+v.route.title):v.foe.name+'　/　'+v.chapter.goal;
+  const portrait=key=>'<div class="d-actor '+(key===id?'speaks':'')+'">'+art(key)+'</div>';
+  this.show('talk','<article class="d-scene'+(id==='scene'?' d-cut':'')+(challenge?' d-clash':'')+'" role="dialog" aria-label="'+station.name+'" style="--com:'+tint+'">'+
    '<canvas class="d-place" width="320" height="180"></canvas><div class="d-shade"></div>'+
-   '<header><div><small>'+number(v.target+1)+' / 07　'+v.route.title+'</small><h2>'+station.area+' · '+station.name+'</h2><span class="d-period">'+phase+'</span></div>'+
+   '<header><div><small>'+number(v.target+1)+' / 07　'+v.route.title+'</small><h2>'+v.chapter.title+'</h2><span class="d-period">'+station.area+' · '+station.name+'　'+phase+'</span></div>'+
    btn('Skip',mode==='review'?pick('关闭','Close'):pick('跳过  »','Skip  »'),'d-skip')+'</header>'+
-   '<div class="d-actors"><div class="d-actor '+(id===captain?'speaks':'')+'">'+art(captain)+'</div>'+
-   '<div class="d-actor '+(id!==captain?'speaks':'')+'">'+art(right)+'</div></div>'+
+   '<div class="d-actors">'+portrait(left)+portrait(right)+'</div>'+
    '<section class="d-box" aria-live="polite"><div class="d-meta"><b>'+who+'</b><small>'+label+'　'+number(at+1)+' / '+number(this.lines.length)+'</small></div>'+
-   btn('Next',words,'d-speech')+'<footer><div class="d-objective">'+icon('target')+'<span>'+goal+'</span></div>'+
+   btn('Next',words,'d-speech')+'<footer><div class="d-objective">'+icon(after?'book':'target')+'<span>'+goal+'</span></div>'+
    btn('Prev','◀','d-prev',!at)+btn('Next',last?final:pick('继续 ▶','Next ▶'),'d-advance')+'</footer></section></article>');
   const root=document.querySelector('#overlay .d-scene');
   v.scene(root.querySelector('.d-place'));

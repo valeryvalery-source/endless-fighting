@@ -1282,7 +1282,7 @@ function expeditionResult(win,pack){
  const completed=win&&voyage.target===voyage.route.stops.length-1;
  const title=completed?pick('远征完成','Voyage complete'):win?tr('关卡胜利'):duel.winner<0?tr('平局'):tr('挑战失败');
  const next=voyage.ports[voyage.route.stops[voyage.target+1]];
- const report=!win?voyage.port.name+' · '+team[1].name:completed?
+ const report=!win?team[1].name+(duel.winner===1?'<q>'+voyage.chapter.retry+'</q>':' · '+voyage.port.name):completed?
   voyage.route.title+'　07 / 07':pick('下一站　','Next stop  ')+next.area+' · '+next.name;
  const onward=win&&!completed?tag('sail',pick('继续航行 ','Set course ')+icon('next'),pack?'':'primary'):'';
  const prize=pack?tag('collect',pick('首通奖励 · 开卡包','First clear · Open pack'),'primary'):
