@@ -4,7 +4,9 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const game=$('#game'), menu=$('#menu'), overlay=$('#overlay'), arena=$('#arena'), ctx=arena.getContext('2d');
 const heroes=window.endlessCast;
-const rosterCols=5;
+const rosterCols=4;
+const previewStage={pan:0,zoe:2,river:2,sample:3,jessie:1,lee:0,nikolaos:3,scarlett7:4,x:5,yang:4,
+ leo:0,tony:2,seer:5,leoni:3,lily:1,james:4};
 const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓矢'};
 const guide=h=>window.FightGuide[h.id];
 const category=h=>classes[guide(h).system];
@@ -22,11 +24,17 @@ const num=(key,max,def=0)=>Math.max(0,Math.min(max,parseInt(get(key,def),10)||0)
 let page='home',modal='',versus=false,selected=[Math.max(0,heroes.findIndex(h=>h.id===get('fighter','pan'))),1],active=0,unlocked=num('cleared',6),
  stage=0,choice=0,muted=get('muted','0')==='1',stageArt=new Image(), clock=0,toastTimer;
 stageArt.src='arenas.webp';
+// Custom matches keep the same stages and scoring with either kind of opponent.
+let cpuOpponent=false;
+const localDuel=()=>versus&&!cpuOpponent;
+const sideName=p=>p&&!localDuel()?'CPU':(p+1)+'P';
 const digits=n=>String(n).padStart(2,'0');
 const tag=(action,label,classes='')=>'<button class="'+classes+'" data-action="'+action+'">'+label+'</button>';
 const portrait=(i,cls='')=>{
  if(heroes[i].id==='sample')return '<div aria-hidden="true" class="face agent-face '+cls+'"></div>';
  if(heroes[i].id==='yang')return '<div aria-hidden="true" class="face yang-face '+cls+'"></div>';
+ const recruit=heroes[i].recruitTile;
+ if(recruit>=0)return '<div aria-hidden="true" class="face recruit-face '+cls+'" style="--col:'+recruit%3+';--row:'+Math.floor(recruit/3)+'"></div>';
  const tile=heroes[i].tile;
  return '<div aria-hidden="true" class="face face'+Math.floor(tile/16)+' '+cls+'" style="--col:'+tile%4+';--row:'+Math.floor(tile%16/4)+'"></div>';
 };
@@ -114,12 +122,13 @@ function portraitCard(h){
 }
 function playerCard(h,p){
  return '<article class="hero-info fighter-card '+(p?'right ':'')+(active===p?'current':'')+'" style="--accent:'+h.color+'">'+
- '<small>'+(p+1)+'P　'+h.en+'</small>'+preview(h,p)+nameplate(h)+replay(h)+
+ '<small>'+sideName(p)+'　'+h.en+'</small>'+preview(h,p)+nameplate(h)+replay(h)+
  desc(h,p)+'<div class="try">'+tag('preview'+p,'演示必杀')+guideButton(p)+'</div></article>';
 }
 function desc(h,p=0){
- return '<div class="moves"><div>'+kb(hints[p][6])+'<strong>'+h.skill+'</strong></div>'+
- '<div>'+kb(hints[p][7])+'<strong>'+h.ult+'</strong></div></div>';
+ const cpu=p&&!localDuel();
+ return '<div class="moves"><div>'+kb(cpu?'技':hints[p][6])+'<strong>'+h.skill+'</strong></div>'+
+ '<div>'+kb(cpu?'必':hints[p][7])+'<strong>'+h.ult+'</strong></div></div>';
 }
 const playerKeys=(code,p)=>[...code].map(k=>hints[p][4+'JKLU'.indexOf(k)]);
 const keyRow=(code,p)=>playerKeys(code,p).map(kb).join('<i>›</i>');
@@ -139,11 +148,13 @@ function roster(){
  const current=heroes[selected[duo?active:0]],index=faction(current);
  menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?'英雄图鉴':'选择英雄')+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
  (duo?playerCard(h,0):portraitCard(h))+'<div class="pick-center">'+
- (duo?'<div class="tabs">'+[0,1].map(p=>tag('player'+p,(p+1)+'P　'+(p?'方向键':'WASD'),p===active?'active':'')).join('')+'</div>':'')+
+ (duo?'<div class="tabs">'+tag('player0','1P WASD',active?'':'active')+
+ tag('player1','2P 方向键',active&&!cpuOpponent?'active':'')+
+ tag('cpu','电脑 V',active&&cpuOpponent?'active':'')+'</div>':'')+
  '<div class="grid" style="--columns:'+rosterCols+'">'+heroes.map(({i,name,id,color})=>{
   const first=selected[0]===i,second=duo&&selected[1]===i;
   return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+'" aria-label="'+name+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+'">'+portrait(i)+
-  (first&&!book?'<b>1P</b>':'')+(second?'<b class="second">2P</b>':'')+'</button>';
+  (first&&!book?'<b>1P</b>':'')+(second?'<b class="second">'+sideName(1)+'</b>':'')+'</button>';
  }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,label,guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
  (duo?playerCard(heroes[selected[1]],1):soloDetail(h,book))+
  '</div><div class="foot">'+(book?tag('playHero','使用该英雄闯关','primary'):tag('pick','选择'+(duo?'场地':'关卡')+' '+icon('next'),'primary'))+'</div></div>';
@@ -252,7 +263,7 @@ function stageMenu(){
  '<div class="landscape" style="--col:'+i%2+';--row:'+Math.floor(i/2)+'"><canvas width="640" height="360" aria-hidden="true"></canvas></div>'+
  '<b>'+digits(i+1)+'</b><div class="caption">'+name+(locked?icon('lock'):(!versus&&i<unlocked?icon('tick'):''))+'</div></button>';
  }).join('')+'</div><div class="details">'+(versus?
- '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　2P</span><p>同机对战　·　三局两胜</p>':
+ '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　'+sideName(1)+'</span><p>'+(cpuOpponent?'挑战电脑':'同机对战')+'　·　三局两胜</p>':
  '<strong>'+(stage===5?'最终对手':'对手')+'　'+heroName(opponent(stage))+'</strong><p>'+(selected[0]===stages[stage][1]?'信号发生偏移。'+heroName(opponent(stage))+'正守在另一条航线上。':stages[stage][2])+'</p>')+
  '</div><div class="foot">'+tag('start','开始战斗 '+icon('next'),'primary')+'</div></div>';
  $$('.landscape canvas').forEach((canvas,i)=>{
@@ -282,13 +293,15 @@ function help(){
  '<p>弓手按住重击拉弓，上下调角，松开发箭。按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。</p>'+
  '<p>瞄准空中反射板或地面弹跳板，箭最多反弹两次。站在弹跳板上按跳跃，所有英雄都能跳得更高。</p>'+
  '<p>枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。</p>'+
+ '<p>里奥按 L 或 3 放置硫磺陷阱。对手踩中后若生命值仍高于里奥，会触发「长谈」，被感化 2 秒。期间只能移动、跳跃和防御。</p>'+
+ '<p>对战选角时按 V 切换电脑和 2P，用方向键选择对手。电脑对战不影响闯关进度。</p>'+
  '<p>选角时按 C 查连招，R 练搓招。挑空后起跳，轻击接重击，再接满能量必杀。2P 可用小键盘。Esc 或 P 暂停。</p>'+
  tag('close','返回','primary'));
 }
 function pause(){
  if(modal||theater||page!=='battle'||phase==='end')return;
  clearInputs();opening.stop();sound.scene('pause');
- showModal('pause','<h2>已暂停</h2>'+tag('resume','继续战斗','primary')+tag('guide0','1P 连招表')+(versus?tag('guide1','2P 连招表'):'')+tag('help','操作说明')+
+ showModal('pause','<h2>已暂停</h2>'+tag('resume','继续战斗','primary')+tag('guide0','1P 连招表')+(versus?tag('guide1',sideName(1)+' 连招表'):'')+tag('help','操作说明')+
  tag('restart',versus?'重开本场':'重试本关')+tag('roster','重选英雄')+tag('home','返回主菜单'));
 }
 function resume(){
@@ -317,7 +330,11 @@ function action(a){
  if(a.startsWith('crest')){showFaction(+a[5]);return}
  if(a.startsWith('member')){hideModal();pickHero(+a.slice(6));return}
  if(a.startsWith('hero')){pickHero(+a.slice(4));return}
- if(a.startsWith('player')){active=+a[6];sound.play('move');roster();return}
+ if(a==='cpu'||a.startsWith('player')){
+   active=a==='player0'?0:1;
+   if(active)cpuOpponent=a==='cpu';
+   sound.play('move');roster();return;
+ }
  if(a.startsWith('try')&&modal==='lab'){tryStrike(a.slice(-1));return}
  if(a.startsWith('arm')){
    const target=a.slice(3);
@@ -350,7 +367,7 @@ function action(a){
  sound.play(['close','home','back'].includes(a)?'back':'select');
  switch(a){
  case 'story':case 'versus':
-  versus=a==='versus'; active=0;
+  versus=a==='versus';cpuOpponent=false;active=0;
   if(versus&&selected[1]===selected[0])selected[1]=(selected[0]+1)%heroes.length;
   stage=versus?2:Math.min(5,unlocked);to('roster');break;
  case 'archive':active=0;to('archive');break;
@@ -437,6 +454,7 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(page==='home'&&['KeyQ','KeyE'].includes(code)){featureHero(lead+(code==='KeyQ'?-1:1),true);return}
+ if(page==='roster'&&versus&&code==='KeyV'){action(cpuOpponent?'player1':'cpu');return}
  if((page==='roster'||page==='archive')&&code==='KeyR'){openDojo(active);return}
  if((page==='roster'||page==='archive')&&code==='KeyU'){action('preview'+active);return}
  if((page==='roster'||page==='archive')&&code==='KeyC'){openGuide(active);return}
@@ -522,7 +540,7 @@ function showSuper(direction){
  const count=heroes.length;
  const i=theater.index=(theater.index+direction+count)%count;
  const h=heroes[i],p=theater.p;
- stage=[0,2,2,3,1,0,3,4,5,4][i];
+ stage=previewStage[h.id]??0;
  team=[heroes[0],heroes[0]];
  team[p]=h;team[1-p]=heroes[(i+1)%count];
  $('#battle').classList.remove('cinematic');
@@ -545,8 +563,8 @@ function startMatch(){
  score=[0,0];round=1;
  team=[heroes[selected[0]],heroes[versus?selected[1]:opponent(stage)]];
  to('battle');sound.play('start');
- touch.className=versus?'two':'one';touch.innerHTML=makePad(0)+(versus?makePad(1):'');
- $('#keys').innerHTML=hints.slice(0,versus?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
+ touch.className=localDuel()?'two':'one';touch.innerHTML=makePad(0)+(localDuel()?makePad(1):'');
+ $('#keys').innerHTML=hints.slice(0,localDuel()?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
  kb(row[0])+kb(row[1])+' 移动 '+row.slice(2,8).map((v,i)=>kb(v)+' '+labels[i+2]).join(' ')+
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
  (team[p].id==='x'?kb(row[9])+' 切换':'')+kb(row[10])+' 瞄准</div>').join('');
@@ -570,7 +588,8 @@ function startMatch(){
    showcases.forEach(s=>s.render(t));
  }
 function beginRound(){
- clearInputs();duel=new Duel(team[0].id,team[1].id,versus||theater?0:stage+1,theater?-1:stage);
+ const aiLevel=theater||localDuel()?0:versus?3:stage+1;
+ clearInputs();duel=new Duel(team[0].id,team[1].id,aiLevel,theater?-1:stage);
  fx=new BattleFX(team.map(h=>h.color));
  duel.fighters[1].mirror=team[0]===team[1];
  clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion?118+faceOff:118);shake=flash=zoom=0;takes=[];
@@ -578,7 +597,7 @@ function beginRound(){
  last=performance.now();acc=0;
  sound.scene('battle');
  $('#hud').innerHTML=team.map((h,p)=>'<div class="status side'+p+'">'+portrait(h.i)+
- '<div class="meters"><div class="name"><b>'+(p&&!versus?'CPU':(p+1)+'P')+'</b> '+h.name+
+ '<div class="meters"><div class="name"><b>'+sideName(p)+'</b> '+h.name+
  (versus?'<span class="wins">'+[0,1].map(n=>'<s class="'+(score[p]>n?'lit':'')+'"></s>').join('')+'</span>':'')+'</div>'+
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
@@ -592,7 +611,9 @@ function beginRound(){
    const wide=['river','lee'].includes(team[theater.p].id);
    duel.fighters[0].x=wide?160:264;duel.fighters[1].x=wide?480:376;
    duel.fighters[theater.p].energy=100;
-   if(team[theater.p].id==='nikolaos')duel.fighters[theater.p].hp-=20;
+   const user=duel.fighters[theater.p];
+   if(['nikolaos','tony'].includes(user.id))user.hp-=20;
+   theater.initialHP=user.hp;
  }else if(delay>118)versusIntro();else showRound();
  drawBattle();
 }
@@ -642,6 +663,10 @@ function eventFX(e){
   flash=4;zoom=15;shake=6;focusX=f.x;break;
  case 'chain':banner(e.name,55);break;
  case 'daze':shake=Math.max(7,shake);break;
+ case 'silence':
+  callout[p]=0;
+  shout[e.attacker]='长谈 · 硫磺早晨';callout[e.attacker]=58;
+  break;
  case 'explode':shake=8;flash=3;break;
  }
 }
@@ -689,7 +714,7 @@ function simulate(){
   sound.scene('off');
   shake=Math.max(shake,9);flash=6;
   announce.innerHTML=(timeLeft===0?'TIME UP':duel.winner===-1?'DRAW':'K.O.')+
-   (versus&&duel.winner!==-1?'<small>'+(duel.winner+1)+'P 胜　 '+score.join('  :  ')+'</small>':'');
+   (versus&&duel.winner!==-1?'<small>'+sideName(duel.winner)+' 胜　 '+score.join('  :  ')+'</small>':'');
  }
 }
 function finishRound(){
@@ -699,13 +724,20 @@ function finishRound(){
  if(!versus&&win){
    unlocked=Math.max(unlocked,stage+1);put('cleared',unlocked);
  }
- sound.play(versus||win?'win':'lose');
- const title=versus?(duel.winner+1)+'P 获胜':clear?'挑战通关':draw?'平局':win?'关卡胜利':'挑战失败';
+ sound.play(localDuel()||win?'win':'lose');
+ const title=versus?sideName(duel.winner)+' 获胜':clear?'挑战通关':draw?'平局':win?'关卡胜利':'挑战失败';
  let message=versus?team[0].name+'　'+score.join(' : ')+'　'+team[1].name:
   clear?'白洞的另一边，方舟传回第一声回应。':win?'已解锁　'+stages[stage+1][0]:stages[stage][0]+'　·　'+team[1].name;
  showModal('result','<h2>'+title+'</h2>'+portrait(star.i,'medal')+'<p>'+message+'</p>'+
  (versus||clear||!win?tag('restart',!versus&&!win?'再试一次':'再战一场','primary'):tag('next','下一关 '+icon('next'),'primary'))+
  tag('stages',versus?'更换场地':'选择关卡')+tag('roster','重选英雄')+tag('home','返回主菜单'));
+}
+function mindRead(foe){
+ if(foe.drawing)return '读心 · 拉弓';
+ if(!foe.action||foe.action.connected)return '';
+ const move=({M:'挑空',Q:'闪步',AJ:'空中轻击',AK:'空中重击'})[foe.route]||
+   ({light:'轻击',heavy:'重击',special:'技能',ultimate:'必杀'})[foe.action.name];
+ return move?'读心 · '+move:'';
 }
 function updateHUD(){
  $('#battle').classList.toggle('cinematic',!!takes.length);
@@ -718,17 +750,20 @@ function updateHUD(){
   lost.style.width=100*trail[p]+'%';life.style.width=100*hp+'%';
   life.classList.toggle('low',hp<.25);
   meter.style.width=f.energy+'%';meter.classList.toggle('full',f.energy>=100);
-  const cpu=p&&!versus;
+  const cpu=p&&!localDuel();
   setText(skill,(cpu?'':hints[p][6]+' ')+team[p].skill+(f.cd?' '+Math.ceil(f.cd/60)+'s':''));
-  skill.classList.toggle('cool',f.cd>0);
-  setText(ult,f.energy>=100?(cpu?'必杀就绪':hints[p][7]+' 必杀!'):Math.floor(f.energy)+'%');
-  ult.classList.toggle('ready',f.energy>=100);
+  skill.classList.toggle('cool',f.cd>0||f.silence>0);
+  const ready=f.energy>=100&&!f.silence;
+  setText(ult,ready?(cpu?'必杀就绪':hints[p][7]+' 必杀!'):Math.floor(f.energy)+'%');
+  ult.classList.toggle('ready',ready);
   setText(combo,f.comboTimer>0&&f.combo>=2?f.combo+' HIT':'');
   const other=duel.fighters[1-p];
   const cue=!cpu&&other.stun&&other.juggleLock?
    f.pursuit==='AJ'?hints[p][4]+' 空中轻击':f.pursuit==='AK'?hints[p][5]+' 空中重击':
    f.pursuit==='U'&&f.energy>=100?hints[p][7]+' 接必杀':f.route==='M'&&other.juggle==='M'?hints[p][2]+' 跳起追击':'':'';
-  setText(move,f.daze?'眩晕':cue||(callout[p]?shout[p]:f.chainName)||'');
+  move.classList.toggle('silenced',f.silence>0);
+  const read=f.id==='seer'&&f.orbits&&!cpu&&!f.action?mindRead(other):'';
+  setText(move,f.silence>0?'感化 · 禁攻 '+(Math.ceil(f.silence/6)/10).toFixed(1)+'s':f.daze?'眩晕':cue||read||(callout[p]?shout[p]:f.chainName)||'');
   if(f.id==='x'&&!cpu){
     const role=weaponAction(team[p],f.gunMode);
     const q=$('[data-q="'+p+'"]');
@@ -803,7 +838,8 @@ function drawBattle(){
    const [user,foe]=[duel.fighters[theater.p],duel.fighters[1-theater.p]];
    const damage=foe.maxHp-foe.hp;
    theater.hits=Math.max(theater.hits||0,user.combo);
-   if(damage)setText($('.art-stats'),theater.hits+' HIT　'+damage+' 伤害'+(user.id==='nikolaos'?'　回复 '+(user.hp-user.maxHp+20):''));
+   const healed=user.hp-theater.initialHP;
+   if(damage||healed>0)setText($('.art-stats'),theater.hits+' HIT　'+damage+' 伤害'+(healed>0?'　回复 '+healed:''));
  }
 }
 function frame(t){

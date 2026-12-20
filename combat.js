@@ -20,7 +20,13 @@
     lee:      { system: 'fist',  hp: 173, speed: 3.02, jump:  9.8, width: 15, light: 45, heavy: 51, windup: 6 },
     sample:   { system: 'gun',   hp: 145, speed: 3.18, jump: 10.3, width: 13, light: 43, heavy: 51, windup: 5, mag: 8 },
     nikolaos: { system: 'gun',   hp: 154, speed: 2.76, jump:  9.5, width: 16, light: 46, heavy: 54, windup: 6, mag: 12 },
-    jessie:   { system: 'bow',   hp: 150, speed: 3.26, jump: 10.7, width: 13, light: 45, heavy: 53, windup: 5 }
+    jessie:   { system: 'bow',   hp: 150, speed: 3.26, jump: 10.7, width: 13, light: 45, heavy: 53, windup: 5 },
+    leo:      { system: 'gun',   hp: 152, speed: 2.87, jump:  9.8, width: 15, light: 45, heavy: 53, windup: 6, mag: 18 },
+    tony:     { system: 'orbit', hp: 148, speed: 3.12, jump: 10.1, width: 13, light: 44, heavy: 51, windup: 5 },
+    seer:     { system: 'orbit', hp: 152, speed: 2.95, jump: 10.3, width: 14, light: 46, heavy: 54, windup: 6 },
+    leoni:    { system: 'blade', hp: 147, speed: 3.49, jump: 10.9, width: 13, light: 47, heavy: 57, windup: 4 },
+    lily:     { system: 'bow',   hp: 148, speed: 3.30, jump: 10.5, width: 13, light: 46, heavy: 54, windup: 5 },
+    james:    { system: 'fist',  hp: 181, speed: 2.78, jump:  9.4, width: 17, light: 48, heavy: 55, windup: 7 }
   };
 
   // Each melee window can connect once. Projectile schedules may coexist
@@ -51,6 +57,18 @@
     return cast(start+18+n*3,shots,{spend:n, blinkAt: portal ? start-4 : 0, distance:70});
   }
   const specials = {
+    leo: () => cast(31,[shot(11,'trap',16,{push:6,lift:6,stun:26})]),
+    tony: h => cast(30+h.orbits*3,salvo(10,'star',1+h.orbits,5,3,{speed:12}).map((s,i)=>
+      i?s:{...s,damage:13,r:13,stun:22}),{spend:h.orbits}),
+    seer: h => {
+      const flame=orbitMove(h,12);
+      flame.shots[0]=shot(12,'orb',7,{limit:2,interval:3,stun:19});
+      return flame;
+    },
+    leoni: () => move('drive',30,[hit(9,53,6),hit(14,61,9,7,4,22)],{blinkAt:6,distance:38}),
+    lily: () => fire(33,[shot(10,'arrow',7,{charge:.85,push:.5,lift:0,stun:16}),
+      shot(16,'arrow',10,{charge:1,lane:-9,lift:4,push:8})]),
+    james: () => move('drive',42,[hit(14,62,19,13,5,25,10)],{armorTo:21,dash:dash(5,24,9)}),
     pan: () => move('drive',31,[hit(10,69,16,9,3.5,22,10)],{dash:dash(3,20,11)}),
     yang: () => move('drive',34,[hit(9,66,6,-1.5),hit(17,72,10,9,4,22,6)],{dash:dash(3,18,8.5)}),
     x: () => move('sweep',29,[hit(10,61,15,7,3,20,6)],{blinkAt:6}),
@@ -69,6 +87,32 @@
     finisher:true,limit:1,stun:29,push:12,lift:6,...opts
   });
   const supers = {
+    leo: fire(70,[
+      ...salvo(12,'bullet',7,4,2,{speed:19,push:.25,lift:0,stun:18}),
+      lastShot(48,'blast',17,{speed:20,r:19})
+    ],{armorTo:48}),
+    tony: cast(70,[
+      ...salvo(12,'star',4,6,4,{speed:16,push:.4,lift:0,stun:20}),
+      lastShot(44,'blast',12,{speed:16,r:23})
+    ],{armorTo:44,healAt:8,heal:9}),
+    seer: cast(70,[
+      shot(14,'singularity',4,{limit:4,interval:7,stun:18,life:24,push:0,lift:0}),
+      lastShot(35,'meteor',16,{lift:5})
+    ],{armorTo:35,phases:{35:'rising'}}),
+    leoni: move('sweep',70,[
+      hit(10,58,5,.2),hit(21,60,5,.2),hit(32,61,5,.4,0,21),
+      lastHit(46,73,14,13,6,29,6)
+    ],{armorTo:46,blinks:[7,18,29],phases:{16:'rapid',28:'sweep',38:'drive'}}),
+    lily: fire(70,[
+      ...[0,-20,16,-10,8].map((lane,i)=>shot(12+i*5,'arrow',3,{
+        effect:'portal',lane,charge:.9,push:.3,lift:0,stun:i===4?22:13
+      })),
+      lastShot(48,'arrow',16,{effect:'giant',speed:22,r:15,charge:1})
+    ],{armorTo:48,phases:{35:'draw',48:'shot'}}),
+    james: move('drive',70,[hit(12,62,7,.3),hit(20,65,7,.5,0,30)],{
+      armorTo:46,dash:dash(2,21,9),jumpAt:27,phases:{27:'air',42:'sweep'},
+      shots:[lastShot(46,'wave',18,{r:31,speed:13,push:13,lift:7})]
+    }),
     yang: move('sweep',70,[
       hit(12,70,4,.4),hit(19,72,4,.4),hit(26,74,4,.4),hit(33,76,4,.4,4,22),
       lastHit(48,85,14,12,6.5,30,6)
@@ -117,6 +161,52 @@
   // The guide and the simulation share these definitions. Each route has a
   // distinct finisher, including its own startup, recovery and hit geometry.
   const combos = {
+    leo: [
+      ['JJK','金狮点射','枪托开路，消耗三发弹药连射',fire(26,salvo(5,'bullet',3,4,4,{speed:16}),{ammo:3})],
+      ['JKL','礼炮迎宾','重击后向前轰出爆裂弹',fire(30,[shot(8,'blast',17,{push:11,lift:5})])],
+      ['JKK','王杖回旋','反手横扫，命中补充三发子弹',move('sweep',27,[hit(7,61,12,9,3,22)],{dash:dash(1,8,4),refill:3})],
+      ['KJL','黄铜军令','枪托挑起对手，接三发穿甲弹',fire(32,salvo(5,'shell',3,5,5,{speed:14}))],
+      ['JKJK','加冕刺击','连击后以枪身向前撞飞对手',move('drive',28,[hit(6,66,12,11,4,22)],{dash:dash(1,9,5)})]
+    ],
+    tony: [
+      ['JJK','除颤','掌心放电，将对手挑空并积蓄星轨',move('rising',27,[hit(7,62,13,4,6,26)],{bonusOrbit:1})],
+      ['JKL','冲击疗法','消耗星轨，向前连射电针',h=>specials.tony(h)],
+      ['JJL','电弧缝合','连续释放两道电流，先拉近再击退',cast(30,[shot(6,'star',7,{push:-3,lift:0}),shot(13,'blast',10,{lift:4})])],
+      ['KJK','起搏','追身近打，第二掌将对手再次击飞',move('drive',28,[hit(5,59,5),hit(12,64,9,8,5,24)],{dash:dash(1,12,5)})],
+      ['KJJL','生命回路','连击后回复少量生命并发射电脉冲',cast(32,[shot(9,'blast',12,{r:22,push:11})],{healAt:8,heal:5})]
+    ],
+    seer: [
+      ['JJK','窥心','火焰上挑后积蓄一枚星轨',move('rising',28,[hit(8,64,14,4,6,27)],{bonusOrbit:1})],
+      ['JKL','心魔缠身','以念力拘束对手，再释放星轨',h=>orbitMove(h,7,false,true)],
+      ['JKK','燎原','横扫后点燃地面，放出一道火浪',move('sweep',30,[hit(7,61,7)],{shots:[shot(12,'wave',9)]})],
+      ['KJL','逆火','追至对手身前，释放心火与星轨',h=>{
+        const fire=orbitMove(h,7,true);
+        fire.shots[0]=shot(7,'star',12,{r:12,speed:10.5,push:.5,lift:0});
+        return fire;
+      }],
+      ['JKJL','破妄','接连两掌后引爆一团心火',cast(33,[shot(7,'orb',15,{r:22,speed:9,push:12,lift:6})])]
+    ],
+    leoni: [
+      ['JJK','夜枭','匕首贴身上挑，送对手升空',move('rising',24,[hit(6,60,13,5,6,24)],{dash:dash(1,7,4)})],
+      ['JKL','穿影','闪到对手身后，反手连刺两次',move('rapid',28,[hit(6,54,7),hit(12,61,10,10,4,23)],{blinkAt:3,behind:true,distance:39})],
+      ['JJL','弧光','横斩后释放等离子刃',move('sweep',30,[hit(6,60,6)],{shots:[shot(10,'rift',10,{limit:1,speed:12})]})],
+      ['KJK','掠空','追击浮空对手，跃起斜刺',move('air',26,[hit(6,63,12,10,4,22)],{dash:dash(1,8,6),jumpAt:2})],
+      ['KJJL','双生暗影','两次闪现，从两侧夹击对手',move('drive',31,[hit(5,55,6),hit(14,61,9,11,5,24)],{blinks:[2,11],distance:38})]
+    ],
+    lily: [
+      ['JJK','礁石反击','弓臂推开对手，再射出一箭',move('drive',30,[hit(6,62,6)],{shots:[shot(10,'arrow',8,{charge:.8})]})],
+      ['JKL','涌浪','三支箭依次掠过不同高度',fire(35,salvo(6,'arrow',3,5,6,{charge:.75}))],
+      ['JJL','回潮','箭流先将对手拉近，再射出满弓一箭',fire(32,[shot(6,'arrow',6,{push:-3,lift:0}),shot(13,'arrow',11,{charge:1,lift:5})])],
+      ['KJL','逐浪','滑步追击，向空中对手补射两箭',fire(28,salvo(5,'arrow',2,6,7,{charge:.9}),{dash:dash(1,6,5)})],
+      ['JKJK','海燕','挑起对手后凌空横摆弓身',move('air',28,[hit(7,65,12,10,5,25)],{jumpAt:2,dash:dash(1,8,6)})]
+    ],
+    james: [
+      ['JJK','擎天','双臂上抡，重击挑飞对手',move('rising',29,[hit(8,63,15,6,7,28)],{dash:dash(1,8,3)})],
+      ['JKL','裂岩','霸体冲撞，接双拳重砸',move('drive',34,[hit(7,61,8),hit(15,65,11,11,4,25)],{dash:dash(1,15,6),armorTo:15})],
+      ['JKK','山崩','双拳横扫并震出冲击波',move('sweep',32,[hit(8,60,7)],{shots:[shot(13,'wave',8)]})],
+      ['KJL','擂鼓','两拳快打，最后一拳震飞对手',move('rapid',32,[hit(5,58,4),hit(10,61,4),hit(15,65,8,12,4,24)],{dash:dash(1,15,4)})],
+      ['KJJK','泰山压顶','起跳后以双拳向下砸落',move('air',30,[hit(8,66,12,11,3,26)],{jumpAt:2,dash:dash(1,9,5)})]
+    ],
     yang: [
       ['JJK','裁云','合拢双刃，向上挑飞对手',move('rising',26,[hit(7,70,13,5,6.5,26)],{dash:dash(1,8,3)})],
       ['JKL','碎月三裁','踏步连剪三次，最后一剪击退对手',move('rapid',32,[hit(5,62,4),hit(10,66,5),hit(15,72,8,10,4,22)],{dash:dash(1,16,4)})],
@@ -216,6 +306,12 @@
       def:move(variant,start+18,[hit(start,reach,damage,.28,10.2,46)],opts)};
   }
   const motions={
+    leo: launcher('236','26','J','升旗礼','枪托向上猛击','shot',10,68,9,{dash:dash(3,11,5)}),
+    tony: launcher('214','24','L','升压电击','以电流击飞对手，积蓄星轨','cast',11,77,10,{bonusOrbit:1}),
+    seer: launcher('41236','426','L','焚心柱','召出升腾的心火','cast',12,80,11),
+    leoni: launcher('623','626','J','潜锋','潜行近身，匕首上挑','rising',9,62,10,{blinkAt:5}),
+    lily: launcher('214','24','J','珊瑚钩','滑步后用弓角勾起对手','sweep',10,65,10,{dash:dash(2,10,5)}),
+    james: launcher('236','26','K','撼岳拳','扛住攻击后以巨拳挑飞对手','rising',13,63,12,{armorTo:10,dash:dash(5,14,6)}),
     yang: launcher('236','26','K','挑月裁','向前滑步，用剪刃挑起对手','rising',10,72,11,{dash:dash(3,11,6)}),
     pan: launcher('236','26','K','天狼升刃','滑步后光刃上挑','rising',10,72,11,{dash:dash(3,11,7)}),
     x: launcher('214','24','J','裂界反斩','折跃近身劈开裂隙','sweep',9,63,10,{blinkAt:5}),
@@ -233,6 +329,12 @@
       combos:combos[id].map(([keys,name,desc])=>({keys,name,desc}))}]));
   window.FightGuide.x.tip='空间刃可按弹反键反震攻击。切换手枪后轻击单发，重击近距离散射，按换弹键装填。';
   window.FightGuide.yang.tip='月牙双剪先勾后剪。受击前按弹反键格开攻击或反射飞行道具，再按重击突进反击。';
+  window.FightGuide.leo.tip='陷阱持续6秒。结算后若对手生命仍高于里奥，被动「长谈」触发「硫磺早晨」，感化对手并禁攻2秒。';
+  window.FightGuide.tony.tip='积蓄星轨可追加电针。「生命回路」回复5点生命，必杀「心室风暴」回复9点。';
+  window.FightGuide.seer.tip='持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。';
+  window.FightGuide.leoni.tip='潜影刺闪至敌前，穿影可绕后攻击。受击前弹反，再按重击突刺反击。';
+  window.FightGuide.lily.tip='重击蓄力时上下调整角度，松开发箭。箭矢可借反射板和弹跳板反弹两次。';
+  window.FightGuide.james.tip='铁肩冲撞起手有霸体。重击有25%概率击晕，烈阳震地的冲击波有50%概率击晕。';
 
   // A playback contains ordinary player inputs, including ticks during
   // impact freeze. The second player can mirror left/right to practice.
@@ -325,7 +427,7 @@
       id,side,s,system:s.system, x:side ? 442 : 198, y:FLOOR, face:side ? -1 : 1,
       vx:0, vy:0, drift:0, hp:s.hp, maxHp:s.hp, energy:0, cd:0, cdMax:180,
       pose:'idle', progress:0, combo:0, comboTimer:0, stun:0, stunMax:0, block:0,
-      daze:0, dazeCD:0, dazeHits:0, dazeWindow:0,
+      daze:0, dazeCD:0, dazeHits:0, dazeWindow:0, silence:0,
       variant:'', route:'', chainName:'', chainTimer:0, wakeup:0, knockdown:'', starterLock:0, action:null, mechanic:{},
       ammo:s.mag || 0, mag:s.mag || 0, reload:0, orbits:0, orbitClock:0,
       drawFrames:0, drawing:false, charge:0, aim:0, aiming:false, bowCancel:false,
@@ -345,7 +447,7 @@
     const fist = system === 'fist';
     const power = fist && f.flurry >= 6 ? 2 : 0;
     const fast = fist && f.flurry >= 3;
-    const big = id === 'lee' || id === 'nikolaos';
+    const big = id === 'lee' || id === 'nikolaos' || id === 'james';
     if (f.gunMode) {
       const shots=route==='J' ? [shot(6,'bullet',4,{speed:14,effect:'pistol',push:4,stun:10})]
         : [-2,-1,0,1,2].map(i=>shot(9,'bullet',2,{
@@ -367,6 +469,7 @@
       if (system === 'gun') {
         if (id === 'sample') return fire(19,[shot(6,'bullet',5,{push:4,stun:10,nearStun:15,speed:15})],{ammo:1});
         const count = Math.min(3,f.ammo);
+        if (id === 'leo') return fire(28,salvo(6,'bullet',count,3,3,{speed:16}),{ammo:count});
         return fire(31,salvo(8,'shell',count,4,3,{speed:11}),{ammo:count});
       }
       if (system === 'bow') {
@@ -405,6 +508,7 @@
   // Baseline projectile physics. Per-shot values specify barrage timing,
   // impact strength and launch speed. A missed shot flies off the stage.
   const missiles = {
+    trap:        {r:24,speed:0,h:0,life:360},
     bullet:      {r:4,speed:13,h:43},
     shell:       {r:7,speed:9.4,h:42},
     arrow:       {r:5,speed:11,h:40},
@@ -521,7 +625,8 @@
         this.wait=Math.round(duration);
         return command;
       };
-      if (me.stun || me.block) this.rollInput.length=0;
+      if (me.stun || me.block || me.silence) this.rollInput.length=0;
+      if (me.silence) return choose(d<105 ? {guard:true} : {[back]:true},3);
       if (this.rollInput.length) return choose(this.rollInput.shift(),1);
       if (me.route==='M') {
         if (me.action.connected && foe.juggle==='M' && this.lastLink!==me.action) {
@@ -604,7 +709,8 @@
       if (me.energy>=100 && (d<165 || !supers[me.id].dash) && roll(.45+.47*k)) {
         return choose({ultimate:true},8);
       }
-      if (!me.cd && d<(me.system==='fist'||me.id==='pan'||me.id==='yang'?210:560) && roll(.14+.30*k)) {
+      const shortSkill=me.system==='fist'||me.id==='pan'||me.id==='yang'||me.id==='leo';
+      if (!me.cd && d<(shortSkill?210:560) && roll(.14+.30*k)) {
         return choose({special:true},8);
       }
       if (ranged && !me.reload && d>reach+12 && roll(.34+.37*k)) {
@@ -669,6 +775,7 @@
     // player enter JJK quickly instead of pressing on individual hit frames.
     input(f,keys={}) {
       f.clock++;
+      if(f.silence)keys={...keys,light:false,heavy:false,special:false,ultimate:false};
       if(!keys.heavy)f.bowCancel=false;
       if(f.bowCancel)keys={...keys,heavy:false};
       const pulling=f.system==='bow' && keys.heavy && !f.action && f.y===FLOOR && !f.pursuit;
@@ -786,7 +893,7 @@
     }
 
     timers(f) {
-      for(const key of ['cd','parry','parryCD','slipCD','switchCD','riposte','block','stun','daze','dazeCD','wakeup','starterLock']) if(f[key]>0) f[key]--;
+      for(const key of ['cd','parry','parryCD','slipCD','switchCD','riposte','block','stun','daze','dazeCD','wakeup','starterLock','silence']) if(f[key]>0) f[key]--;
       if (f.dazeWindow && !--f.dazeWindow) f.dazeHits=0;
       if (f.juggleLock && !--f.juggleLock) f.juggle='';
       if (f.comboTimer>0 && --f.comboTimer===0) f.combo=0;
@@ -1046,7 +1153,7 @@
         const distance=def.distance||46;
         // Cross behind the opponent on the second cut, and back on the
         // third. Stay on the open side if the opponent is in a corner.
-        const cross=def.blinks && time!==def.blinks[0];
+        const cross=def.behind || (def.blinks && time!==def.blinks[0]);
         f.face=sign(other.x-f.x)*(cross?-1:1);
         const destination=other.x-f.face*distance;
         if (destination<LEFT || destination>RIGHT) f.face*=-1;
@@ -1120,7 +1227,10 @@
       let x=speed ? f.x+f.face*34:target.x, y=f.y-spec.h+lane;
       let vx=speed*f.face, vy=item.vy||0;
       const aimed=kind==='arrow'||(f.aim && speed && kind!=='wave' && !item.release && effect!=='orbit');
-      if (aimed) {
+      if (kind==='trap') {
+        x=clamp(f.x+64*f.face,LEFT,RIGHT);
+        y=FLOOR;
+      } else if (aimed) {
         // Portal volleys use parallel lanes around the selected line.
         // No arrow reads the opponent's position to correct its flight.
         ({x,y,vx,vy}=launchRay(f,speed,lane,item.vy||0));
@@ -1210,6 +1320,16 @@
     flight(p,contacts) {
       const spec=missiles[p.kind], item=p.item;
       const f=this.fighters[p.owner],target=this.fighters[1-p.owner];
+      if (p.kind==='trap') {
+        // A floor trap checks the feet, not the airborne hurtbox.
+        if (target.y===FLOOR && Math.abs(target.x-p.x)<=p.r+target.s.width &&
+            !this.protected(target,p.route)) {
+          contacts.push({f,target,power:item,face:p.face,move:p.move,route:p.route,p,x:p.x,y:p.y});
+          this.emit('explode',f,p.x,p.y,{kind:p.kind});
+          return false;
+        }
+        return ++p.age<spec.life;
+      }
       if (item.release) return this.payload(p,f,target,contacts);
       if (item.pulses) return this.field(p,f,target,contacts);
       if (p.kind==='singularity' && Math.abs(target.x-p.x)<105 && !target.block) {
@@ -1395,6 +1515,15 @@
       const wall=face>0?RIGHT-t.x:t.x-LEFT;
       if (!p&&!armor&&wall<30&&push>4) f.vx-=face*push*.65;
       t.hp=Math.max(0,t.hp-dealt);
+      // 长谈 compares actual health after resolving the trap's damage.
+      if (p?.kind==='trap' && dealt>0 && t.hp>f.hp) {
+        t.silence=120;
+        t.action=t.pending=null;
+        t.queue.length=t.dirs.length=0;
+        t.drawing=false;
+        t.route=t.variant=t.pursuit='';
+        this.emit('silence',t,t.x,t.y-88,{duration:t.silence,attacker:f.side});
+      }
       if (move!=='ultimate') f.energy=Math.min(100,f.energy+Math.ceil(damage*(blocked?.55:1.45)));
       t.energy=Math.min(100,t.energy+Math.ceil(damage*(blocked?.6:1.05)));
       const finisher=move==='ultimate' && !blocked && (!!power.finisher || !t.hp);
@@ -1421,7 +1550,7 @@
         f.variant='';
         f.drawing=f.aiming=false;
         f.aim=0;
-        f.daze=0;
+        f.daze=f.silence=0;
         if (f.pose==='ko') this.emit('ko',f);
       }
     }

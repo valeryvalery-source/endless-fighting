@@ -17,6 +17,60 @@ function ring(c,r,y,t,angle,color,count=44){
   speck(c,x*co-v*si,y+x*si+v*co,i%11?2:4,i%11?1:3,i%11?color:'#fff');
  }
 }
+function entranceTrail(c,id,col,t,u,v){
+ const fade=1-v;
+ c.save();
+ c.globalAlpha=fade;
+ if(id==='leo'){
+  // The royal standard unfolds as the regent brings his rifle up.
+  const spread=round(46*sin(v*PI));
+  for(const s of [-1,1])for(let j=0;j<5;j++){
+   const reach=spread-4*j;
+   if(reach<=0)break;
+   for(let i=0;i<reach;i++)speck(c,s*(8+i),-87+j*4-i*.3,2,2,j===0?'#fff5b1':col);
+  }
+  if(spread>8)for(let i=-6;i<=6;i++)speck(c,i,-87+Math.abs(i)*.55,1,8-Math.abs(i),col);
+ }else if(id==='tony'){
+  // One heartbeat sweeps across the scan.
+  for(let i=0;i<92;i++){
+   const x=(t*5-i+280)%160-80;
+   const y=-44+Math.max(0,5-Math.abs(x+17))*.9-Math.max(0,8-Math.abs(x+6))*3+Math.max(0,5-Math.abs(x-7))*2;
+   c.globalAlpha=fade*(1-i/92);
+   speck(c,x,y,2,4,col);speck(c,x,y+1,2,1,'#fff');
+  }
+ }else if(id==='seer'){
+  const r=22+38*sin(u*PI);
+  for(let i=0;i<42;i++){
+   const a=i*.15+t*.036;
+   const x=r*cos(a),y=-44+sin(a)*r*.66;
+   speck(c,x,y,3,4,'#e42e27');speck(c,x+1,y,2,2,'#ffe391');
+  }
+  for(let i=0;i<16;i++){
+   const age=(13*i+t)%24;
+   speck(c,sin(17*i)*(17+age),-age*3,2,6-age*.19,i%2?col:'#ff4b35');
+  }
+ }else if(id==='leoni'){
+  for(let i=0;i<20;i++){
+   const x=-((i*53+t*7)%122);
+   speck(c,x,-6-(i*37)%74,10+(i%4)*9,1,i%3?col:'#f9fcff');
+  }
+ }else if(id==='lily'){
+  for(let i=0;i<21;i++){
+   const age=(t+17*i)%42;
+   const x=-age*(1-u)*3+sin(.2*t+i*3)*24,y=-age*.9-4;
+   c.globalAlpha=fade*(1-age/42);
+   const r=1+i%4;
+   for(let j=0;j<12;j++)speck(c,x+r*cos(j*TAU/12),y+r*sin(j*TAU/12),1,1,j<7?col:'#dcfffc');
+  }
+ }else if(id==='james'&&v>0){
+  for(const s of [-1,1])for(let j=0;j<15;j++){
+   const x=s*(14+v*(52+j*7)),y=-sin(v*PI)*(4+((31*j)%40));
+   speck(c,x,y,6,4,'#371d2f');speck(c,x,y,5,2,j%2?'#ca7636':col);
+  }
+  ring(c,112*Math.sqrt(v),-4,t*.08,0,col,94);
+ }
+ c.restore();
+}
 // Stunts are in local space, so a mirrored match still enters toward center.
 function entry(c,h,f,t) {
  const u=clamp((t-3*f.side)/38),a=1-u,b=sin(u*PI),v=clamp((t-38-3*f.side)/33);
@@ -33,11 +87,18 @@ function entry(c,h,f,t) {
  case 'scarlett7': x=-40*a;y=-118*a*a-15*b;landing='win';break;
  case 'x': x=-145*(1-clamp((u-.38)*5));y=-9*b;ghost=true;break;
  case 'yang': x=-105*a*a;y=-74*a-32*b;pose='jump';tilt=.13*b;break;
+ case 'leo': x=-133*a;pose='walk';landing='heavy';break;
+ case 'tony': x=-98*a*a;y=-29*b;pose='guard';landing='special';break;
+ case 'seer': x=-52*a;y=-101*a*a-18*b;pose='win';landing='special';break;
+ case 'leoni': x=-229*a*a;pose='walk';ghost=true;landing='light';tilt=.2*b;break;
+ case 'lily': x=-157*a;y=-89*b;pose='jump';tilt=-.26*b;landing='heavy';break;
+ case 'james': x=-69*a;y=-224*(1-u*u);pose='jump';landing='guard';tilt=.19*b;break;
  }
  if(u===1){pose=v<1?landing:'idle';p=v}
  const burst=sin(v*PI);
  c.save();c.translate(round(f.x+f.face*x),round(f.y+y));c.scale(f.face,1);
  if(f.side&&f.mirror)c.filter='hue-rotate(140deg)';
+ if(h.recruitTile!=null)entranceTrail(c,id,color,t,u,v);
  if(id==='scarlett7'||id==='zoe'){
   for(const n of [-1,1])ring(c,48+burst*21,-49,t*.046*n,(id==='zoe'?0.25:1.04)*n,color);
  }else if(id==='jessie'||id==='x'){
@@ -61,17 +122,17 @@ function entry(c,h,f,t) {
  if(ghost&&u<1)for(let i=3;i>=1;i--){
   c.save();c.translate(-12*i,0);c.globalAlpha=.13*(4-i)*b;drawFighter(c,id,pose,t-i*2,p);c.restore();
  }
- if(id==='x'&&u<.69)c.globalAlpha=clamp(Math.abs(u-.46)*4);
+ if((id==='x'||id==='leoni')&&u<.69)c.globalAlpha=clamp(Math.abs(u-.46)*4);
  c.save();c.rotate(tilt);
  drawFighter(c,id,pose,t,p);c.restore();
  if(burst>0){
-  const count=id==='nikolaos'?38:18;
+  const count=id==='nikolaos'||id==='james'?38:18;
   for(let i=0;i<count;i++){
    const q=i*7.91+h.i,dx=sin(q)*(11+v*64),dy=-(7+(i%7)*6)*burst;
    c.globalAlpha=1-v;
    speck(c,dx,dy,i%3+2,i%2+2,i%4?color:'#fff');
   }
-  if(id==='river'||id==='lee')ring(c,52*burst,-4,t*.06,0,color);
+  if(id==='river'||id==='lee'||id==='lily')ring(c,52*burst,-4,t*.06,0,color);
   if(id==='nikolaos')for(let i=0;i<4;i++)speck(c,-19-14*i,-i*5,9,2,color);
  }
  c.restore();

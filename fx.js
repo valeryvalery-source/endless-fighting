@@ -185,7 +185,7 @@
     for(let j=0;j<(scar?3:1);j++) {
       const roll=scar?t*.006+j*PI/3:-.25;
       const u=cos(roll), v=sin(roll);
-      const color=scar?(j===1?gold:cyan):'#ff98ef';
+      const color=scar?(j===1?gold:cyan):f.id==='zoe'?'#ff98ef':colors[f.id];
       c.fillStyle=color;
       c.globalAlpha=alpha*(scar?(front ? .39:.72):.34);
       for(let i=0;i<160;i++) {
@@ -205,6 +205,10 @@
             if(scar) {
               diamond(c,px,py,4,gold);
               star(c,px,py,5,6,white);
+            } else if(f.id==='tony')cross(c,px,py,4,color);
+            else if(f.id==='seer') {
+              shard(c,px,py,2,-8,5,flame);
+              diamond(c,px,py,3,gold);
             } else {
               oval(c,px,py,4,4,'#47205f');
               arc(c,px,py,3,3,color);
@@ -282,13 +286,31 @@
     }
     c.restore();
   }
+  function silence(c,f) {
+    // Long Talk's heart speech bubble and draining duration bar.
+    const x=f.x<33?23:f.x>607?-23:-23*f.face;
+    c.save();
+    c.translate(round(f.x)+x,round(f.y)-78);
+    box(c,-10,-8,21,16,ink);
+    box(c,-8,-9,17,18,ink);
+    box(c,-8,-7,17,11,gold);
+    box(c,-7,-6,15,9,ink);
+    box(c,-5,-5,4,2,crimson);box(c,1,-5,4,2,crimson);
+    for(let j=0;j<6;j++)box(c,j-5,j-3,11-2*j,1,crimson);
+    box(c,-4,-4,2,2,white);
+    shard(c,-4,8,-2,4,3,ink);
+    box(c,-8,6,17,2,'#554471');
+    box(c,-8,6,17*clamp(f.silence/120),2,gold);
+    c.restore();
+  }
   function actor(c,f,pal,t,front) {
     if(f.pose==='ko') return;
+    if(front&&f.silence)silence(c,f);
     c.save();
     c.translate(round(f.x),round(f.y)-42);
     c.scale(f.face,1);
     const {color,light}=pal;
-    if(f.id==='scarlett7'||f.id==='zoe') satellites(c,f,t,front);
+    if(f.system==='orbit')satellites(c,f,t,front);
     if(front && f.pose==='guard') shield(c,f,t,color);
     if(f.variant==='draw') {
       c.save();
@@ -314,7 +336,7 @@
       arc(c,-16,21,9,9,color,-PI/2,k*TAU,2);
       for(let i=0;i<3;i++) box(c,-20+3*i,18,2,6,i<k*3?white:gold);
     }
-    if(!front && f.flurry>0 && (f.id==='lee'||f.id==='river')) {
+    if(!front && f.flurry>0 && f.system==='fist') {
       for(let j=0;j<min(f.flurry,6);j++) {
         const y=20-j*8+2*sin(t*.19+j), x=-19-2*cos(t*.14+j);
         shard(c,x,y,-8-j*2,3,2,j>3?white:color);
@@ -330,7 +352,8 @@
   const aqua='#20fcd0',mint='#b7ff5c',indigo='#2245dd',crimson='#ff3863';
   const colors={
     pan:cyan,zoe:'#ff5dff',river:'#ffba26',sample:'#ef87ff',lee:aqua,
-    nikolaos:mint,scarlett7:'#fff244',jessie:'#57efff',x:'#828bff',yang:'#9bbdff'
+    nikolaos:mint,scarlett7:'#fff244',jessie:'#57efff',x:'#828bff',yang:'#9bbdff',
+    leo:'#ffcf58',tony:'#ff6479',seer:'#ff914c',leoni:'#73bbff',lily:'#67ffcd',james:'#ffb55c'
   };
   function pulse(t,start,end,edge=5) {
     return clamp(min(t-start,end-t)/edge);
@@ -797,7 +820,7 @@
     }
   }
   function rush(c,f,t,front) {
-    const river=f.id==='river',col=river?gold:aqua,base=river?ember:'#186bb9';
+    const warm=f.id==='river'||f.id==='james',col=warm?gold:aqua,base=warm?ember:'#186bb9';
     const k=pulse(t+1,0,16,4);
     c.save();c.translate(round(f.x),round(f.y)-30);c.scale(f.face,1);
     c.globalAlpha*=k;
@@ -821,7 +844,31 @@
   function launcher(c,e,k) {
     c.scale(e.face,1);
     const {id,reach:r}=e,col=colors[id],a=ease(k),h=34+21*a;
-    if(id==='x') {
+    if(id==='tony') {
+      bolt(c,14,20,r-12,-h,e.age,crimson);
+      cross(c,r-15,22-68*a,9,col);
+    } else if(id==='seer') {
+      for(let i=-1;i<=1;i++) {
+        const x=r-18+10*i;
+        shard(c,x,22,i*12,-h-21,10,ember);
+        shard(c,x,20,i*9,-h-8,6,gold);
+        diamond(c,x+i*17,20-h-3-i*5,3,flame);
+      }
+      eye(c,r-17,11-h*a,10,0);
+    } else if(id==='leoni') {
+      fracture(c,r-23,0,-.86,44+18*a,7*(1-k),col);
+      crescent(c,4,-4,r-6,h,1.25,-2.7,5,k,blue,white);
+    } else if(id==='james') {
+      plume(c,r-13,36,k,col,43);
+      for(let i=0;i<3;i++) {
+        const x=r-8-i*9,y=21-68*a;
+        shard(c,x,y,4,43,9-i*2,i?gold:ember);
+        diamond(c,x+9-i*4,y-7-5*i,4,'#74333a',gold);
+      }
+    } else if(id==='lily') {
+      coral(c,r-13,26,h+14,1);
+      crescent(c,6,3,r-7,h,1.3,-2.68,7,k,col,white);
+    } else if(id==='x') {
       fracture(c,r-17,0,-.97,47+26*a,8*(1-k),rose);
       for(let i=-2;i<=2;i++)box(c,r-24+7*i,i*11-33*a,21,3,cyan);
     } else if(id==='yang') {
@@ -835,6 +882,18 @@
         arc(c,x,y,w,9,id==='zoe'?rose:cyan,e.age*.41,3.8,2);
         diamond(c,x+w*cos(j+e.age*.31),y+9*sin(j+e.age*.31),4,col);
       }
+    } else if(id==='leo') {
+      const x=r-9,y=-6-64*a;
+      line(c,x-5,23,x,y,ember,5);
+      line(c,x-5,23,x,y,gold,3);
+      for(let i=0;i<25;i++) {
+        const top=y+3+2*sin(.19*i+5*k),h=i>15?13+abs(20-i):18;
+        box(c,x+i,top,1,h,gold);
+        box(c,x+i,top+2,1,h-4,'#b8312a');
+      }
+      diamond(c,x+11,y+12,4,gold);
+      diamond(c,x,y,5,gold);
+      star(c,x,y,7,9,white);
     } else if(id==='sample') {
       for(let i=0;i<3;i++) {
         const x=36+i*8,y=-7-i*13-15*a;
@@ -925,6 +984,186 @@
     }
   }
 
+  // Branches are drawn in two passes so the hot center stays connected.
+  function bolt(c,x,y,u,v,t,color) {
+    const dx=u-x,dy=v-y,n=max(3,round(Math.hypot(dx,dy)/8));
+    const phase=reduced?0:Math.floor(t/3);
+    for(const width of [3,1]) {
+      let a=x,b=y;
+      for(let i=1;i<=n;i++) {
+        const bend=i===n?0:sin(phase*2.33+i*11.7)*.82/n;
+        const px=x+dx*i/n-dy*bend,py=y+dy*i/n+dx*bend;
+        line(c,a,b,px,py,width===1?white:color,width);
+        a=px;b=py;
+      }
+    }
+  }
+  function eye(c,x,y,r,blink) {
+    const h=max(1,round(.54*r*(1-blink)));
+    for(let i=-r;i<=r;i++){
+      const v=round(h*cos(i*1.57/r));
+      box(c,x+i,y-v-2,1,2*v+5,ink);
+      box(c,x+i,y-v,1,2*v+1,abs(i)>r*.5?flame:gold);
+      box(c,x+i,y-v,1,1,white);
+    }
+    oval(c,x,y,h*.86,h,ember);
+    arc(c,x,y,h*.74,h*.77,gold,.17,2.43);
+    diamond(c,x,y,h,ink,ink);
+    diamond(c,x,y,max(1,round(h*.47)),crimson);
+    box(c,x-1,y-h*.6,2,h,white);
+  }
+  function coral(c,x,y,h,s) {
+    const col=colors.lily;
+    const branch=(u,v,a,b,w)=>{
+      line(c,x+s*u*h,y-v*h,x+s*a*h,y-b*h,'#026b86',w+2);
+      line(c,x+s*u*h,y-v*h,x+s*a*h,y-b*h,col,w);
+      diamond(c,x+s*a*h,y-b*h,3,'#ff8f97');
+    };
+    branch(0,0,.16,.58,5);
+    branch(.16,.58,.12,1,3);
+    branch(.14,.82,.02,.93,2);
+    branch(.16,.58,.38,.74,3);
+    branch(.38,.74,.38,.88,2);
+    branch(.38,.74,.5,.77,2);
+    branch(.08,.33,-.14,.54,3);
+    branch(-.14,.54,-.13,.74,2);
+    branch(-.14,.54,-.26,.59,2);
+  }
+  function royalSalvo(c,t,front,tx,ty) {
+    if(!front) {
+      // Seven crown jewels extinguish in the rifle's firing order.
+      const lift=22*ease(t/10);
+      for(let i=-3;i<=3;i++){
+        const x=i*13,y=-48-lift+abs(i)*4;
+        const lit=t<24+i*4;
+        const base=-42+abs(i)*2;
+        shard(c,x*.79,base,.21*x,y-base,11,lit?'#ad4110':'#412244');
+        line(c,x*.79,base,x,y,lit?gold:'#87424d',3);
+        if(lit)line(c,x*.79,base-3,x,y,white);
+        diamond(c,x,y,5,lit?gold:flame,lit?white:ink);
+      }
+      for(let j=0;j<2;j++)arc(c,0,-34+j*6,35,8,gold,PI,PI,3);
+      for(const s of [-1,1])for(let j=0;j<4;j++){
+        const x=s*(26+j*5),y=-25+j*8;
+        shard(c,x,y,s*(28-4*j),-17,7,'#bf5024');
+        shard(c,x,y-1,s*(24-4*j),-15,4,gold);
+      }
+      if(t<49)reticle(c,tx,ty,28+20*clamp(1-t/12),gold,t*.036);
+    } else if(t>=37&&t<=49) {
+      const k=(t-37)/12;
+      arc(c,52,-2,14-9*k,39-26*k,gold,t*.2,5.2,3);
+      star(c,52,-2,k*22,k*17,white);
+    }
+  }
+  function heartStorm(c,t,front) {
+    if(!front) {
+      // Electrocardiogram traverses the arena behind the doctor.
+      for(let i=-1;i<=1;i++) {
+        const u=i*78+(t*4)%78-48;
+        let x=u,y=0;
+        for(const [a,b] of [[23,0],[29,9],[36,-35],[43,24],[49,-6],[57,0],[78,0]]) {
+          line(c,x,y,u+a,b,crimson,4);line(c,x,y,u+a,b,white);
+          x=u+a;y=b;
+        }
+      }
+      for(const s of [-1,1]) {
+        const u=42*s,v=-46+5*sin(t*.21);
+        cross(c,u,v,11,crimson);
+        bolt(c,u,v,33,0,t+s,colors.tony);
+      }
+    } else if(t>30&&t<46) {
+      const k=pulse(t,30,46,5);
+      for(const s of [-1,1])bolt(c,34,0,34+s*17*k,-39*k,t+s,crimson);
+      cross(c,34,0,round(13*k),colors.tony);
+    }
+  }
+  function mindFire(c,t,front) {
+    if(front)return;
+    const r=round(33*ease(t/11)),y=-57-9*sin(.055*t);
+    glow(c,0,y,53,38,flame);
+    for(let i=0;i<12;i++){
+      const a=i*PI/6+t*.031;
+      shard(c,r*cos(a),y+.77*r*sin(a),13*cos(a),13*sin(a),4,i%2?flame:gold);
+    }
+    if(r)eye(c,0,y,r,pulse(t,31,37,3));
+    for(const s of [-1,1]) {
+      const u=s*(35+6*sin(t*.14));
+      shard(c,u,36,s*8,-58,15,ember);
+      shard(c,u,36,s*8,-43,8,gold);
+      for(let j=0;j<6;j++){
+        const dy=(t*3+j*17)%101;
+        diamond(c,u+7*cos(j+dy*.1),28-dy,2,flame);
+      }
+    }
+  }
+  function shadowHunt(c,t,front,tx,ty) {
+    if(!front) {
+      for(let i=-3;i<=3;i++){
+        const x=-8-(119+31*i+t*6)%67;
+        shard(c,x,i*8,-39-i*6,4,5,i%2?indigo:cyan);
+      }
+      if(t<46) {
+        const r=34+7*sin(t*.17);
+        reticle(c,tx,ty,r,colors.leoni,-t*.1);
+        for(let j=0;j<3;j++) {
+          const a=t*.11+j*TAU/3;
+          arc(c,tx,ty,r+9,r+9,blue,a,.97,3);
+          diamond(c,tx+(r+9)*cos(a),ty+(r+9)*sin(a),4,cyan);
+        }
+      }
+    } else if(t>=37&&t<54) {
+      const k=pulse(t,37,54,8);
+      for(const s of [-1,1]) {
+        const y=s*37*(1-k);
+        shard(c,77,y,-98,-y*2,5,indigo);
+        line(c,12,-y,76,y,ice,2);
+      }
+      if(t>=46)fracture(c,46,0,-.27,131*k,7*k,cyan);
+    }
+  }
+  function coralRain(c,t,front) {
+    if(!front) {
+      const h=85*ease(t/17);
+      for(const s of [-1,1])coral(c,s*28,40,h,s);
+      for(let i=0;i<18;i++){
+        const x=51*sin(i*2.4+t*.025),y=34-(i*47+t*2)%112,r=i%4+1;
+        arc(c,x,y,r,r,colors.lily);
+        box(c,x-1,y-r,2,1,white);
+      }
+    } else if(t>=35&&t<51) {
+      const k=pulse(t,35,51,6);
+      for(let i=0;i<3;i++)arc(c,43,0,9+i*2,(20+i*8)*k,colors.lily,t*.17+i*2,2,2);
+      star(c,43,0,14*k,23*k,white);
+    }
+  }
+  function sunQuake(c,t,front) {
+    if(!front&&t<47) {
+      const r=round(37*ease(t/19)), y=-23-30*pulse(t,26,47,10);
+      glow(c,0,y,r+25,r+25,flame);
+      for(let i=0;i<14;i++) {
+        const a=i*TAU/14+t*.036;
+        shard(c,r*cos(a),y+r*sin(a),19*cos(a),19*sin(a),8,i%2?flame:gold);
+      }
+      oval(c,0,y,r,r,ember);
+      oval(c,0,y,r*.88,r*.88,gold);
+      oval(c,0,y,r*.65,r*.65,'#fffbc1');
+      for(let i=0;i<6;i++) {
+        const w=r*(1.34-.12*i);
+        box(c,-w,y+i*5,w*2,2,i%2?flame:ember);
+      }
+    }
+    if(t>=46) {
+      const k=(t-46)/24;
+      if(!front)plume(c,32,42,k,colors.james,124);
+      else for(const s of [-1,1])for(let i=0;i<4;i++){
+        const x=32+s*(i*11+71*ease(k)),h=(46-9*i)*sin(k*PI);
+        shard(c,x,42,s*12,-h,9*(1-k),flame);
+        shard(c,x,42,s*8,-h*.7,5*(1-k),gold);
+      }
+    }
+  }
+  const finales={leo:royalSalvo,tony:heartStorm,seer:mindFire,leoni:shadowHunt,lily:coralRain,james:sunQuake};
+
   function cinematic(c,f,foe,front) {
     const {id,action,face}=f, t=action.time, k=pulse(t+1,0,action.def.length,7);
     if(!k) return;
@@ -935,7 +1174,9 @@
     c.globalAlpha*=k;
     const tx=round((foe.x-f.x)*face), ty=round(foe.y-f.y);
     // Each hero has a different anticipation silhouette and a follow-through.
-    if(id==='yang') {
+    if(finales[id]) {
+      finales[id](c,t,front,tx,ty);
+    } else if(id==='yang') {
       moonGarden(c,action,front);
     } else if(id==='pan') {
       if(!front && t<33) {
@@ -1248,7 +1489,16 @@
     if(id==='sample'||id==='scarlett7'||id==='zoe'||id==='nikolaos') {
       plume(c,0,floor-e.y,k,id==='nikolaos'?flame:color,96);
     }
-    if(id==='yang') {
+    if(id==='james'||id==='leo'||id==='seer') {
+      plume(c,0,floor-e.y,k,color,88);
+    } else if(id==='tony') {
+      for(let i=0;i<6;i++)bolt(c,0,0,r*cos(i*PI/3),r*sin(i*PI/3),e.age+i,crimson);
+    } else if(id==='leoni') {
+      fracture(c,0,0,-.7,r*1.3,7*(1-k),cyan);
+      fracture(c,0,0,.33,r*.88,4*(1-k),indigo);
+    } else if(id==='lily') {
+      for(const s of [-1,1])coral(c,27*s,floor-e.y,r,s);
+    } else if(id==='yang') {
       for(const s of [-1,1])fracture(c,0,0,s*.61,1.4*r,round(10*(1-k)),s>0?crimson:color);
     } else if(id==='nikolaos') {
       for(let i=0;i<10;i++) {
@@ -1403,6 +1653,47 @@
       else box(c,x,y,2,2,color);
     }
   }
+  function sulphur(c,p) {
+    const {age,r}=p,t=reduced?0:age;
+    glow(c,0,-3,r+8,13,gold);
+    oval(c,0,0,r,6,ink);
+    arc(c,0,0,r,6,ember,0,TAU,2);
+    arc(c,0,0,r-3,4,gold,t*.06,4.8,2);
+    for(let j=0;j<6;j++){
+      const a=t*.04+j*PI/3;
+      diamond(c,r*cos(a),6*sin(a),2,gold);
+      const rise=(j*11+t)%32;
+      shard(c,(r-2)*cos(j*2.4)+2*sin(a),-rise*.54,1,-4,2-rise/17,j%2?flame:gold);
+    }
+    diamond(c,0,-8,9,ink);
+    diamond(c,0,-8,7,gold,ink);
+    box(c,-1,-12,3,5,white);box(c,-1,-6,3,2,white);
+  }
+  function tidalArrow(c,t,giant,charge) {
+    const r=giant?18:7,len=giant?80:28+16*charge,col=colors.lily;
+    glow(c,0,0,2*r,r,col);
+    shard(c,0,0,-len,0,r*.7,'#117faa');
+    line(c,-len,0,6,0,col,giant?5:3);
+    line(c,-len,0,6,0,white);
+    for(const s of [-1,1]){
+      line(c,7,0,7-r,s*r*.78,col,giant?5:3);
+      line(c,7,0,7-r,s*r*.78,white);
+      for(let i=0;i<3;i++) {
+        const x=-len*.55-i*6;
+        line(c,x,0,x-6,r*.55*s,i%2?'#ff9d99':col,2);
+        arc(c,x-8,r*s+2*sin(t*.24+i),i+1,i+1,ice);
+      }
+    }
+    diamond(c,-r*.45,0,giant?7:4,'#ff8578');
+  }
+  function discharge(c,p,t) {
+    const r=p.r;
+    glow(c,0,0,2*r,r*1.6,crimson);
+    for(const s of [-1,1])bolt(c,0,0,-r*2.7,s*.7*r,t+s,crimson);
+    oval(c,0,0,r,r,'#71134a');
+    arc(c,0,0,r,r,colors.tony,t*.2,5.7,3);
+    cross(c,0,0,round(r*.79),crimson);
+  }
   function projectile(c,p,pal,front,t,id) {
     const {kind,r}=p;
     if(!front && kind!=='singularity' && kind!=='gravity' && kind!=='beacon') return;
@@ -1422,7 +1713,42 @@
       }
       arc(c,0,0,12,16,tint,-1.35,2.7,3);
     }
-    switch(kind) {
+    if(id==='leo'&&(kind==='bullet'||kind==='shell'||kind==='blast')) {
+      const r=p.r;
+      glow(c,-8,0,r*2+8,r,gold);
+      shard(c,0,0,-22-2*r,0,r*1.24,flame);
+      shard(c,2,0,-21-r,0,r*.84,gold);
+      shard(c,2,0,-22,0,r*.48,white);
+      if(kind==='blast')flare(c,0,0,r,gold,p.age*.09,6);
+    } else if(id==='tony'&&['star','orb','blast'].includes(kind)) {
+      discharge(c,p,t);
+    } else if(id==='seer'&&['star','orb','singularity','meteor'].includes(kind)) {
+      if(kind==='singularity'&&front) {
+        arc(c,0,0,r,r*.32,flame,0,PI,3,.22);
+        arc(c,0,0,r*.9,r*.39,white,.3,2.1,1,-.22);
+      } else {
+        if(kind==='meteor')skyfall(c,0,0,r,t);
+        else {
+          glow(c,0,0,r*1.6,r*1.6,ember);
+          for(let i=0;i<9;i++){
+            const a=i*TAU/9+t*.052;
+            shard(c,.61*r*cos(a),.61*r*sin(a),r*.65*cos(a+.8),r*.65*sin(a+.8),r*.34,i%2?flame:ember);
+          }
+        }
+        eye(c,0,0,round(r*.79),0);
+      }
+    } else if(id==='lily'&&kind==='arrow') {
+      tidalArrow(c,t,p.finisher,p.charge);
+    } else if(id==='james'&&kind==='wave') {
+      for(let i=0;i<4;i++){
+        const h=r*(1.65-i*.31),x=-16*i;
+        shard(c,x,14,-14,-h,16,ember);
+        shard(c,x,14,-9,-h*.84,11,gold);
+        shard(c,x,14,-7,-h*.52,6,white);
+        diamond(c,x+3,-h,5,'#5a2336',flame);
+      }
+    } else switch(kind) {
+      case 'trap': sulphur(c,p); break;
       case 'truck': truck(c,p,t); break;
       case 'ball': ironBall(c,p,t); break;
       case 'arrow':
@@ -1632,6 +1958,24 @@
       if(strong)arc(c,5,0,e.reach+7,46,white,-1.28,2.56,2);
     }
     if(e.id==='yang') snip(c,e,k);
+    else if(e.id==='leoni') {
+      const angle=e.variant==='rising' ? -.91 : e.up ? .38 : -.34;
+      const dx=e.reach-17;
+      fracture(c,dx,0,angle,26+8*k,4*(1-k),cyan);
+      for(let j=-1;j<=1;j++)shard(c,dx+7,8*j,-29*(1-k),2*j,2,e.color);
+    } else if(e.id==='james'&&e.variant==='drive') {
+      for(let j=0;j<3;j++) {
+        const w=e.reach-6*j;
+        arc(c,w-16,0,17,36-6*j,j===1?flame:gold,-1.3+k,2.6-k,3);
+        shard(c,w-10,11*j,-36,-3,4,e.color);
+      }
+    } else if(e.id==='tony'){
+      bolt(c,16,0,e.reach,-7,e.age,crimson);
+      cross(c,e.reach-5,-7,round(7*(1-k)),e.color);
+    } else if(e.id==='seer'){
+      crescent(c,0,0,e.reach,32,-1.61,3,9,k,ember,gold);
+      eye(c,e.reach-10,0,10,k);
+    }
     else if(e.id==='pan'||e.id==='x') sword(c,e,k);
     else if(e.id==='zoe'||e.id==='scarlett7') celestialStrike(c,e,k);
     else strike(c,e,k);
@@ -1650,6 +1994,12 @@
     const gun=id==='sample'||id==='nikolaos'||(id==='pan'&&ultra);
     if(gun) reticle(c,0,0,r+8,color,k*.7);
     if(id==='jessie') arc(c,32,0,r*.31,r,color,0,TAU,2);
+    if(id==='leo')arc(c,64,42,23,6,gold,age*.18,k*TAU,2);
+    if(id==='lily')for(let j=0;j<4;j++)
+      arc(c,19+j*8,22-age*4-j*7,j+2,j+2,color);
+    if(id==='tony')bolt(c,-19,-27,34,0,age,crimson);
+    if(id==='seer')eye(c,6,-56,16,1-k);
+    if(id==='james')arc(c,0,0,r+8,r,gold,-1.3,2.6,3);
     if(id==='x') {
       for(let j=-4;j<=4;j++) {
         const dx=r*(j%2?-1:1);
@@ -1901,11 +2251,14 @@
             break;
           case 'blink':
             if(id==='river') this.add('vanish',x,y,14,gold,{...pos,arrive:portals[owner]!==undefined});
+            if(id==='leoni'&&!reduced)this.add('echo',x,f.y,12,color,{
+              ...pos,pose:'idle',progress:0,front:false,snapshot:{...f}
+            });
             if(portals[owner]!==undefined) {
               this.add('link',x,y,9,color,{width:portals[owner]-x,front:false});
             }
             portals[owner]=x;
-            if(id!=='river') this.add(id==='jessie'?'gate':'warp',x,y,12,color,pos);
+            if(id!=='river'&&id!=='leoni') this.add(id==='jessie'?'gate':'warp',x,y,12,color,pos);
             this.scatter(x,y,10,[color,ice,white],4,0);
             break;
           case 'swing':
@@ -1919,7 +2272,8 @@
           case 'fire': {
             if(kind==='gravity'||kind==='beacon') break;
             const aim=f.aim||0;
-            const mx=f.x+face*41*cos(aim),my=f.y-42+41*sin(aim);
+            const barrel=id==='leo'?53:41;
+            const mx=f.x+face*barrel*cos(aim),my=f.y-42+barrel*sin(aim);
             if(e.effect==='scatter'||e.effect==='pistol') {
               if(salvo[owner])break;
               salvo[owner]=true;
@@ -1939,7 +2293,9 @@
             this.scatter(x,y,kind==='bullet'?3:6,[color,white,gold],3);
             const muzzle=kind==='bullet'||kind==='shell';
             if(muzzle) {
-              this.add('muzzle',id==='sample'?mx:x,id==='sample'&&aim?my:y,5,color,{...pos,heavy:kind==='shell',aim});
+              const long=id==='leo',px=long||id==='sample'?mx:x;
+              const py=long||(id==='sample'&&aim)?my:y;
+              this.add('muzzle',px,py,5,color,{...pos,heavy:kind==='shell'||long,aim});
               this.add('case',f.x+face*17,y,25,gold,{dx:-face*(.9+random()),dy:-2-random()*2});
             } else if(kind==='arrow') {
               this.add('gate',x,y,ultra?17:13,color,{...pos,portal:ultra,aim});
@@ -1952,6 +2308,11 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(type==='explode'&&kind==='trap'){
+              this.add('sulphur',x,y,20,gold,{front:false});
+              this.scatter(x,y-16,12,[gold,flame,white],5,.15);
+              break;
+            }
             const blocked=type==='block', hard=type==='ko'||e.damage>=12||finisher&&!blocked;
             const tint=blocked?blue:hard?gold:color, radius=blocked?12:hard?25:17;
             if(e.motion&&!blocked)this.add('lift',x,y,17,colors[id],{front:false});
@@ -2008,6 +2369,14 @@
             break;
           }
           case 'impact': impact(c,e,k); break;
+          case 'sulphur':
+            plume(c,0,0,k,gold,45);
+            for(let i=-2;i<=2;i++) {
+              const h=(68-14*abs(i))*sin(k*PI);
+              shard(c,i*9,0,i*5,-h,11*fade,ember);
+              shard(c,i*9,0,i*5,-h*.8,7*fade,gold);
+            }
+            break;
           case 'finish':
             flare(c,0,0,round(38*fade),color,.25,10);
             break;
@@ -2018,7 +2387,8 @@
             c.scale(e.face,1);
             if(e.aim)c.rotate(e.aim);
             c.globalAlpha*=.77*fade;
-            if(e.kind==='arrow') gateArrow(c,36*ease(k),0,70);
+            if(e.id==='lily')arc(c,4,0,12,18+8*k,color,-1.4,2.8,4);
+            else if(e.kind==='arrow') gateArrow(c,36*ease(k),0,70);
             else if(e.kind==='blast') {
               for(let i=0;i<3;i++) arc(c,16+i*9,0,9,32-i*7,flame,0,TAU,3);
             } else if(e.id==='x') {
@@ -2161,7 +2531,7 @@
           case 'gate': {
             if(e.aim)c.rotate(e.aim*e.face);
             if(e.portal) {
-              lens(c,0,0,15+11*ease(k),a,cyan);
+              lens(c,0,0,15+11*ease(k),a,e.id==='lily'?colors.lily:cyan);
               break;
             }
             const h=12+20*ease(k),w=4+7*ease(k);

@@ -43,6 +43,18 @@
   // The pivot and cadence are specific to each style of movement.
   // Hands: forward x/y, rear x/y (relative to collar), angle of weapon.
   const rigs={
+    leo:{ recruit:true,hips:37, width:10, arm:6, thigh:7, shin:6, shirt:black, trim:steel, glow:gold,
+      pace:24, breath:67, stride:20, lean:2, ready:[7,16,24,14,-11], win:[23,-4,9,18,-66], reach:[48,55,66] },
+    tony:{ recruit:true,hips:36, width:8, arm:5, thigh:5, shin:5, shirt:silver, trim:red, glow:red,
+      pace:24, breath:72, stride:16, lean:-2, ready:[-6,24,21,10,0], win:[17,-7,-6,22,0], reach:[45,53,58] },
+    seer:{ recruit:true,hips:39, width:8, arm:5, thigh:6, shin:5, shirt:black, trim:flame, glow:flame,
+      pace:26, breath:89, stride:15, lean:-3, ready:[-9,17,25,7,0], win:[19,-12,1,9,0], reach:[45,54,57] },
+    leoni:{ recruit:true,hips:35, width:7, arm:5, thigh:6, shin:5, shirt:black, trim:blue, glow:ghost,
+      pace:17, breath:51, stride:23, lean:8, ready:[-15,19,20,4,26], win:[12,-13,-6,18,-148], reach:[48,58,64] },
+    lily:{ recruit:true,hips:38, width:7, arm:4, thigh:5, shin:4, shirt:teal, trim:turquoise, glow:willow,
+      pace:21, breath:76, stride:16, lean:0, ready:[4,10,25,16,9], win:[-19,-17,26,-7,-36], reach:[44,53,45] },
+    james:{ recruit:true,hips:30, width:14, arm:9, thigh:9, shin:7, shirt:umber, trim:ash, glow:gold,
+      pace:26, breath:47, stride:25, lean:10, ready:[-12,31,24,21,0], win:[-21,-24,25,-24,0], reach:[52,62,66] },
     yang:{glow:steel},
     pan:{ hips:34, width:9, arm:6, thigh:7, shin:6, shirt:steel, trim:steel, glow:aqua,
       pace:22, breath:63, stride:22, lean:6, ready:[-4,20,20,6,22], win:[-14,-20,16,22,-131], reach:[52,63,69] },
@@ -147,6 +159,775 @@
     }
   }
 
+  const headGorilla=ramp('09091b 18172b 302f47 555672 8b90a3 b9b8c4');
+  const headAmber=ramp('4f121c 952026 cf3716 ff6d0d ffa52c ffd16a');
+  const headCitron=ramp('174734 388124 74bc16 b9eb20 e2fc4c ffff9a');
+  const headTeal=ramp('071735 063754 056771 04a98a 27d7ac a7ffdc');
+  const headGraphite=ramp('0b0a1b 202036 3b3952 62647d a4a6bb d7d8e5');
+
+  // Chiselled jaw, brow and cheek planes shared by the three officers.
+  function headProfile(s) {
+    poly(s[0],-10,-11,-8,-18,2,-20,9,-16,10,-9,12,-6,10,-4,9,0,4,1,-4,-3,-5,3,-9,2);
+    poly(s[2],-9,-12,-7,-16,3,-19,8,-16,9,-8,11,-6,9,-4,8,0,3,-1,-3,-6,-5,1,-8,-2);
+    poly(s[3],-6,-14,3,-18,8,-16,9,-8,11,-6,8,-5,8,0,4,-1,-2,-5,-3,-10);
+    poly(s[4],-3,-15,5,-17,8,-14,8,-8,4,-6,0,-8,1,-11);
+    tile(s[1],-6,-8,3,4);tile(s[3],-6,-8,2,3);
+    path(s[1],-7,-9,-6,-10,-5,-9,-6,-7);
+    path(s[1],7,-6,9,-5,11,-6);
+    line(s[4],5,-1,8,-1);
+  }
+
+  function headRegent(t,hurt) {
+    const h=headGraphite;
+    headProfile(sand);
+    // Short double wave with trimmed temples and a high side part.
+    poly(h[0],-11,-4,-12,-14,-10,-18,-11,-21,-6,-20,-2,-23,5,-22,7,-20,10,-20,12,-16,10,-12,8,-14,6,-17,1,-16,-3,-13,-3,-7,-5,-11,-8,-11);
+    poly(h[1],-11,-10,-11,-16,-9,-18,-10,-20,-4,-20,1,-22,6,-20,3,-18,-3,-17,-7,-13,-6,-16);
+    path(h[2],-10,-14,-7,-17,2,-20,5,-20);
+    path(h[3],-9,-18,-7,-19,-3,-19);
+    path(h[2],6,-19,9,-19,11,-16,10,-15);
+    line(h[3],-10,-12,-8,-14);
+    path(h[0],5,-20,1,-18,-2,-12);
+    path(h[2],4,-21,1,-20,-1,-17,-2,-14);
+    path(h[0],0,-13,3,-13,6,-12);line(h[0],8,-12,10,-13);
+    rect(sand[4],0,-11,6,3);rect(sand[4],8,-11,3,3);
+    if(!hurt) {
+      line(white,1,-10,5,-10);dot(sand[0],4,-10);
+      dot(white,9,-10);dot(sand[0],10,-10);
+    } else {line(sand[1],1,-9,5,-10);line(sand[1],8,-10,10,-9);}
+    line(ink,-6,-12,12,-12);
+    path(ink,-1,-12,0,-8,1,-7,5,-7,6,-8,6,-11,8,-11,8,-8,10,-7,12,-8,12,-12);
+    dot(steel[4],0,-11);dot(ice,1,-11);dot(steel[4],11,-11);
+    path(sand[1],0,-6,2,-4,2,-3);
+    path(sand[0],3,hurt?-2:-4,5,-3,9,-3);
+    dot(sand[4],6,-2);dot(sand[3],1,-5);dot(sand[3],1,-4);
+  }
+
+  function headDoctor(t,hurt) {
+    const h=headGraphite;
+    headProfile(pale);
+    // A rigid, squared pompadour, with a hard white streak at the crest.
+    poly(h[0],-10,-6,-12,-20,-14,-27,-8,-26,-6,-29,10,-29,13,-27,12,-17,8,-15,-3,-15,-4,-10);
+    poly(h[1],-10,-12,-11,-21,-13,-26,-8,-25,-5,-28,10,-28,6,-22,-7,-19);
+    poly(h[2],-10,-23,-6,-27,10,-28,7,-26,0,-25,-5,-23);
+    path(h[4],-9,-24,-6,-26,-3,-26,-1,-27,7,-27);
+    path(h[2],6,-20,10,-24,11,-26,10,-20,7,-18);
+    line(h[3],-9,-18,-6,-19);line(h[3],-9,-16,-6,-17);
+    for(const x of [2,10]){
+      poly(rose[0],x-4,-11,x+2,-10,x+1,-7,x-1,-5,x,-3,x-3,-5);
+      poly(rose[4],x-3,-10,x+1,-9,x,-7,x-2,-6);
+      path(rose[5],x-3,-9,x-2,-7,x-1,-7);
+      if(!hurt) {
+        rect(red[2],x-3,-11,6,3);line(rose[3],x-2,-10,x+2,-10);
+        rect(white,x,-10,2,1);dot(red[4],x+1,-9);
+      } else line(ink,x-3,-10,x+2,-9);
+    }
+    poly(h[0],-3,-14,2,-14,6,-12,6,-11,1,-12);
+    poly(h[0],7,-12,11,-14,12,-12,7,-10);
+    path(rose[0],2,hurt?-2:-5,5,-3,9,-3);
+    if(!hurt) {
+      path(rose[0],2,-5,4,-3,7,-2,9,-4);line(white,4,-4,8,-4);
+      dot(red[3],2,-10);dot(red[3],9,-10);
+    }
+    tile(ink,-7,-9,4,5);tile(gold[2],-7,-9,3,4);
+    tile(gold[4],-7,-10,3,3);tile(black[2],-7,-10,2);
+    tile(gold[3],-7,-10,1);dot(lemon,-7,-11);
+    const x=-7+round(sin(t*1.8));
+    line(gold[4],-7,-5,x,-3);tile(aqua[1],x,-2,1,2);line(ice,x,-3,x,-2);
+  }
+
+  function headOracle(t,wind,hurt) {
+    const s=headAmber;
+    for(const x of [-8,-2,4,10]) {
+      const outer=x===-8||x===10,side=x>0?1:-1,y=outer?-27:-24;
+      poly(s[0],x-3,-17,x-1,y+3,x+side*2,y,x+3,-17);
+      poly(s[3],x-2,-16,x,y+3,x+side*2,y,x+2,-17);
+      line(s[5],x,y+3,x+1,-20);
+      if(!outer)continue;
+      const end=x+side*2,tip=end-round(2*wind+sin(t*4+x*.46)*1.5);
+      poly(red[3],end-3,y,end-4,y-4,tip,y-3,tip+1,y-7,end+3,y-2,end+2,y+1);
+      poly(gold[3],end-2,y,end-2,y-3,end,y-2,tip+1,y-5,end+2,y);
+      line(lemon,end,y,end,y-2);
+    }
+    headProfile(s);
+    tile(s[2],0,-14,11,7);tile(s[4],1,-14,9,6);
+    poly(s[0],-6,-11,-19,-15,-14,-6,-8,-3,-4,-5);
+    poly(s[3],-5,-10,-17,-14,-13,-7,-8,-4,-5,-5);
+    path(s[1],-15,-12,-9,-9,-10,-6,-6,-7);
+    path(s[5],-17,-14,-9,-12,-6,-10);
+    poly(blue[1],-11,-18,-3,-21,11,-20,12,-14,0,-15,-11,-12);
+    poly(blue[3],-10,-17,-3,-20,10,-19,11,-15,0,-16,-10,-13);
+    path(ghost[4],-9,-17,-3,-19,9,-19);
+    for(const x of [-7,3,10]){
+      const y=x<0?-16:-18,r=x===3?3:2;
+      tile(gold[4],x,y,r,r, r);
+      tile(red[2],x,y,r-1,r-1,r-1);dot(rose[5],x,y-1);
+    }
+    poly(ink,-4,-13,1,-14,7,-11,6,-10,0,-11);
+    poly(ink,8,-11,12,-14,12,-12,9,-10);
+    if(!hurt) {
+      path(ink,0,-11,2,-9,4,-8,6,-9);
+      path(lemon,0,-11,2,-10,6,-10);line(gold[4],2,-9,5,-9);
+      line(ink,4,-10,4,-9);line(lemon,9,-10,11,-11);
+    }
+    poly(s[0],-2,-7,3,-6,9,-6,7,-2,4,-2,0,-4);
+    if(!hurt) {
+      poly(white,-1,-7,3,-6,9,-6,7,-3,3,-3);
+      for(const x of [2,4,6])dot(ash[4],x,-5);
+      line(white,3,-3,6,-3);
+      path(s[1],-4,-3,-3,-6,-2,-7);
+    }
+  }
+
+  function headLeoni(t,wind,hurt) {
+    const h=headGraphite,flow=round(5*wind+2*sin(t));
+    poly(h[1],-10,-18,8,-20,13,-13,13,-1,9,-7,-9,4,-16-flow,1,-12-flow,-1,-18-flow,-5);
+    path(h[3],-12,-12,-14-flow,-6,-10-flow,-5,-15-flow,0);
+    headProfile(skin);
+    poly(h[0],-14,-4,-13,-15,-9,-22,-2,-24,4,-22,8,-23,13,-18,14,-10,8,-13,5,-18,2,-14,-4,-13,-3,-6,-7,-9,-7,-4,-10,-8);
+    poly(h[2],-14,-6,-12,-16,-9,-21,-2,-23,4,-22,-2,-18,-7,-9,-7,-15,-10,-11);
+    poly(h[3],-13,-13,-9,-21,-3,-23,2,-22,-5,-19,-8,-16);
+    path(h[4],-11,-16,-7,-21,-4,-22,1,-22);
+    path(h[4],-9,-13,-4,-19,-1,-20);
+    poly(h[3],5,-21,9,-22,12,-18,13,-12,10,-17);
+    path(h[5],7,-21,10,-20,12,-17);
+    // Navy respirator, under the curved sight.
+    poly(ink,-6,-8,7,-11,12,-6,10,0,6,2,-1,-1);
+    poly(blue[2],-4,-7,6,-10,11,-6,7,-4,6,1,1,-1);
+    path(steel[3],-4,-7,3,-8,7,-4,6,0);
+    for(let i=0;i<3;i++)line(ink,0,-6+2*i,4,-4+2*i);
+    rect(ink,-6,-13,20,3);
+    for(const x of [10,2]){
+      tile(ink,x,-10,5,4,2);tile(steel[2],x,-10,4,3,1);
+      tile(hurt?blue[1]:ghost[2],x,-10,3,3,1);
+      if(hurt)continue;
+      poly(ghost[3],x-3,-10,x,-13,x+3,-12,x+2,-10,x-2,-8);
+      line(ice,x-2,-11,x,-13);
+      if(x===10) {
+        const u=x+round(sin(2*t));
+        line(pink[4],u-2,-10,u+2,-10);line(pink[4],u,-12,u,-8);dot(white,u,-10);
+      } else line(red[4],x,-12,x+2,-12);
+    }
+    path(h[2],4,-21,0,-18,-3,-12,-6,-8);
+    path(h[3],4,-21,5,-18,2,-14,-1,-13);
+  }
+
+  function headLily(t,wind,hurt) {
+    const h=headTeal,s=headCitron;
+    const x=-22-round(6*wind+2*sin(t)),y=6-round(11*wind+3*sin(1.3*t));
+    // Curved ponytail and four independent coral feelers.
+    poly(h[0],-6,-16,-14,-20,-20,-17,x-1,y-5,x-4,y,x+5,y-4,x+1,y+3,x+11,y-7,-10,-11);
+    poly(h[2],-9,-16,-14,-19,-19,-16,x,y-5,x-2,y-2,x+6,y-6,x+4,y,x+9,y-7,-11,-13);
+    poly(h[3],-10,-16,-15,-18,-18,-16,x+1,y-6,x+6,y-10,-15,-13);
+    path(h[4],-12,-17,-16,-17,-18,-13,x+2,y-7);
+    tile(gold[4],-10,-15,2,4);
+    for(let j=0;j<4;j++){
+      const v=-17+8*j-round(wind*4+sin(t*2+j)),u=-26-j*2;
+      path(rose[0],-10+j*6,-17,v+5,u+3,v+2,u+1,v-1,u);
+      path(rose[3],-10+j*6,-18,v+5,u+2,v+2,u,v-1,u-1);
+      tile(rose[3],v-1,u,1);dot(rose[5],v-1,u-1);
+    }
+    poly(h[1],-11,-13,-5,-21,8,-19,12,-14,14,3,9,-1,10,6,3,0,-9,4);
+    poly(s[1],-7,-13,7,-16,10,-9,11,-6,8,-1,5,1,-3,-2,-5,3,-7,1);
+    poly(s[5],-5,-13,8,-14,9,-9,10,-6,8,-2,5,0,0,-2,-4,-7);
+    poly(s[3],-5,-9,3,-3,5,0,0,-2,-5,-4);
+    path(h[1],0,-13,4,-14,7,-13);
+    path(h[0],-1,-11,1,-10,6,-11,7,-10);
+    if(!hurt){
+      rect(white,2,-9,5,2);rect(h[0],4,-10,3,3);
+      line(h[3],5,-8,5,-7);dot(white,4,-9);line(h[0],1,-9,3,-8);
+      line(h[0],8,-10,10,-11);dot(h[2],9,-9);
+    }
+    path(h[2],4,hurt?-2:-4,6,-3,8,-3);
+    for(const [u,v] of [[-3,-7],[0,-6],[2,-5],[-2,-4],[0,-3],[-4,0],[-5,-2]])dot(ghost[2],u,v);
+    tile(ghost[2],-2,-6,1);
+    poly(h[1],-9,-1,-12,-11,-10,-18,-4,-23,5,-23,10,-20,13,-15,12,-9,7,-16,1,-12,-4,-10,-5,0,-7,-5);
+    poly(h[3],-10,-5,-11,-13,-9,-18,-4,-22,5,-22,9,-19,11,-14,7,-18,2,-14,-6,-11,-6,-4,-7,-10);
+    poly(h[4],-10,-12,-7,-19,-3,-21,5,-21,0,-17,-7,-14);
+    path(h[5],-8,-17,-4,-20,1,-21);
+    path(h[2],-6,-13,0,-16,5,-20);
+    path(h[4],9,-18,11,-14,12,-10);
+    poly(rose[0],-6,-9,-18,-13,-15,-8,-17,-6,-12,-5,-12,-2,-7,-3);
+    poly(rose[3],-7,-9,-17,-12,-13,-8,-16,-6,-11,-5,-11,-3,-7,-4);
+    line(rose[5],-15,-11,-9,-9);line(rose[1],-12,-7,-8,-6);
+    tile(gold[4],-8,-3,1);dot(lemon,-8,-4);line(gold[3],-8,-2,-8,0);dot(white,-8,0);
+  }
+
+  function headJames(t,hurt) {
+    const h=headGorilla;
+    poly(h[0],-18,3,-13,-8,-17,-7,-12,-18,-7,-24,5,-24,13,-18,15,-10,16,0,9,5,-5,5);
+    poly(h[2],-16,1,-11,-8,-14,-9,-10,-18,-6,-23,4,-23,12,-18,13,-9,9,0,0,4,-7,2,-4,-1);
+    path(h[3],-13,-4,-10,-9,-12,-9,-8,-17);
+    poly(h[0],-13,-13,-14,-21,-8,-25,6,-26,11,-24,14,-19,10,-20,9,-18,7,-20,6,-18,4,-20,3,-18,0,-20,-1,-17,-3,-19,-7,-14);
+    path(h[2],-12,-21,-8,-24,-2,-24,5,-25,10,-23);
+    poly(h[3],-4,-14,-2,-17,3,-17,7,-17,12,-18,14,-13);
+    path(h[0],-3,-16,4,-15,6,-16);
+    tile(h[0],-7,-10,5,6);tile(h[3],-7,-10,4,4);tile(h[1],-6,-10,2,3);
+    tile(gold[3],-8,-6,2);rect(lemon,-9,-7,3,2);dot(gold[1],-8,-6);
+    // Broad grey muzzle, curled lower lip and single tooth.
+    poly(h[0],-3,-6,2,-12,11,-13,17,-8,19,-3,17,3,11,5,1,2,-3,-1);
+    poly(h[3],-2,-6,4,-11,13,-10,18,-5,17,2,11,4,2,1,-2,-2);
+    poly(h[4],-1,-5,5,-10,13,-9,17,-6,18,-3,10,-4,3,-2,1,-1);
+    poly(h[2],5,-8,8,-12,14,-12,17,-9,14,-6,9,-6);
+    tile(ink,10,-8,2,1);tile(ink,15,-8,1);
+    path(ink,3,-2,8,-4,15,-4,18,-2);
+    path(ash[5],4,-2,9,-3,14,-3,16,-2);
+    line(blush[2],7,-2,15,-2);
+    if(!hurt)poly(white,5,-3,7,-1,8,-3);
+    path(h[5],8,1,14,1,16,0);
+    // Visor wraps behind the ears and follows the slope of the brow.
+    rect(ink,-11,-14,12,3);rect(ink,-3,-15,20,8);rect(blue[2],-2,-14,18,6);
+    for(let i=0;i<3;i++) {
+      const y=-13+i*2;
+      line(hurt?h[2]:red[3],-1,y,15,y-1);
+      if(!hurt)line(rose[4],2,y,5,y);
+    }
+  }
+
+  function extraHead(id,t,wind,hurt) {
+    switch(id) {
+      case 'leo':return headRegent(t,hurt);
+      case 'tony':return headDoctor(t,hurt);
+      case 'seer':return headOracle(t,wind,hurt);
+      case 'leoni':return headLeoni(t,wind,hurt);
+      case 'lily':return headLily(t,wind,hurt);
+      case 'james':return headJames(t,hurt);
+    }
+  }
+
+  // Cloth separates into layers around the gait. Ribbons, the fish fins
+  // and the regent's cape lag behind the pelvis as the fighter accelerates.
+  const bodyNavy=ramp('080d25 101838 182959 334484 5e77be a0c6ff');
+  const bodyBrass=ramp('321630 794132 b97a3c e6a94e ffe180 fffaca');
+  const bodyArmor=ramp('0b1426 162437 294352 49706f 80aa9f c3dbcb');
+  const bodySun=ramp('2e152a 532333 813e30 ad643a d79c53 fcd889');
+  const bodyReef=ramp('111338 132f55 116765 1bad92 60f1c7 dffff1');
+  const bodyCoat=ramp('100e2c 42345d 6f6a94 adb1d7 e1eafe fffffe');
+
+  function extraEquipment(id,cx,cy,hx,hy,t,wind,holster) {
+    at(cx,cy);
+    const sway=round(3*sin(t)),drag=round(8*wind);
+    if(id==='leo') {
+      // The lining of the mantle stays behind the legs.
+      const n=bodyNavy,g=bodyBrass;
+      const x=hx-cx-33-drag,y=min(-cy-4,hy-cy+26-drag+sway);
+      poly(ink,-4,-6,-16,0,x+10,y-17,x-6,y-4,x,y,7,y-8,10,5);
+      poly(n[2],-5,-5,-15,0,x+11,y-16,x-4,y-4,x,y-1,6,y-9,9,5);
+      poly(n[3],-6,-4,x+3,y-3,5,y-10,8,8);
+      poly(n[1],-7,5,-16,y-11,x+8,y-4);
+      path(g[3],x-2,y-4,x+1,y-2,2,y-9);
+      path(g[5],x+2,y-3,x+9,y-5);
+    } else if(id==='tony') {
+      // Twin injection cells on his lower back.
+      at(hx-10,hy-8);
+      tile(ink,0,0,5,6,2);rect(steel[2],-4,-5,7,9);
+      for(const x of [-4,0]){
+        rect(steel[4],x,-7,3,3);rect(silver[5],x,-6,1,2);
+        rect(red[2],x,-4,3,6);rect(red[4],x,-3,1,4);
+        rect(steel[3],x,2,3,2);
+      }
+    } else if(id==='seer') {
+      // Twin silk ties from the sapphire circlet.
+      const x=-33-drag,y=5+sway-drag;
+      poly(ink,1,-10,-13,-10,x+6,y-10,x-3,y-1,x+11,y-5,-8,-3,0,-6);
+      poly(blue[2],0,-9,-12,-9,x+6,y-9,x,y-3,x+11,y-6,-8,-4);
+      path(blue[4],-8,-9,x+7,y-8,x+3,y-6);
+      path(red[3],x+3,y-4,x+10,y-5);
+      poly(ink,-5,-7,-17,4,x,y+4,x+10,y+9,-10,5,1,-6);
+      poly(blue[3],-4,-7,-16,5,x+3,y+4,x+10,y+8,-11,4);
+      line(blue[5],x+7,y+5,-17,5);
+    } else if(id==='leoni') {
+      // Radio comms pack, whip aerial and paired cloth ties.
+      const m=bodyArmor;
+      at(cx-13,cy+7);
+      path(ink,-4,-5,-8,-19,-8,-21);rect(ghost[4],-9,-22,2,2);
+      tile(ink,0,0,6,10,2);tile(m[2],0,0,5,9,2);
+      rect(m[1],-4,-4,7,8);rect(m[4],-4,-8,6,2);
+      for(let i=0;i<3;i++)rect(m[3],-4,-3+i*2,4,1);
+      rect(ghost[3],-5,6,4,1);
+      at(cx,cy);
+      const x=-33-drag,y=7+sway-drag;
+      poly(ink,-3,-5,-15,-6,x,y-6,x+5,y-2,x-2,y,-2,0);
+      poly(m[3],-7,-4,-15,-5,x+4,y-5,x+9,y-2,x+4,y-1,-5,-1);
+      path(m[4],-15,-5,x+4,y-5);
+      path(ghost[3],x+7,y-3,-15,-3);
+    } else if(id==='lily') {
+      const m=bodyReef;
+      // Split coral fletchings and an ivory-rimmed conch quiver.
+      for(let i=0;i<3;i++){
+        const x=-26+i*4, y=-7-i*3;
+        line(m[1],-2,16,x,y);line(m[4],-1,16,x+1,y);
+        poly(red[1],x-3,y-5,x+2,y-3,x+5,y+4,x+1,y+3);
+        path(red[4],x-2,y-4,x+1,y-1,x+5,y+4);
+        line(ivory[4],x+3,y+2,x+3,y-2);
+      }
+      span(m[0],-16,0,-3,17,6,3);
+      span(m[2],-16,1,-4,16,5,2);
+      line(bodyBrass[4],-21,2,-12,-5);
+      line(m[4],-19,4,-10,-3);
+    } else if(id==='james') {
+      // Broad standing collar edged in gold.
+      poly(ink,-12,5,-20,-8,-6,-5,8,-6,17,-8,14,6);
+      poly(bodySun[2],-13,3,-18,-7,-6,-4,11,-5,15,-6,13,4);
+      line(bodySun[5],-18,-7,-9,-5);
+    }
+  }
+
+  function extraTails(id,rig,hx,hy,cx,cy,t,wind,front) {
+    at(hx,hy);
+    const drag=round(9*wind),sway=round(2*sin(t*1.2));
+    const x=-27-drag+sway,y=min(-hy-5,25-drag+round(2*cos(t)));
+    if(id==='leo'&&front) {
+      const n=bodyNavy,g=bodyBrass;
+      const a=cx-hx-10,b=cy-hy;
+      poly(ink,a+3,b-5,a-6,b-2,x+9,y-14,x-12,y-6,x+1,y+3,x+17,y-3,-5,3);
+      poly(n[1],a+2,b-4,a-5,b-2,x+10,y-13,x-10,y-6,x+1,y+2,x+16,y-4,-5,1);
+      poly(n[2],a,b-3,a-4,b-2,x+11,y-13,x-7,y-6,x+3,y-4,-9,-1);
+      poly(n[3],a-3,b-2,x+12,y-14,x-6,y-6,x+5,y-7);
+      path(n[4],a-4,b-2,x+10,y-13,x-8,y-6);
+      path(g[3],x-10,y-6,x+1,y+2,x+15,y-4);
+      path(g[4],x-7,y-6,x+1,y,x+10,y-4);
+      line(g[5],x+1,y,x+5,y-2);
+      // Paired gold braid running down the back of the cape.
+      line(g[2],a-2,b+3,x+1,y-9);
+      line(g[4],a-3,b+2,x,y-9);
+      poly(n[1],-9,-6,8,-4,12,5,5,4,2,8,-10,7);
+      path(n[3],-9,5,1,6,4,2,10,4);
+    }
+    if(id==='tony'){
+      const m=bodyCoat;
+      if(!front) {
+        poly(ink,-7,-8,7,-6,15,y-3,5,y-5,-3,7,-16,y-3);
+        poly(m[2],-6,-7,6,-5,14,y-4,6,y-6,-3,5,-15,y-5);
+        poly(m[3],6,-4,14,y-5,9,y-7,4,2);
+        return;
+      }
+      poly(ink,-7,-10,7,-5,11,11,5,15,1,8,-6,14,x+1,y+3,x+6,y-7);
+      poly(m[3],-7,-8,6,-5,10,11,5,13,1,6,-7,14,x+2,y+1,x+7,y-6);
+      poly(m[5],-7,-8,-1,-4,-11,10,x+12,y-4,x+2,y+1,x+7,y-6);
+      poly(m[4],0,-7,7,-5,10,11,4,8,2,1,-11,13);
+      poly(m[2],-6,-2,-5,4,-15,12);
+      path(m[1],2,0,-4,9,-11,15,x+3,y+1);
+      line(m[5],5,0,9,11);
+      path(red[2],x+5,y-1,-12,14,-7,9);
+      rect(red[3],-10,2,5,2);rect(red[3],-9,1,2,5);
+      line(m[1],0,2,-6,10);
+    }
+    if(id==='seer'){
+      const m=black;
+      if(!front) {
+        poly(ink,-10,-6,10,-8,14,y,3,y-4,-7,y-2,x-1,y-1);
+        poly(m[1],-9,-5,9,-7,13,y-2,2,y-6,-8,y-4,x,y-2);
+        path(flame[1],x+2,y-2,0,y-5,12,y-2);
+        return;
+      }
+      poly(ink,-9,-7,x+7,y-13,x-6,y,x+5,y-2,x+4,y+3,-6,y-3,4,4,9,8,10,2,8,-7);
+      poly(m[2],-8,-6,x+8,y-12,x-4,y-1,x+8,y-3,x+6,y+2,-6,y-4,4,2,8,6,8,-5);
+      poly(m[1],-6,-3,x+9,y-7,x+4,y-3,-10,y-9,0,4);
+      path(flame[2],x-3,y-2,x+9,y-4,x+8,y+1,-7,y-4,-3,9);
+      path(flame[4],x+11,y-1,x+18,y-4,x+16,y-2,-9,y-4);
+      path(m[3],-8,-5,x+8,y-12,x-3,y-2);
+      poly(blue[2],0,-3,6,-4,2,9,3,17,-3,12,-2,5);
+      line(blue[4],-1,2,-2,10);line(gold[3],-2,10,2,13);
+    }
+    if(id==='leoni'&&front) {
+      // Flared faulds and a thigh-mounted backup power cell.
+      const m=bodyArmor;
+      for(const s of [-1,1]){
+        poly(ink,5*s,-6,9*s,-7,15*s,3,14*s,9,6*s,6);
+        poly(m[2],6*s,-5,9*s,-5,14*s,3,13*s,7,7*s,5);
+        line(m[4],9*s,-3,13*s,4);
+      }
+      tile(ink,-9,4,4,6,2);rect(m[2],-12,0,6,8);
+      rect(ghost[2],-11,1,2,5);rect(ghost[4],-11,2,1,3);
+    }
+    if(id==='lily'){
+      const m=bodyReef;
+      // Frilled fins fan in two layers, with ribs set in the membrane.
+      if(!front) {
+        const u=x-8,v=y-3;
+        poly(m[0],-4,-10,u+9,v-17,u-4,v-17,u+2,v-10,u-7,v-5,u+4,v-4,u+2,v+3,2,3);
+        poly(m[2],-4,-9,u+9,v-16,u-2,v-16,u+4,v-9,u-4,v-6,u+6,v-5,u+4,v+1,0,2);
+        poly(m[3],-8,-6,u+1,v-15,u+9,v-9,u,v-6,u+10,v-7,u+4,v+1);
+        for(const [px,py] of [[u-2,v-16],[u-5,v-6],[u+3,v+1]])line(m[4],-5,-5,px,py);
+        path(coral[3],u-3,v-17,u+9,v-17,u+15,v-15);
+        return;
+      }
+      poly(m[0],-8,-7,7,-6,13,6,4,5,0,12,-8,7,x+8,y-5,-14,5);
+      poly(m[3],-7,-6,6,-5,11,5,3,3,0,10,-8,6,x+10,y-7,-13,5);
+      poly(m[2],-3,-3,3,2,-1,9,-4,5,-8,5,x+11,y-8,-10,3);
+      path(m[4],-8,-3,-11,6,x+10,y-6);
+      path(bodyBrass[4],-12,5,-9,2,0,9,4,3,11,5);
+      path(m[5],-9,2,-6,4,-4,3);
+      poly(red[2],-6,-4,-10,5,x+13,y-15,-8,2);
+      line(coral[4],-5,-3,-10,4);
+    }
+    if(id==='james'&&front){
+      const s=bodySun;
+      poly(ink,-12,-9,12,-9,15,5,6,4,2,7,-15,5);
+      poly(s[2],-11,-8,11,-8,13,4,6,3,2,6,-14,4);
+      path(s[3],-12,3,-5,3,-2,4,2,4,5,2,12,3);
+    }
+  }
+
+  // Deform the fitted panels between the clavicle and waist. Keep the
+  // fastenings and insignia on the pixel grid as the torso leans.
+  function extraTorso(id,rig,hx,hy,cx,cy) {
+    at(0,0);
+    const w=rig.width+2,h=id==='james'?12:id==='lily'?7:8;
+    const m=id==='leo'?bodyNavy:id==='tony'?bodyCoat:id==='seer'?black:
+            id==='leoni'?bodyArmor:id==='lily'?bodyReef:bodySun;
+    const g=bodyBrass;
+    function point(x,y) {
+      const v=clamp(y/20);
+      return [round(x+mix(cx,hx,v)),round(mix(cy,hy,v)+(y<0?y:y>20?y-20:0))];
+    }
+    function panel(color,...points) {
+      for(let i=0;i<points.length;i+=2)[points[i],points[i+1]]=point(points[i],points[i+1]);
+      poly(color,...points);
+    }
+    function seam(color,...points) {
+      for(let i=0;i<points.length;i+=2)[points[i],points[i+1]]=point(points[i],points[i+1]);
+      path(color,...points);
+    }
+    function button(color,x,y,r=1) {tile(color,...point(x,y),r)}
+    panel(ink,-w,-1,-4,-4,6,-3,w,0,w+1,7,h+1,16,h+2,21,-h-2,21,-h-1,15,-w-1,6);
+    panel(m[1],1-w,0,-4,-3,6,-2,w-1,0,w,7,h,16,h+1,20,-h-1,20,-h,15,-w,6);
+    panel(m[2],1-w,0,-3,-2,w-1,0,w,7,h-1,17,-h+3,17,-w+4,6);
+    panel(m[3],-3,1,6,-1,w-1,1,w,6,6,9,-3,7);
+    panel(m[3],8,9,h-1,16,3,15,-1,11);
+    if(id==='leo') {
+      // Double-breasted naval dress, satin necktie and aiguillette.
+      panel(bodyCoat[3],-4,0,8,-2,5,12);
+      panel(white,-2,1,7,0,4,8);
+      panel(steel[2],1,1,6,1,5,3,6,10,4,12,3,5);
+      panel(ghost[3],3,2,5,2,4,4,5,10,4,9);
+      seam(ice,3,2,4,2);
+      panel(m[1],-w,-3,-6,-4,5,12,-6,7,-4,3,-10,5);
+      panel(m[3],-10,-3,-5,-2,3,10,-5,6,-3,2,-9,4);
+      seam(g[3],-11,-2,-7,-2,-4,1,-9,4,-5,4,-6,7,5,13);
+      seam(g[4],-6,6,5,12,10,3,10,0);
+      seam(g[5],7,8,9,4);
+      seam(g[2],-10,5,-5,10,0,8);
+      seam(g[4],-10,6,-6,12,-3,11,0,8);
+      button(g[5],-1,7,2);button(teal[2],-1,7);
+      for(const x of [2,6])button(silver[4],x,14);
+    } else if(id==='tony') {
+      // Splayed ivory collar, crystal sternum implant, lab ID tag.
+      panel(m[4],1-w,1,-3,-2,w-1,0,w-1,9,6,16,-3,16,-8,9);
+      panel(m[5],0,2,7,0,w-1,3,7,13,4,15);
+      panel(ink,-3,0,8,-2,3,11);
+      panel(pale[3],-1,-1,7,-2,3,6);
+      seam(m[2],-7,-3,-2,5,-6,5,2,13,3,16);
+      seam(m[2],10,-4,8,2,9,4,4,13);
+      panel(m[5],-10,-6,-4,-4,1,7,-4,3,-9,5);
+      panel(m[5],11,-4,6,0,4,7,8,3,10,4);
+      seam(m[3],-10,-5,-4,-3,1,7);
+      button(red[2],3,7);button(ink,3,12,0);
+      panel(steel[1],5,6,10,6,9,11,5,11);
+      panel(white,5,7,10,7,9,10,5,10);
+      seam(red[3],5,7,9,7);
+      button(ink,6,8,0);
+      seam(steel[2],8,9,9,9);
+    } else if(id==='seer') {
+      panel(m[1],-8,-2,9,0,6,16,-3,17);
+      panel(flame[1],-7,-4,10,-3,4,9);
+      panel(coral[2],-5,-4,8,-3,5,6);
+      panel(coral[3],0,-2,8,-2,5,5);
+      seam(g[2],-4,-1,1,5,4,6,10,1);
+      seam(g[5],-2,1,2,5,4,5,9,1);
+      // A yellow eye inside a gold square suspended on one point.
+      button(ink,4,7,3);button(g[4],4,7,2);
+      button(flame[2],4,7);
+      seam(ink,4,6,4,8);
+      seam(teal[2],4,11,4,15);
+      button(aqua[4],4,12,0);
+      panel(blue[1],7,6,11,5,10,8,7,9);
+      seam(aqua[3],8,7,10,6);
+      seam(flame[2],-8,-1,-5,5,-5,12);
+    } else if(id==='leoni') {
+      // Matte overlapping ceramic plates and a transmission light.
+      panel(m[1],-9,-2,8,-2,12,3,9,9,2,12,-8,8);
+      panel(m[3],-7,0,1,1,3,8,-6,6);
+      panel(m[3],3,1,9,-1,11,3,8,7,4,8);
+      seam(m[4],-6,1,1,2,2,5);
+      seam(m[5],4,1,9,0);
+      seam(m[2],-5,11,2,14,9,10);
+      seam(m[4],-6,10,2,12,8,10);
+      panel(m[0],-7,-3,-3,0,-2,17,-5,17);
+      seam(m[4],-6,-2,-4,13);
+      for(const y of [2,6,10])button(red[3],-4,y,0);
+      button(ink,6,5,2);button(ghost[3],6,5);
+      seam(ice,5,5,7,5);
+      panel(m[1],-12,-7,-3,-3,8,-2,7,4,-5,1);
+      seam(m[3],-11,-6,-4,-2,3,1);
+    } else if(id==='lily') {
+      // Scaled cuirass with a narrow coral gorget and pearl clasp.
+      panel(m[2],-6,0,9,0,11,6,5,15,-6,14);
+      panel(m[3],-4,2,9,2,10,6,6,10,0,6);
+      panel(m[4],3,3,8,2,10,5,5,6);
+      panel(m[1],-9,-2,-4,-4,8,-4,9,0,4,6,-3,2);
+      seam(m[4],-8,-2,-3,1,4,5,9,0);
+      seam(coral[2],-8,-3,-2,0,4,4,9,-1);
+      seam(coral[4],-6,-3,-2,-1,3,3);
+      for(let j=0;j<3;j++) {
+        const y=6+j*3,x=4-j%2;
+        seam(m[1],-7,y-2,-2,y+1,x,y-1,x+2,y+1,9,y-1);
+        seam(m[j?3:4],x-3,y-1,x,y-2,x+2,y,8,y-2);
+      }
+      button(g[3],4,5,2);button(ice,4,5);
+    } else {
+      // Parade uniform, crescent piping and embroidered solar badge.
+      panel(m[4],-13,0,-4,0,-7,4,-15,3);
+      panel(m[4],7,1,14,0,16,3,11,3);
+      panel(ash[0],-7,-4,11,-2,7,6,2,12,-7,2);
+      panel(ash[2],-4,-2,10,-2,7,4,3,7,-3,2);
+      panel(m[4],-10,-4,-6,-3,3,8,-7,5,-8,1);
+      panel(m[4],12,-4,7,3,3,8,11,5);
+      seam(m[1],3,7,2,16);
+      seam(m[4],4,8,3,15);
+      seam(ink,-6,0,3,4,10,0);
+      seam(g[4],3,3,3,7);
+      seam(g[5],1,4,5,4);
+      const u=9,v=8;
+      seam(g[2],u-3,v-3,u+3,v+3);
+      seam(g[3],u+3,v-3,u-3,v+3);
+      seam(g[4],u-4,v,u+4,v);
+      seam(g[4],u,v-4,u,v+4);
+      button(g[4],u,v,2);button(g[5],u,v);
+      button(m[2],u,v,0);
+    }
+    // Waist seam and buckle are anchored to the pelvic pivot.
+    at(hx,hy);
+    const band=id==='leo'?umber:id==='seer'?blue:id==='lily'?bodyReef:steel;
+    rect(ink,-h-1,-5,h*2+3,5);
+    rect(band[1],-h,-4,h*2+1,3);
+    rect(band[3],-h,-4,h*2+1,1);
+    if(id==='tony') {
+      tile(m[2],-6,-3,4,3,1);rect(m[4],-9,-5,6,4);
+      rect(red[2],-8,-4,4,2);
+      tile(steel[2],3,-3,3,2);rect(red[3],2,-4,3,2);
+    } else if(id==='lily'){
+      path(g[4],-7,-5,2,-1,8,-4);
+      tile(m[0],2,-2,2);tile(coral[3],2,-2,1);dot(white,2,-3);
+    } else {
+      const metal=id==='leo'||id==='james'||id==='seer'?g:steel;
+      rect(metal[3],1,-5,6,5);rect(metal[0],2,-4,4,3);rect(metal[5],2,-5,3,1);
+      rect(rig.glow[3],3,-3,2,1);
+      if(id==='leo'){
+        path(umber[1],-9,-2,-5,0,7,4);
+        line(umber[3],-7,-2,8,3);
+        tile(metal[4],-3,0,1);
+      } else if(id==='leoni'||id==='james'){
+        tile(ink,-7,-2,4,4,1);rect(m[1],-10,-5,7,6);
+        rect(m[3],-10,-5,7,2);rect(steel[4],-8,-4,2,2);
+      }
+    }
+  }
+
+  function extraShoulder(id,sx,sy) {
+    at(sx,sy);
+    const g=bodyBrass;
+    if(id==='leo') {
+      // Lion epaulette: bronze mane above a row of gold bullion fringe.
+      tile(ink,-2,-4,6,5,3);
+      tile(g[2],-2,-4,5,4,3);
+      path(g[5],-6,-5,-4,-8,0,-8,2,-6);
+      path(g[3],-7,-4,-5,-6,-4,-4,-6,-1);
+      poly(g[4],-4,-6,-3,-8,0,-6,3,-7,3,-4,5,-3,4,-2,1,-2,0,0,-3,-2);
+      line(g[1],-2,-6,1,-5);dot(ink,1,-5);
+      rect(g[0],4,-4,2,1);rect(g[5],2,-3,2,1);
+      line(g[5],-4,-5,-5,-2);
+      poly(ink,-9,1,3,-2,5,1,-8,6);
+      for(let i=0;i<5;i++){
+        const x=-8+i*2,y=2-round(i*.5);
+        rect(g[2],x,y,2,4);rect(g[4],x,y,1,4);
+      }
+      line(g[3],-9,2,3,-1);line(g[5],-9,1,3,-2);
+    } else if(id==='james'){
+      poly(ink,-10,-5,5,-9,7,-6,-7,-1);
+      poly(g[3],-9,-4,4,-8,6,-6,-7,-2);
+      line(g[5],-9,-4,4,-8);
+      line(g[5],-4,-5,-3,-3);
+      line(g[5],-2,-6,-1,-4);
+      tile(g[1],3,-7,1);dot(g[4],3,-7);
+    }
+  }
+
+  const moss=ramp('071427 142632 2b473f 57766a 8faa84 e2eee1');
+  const officer=ramp('0d0a24 1e1d41 27386b 4465a4 8aa3cc c6e5ff');
+  // Differentiate footwear and joint silhouettes on both sides of a crossing stride.
+  function recruitLeg(id,rig,back,hx,hy,kx,ky,fx,fy) {
+    const ape=id==='james',reef=id==='lily',spy=id==='leoni',royal=id==='leo';
+    const trousers=ape?umber:reef?headCitron:spy?moss:royal?officer:black;
+    const boot=ape?headGorilla:reef?teal:spy?moss:black;
+    const g=rig.glow,k=back?0:1,w=rig.thigh,r=rig.shin;
+    at(0,0);
+    limb(hx,hy,kx,ky,w+1,w-1,trousers,back,spy);
+    if(!back&&(royal||spy||reef)) {
+      const d=hypot(kx-hx,ky-hy),thigh=axis(hx,hy,kx,ky);
+      thigh(royal?gold[3]:reef?teal[3]:black[1],5,1-w,d-2,2-w,d-3,4-w,5,3-w);
+      if(reef) {
+        tile(blue[2],kx-2,ky-5,1);dot(turquoise[2],round(kx),round(ky-7));
+      }
+    }
+    limb(kx,ky,fx,fy,r,r-2,boot,back,spy||royal);
+    const d=hypot(kx-fx,ky-fy),sock=axis(kx,ky,fx,fy);
+    sock(g[k+1],2,-r,5,-r,7,r,4,r);
+    sock(g[k+3],2,-r,3,-r,5,r-1,4,r-1);
+    sock(boot[k+3],6,1-r,d-1,3-r,d-4,5-r,6,3-r);
+    if(reef) {
+      sock(coral[2],3,3,0,9,6,6,5,10,11,3);
+      sock(coral[4],2,6,5,4,6,5);
+    }
+    if(spy||royal) {
+      tile(ink,kx+2,ky,r-1,r,2);
+      tile(steel[k+1],kx+2,ky,r-2,r-1,2);
+      line(g[k+3],kx,ky-1,kx+4,ky-2);
+    }
+    at(fx,fy);
+    const toe=ape?13:back?7:10;
+    poly(ink,-r,-2,3,-4,5,-1,toe+1,1,toe+1,5,-r,5);
+    poly(boot[k+1],1-r,-2,3,-3,4,0,toe,2,toe,4,1-r,4);
+    poly(boot[k+2],1,-3,5,0,toe,2,4,2,0,0);
+    path(boot[k+3],1,-3,4,-1,toe-1,1);
+    line(black[1],2-r,4,toe,4);
+    if(ape)for(let i=0;i<3;i++) {
+      tile(ink,toe-4*i,2,2,2,1);tile(boot[k+2],toe-4*i,2,1,1,0);
+      line(boot[k+3],toe-4*i,1,toe-4*i+1,1);
+    }
+    else if(reef||spy)line(g[k+2],3,3,toe,3);
+    else rect(g[k+2],2-r,-1,3,2);
+  }
+
+  function recruitArm(id,rig,sx,sy,ex,ey,x,y,far,cast,flash) {
+    at(0,0);
+    const ape=id==='james',reef=id==='lily',spy=id==='leoni',royal=id==='leo',seer=id==='seer',doctor=id==='tony';
+    const cloth=ape?umber:royal?officer:spy?moss:reef?headCitron:rig.shirt;
+    const skinTone=ape?headGorilla:reef?headCitron:royal?(far?steel:sand):seer?headAmber:doctor?pearl:black;
+    const glove=spy?moss:doctor?red:skinTone;
+    const k=far?0:1,r=rig.arm, g=rig.glow;
+    const d=hypot(ex-sx,ey-sy),n=hypot(x-ex,y-ey);
+    const sleeve=axis(sx,sy,ex,ey),cuff=axis(ex,ey,x,y);
+    limb(sx,sy,ex,ey,r+1,r-1,cloth,far,spy||doctor);
+    if(ape) {
+      sleeve(silver[k+2],4,-r,10,1-r,14,r,8,r);
+      sleeve(silver[k+4],5,-r,8,-r,12,r,9,r);
+      sleeve(steel[2],8,-r,9,-r,13,r,12,r);
+    } else if(!reef) {
+      sleeve(seer?teal[3]:g[2],d-6,-r,d-4,1-r,d-2,r,d-4,r);
+      sleeve(seer?teal[5]:g[4],d-6,-r,d-5,1-r,d-3,r,d-4,r);
+    }
+    limb(ex,ey,x,y,ape?r+1:r,r-1,skinTone,far,spy||royal&&far);
+    if(royal||doctor||spy||seer) {
+      cuff(glove[k+1],n-9,-r,n-1,1-r,n+1,r-1,n-7,r);
+      cuff(glove[k+2],n-8,1-r,n,2-r,n,0,n-7,1);
+      cuff(g[3],n-9,-r,n-8,-r,n-6,r,n-7,r);
+      if(spy||doctor) {
+        const mx=mix(ex,x,.6),my=mix(ey,y,.6);
+        tile(ink,mx,my,4,3);tile(steel[2],mx,my,3,2);
+        if(spy) {rect(ghost[3],mx-2,my-1,5,3);line(ice,mx-1,my,mx+1,my);}
+        else {rect(white,mx-2,my,5,1);rect(white,mx,my-2,1,5);}
+      }
+    } else if(reef) {
+      cuff(coral[2],n-4,-r,n-2,1-r,n,r,n-2,r);
+      for(let j=0;j<3;j++)tile(teal[k+1],mix(ex,x,j*.24),mix(ey,y,j*.24),1);
+    }
+    if(!far&&(ape||royal))extraShoulder(id,sx,sy);
+    at(x,y);
+    const w=ape?10:r;
+    tile(ink,0,0,w,w,ape?4:2);tile(glove[k+1],0,0,w-1,w-1);
+    poly(glove[k+2],1-w,0,3-w,1-w,w-2,1-w,w-1,0,2,2);
+    if(cast&&!ape) {
+      for(let i=-1;i<=1;i++) {
+        line(ink,1,i*2,w+4,i*5);line(glove[k+3],1,i*2-1,w+3,i*5-1);
+      }
+    } else {
+      for(let j=-1;j<=1;j++) {
+        const b=j*round(w*.55);
+        line(ink,2,b+1,w-1,b+1);
+        line(reef?coral[3]:glove[k+3],1,b-1,w-2,b-1);
+      }
+    }
+    if(ape) {
+      tile(headGorilla[k+2],-3,-4,4,4,2);
+      path(headGorilla[k+3],-6,-4,-4,-7,0,-6,1,-4);
+      if(flash>.25)path(g[4],-6,-9,6,-9,10,-5,10,4,6,8);
+    }
+  }
+
+  function regentRifle(x,y,angle,t,fire,ammo,capacity,reload) {
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle));
+    const shift=reload?round(9*abs(sin(reload*.09))):0;
+    // Skeleton stock, receiver, barrel and stepped muzzle.
+    a(ink,-17,-6,8,-6,21,-5,22,-3,32,-3,32,2,17,2,14,5,0,4,-3,1,-11,1,-16,5);
+    a(steel[2],-16,-5,-4,-5,-4,-2,-13,0,-16,3);
+    a(steel[1],-4,-6,16,-6,20,-3,16,3,1,3,-4,0);
+    a(steel[3],-4,-6,17,-6,19,-4,-4,-4);
+    a(steel[4],-4,-6,13,-6,13,-5,-4,-5);
+    a(steel[3],18,-2,31,-2,31,0,18,0);
+    a(ink,28,-4,33,-4,33,2,28,2);
+    a(gold[3],29,-3,30,-3,30,1,29,1);
+    a(ink,-1,-7,1,-10,9,-10,11,-6);
+    a(steel[3],1,-9,8,-9,8,-8,1,-8);
+    a(gold[4],7,-9,9,-9,9,-7,7,-7);
+    const lights=capacity?Math.ceil(ammo*6/capacity):6;
+    for(let j=0;j<6;j++) {
+      const l=1+j*3;
+      a(j<lights?gold[3]:steel[2],l,-3,l+1,-3,l+1,-1,l,-1);
+    }
+    a(ink,4,3+shift,11,3+shift,16,11+shift,8,12+shift);
+    a(steel[2],5,3+shift,10,3+shift,14,10+shift,9,11+shift);
+    a(gold[3],9,9+shift,13,8+shift,14,10+shift,10,11+shift);
+    if(fire) {
+      const r=round(12+5*cos(t*2));
+      a(flame[3],33,-3,42,-10,40,-4,33+r,-1,40,1,42,6,33,1);
+      a(lemon,33,-2,45,-1,33,0);
+      a(gold[4],-4,-13,-1,-15,0,-13,-3,-11);
+    }
+  }
+
+  function stealthKnife(x,y,angle,flash,t) {
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle));
+    a(ink,-7,-2,8,-2,8,3,-7,3);
+    a(steel[3],-6,-1,7,-1,7,1,-6,1);
+    a(ink,3,-7,8,-6,7,5,3,7);
+    a(moss[4],4,-6,6,-5,6,4,4,5);
+    a(blue[2],6,-4,20,-3,28,0,17,4,6,3);
+    a(ghost[3],7,-3,18,-2,27,0,18,3,7,2);
+    a(ghost[5],7,-3,18,-2,26,0,17,0,8,-1);
+    a(ghost[2],8,0,19,0,16,2,8,2);
+    if(flash>.4) {
+      const h=round(5+2*sin(t));
+      a(ice,16,0,19,-h,19,-1,25,0,20,1,18,h,18,1);
+    }
+  }
+
+  function focusPalm(id,x,y,t,power) {
+    at(x,y);
+    const r=round(4+power*4);
+    if(id==='tony') {
+      for(let i=0;i<3;i++) {
+        const q=i*PI*2/3+t;
+        const u=cos(q),v=sin(q),w=5*sin(3*t+i);
+        path(rose[3],0,0,r*u-v*w,r*v+u*w,(r+3)*u,(r+3)*v,(r+6)*u+v*w,(r+6)*v-u*w);
+        line(white,r*u-v*w,r*v+u*w,(r+3)*u,(r+3)*v);
+      }
+      tile(rose[2],0,0,r);tile(rose[4],0,0,r-2);
+      rect(white,-1,1-r,2,2*r-2);rect(white,1-r,-1,2*r-2,2);
+    } else {
+      for(let i=-1;i<=1;i++) {
+        const h=round(r*(1.6+.65*cos(t*4+i*1.9)));
+        poly(flame[2],-r,r,i*r*.65,-h,i*r+3,-5,r,r);
+      }
+      tile(flame[3],0,0,r);tile(gold[4],0,1,r-1,r-2);
+      path(white,1-r,0,0,-3,r-1,0,0,3,1-r,0);
+      line(flame[0],0,-2,0,2);
+    }
+  }
+
   function commandLeg(back,hx,hy,kx,ky,fx,fy) {
     at(0,0);
     const p=pearl, a=amethyst, k=back?0:1;
@@ -178,6 +959,7 @@
 
   function leg(id,rig,back,hx,hy,kx,ky,fx,fy,kick) {
     const joint = back ? -4 : 4;
+    if(rig.recruit)return recruitLeg(id,rig,back,hx+joint,hy,kx,ky,fx,fy);
     if(id==='sample')return commandLeg(back,hx+joint,hy,kx,ky,fx,fy);
     const w=rig.thigh, r=rig.shin, tech=id==='river';
     const pal=id==='scarlett7'?pale:id==='pan'||tech?steel:rig.shirt;
@@ -375,6 +1157,7 @@
     }
   }
   function face(id,t,wind,hurt) {
+    if(rigs[id].recruit)return extraHead(id,t,wind,hurt);
     if(id==='sample') return commander(t,wind,hurt);
     if(id==='pan') return doberman(hurt);
     if(id==='river') return soldier(hurt);
@@ -464,6 +1247,7 @@
   // Character silhouettes: hardware rides the shoulders, while ribbons and
   // braids have a slower clock and respond to the acceleration of the pose.
   function equipment(id,cx,cy,hx,hy,t,wind,holster) {
+    if(rigs[id].recruit)return extraEquipment(id,cx,cy,hx,hy,t,wind,holster);
     at(cx,cy);
     const trail=round(9*wind), lift=round(5*wind+3*sin(t*1.5));
     if(id==='pan') {
@@ -635,6 +1419,7 @@
   }
 
   function tails(id,rig,hx,hy,cx,cy,t,wind,front) {
+    if(rig.recruit)return extraTails(id,rig,hx,hy,cx,cy,t,wind,front);
     if(id==='sample')return commandCoat(hx,hy,t,wind,front);
     const scar=id==='scarlett7', short=id==='pan'||id==='lee'||id==='nikolaos';
     if(id==='river') return;
@@ -684,6 +1469,7 @@
   }
 
   function torso(id,rig,hx,hy,cx,cy) {
+    if(rig.recruit)return extraTorso(id,rig,hx,hy,cx,cy);
     if(id==='sample')return commandUniform(hx,hy,cx,cy);
     const {shirt:p,width:w,glow:g}=rig;
     const scar=id==='scarlett7', uniform=id==='lee', zoe=id==='zoe';
@@ -792,6 +1578,7 @@
   }
 
   function armSegment(id,rig,sx,sy,ex,ey,x,y,far,cast,glint) {
+    if(rig.recruit)return recruitArm(id,rig,sx,sy,ex,ey,x,y,far,cast,glint);
     if(id==='sample')return commandSleeve(sx,sy,ex,ey,x,y,far,cast);
     const mech=id==='river'&&!far, grace=id==='scarlett7';
     const p=id==='river'?(mech?silver:pale):grace?pale:rig.shirt;
@@ -914,6 +1701,7 @@
   }
 
   function saber(id,x,y,angle,charge,t) {
+    if(id==='leoni')return stealthKnife(x,y,angle,charge,t);
     at(x,y);
     const curved=id==='x';
     const length=curved?26:35;
@@ -1013,6 +1801,7 @@
     }
   }
   function firearm(id,x,y,angle,t,fire,ammo,capacity,reload) {
+    if(id==='leo')return regentRifle(x,y,angle,t,fire,ammo,capacity,reload);
     at(x,y);
     if(id==='sample') return sidearm(x,y,angle,t,fire,ammo,capacity,reload);
     const pan=id==='pan', tb=id==='nikolaos';
@@ -1060,32 +1849,41 @@
   function aimPoint(x,y,rad) {
     return [x*cos(rad)-(y+42)*sin(rad),-42+x*sin(rad)+(y+42)*cos(rad)];
   }
-  function energyBow(x,y,angle,t,pull,released) {
+  function energyBow(x,y,angle,t,pull,released,reef=false) {
+    const light=reef?willow:ghost;
     at(x,y);
     const a=axis(0,0,cos(angle),sin(angle));
     const back=round(6+21*pull);
     for(const f of [-1,1]) {
       a(ink,-8,f*27,-6,f*16,3,f*8,3,0,9,0,9,f*12);
       a(steel[2],-8,f*26,-4,f*16,4,f*8,4,0,8,0,8,f*12);
-      a(ghost[3],-8,f*26,-3,f*15,8,f*6,8,f*13,1,f*18);
-      a(ghost[5],-7,f*25,7,f*10,7,f*13);
-      a(ghost[3],-8,f*27,-back-1,0,-back,0);
-      line(pull>.45?ice:ghost[3],-8*cos(angle)-f*26*sin(angle),-8*sin(angle)+f*26*cos(angle),-back*cos(angle),-back*sin(angle));
-      a(ghost[1],3,f*11,12,f*18,6,f*17);
-      a(ghost[4],4,f*13,10,f*17,6,f*16);
+      a(light[3],-8,f*26,-3,f*15,8,f*6,8,f*13,1,f*18);
+      a(light[5],-7,f*25,7,f*10,7,f*13);
+      a(light[3],-8,f*27,-back-1,0,-back,0);
+      line(pull>.45?ice:light[3],-8*cos(angle)-f*26*sin(angle),-8*sin(angle)+f*26*cos(angle),-back*cos(angle),-back*sin(angle));
+      a(light[1],3,f*11,12,f*18,6,f*17);
+      a(light[4],4,f*13,10,f*17,6,f*16);
       const d=round(13+sin(t*3+f)*2);
-      a(ghost[4],-5,f*26,-4,f*28,-7,f*28);
+      a(light[4],-5,f*26,-4,f*28,-7,f*28);
+      if(reef) {
+        // Red coral branches on each limb of the tidal bow.
+        a(coral[1],2,f*11,4,f*17,-9,f*26,-11,f*24,-4,f*17);
+        a(coral[3],5,f*8,5,f*17,-6,f*23,-3,f*17);
+        a(coral[4],1,f*15,6,f*20,10,f*20,7,f*22,2,f*20);
+        a(coral[3],4,f*13,12,f*16,14,f*12,14,f*19,4,f*16);
+        a(lemon,7,f*14,11,f*16,8,f*16);
+      }
       if(pull>.3)a(ice,-back+1,f,1,f*d*.15,1,f);
     }
     if(!released) {
       a(ice,-back,-1,17,-1,17,0,-back,0);
-      a(ghost[3],10,-4,21,0,10,4,13,0);
+      a(light[3],10,-4,21,0,10,4,13,0);
       a(white,13,-2,20,0,13,1);
-      for(const f of [-1,1])a(ghost[3],-back,f*4,5-back,f,1-back,0);
+      for(const f of [-1,1])a(light[3],-back,f*4,5-back,f,1-back,0);
     } else {
-      a(ghost[4],-1,-20,2,-15,5,-1,0,18,-1,19,1,0);
+      a(light[4],-1,-20,2,-15,5,-1,0,18,-1,19,1,0);
     }
-    tile(ghost[3],4*cos(angle),4*sin(angle),4);
+    tile(light[3],4*cos(angle),4*sin(angle),4);
     tile(white,5*cos(angle),5*sin(angle),2);
   }
 
@@ -1094,6 +1892,95 @@
   // frame, pelvis x/y, collar x/y, lead wrist x/y, off wrist x/y,
   // weapon degrees, forward step and fabric lift.
   const finales={
+    leo:[70,[
+      [6,-4,-31,-8,-53,6,-39,18,-51,-31,-2,.5],
+      [11,6,-31,12,-52,14,-42,32,-39,0,8,.8],
+      [22,3,-28,9,-49,13,-42,31,-39,0,9,1],
+      [36,2,-33,6,-54,14,-42,32,-39,0,10,1.4],
+      [41,-6,-32,-12,-53,-2,-46,13,-53,-29,1,.9],
+      [46,3,-32,10,-54,12,-42,30,-39,0,7,.8],
+      [48,11,-27,21,-48,20,-42,38,-39,0,14,2],
+      [50,-5,-29,-12,-50,-2,-44,11,-59,-41,9,1.8],
+      [57,-4,-33,-8,-55,10,-55,15,-71,-62,5,1.2],
+      [63,-1,-36,-1,-57,14,-49,30,-51,-12,1,.6]
+    ]],
+    tony:[70,[
+      [4,-2,-35,-4,-56,-16,-33,22,-38,0,0,.4],
+      [8,-5,-39,-9,-59,3,-52,-1,-54,0,0,1],
+      [12,5,-34,11,-54,31,-41,13,-39,0,7,1],
+      [16,0,-32,-4,-52,5,-30,20,-50,0,5,.6],
+      [18,4,-36,9,-56,8,-41,36,-51,0,7,1],
+      [22,-4,-37,-8,-58,-15,-42,15,-36,0,1,.6],
+      [24,7,-32,15,-53,36,-37,16,-47,0,8,1.3],
+      [28,-1,-36,-5,-56,4,-36,17,-40,0,6,.7],
+      [30,5,-34,10,-55,6,-32,34,-39,0,6,1.5],
+      [35,-5,-34,-9,-55,-15,-77,12,-72,0,5,.9],
+      [41,-7,-36,-13,-58,-20,-48,5,-54,0,0,1.7],
+      [44,12,-26,26,-45,42,-39,43,-49,0,17,2],
+      [49,8,-27,21,-45,35,-38,41,-46,0,16,1.6],
+      [58,0,-32,4,-52,12,-28,24,-41,0,4,.8]
+    ]],
+    seer:[70,[
+      [6,-2,-37,-7,-58,-16,-52,8,-57,0,-4,.6],
+      [12,-6,-32,-14,-52,-24,-38,11,-52,0,0,1],
+      [14,6,-32,16,-52,37,-39,35,-51,0,9,1.3],
+      [20,2,-41,5,-63,21,-75,29,-66,0,6,1.1],
+      [27,-5,-44,-10,-66,-26,-88,14,-82,0,3,1.6],
+      [34,-3,-42,-6,-64,-12,-95,9,-90,0,2,1.9],
+      [38,6,-33,16,-53,38,-46,28,-64,0,8,1.7],
+      [43,9,-25,24,-43,42,-19,33,-25,0,15,2],
+      [51,5,-26,17,-45,32,-17,29,-29,0,12,1.4],
+      [61,0,-37,-3,-58,-8,-34,26,-46,0,4,.7]
+    ]],
+    leoni:[70,[
+      [5,-7,-24,3,-43,-23,-35,18,-36,-135,-2,.9],
+      [8,5,-22,22,-38,9,-56,30,-33,-66,9,1.6],
+      [10,14,-25,35,-42,50,-40,12,-29,3,16,2],
+      [13,6,-30,17,-47,41,-23,-7,-41,32,9,1.6],
+      [17,-4,-31,-13,-51,-26,-34,2,-36,34,4,.9],
+      [21,12,-29,25,-47,45,-42,1,-36,-16,15,2],
+      [24,6,-37,11,-58,17,-82,-10,-39,-109,8,1.6],
+      [28,-3,-40,-11,-61,-26,-77,12,-45,-139,3,1.2],
+      [32,14,-23,29,-40,48,-37,4,-44,12,18,1.9],
+      [36,9,-19,20,-33,19,-16,38,-31,64,13,1.5],
+      [42,-8,-25,-13,-45,-33,-41,7,-36,185,0,1.1],
+      [46,18,-22,37,-41,56,-41,12,-28,357,22,2],
+      [51,16,-23,36,-41,52,-41,10,-33,366,22,1.7],
+      [58,6,-25,22,-44,32,-24,11,-30,390,12,1.1],
+      [63,-3,-31,3,-52,-15,-37,19,-42,369,3,.6]
+    ]],
+    lily:[70,[
+      [5,-5,-33,-8,-51,-19,-29,14,-38,31,-3,.4],
+      [10,-2,-39,-8,-60,3,-42,30,-42,0,5,.8],
+      [12,3,-37,1,-57,18,-42,32,-42,0,7,1.2],
+      [16,-2,-40,-9,-61,2,-42,29,-42,0,3,.8],
+      [17,3,-38,1,-58,20,-42,31,-42,0,6,1.1],
+      [21,-4,-37,-10,-58,2,-42,28,-42,0,4,.9],
+      [22,3,-36,1,-57,16,-42,32,-42,0,7,1.3],
+      [26,-4,-34,-10,-54,2,-42,28,-42,0,4,.9],
+      [27,4,-34,2,-55,16,-42,32,-42,0,8,1.3],
+      [31,-4,-32,-10,-52,2,-42,28,-42,0,4,1],
+      [32,4,-32,2,-53,16,-42,32,-42,0,8,1.4],
+      [38,-4,-35,-13,-56,-3,-42,22,-42,0,5,1.4],
+      [47,-6,-38,-15,-58,-22,-42,27,-42,0,7,2],
+      [48,6,-29,2,-50,8,-42,32,-42,0,12,1.9],
+      [52,-6,-28,-13,-48,-33,-53,20,-43,-9,10,1.7],
+      [61,-3,-34,-7,-55,-19,-38,19,-45,-21,3,.9]
+    ]],
+    james:[70,[
+      [5,-5,-26,-1,-52,-27,-37,16,-31,0,-4,.8],
+      [10,-8,-23,-3,-48,-26,-53,26,-40,0,1,1.1],
+      [12,12,-25,31,-45,52,-39,8,-33,0,13,1.6],
+      [16,2,-23,9,-44,23,-22,18,-56,0,10,1.2],
+      [20,16,-29,33,-49,10,-35,56,-43,0,18,1.7],
+      [25,-3,-15,10,-35,-17,-12,35,-12,0,4,1.1],
+      [30,1,-34,6,-58,-22,-81,28,-83,0,5,1.6],
+      [38,-3,-35,-6,-60,-25,-91,15,-94,0,2,1.5],
+      [43,4,-31,8,-51,29,-73,35,-69,0,9,1.7],
+      [46,13,-16,33,-31,46,-11,59,-10,0,17,2],
+      [51,11,-17,29,-32,44,-11,58,-11,0,16,1.9],
+      [60,1,-19,18,-39,4,-12,42,-18,0,9,.8]
+    ]],
     pan:[68,[
       [4,-5,-25,-8,-46,-19,-29,7,-41,-54,-5,.8],
       [8,4,-31,9,-51,10,-45,24,-40,-9,3,.9],
@@ -1285,6 +2172,54 @@
 
   // Each motion input has a separate crouch, contact and vertical follow-through.
   const launchers={
+    leo:[10,[
+      [4,-7,-28,-11,-47,3,-41,16,-35,23,-3,.6],
+      [8,4,-24,16,-43,14,-32,30,-27,13,6,1],
+      [10,9,-27,21,-48,24,-39,40,-40,-10,11,1.5],
+      [13,1,-36,6,-58,22,-58,32,-67,-46,10,1.7],
+      [17,-5,-40,-8,-62,13,-70,18,-83,-81,5,1.3],
+      [22,-4,-37,-7,-58,8,-43,23,-51,-37,1,.7]
+    ]],
+    tony:[11,[
+      [4,-4,-34,-12,-55,-16,-49,15,-42,0,-1,.5],
+      [8,-4,-25,-5,-45,1,-16,28,-21,0,2,1],
+      [11,11,-28,24,-47,44,-35,36,-36,0,13,1.4],
+      [15,5,-37,12,-58,29,-71,20,-51,0,10,1.5],
+      [18,2,-41,3,-62,14,-83,20,-44,0,8,1],
+      [25,-1,-36,0,-56,12,-44,24,-46,0,2,.7]
+    ]],
+    seer:[12,[
+      [5,-4,-35,-12,-56,-24,-43,16,-63,0,-4,.7],
+      [10,-1,-29,7,-49,12,-19,30,-22,0,2,.8],
+      [12,7,-34,18,-53,37,-32,44,-36,0,9,1.3],
+      [16,2,-42,-1,-63,29,-74,23,-81,0,8,1.7],
+      [22,-5,-43,-10,-64,-18,-88,13,-75,0,2,1.1],
+      [26,0,-39,-3,-59,8,-44,24,-46,0,1,.6]
+    ]],
+    leoni:[9,[
+      [3,-8,-21,-7,-40,-29,-35,7,-24,104,-1,.8],
+      [7,3,-20,18,-35,19,-19,26,-40,32,6,1.1],
+      [9,14,-24,30,-41,44,-36,13,-30,-16,14,1.6],
+      [12,12,-35,20,-54,33,-77,5,-42,-73,10,1.8],
+      [17,-3,-41,-7,-60,-20,-82,12,-46,-146,7,1.2],
+      [22,-4,-32,3,-52,-23,-42,17,-47,-228,4,.8]
+    ]],
+    lily:[10,[
+      [4,-6,-34,-13,-56,-21,-43,10,-32,57,-5,.6],
+      [8,4,-24,14,-42,20,-26,32,-27,78,6,1],
+      [10,11,-28,23,-46,31,-40,43,-38,85,13,1.4],
+      [14,6,-38,11,-57,15,-63,34,-68,141,9,1.7],
+      [18,-3,-42,-7,-62,3,-78,12,-84,223,5,1.4],
+      [23,-2,-36,-1,-56,3,-40,21,-45,318,1,.7]
+    ]],
+    james:[13,[
+      [5,-8,-21,-3,-42,-23,-14,19,-33,0,-7,.6],
+      [11,4,-16,18,-34,9,-11,38,-31,0,8,1.1],
+      [13,13,-24,28,-44,49,-34,28,-22,0,15,1.5],
+      [16,8,-34,21,-56,38,-76,26,-29,0,12,1.7],
+      [20,0,-38,4,-62,13,-95,23,-46,0,8,1.4],
+      [26,-3,-26,8,-46,4,-17,30,-32,0,2,.7]
+    ]],
     pan:[10,[
       [4,-4,-24,-10,-44,-24,-32,8,-42,19,-3,.9],
       [8,8,-21,21,-40,11,-23,14,-35,18,8,1.4],
@@ -1364,6 +2299,12 @@
   // AJ and AK are a linked aerial jab and slam. Each profile sets the collar,
   // the two hand targets, weapon pitch and the raised knee at contact.
   const pursuit={
+    leo:[[14,-56,25,-39,40,-44,-24,20],[19,-48,26,-38,41,-33,27,19]],
+    tony:[[10,-56,37,-47,12,-36,0,24],[12,-48,42,-32,23,-56,0,14]],
+    seer:[[7,-58,36,-50,24,-43,0,25],[16,-49,39,-35,29,-31,0,18]],
+    leoni:[[14,-56,31,-44,3,-31,-13,27],[21,-48,34,-37,1,-53,53,17]],
+    lily:[[15,-56,26,-46,37,-42,-30,23],[19,-48,22,-34,40,-34,77,17]],
+    james:[[16,-56,40,-42,11,-27,0,20],[21,-47,44,-34,40,-32,0,13]],
     pan:[[16,-54,22,-41,5,-31,-12,23],[23,-43,31,-37,8,-40,31,12]],
     x:[[22,-51,31,-42,8,-48,-7,16],[18,-46,37,-35,13,-67,26,26]],
     zoe:[[11,-57,37,-46,2,-37,0,25],[17,-49,43,-29,32,-36,0,17]],
@@ -1383,7 +2324,7 @@
     const band=(a,b,c,d)=>ease((k-a)/(b-a))*(1-ease((k-c)/(d-c)));
     const power=band(0,start,start+4,end-1),t=k*.23;
     const pan=id==='pan',rift=id==='x',river=id==='river',lee=id==='lee';
-    const scar=id==='scarlett7',zoe=id==='zoe',bow=id==='jessie';
+    const scar=id==='scarlett7',zoe=id==='zoe',bow=id==='jessie'||id==='lily';
     const medic=id==='nikolaos',sample=id==='sample';
     let bx=-stride,by=-5,fx=stride-4,fy=-5,rx,ry,kx,ky,kick=false,flash=power;
     let pose;
@@ -1421,7 +2362,7 @@
     } else if(air) {
       const [a,b,x,y,u,v,deg,n]=pursuit[id][heavy?1:0];
       const reach=end-1;
-      const tilt=pan||rift||bow||medic||sample;
+      const tilt=pan||rift||bow||medic||sample||id==='leo'||id==='leoni';
       const pull=heavy?-20:8;
       pose=keyPose(rig,end,[
         [1,0,-34,lean,-54,-5,-37,19,-48,ready[4],0,.8],
@@ -1471,7 +2412,12 @@
     hand(true,u,v);torso(id,rig,hx,hy,cx,cy);
     at(cx+4+round(wind),cy-1);face(id,t,wind,false);
     hand(false,x,y);
-    if(pan||rift) {
+    if(id==='leo') {
+      firearm(id,x,y,angle,t,!air&&k>=start&&k<start+3,15,18,0);
+    } else if(id==='seer'||id==='tony') {
+      focusPalm(id,x+5,y-6,t,power);
+      if(!air)focusPalm(id,u+5,v-6,t+1,power*.65);
+    } else if(pan||rift||id==='leoni') {
       saber(id,x,y,min(rad,Math.asin(clamp((-y-5)/38))),flash,t);
       if(parry&&flash>.2) {
         at(x,y);
@@ -1486,7 +2432,7 @@
       orb(x+5,y-7,t,power);
       if(!air&&power>.25)orb(u+5,v-8,t+1,power*.7);
     } else if(bow) {
-      energyBow(u,min(v,-31),angle,t,0,true);
+      energyBow(u,min(v,-31),angle,t,0,true,id==='lily');
     } else if(sample||medic) {
       firearm(id,x,y,angle,t,sample&&!air&&k>=start&&k<start+3,5,6,0);
     } else if(kick) {
@@ -1511,7 +2457,9 @@
     const band=(a,b,c,d)=>ease((k-a)/(b-a))*(1-ease((k-c)/(d-c)));
     const flash=band(0,10,duration-16,duration-4);
     const pan=id==='pan', medic=id==='nikolaos', river=id==='river', lee=id==='lee', scar=id==='scarlett7';
-    const bow=id==='jessie', sample=id==='sample', zoe=id==='zoe', rift=id==='x';
+    const bow=id==='jessie'||id==='lily', sample=id==='sample', zoe=id==='zoe', rift=id==='x';
+    const royalBurst=id==='leo'&&k>=12&&k<39&&(k-12)%4<2;
+    if(royalBurst){x-=3;y--;u-=3;v-=2;degrees-=4;cx-=2;}
     const burst=pan&&k>=10&&k<=31;
     if(burst&&k%3===0) {x-=3;y-=2;degrees-=7;cx-=2;}
     const bowBack=u-x;
@@ -1562,6 +2510,12 @@
       kx+=round(5*bend);rx-=round(10*bend);
       ry-=round(4*bend);
     }
+    if(id==='james') {
+      const tuck=band(27,33,39,46);
+      fy-=round(14*tuck);by-=round(10*tuck);
+      kx+=round(12*tuck);ky-=round(16*tuck);
+      bx-=round(9*tuck);ry-=round(7*tuck);
+    }
     equipment(id,cx,cy,hx,hy,t,wind,k<5||k>32);
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
     leg(id,rig,true,hx,hy,rx,ry,bx,by);
@@ -1578,7 +2532,7 @@
       const dx=a-sx,dy=b-sy,d=hypot(dx,dy)||1;
       const arc=Math.sqrt(max(0,225-.25*d*d))*(dx<0?-1:1);
       const ex=round((sx+a)*.5-arc*dy/d),ey=round((sy+b)*.5+arc*dx/d);
-      const hand=zoe||scar||rift&&k>31||(medic||sample)&&far&&k<25;
+      const hand=zoe||scar||id==='tony'||id==='seer'||rift&&k>31||(medic||sample)&&far&&k<25;
       armSegment(id,rig,sx,sy,ex,ey,a,b,far,hand,flash);
       if(lee&&k>=17&&k<=43) {
         at(a,b);
@@ -1593,7 +2547,31 @@
     at(cx+4+round(wind),cy-1);
     face(id,t,wind,false);
     arm(false,x,y);
-    if(pan) {
+    if(id==='leo') {
+      const fire=royalBurst||k>=48&&k<51;
+      firearm(id,x,y,rad,t,fire,18-floor(k/4),18,0);
+      if(k>=40&&k<51)nova(x+30*cos(rad),y+30*sin(rad),gold,band(40,47,48,51),t);
+    } else if(id==='tony'||id==='seer') {
+      focusPalm(id,x+5,y-6,t,flash);
+      focusPalm(id,u+5,v-6,t+.8,flash);
+      const power=id==='tony'?band(31,42,44,50):band(17,32,35,41);
+      if(power>0)nova((x+u)*.5,(y+v)*.5-11,g,power,t);
+    } else if(id==='leoni') {
+      const cut=[10,21,32,46].some(n=>abs(k-n)<=2);
+      stealthKnife(x,y,rad,cut?1:0,t);
+      if(cut) {
+        at(x,y);
+        const a=axis(0,0,cos(rad),sin(rad));
+        a(ghost[3],8,1,21,-4,39,0,22,3);
+        a(ice,8,0,23,-2,36,0,24,1);
+      }
+    } else if(id==='james') {
+      const power=band(26,40,46,53);
+      if(power>0) {
+        const baseY=-8-round(power*10);
+        nova(x,min(baseY,y),g,power,t);nova(u,min(baseY,v),g,power,t+1);
+      }
+    } else if(pan) {
       if(k>=5&&k<=32) {
         firearm(id,x,y,rad,t,burst&&k%3!==0,32-k,27,0);
         if(burst) {
@@ -1645,10 +2623,11 @@
         a(white,16,-6,65,-5,16,-4);
       }
     } else if(bow) {
+      const reef=id==='lily',light=reef?willow:ghost,finalShot=reef?48:47;
       const release=f.action?.def?.shots?.some(s=>k>=s.start&&k<s.start+3)??
-        [12,17,22,27,32,47].some(n=>k>=n&&k<n+3);
+        [12,17,22,27,32,finalShot].some(n=>k>=n&&k<n+3);
       const giant=band(32,42,49,59);
-      energyBow(u,v,rad,t,clamp((bowBack-6)/21),release);
+      energyBow(u,v,rad,t,clamp((bowBack-6)/21),release,reef);
       if(giant>.02) {
         at(u,v);
         const a=axis(0,0,cos(rad),sin(rad));
@@ -1656,16 +2635,16 @@
         for(const d of [-1,1]) {
           // Fold the lower wing just enough to clear the ground.
           const h=min(round(25+17*giant),d<0?42:floor((-v-3+19*sin(rad))/cos(rad)));
-          a(ghost[2],8,0,16,d*14,-20,d*h,-9,d*19);
-          a(ghost[3],11,d*5,13,d*15,-17,d*h,-4,d*22);
+          a(light[2],8,0,16,d*14,-20,d*h,-9,d*19);
+          a(light[3],11,d*5,13,d*15,-17,d*h,-4,d*22);
           path(ice,...point(7,0),...point(11,d*14),...point(-19,d*h));
-          if(k<47)line(white,...point(-19,d*h),x-u,y-v);
+          if(k<finalShot)line(white,...point(-19,d*h),x-u,y-v);
           const ribs=d<0?1:min(1,(-v-4)/36);
-          for(let j=0;j<3;j++)line(ghost[4],...point(8-j*6,d*(24+j*6)*ribs),...point(16-j*6,d*(15+j*6)*ribs));
+          for(let j=0;j<3;j++)line(light[4],...point(8-j*6,d*(24+j*6)*ribs),...point(16-j*6,d*(15+j*6)*ribs));
         }
-        if(k<=48) {
-          const p=k>=47?5:-bowBack;
-          a(ghost[3],p,-3,18,-3,12,-9,36,0,12,9,18,3,p,3);
+        if(k<=finalShot+1) {
+          const p=k>=finalShot?5:-bowBack;
+          a(light[3],p,-3,18,-3,12,-9,36,0,12,9,18,3,p,3);
           a(white,p,-1,22,-2,18,-5,32,0,18,5,22,2,p,1);
         }
       }
@@ -1728,6 +2707,7 @@
   }
   const strikes=['light','heavy','special'];
   const controls={
+    leo:'cast',tony:'cast',seer:'cast',leoni:'drive',lily:'shot',james:'drive',
     pan:'drive',zoe:'cast',river:'drive',x:'sweep',lee:'drive',sample:'shot',
     jessie:'shot',scarlett7:'cast',nikolaos:'shot'
   };
@@ -2034,7 +3014,7 @@
     if(id==='yang')yangFace(0,0,t,wind,true);
     else {at(0,0);face(id,t,wind,true);}
     const a=cos(tilt), b=sin(tilt);
-    for(let j=-34;j<=20;j++)for(let i=-34;i<=34;i++) {
+    for(let j=-39;j<=20;j++)for(let i=-41;i<=35;i++) {
       const c=base[(Y+round(a*j-b*i))*W+X+round(a*i+b*j)];
       if(c)pixels[(Y+y+j)*W+X+x+i]=c;
     }
@@ -2097,7 +3077,7 @@
   function drawRig(id,pose,tick,p,f) {
     if(id==='yang')return drawYang(pose,tick,p,f);
     if(pose==='ultimate')return finale(id,p,f);
-    if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='x'))
+    if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='x'||id==='leoni'))
       return technique(id,9-(f.parry||5),'parry',rigs[id]);
     if(strikes.includes(pose)&&['M','Q','AJ','AK'].includes(f.route)) {
       const end=f.action?.def?.length??(f.route==='Q'?15:f.route==='AJ'?17:f.route==='AK'?22:launchers[id][0]+18);
@@ -2107,9 +3087,10 @@
     const stage=strikes.indexOf(pose), active=stage>=0, light=stage===0, heavy=stage===1;
     const special=stage===2;
     const zoe=id==='zoe',scar=id==='scarlett7',lee=id==='lee',river=id==='river';
-    const pan=id==='pan',x=id==='x',bow=id==='jessie',sample=id==='sample',medic=id==='nikolaos';
+    const pan=id==='pan',x=id==='x',bow=id==='jessie'||id==='lily',sample=id==='sample',medic=id==='nikolaos';
     const handgun=x&&f.gunMode&&!special;
-    const gun=sample||medic||handgun;
+    const rifle=id==='leo',psy=id==='seer'||id==='tony',ape=id==='james',spy=id==='leoni';
+    const gun=sample||medic||handgun||rifle;
     const walk=pose==='walk',jump=pose==='jump',hurt=pose==='hurt',down=pose==='ko';
     const daze=pose==='daze'&&dazeMotion(p);
     const switching=x&&!active&&!hurt&&!down&&!daze&&f.switchCD>10?ease((f.switchCD-10)/10):0;
@@ -2136,12 +3117,16 @@
     const aimDegrees=aim*180/PI;
     const finisher=active&&f.route&&f.route.length>=3;
     const holding=bow&&heavy&&variant==='draw';
-    const release=bow&&shot;
+    // Lily's reef counter opens with a shove. Draw the follow-up arrow
+    // as soon as the bow arm has made contact.
+    const release=bow&&(shot||drive&&elapsed>firstHit?.start&&shots.some(s=>s.kind==='arrow'));
+    const shove=id==='lily'&&drive&&!release;
+    const shoulder=ape&&drive&&special&&(!f.route||f.route==='L');
     const pull=holding?clamp(f.charge||0):0;
     let [prep,strike,follow]=timing(id,stage,p,variant,bow&&f.route==='K'?null:def);
     if(holding){prep=0;strike=1;follow=0;}
     if(release&&f.route==='K') {prep=0;strike=1-ease((p-.64)/.36);}
-    const blade=pan||(x&&!handgun&&(active||guard||!hurt&&!down));
+    const blade=pan||spy||(x&&!handgun&&(active||guard||!hurt&&!down));
     const hookKick=river&&f.route==='JKL'&&p>.31;
     const kick=active&&(river&&(sweep||air||hookKick)||lee&&air);
     const salvo=shot&&((special&&gun)||shots.length>1);
@@ -2166,11 +3151,11 @@
       hx=round(mix(hx,4*daze.sway,daze.weight));
       hy=round(mix(hy,-hips+9*daze.sink,daze.weight));
     }
-    const leanX=kick?-24:bow&&(shot||holding)?-6:shot?2:cast?2:light?5:drive?9:7;
+    const leanX=kick?-24:shoulder?20:bow&&(shot||holding)?-6:shot?2:cast?2:light?5:drive?9:7;
     const sight=sin(aim)*(tracking?1:strike);
     const leanBody=daze?mix(lean,3+8*daze.sway,daze.weight):lean+sight*(sight<0?10:4);
     const cx=hx+round(leanBody+(walk?5:jump?3:guard?-4:0)-prep*7+strike*leanX-hit*11-fall*2-triumph*4+parry*8);
-    const cy=hy-(lee||medic||pan?23:21)+round(bob+strike*(kick?10:air?6:light?1:2)+prep*3+hit*5+(daze?3*daze.drop:0));
+    const cy=hy-(ape?26:lee||medic||pan?23:21)+round(bob+strike*(kick?10:air?6:light?1:2)+prep*3+hit*5+(daze?3*daze.drop:0));
     const headX=cx+round((pan||river?6:sample?2:4)+strike*2-hit*5-triumph*2+min(sight,0)*4);
     const headY=cy-1+round((guard?3:0)+hit*3-triumph*2+prep*2+sight*3);
     const extension=finisher?7:0;
@@ -2229,13 +3214,13 @@
       bowPull=f.route==='K'?strength:(.45+.55*strength)*clamp(1-(nextShot.start-elapsed)/8);
     } else if(release&&!def)bowPull=1-ease((p-.34)/.08);
     const bowOut=holding||release;
-    const rapidFist=rapid&&(lee||river);
-    const farJab=rapidFist?(beatIndex+(gap>.5?1:0))%2===0:jab&&!blade&&!scar&&!bow&&!gun&&!zoe;
+    const rapidFist=rapid&&(lee||river||ape);
+    const farJab=rapidFist?(beatIndex+(gap>.5?1:0))%2===0:shove||jab&&!blade&&!scar&&!bow&&!gun&&!zoe;
     const aimX=30,aimY=-42;
     let bowPose;
     function arm(far) {
       const side=far?1:-1;
-      const roll=farJab||blade||kick||gun||bow?0:9;
+      const roll=shoulder?25:farJab||blade||kick||gun||bow?0:9;
       const sx=cx+round((width-1)*side+strike*(far?0:roll)),sy=cy+2;
       const index=far?2:0;
       const idleSwing=sin(t+side*.9);
@@ -2287,6 +3272,7 @@
         // Present the weapon before firing. The support hand follows
         // the grip while the drawing hand rests on the nock.
         if(bow) {u=far?aimX:aimX-6;v=aimY;angle=0;}
+        else if(rifle) {u=far?32:14;v=far?-39:-42;angle=0;}
         else if(gun) {u=medic?(far?33:19):(far?18:25);v=medic?-42:-37;angle=0;}
         else if(blade&&!far) {u=19;v=-42;angle=-10;}
         else if(far) {u=24;v=-43;}
@@ -2303,7 +3289,10 @@
         if(kick) {
           tx=cx+(far?23:-18);ty=cy+(far?7:25);
         } else if(gun&&shot) {
-          if(sample||handgun) {
+          if(rifle) {
+            tx=(far?32:14)-(fire?2:0);ty=far?-39:-42;
+            endAngle=fire?-3:0;
+          } else if(sample||handgun) {
             const kickback=fire?clamp((elapsed-(lastShot?.start||0))*.7):0;
             tx=far?cx-8:25-kickback*4;
             ty=far?cy+21:-37-kickback*4;
@@ -2330,12 +3319,15 @@
             tx=far?cx+11:39;
             ty=far?cy+18:-42;
           }
+        } else if(shoulder) {
+          // James tucks his fists and leads with the plated shoulder.
+          tx=far?17:32;ty=far?-45:-21;
         } else if(!swings) {
           tx=cx+(far?(cross?5:13):1);
           ty=cy+(far?11:9);
           if(gun||bow)endAngle=21;
         } else {
-          const tip=blade?(pan?35:26):gun?(medic?21:15):bow?8:rig.arm;
+          const tip=blade?(pan?35:26):gun?(rifle?30:medic?21:15):bow?8:rig.arm;
           tx=target-tip;
           ty=light?-46:-41;
           if(jab)ty=-50;
@@ -2374,13 +3366,13 @@
       u=round(u);v=round(v);
       if(bow&&far)v=min(-29,v);
       const dx=u-sx,dy=v-sy,len=hypot(dx,dy)||1;
-      const radius=bow?13:sample?16:15;
+      const radius=ape?20:bow?13:sample?16:15;
       const arc=Math.sqrt(max(0,radius*radius-len*len*.25));
       const dir=triumph>.5&&!far&&win[0]<0?-1:1;
       const ex=round((sx+u)*.5-dir*dy*arc/len),ey=round((sy+v)*.5+dir*dx*arc/len);
       const showPower=active&&swings&&!kick&&!shot&&!holding&&!cast;
-      const flash=showPower&&(river||lee)?strike:parry ? .6:0;
-      const palm=(zoe||scar||x||cast)&&!hurt&&!down&&!daze;
+      const flash=showPower&&(river||lee||ape)?strike:parry ? .6:0;
+      const palm=(zoe||scar||x||psy||cast)&&!hurt&&!down&&!daze;
       armSegment(id,rig,sx,sy,ex,ey,u,v,far,palm,flash);
       if(down)return;
       const rad=angle*PI/180;
@@ -2395,11 +3387,16 @@
       if(!far&&handgun)sidearm(u,v,rad,t,fire,f.ammo,f.mag,reload,true,heavy);
       else if(!far&&gun) firearm(id,u,v,min(rad,Math.asin(clamp((-v-6)/31))),t,fire&&!cast,f.ammo,f.mag,reload);
       if(far&&bow) bowPose=[u,v,rad,t,loose?0:bowPull,loose];
+      if(psy&&!hurt&&!daze&&(far?!active||guard:active||triumph))
+        focusPalm(id,u+4,v-8,t,strike);
       if(!hurt&&!daze&&scar&&!far) atom(u+5,v-10,t,strike);
       if(!hurt&&!daze&&zoe&&((!active&&!triumph&&far)||((active||triumph)&&!far))) pulse(u+5,v-9,t,strike);
       if(!hurt&&cast&&(gun||bow)&&far&&strike>.1) {
         at(u,v);
-        tile(glow[2],4,-6,5);tile(glow[4],4,-6,4);tile(white,4,-6,2);
+        if(rifle) {
+          tile(ink,3,-6,6,5,2);tile(gold[2],3,-6,5,4,2);
+          rect(steel[1],-1,-8,9,4);rect(red[3],1,-7,5,2);
+        } else {tile(glow[2],4,-6,5);tile(glow[4],4,-6,4);tile(white,4,-6,2);}
       }
     }
     arm(true);
@@ -2407,7 +3404,7 @@
     if(daze)dazedHead(id,headX,headY+round(3*daze.drop),t,wind,daze.tilt);
     else {at(headX,headY);face(id,t,wind,hurt||down);}
     arm(false);
-    if(bowPose)energyBow(...bowPose);
+    if(bowPose)energyBow(...bowPose,id==='lily');
   }
   // Dark one-pixel silhouette is applied after all layers have been composed.
   function expose(fall,id) {

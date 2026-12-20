@@ -7,11 +7,16 @@ const pistol=new Image();
 pistol.src='sample-pistol.webp';
 const shears=new Image();
 shears.src='yang.webp';
+const recruits=new Image();
+recruits.src='recruits-super.webp';
 const lines={
  pan:'惊了。', zoe:'就连光也别想逃。', river:'册那娘个文笔！',
  sample:'列欧尼...我会把你当拖把在地上拖一圈！', lee:'你该健身了，弱鸡。',
  scarlett7:'群星，该转向了。', x:'你已经输过一次了。',
- yang:'月亮落下之前，剪断一切。'
+ yang:'月亮落下之前，剪断一切。',
+ leo:'谈判结束。全队，开火！', tony:'三，二，一。起搏！',
+ seer:'你心里的火，借我一用！', leoni:'看清楚，最后一刀。',
+ lily:'听，涨潮了！', james:'让白洞也听见这一拳！'
 };
 for(const h of window.endlessCast)lines[h.id]??=h.line;
 const duration=86, cue=13;
@@ -62,10 +67,11 @@ function draw(c,{h,p,t},still){
  }
  c.save();
  shape(null,0,75,350,75,278,285,0,285);
- const sheet=h.id==='yang'?shears:h.id==='sample'&&pistol.naturalWidth?pistol:atlas;
+ const sheet=h.recruitTile!=null?recruits:h.id==='yang'?shears:h.id==='sample'&&pistol.naturalWidth?pistol:atlas;
  if(sheet.naturalWidth){
    let w=sheet.naturalWidth,H=sheet.naturalHeight,x=0,y=0;
    if(sheet===atlas){w/=3;H/=3;x=h.i%3*w;y=Math.floor(h.i/3)*H}
+   if(sheet===recruits){w/=3;H/=2;x=h.recruitTile%3*w;y=Math.floor(h.recruitTile/3)*H}
    if(sheet===pistol){w/=2;x=w}
    const size=still?307:305+Math.floor(tick/5);
    c.drawImage(sheet,x+3,y+3,w-6,H-6,7-drift,Math.round(179-size*.493),size,size);

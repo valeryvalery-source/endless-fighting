@@ -231,7 +231,9 @@
   const motifs = [
     [55,62,55,58,50], [74,69,72,77,81], [62,65,69,62,74], [77,74,77,72,69],
     [81,77,81,84,79], [60,62,67,69,74], [50,55,57,53,50], [72,76,79,84,88], [57,69,58,70,50],
-    [81,84,77,76,69,72]
+    [81,84,77,76,69,72],
+    [53,60,65,64,60,57], [76,77,71,74,69], [59,66,67,62,59,54],
+    [60,58,53,60,55], [79,83,86,81,76,78], [43,50,55,53,50,43]
   ];
   let caption;
   function hush(){
@@ -247,7 +249,8 @@
     const mix=caption=gain(fx,superMove?1:.85);
     const chars=[...text],start=ctx.currentTime;
     const pattern=motifs[h.i]||motifs[0],step=superMove?4/60:chars.length>12?.07:.078;
-    const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse,velvet][h.i]||pulse;
+    const wave=[pulse,velvet,'square',pulse,'triangle',pulse,'square',velvet,pulse,velvet,
+      velvet,'square',pulse,'triangle','sine',velvet][h.i]||pulse;
     chars.forEach((ch,i)=>{
       if(/[，。！、？…：；,.!?\s]/.test(ch))return;
       const t=start+i*step;
@@ -423,6 +426,48 @@
         tone('sine',1760,1738,.26,.105,.044);
         tone('sine',2600,2586,.15,.055,.044);
         break;
+      case 'trap':
+        rush(2940,660,.055,.28);
+        tone('triangle',612,136,.065,.18);
+        tone('sine',1047,1047,.085,.11,.07);
+        break;
+      case 'silence':
+        riff([71,66,59],.058,.15,.11);
+        tone('sine',520,102,.29,.15);
+        break;
+      case 'rifle':
+        rush(5900,820,.083,.55);
+        tone(pulse,407,61,.112,.19);
+        tone('sine',149,46,.105,.32);
+        rush(2100,552,.072,.18,.004,.035);
+        break;
+      case 'needle':
+        for(const dt of [0,.048]){
+          tone('square',1110,440,.035,.06,dt);
+          rush(4900,1190,.046,.24,.002,dt);
+        }
+        tone('triangle',880,1760,.17,.075,.086);
+        break;
+      case 'mindfire':
+        rush(520,3350,.30,.41,.045);
+        tone(velvet,246,392,.32,.15);
+        tone('sine',505,770,.26,.12,.035);
+        break;
+      case 'stiletto':
+        rush(2350,7700,.068,.37);
+        tone('triangle',1720,950,.13,.11);
+        tone('sine',2840,2300,.18,.053);
+        break;
+      case 'tide':
+        rush(4600,770,.22,.29);
+        tone('triangle',850,154,.115,.16);
+        for(const dt of [0,.052,.099])tone('sine',503+dt*3200,1180,.07,.08,dt);
+        break;
+      case 'sunquake':
+        tone(velvet,176,34,.32,.30);
+        tone('sine',88,36,.52,.47);
+        rush(1420,115,.44,.40);
+        break;
       case 'fire':
         tone(pulse, 596, 84, 0.33, 0.24);
         rush(2800, 690, 0.39, 0.45, 0.033);
@@ -544,6 +589,7 @@
     switch(type) {
       case 'swing':
         if(f?.id==='yang')cue('snip');
+        if(f?.id==='leoni')cue('stiletto');
         return;
       case 'attack':
         if(move==='ultimate')return cue('ultimate');
@@ -559,6 +605,12 @@
         if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
         return cue(e.damage>=12?'smash':'hit');
       case 'fire':
+        if(kind==='trap')return cue('trap');
+        if(f?.id==='leo'&&kind==='bullet')return cue('rifle');
+        if(f?.id==='tony')return cue('needle');
+        if(f?.id==='seer')return cue('mindfire');
+        if(f?.id==='lily'&&kind==='arrow')return cue('tide');
+        if(f?.id==='james'&&kind==='wave')return cue('sunquake');
         if(effect==='scatter'||effect==='pistol')return cue(effect);
         if(kind==='ball'||kind==='truck'||kind==='arrow')return cue(kind);
         if(kind==='star'||kind==='orb'||kind==='singularity')return cue('star');
@@ -575,7 +627,7 @@
         if(payload)cue(payload);
         return cue('block');
       case 'explode':return cue(payload||'detonate');
-      case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':
+      case 'land':case 'ko':case 'chain':case 'orbit':case 'charge':case 'reload':case 'silence':
       case 'blink':case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':
         return cue(type);
     }
