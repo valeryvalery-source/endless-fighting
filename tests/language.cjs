@@ -23,7 +23,7 @@ assert.equal(zh[18].line,'你的头顶怎么是！尖尖的！');
 assert.equal(SuperArts.lines.steve,zh[18].line);
 assert.equal(zh[16].line,'想走？早就来不及。');
 assert.equal(SuperArts.lines.fei,'飞吧！飞吧！飞吧');
-assert.equal(SuperArts.lines.zenith,'我亲自来问！');
+assert.equal(SuperArts.lines.zenith,'消失吧！雪花！');
 assert.equal(zh.find(h=>h.id==='lily').faction,'起义军');
 assert.equal(campaignText().stages[2][0],'XU INDUSTRIES');
 const english=s=>{
@@ -32,6 +32,7 @@ const english=s=>{
 };
 I18n.toggle();
 assert.equal(save['endless.lang'],'en');
+assert.equal(SuperArts.lines.zenith,'Vanish, snowflake!');
 assert.equal(SuperArts.lines.steve,'Why is the top of your head... so pointy!');
 for(const [i,h] of I18n.cast.entries()){
   for(const key of ['i','id','color','tile','faction'])assert.equal(h[key],zh[i][key]);

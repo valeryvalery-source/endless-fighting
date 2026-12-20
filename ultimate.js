@@ -8,13 +8,13 @@ portraits.fei.src='fei.webp?v=deck2';
 portraits.zenith.src='zenith.webp?v=deck2';
 portraits.steve.src='steve.webp?v=deck2';
 const lines={
- fei:'飞吧！飞吧！飞吧',zenith:'我亲自来问！',
+ fei:'飞吧！飞吧！飞吧',zenith:'消失吧！雪花！',
  leo:'谈判结束。全队，开火！', tony:'把水槽的电压调到最高。',
  seer:'你心里的火，借我一用！', james:'愿阳光普照汝。'
 };
 for(const h of window.endlessCast)lines[h.id]??=h.line;
 const english={
- fei:'Fly! Fly! Fly!',zenith:"I'll ask them myself!",
+ fei:'Fly! Fly! Fly!',zenith:"Vanish, snowflake!",
  leo:'Talks are over. Open fire!',tony:'Max out the tank voltage.',
  seer:'Lend me the fire in your heart!'
 };
