@@ -13,6 +13,7 @@
   const buttons = { J: 'light', K: 'heavy', L: 'special', U: 'ultimate' };
   const order = ['U','L','K','J'];
   const chargeFrames=42, heavyBonus=.75;
+  const bladeOpeners={J:4,K:6,L:4};
 
   // Weapon reach is the tip distance, before adding the opponent's hurtbox.
   const profiles = {
@@ -922,7 +923,10 @@
       const canSuper=superReady(me) && (me.id!=='james'||me.hp>24);
       if (me.pursuit==='U' && canSuper) return choose({ultimate:true},1);
       if (--this.reaction<=0) {
-        this.reaction=Math.round(13-8*k+Math.random()*4);
+        // The Riverfolk spot airborne approaches for the keeper. Check the
+        // visible threat sooner, without changing guard or parry rules.
+        const lookout=me.riverbound&&!grounded(foe)?2:0;
+        this.reaction=Math.round(13-8*k+Math.random()*4)-lookout;
         const incoming=duel.projectiles.some(p=>p.owner===0 && Math.abs(p.x-me.x)<p.r+110 && (me.x-p.x)*p.vx>=0);
         const heavyBlade=foe.action?.def.greatsword;
         const danger=foe.rapierStrike>rapier.impact || foe.action && foe.action.time<(heavyBlade?23:17) &&
@@ -1688,6 +1692,10 @@
       if (['M','AJ','AK','Q','P'].includes(route) || (route==='U'&&f.system!=='bow'))f.aim=0;
       const name=buttons[key]||'special';
       f.action={def,name,time:0,connected:false,hitIndex:-1,hitTime:-1,airSuper,charge:f.charge};
+      // Sample the footing at startup. Landing during a jump attack cannot
+      // turn it into a grounded opener. X's L draws steel even in pistol mode.
+      if(f.system==='blade' && grounded(f) && def.hits.length && bladeOpeners[route])
+        f.action.bladeBonus=bladeOpeners[route];
       f.variant=def.variant;
       f.route=route;
       if(route==='J'||route==='K'||route==='L')this.linkAttack(f);
@@ -2715,7 +2723,7 @@
       const piercing=move==='ultimate' && f.system==='orbit';
       const armor=!piercing && t.action && t.action.time<=t.action.def.armorTo;
       const {push,lift}=power;
-      let stun=power.stun, dazed=false;
+      let stun=power.stun, dazed=false, bladeStagger=0;
       const detached=route==='G'||p?.reflected||p?.kind==='ruler'||p?.autonomous;
       const source=detached?null:p?.source||action||f.action;
       const rulerMode=!p && f.rulerMode;
@@ -2819,6 +2827,12 @@
               stun+=12;
             }
           }
+          // Only the first cut against a recovered target earns extra
+          // hitstun. Multi-hit strings and existing dazes keep their timing.
+          if(!p && action?.bladeBonus && action.hitIndex===0 && !t.stun && !dazed && t.hp>dealt) {
+            bladeStagger=action.bladeBonus;
+            stun+=bladeStagger;
+          }
           // Do not let the returning object shorten or restart the
           // original 30-tick parry timer. A late return is a normal hit.
           if(p?.reflected&&t.parryDaze)stun=t.parryDaze;
@@ -2909,7 +2923,7 @@
       this.freeze=Math.max(this.freeze,impactFrames);
       this.emit(blocked?'block':'hit',f,x,y,{
         damage:dealt,combo:blocked?0:f.combo,face,move,route,kind:p?.kind,effect:p?.effect,finisher,
-        stun:blocked||armor||throughGuard||assist?0:stun,dazed,bounces:p?.bounces||0,distance:p?.distance||0,
+        stun:blocked||armor||throughGuard||assist?0:stun,dazed,bladeStagger,bounces:p?.bounces||0,distance:p?.distance||0,
         throughGuard,index:p?.item?.index,rulerMode,
         rangeBonus:power.rangeBonus||0,guardBreak,bulletGuard,greatsword,charge:route==='K'?source?.charge||0:0,
         projectileX:p?.x,projectileY:p?.y,reflected:!!p?.reflected,returns:p?.returns||0,motion,air,airSuper:!!source?.airSuper

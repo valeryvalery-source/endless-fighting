@@ -53,6 +53,7 @@
   if(other)for(const k of ['name','line','weapon','skill','ult'])castWords[h[k]]=other[k];
  });
  function t(s){
+  if(!en&&s==='联邦')return '联合体';
   if(!en||!s)return s;
   const word=ui[s]??window.moveEnglish?.[s]??castWords[s];
   if(word)return word;

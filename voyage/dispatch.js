@@ -13,10 +13,10 @@ function crew(v){
    'd-fighter'+(locked?' unclaimed':''),'style="--accent:'+h.color+'" aria-pressed="'+(order>=0)+'" '+
     (locked||order<0&&v.temp.length===3?'disabled':''));
  }).join('');
- return '<p>'+r.ship+'　·　'+pick('仅限本阵营，最多三人接力。队员代替当事人复演战斗，舰长负责通讯。','Pick up to three allies to reenact the fights. Your captain stays on comms.')+'</p>'+
+ return '<p>'+r.ship+'　·　'+pick('选派本阵营至多三人接力出战，舰长负责联络。','Deploy up to three allies in relay. Your captain stays on comms.')+'</p>'+
  '<div class="d-crew" style="--count:'+r.members.length+'">'+cards+'</div>'+
  '<div class="v-order">'+(v.temp.map(id=>v.hero(id).name).join('  ›  ')||pick('请选择首发成员','Choose a starter'))+'</div>'+
- (r.captain==='seer'?'<p class="d-avatar">'+pick('为复现失踪期间的战斗，X 使用方舟意识芯片里的格斗投影出战。','The Ark chip projects X in battle to replay events during his disappearance.')+'</p>':'')+
+ (r.captain==='seer'?'<p class="d-avatar">'+pick('X 仍在白洞内。随舰出战的是方舟意识芯片保存的旧投影。','X is still inside the White Hole. An older projection from the Ark chip fights in his place.')+'</p>':'')+
  '<div class="d-actions">'+button('packs',pick('招募卡包 ','Packs ')+(!v.all?'× '+v.packs:''),'d-secondary')+
  button('confirm',pick('确认编队','Confirm'),'v-go',v.temp.length?'':'disabled')+'</div>';
 }
@@ -87,19 +87,20 @@ window.FleetDesk={open,action};
 
 // Track the two people actually talking. A stage direction keeps the shot,
 // and a rewind or replay always lands on the same pair of portraits.
-function shots(lines,captain,guest,period){
+function shots(lines,captain,guest){
  let left=captain,right=guest,previous=null;
- return lines.map(([id,,cue])=>{
-  if(cue)period=cue;
+ return lines.map(([id])=>{
   if(id!=='scene'){
-   if(id===captain)left=captain;
-   else if(id!==left&&id!==right){
-    if(previous===right&&id!==guest)left=id;
+   if(id===captain){
+    if(previous===left&&previous!==captain)right=previous;
+    left=captain;
+   }else if(id!==left&&id!==right){
+    if(previous===right)left=id;
     else right=id;
    }
    previous=id;
   }
-  return {left,right,period};
+  return {left,right};
  });
 }
 
@@ -111,8 +112,8 @@ window.Transmission=class Transmission{
   const recap=mode==='review'&&(v.target<v.save.wins||v.all);
   this.lines=mode==='after'?after:recap?[...before,...after]:before;
   const lead=v.route.captain;
-  const intro=shots(before,lead,v.boss?'escort':v.chapter.foe,v.boss?'film':'now');
-  const ending=shots(after,lead,v.boss?'he':v.chapter.foe,v.target===0?'memory':'now');
+  const intro=shots(before,lead,v.boss?'escort':v.chapter.foe);
+  const ending=shots(after,lead,v.boss?'he':v.chapter.foe);
   this.shots=mode==='after'?ending:recap?[...intro,...ending]:intro;
   this.at=0;this.display();
  }
@@ -122,14 +123,26 @@ window.Transmission=class Transmission{
   this.at+=delta;
   this.display();
  }
+ // The line owns its cues. Paging ahead cancels any bells still to come.
+ paint(now){
+  if(!this.ctx||document.hidden)return;
+  const t=Math.max(0,now-this.start)/1000;
+  if(this.cue==='bell'&&this.bells<3&&t>=this.bells*.62){
+   if(t-this.bells*.62<.25)sound.play('chapelBell');
+   this.bells=Math.floor(t/.62)+1;
+  }
+  const frame=this.v.reduce?0:Math.floor(t*24);
+  if(frame<=this.frame)return;
+  this.frame=frame;
+  TideArt.draw(this.ctx,this.v.at,this.cue,t,this.v.reduce);
+ }
  display(){
   const v=this.v,at=this.at,mode=this.mode;
-  const [id,words]=this.lines[at];
-  const {left,right,period}=this.shots[at];
+  const [id,words,cue]=this.lines[at];
+  const {left,right}=this.shots[at];
   const voices={
     he:pick('禾婶','Aunt He'),escort:pick('押运机','Escort Unit'),
-    scene:pick('旁白','Scene'),tugu:pick('涂谷','Tugu'),
-    elder:pick('白发老人','Survivor'),switchman:pick('扳道员','Switchman'),
+    scene:pick('旁白','Scene'),wang:pick('王汝 · 猩红教廷','Wang Ru · Scarlet Church'),
     radio:pick('公共频道','Open channel')
   };
   const h=v.hero(id),who=h?.name||voices[id];
@@ -137,22 +150,20 @@ window.Transmission=class Transmission{
   const art=key=>key==='he'?'<canvas class="d-keeper" width="64" height="64"></canvas>':key==='escort'?'<canvas class="d-machine" width="64" height="64"></canvas>':
     v.hero(key)?v.portrait(v.hero(key).i):
     '<div class="d-wave" aria-hidden="true">'+[2,4,3,7,5,11,8,4,6,3,8,4,2].map(n=>'<i style="height:'+n*6+'%"></i>').join('')+'</div>';
-  const tint=h?.color||(id==='he'?'#88eed3':id==='scene'?'#b2c9fe':id==='escort'?'#ff826e':'#ffe196');
+  const tint=h?.color||(id==='he'?'#88eed3':id==='scene'?'#b2c9fe':id==='wang'?'#ff8e9b':id==='escort'?'#ff826e':'#ffe196');
   const btn=(code,txt,cls='',off=false)=>'<button data-action="talk'+code+'" class="'+cls+'" '+(off?'disabled':'')+'>'+txt+'</button>';
   const final=mode==='review'?pick('返回星图','Back'):after?pick('任务结算','Results'):pick('开始战斗','Fight');
   const last=at===this.lines.length-1;
   const station=v.port;
   const label=after?pick('战后','After'):pick('战前','Before');
-  const phase=period==='memory'?pick('三年前 · 道口复演','Crossing · 3 years ago'):
-   period==='film'?pick('一年前 · 伞柄胶片','Film reel · 1 year ago'):
-   v.boss?pick('现在 · 北渡口','Now · North ferry'):pick('现在 · ','Now · ')+v.route.ship;
+  const phase=pick('停火第七天','Truce · Day 7');
   const next=v.ports[v.route.stops[v.target+1]];
   const challenge=!after&&at===v.chapter.before.length-1;
   const goal=after?(last&&next?pick('下一站　','Next stop  ')+next.area+' · '+next.name:
     v.route.name+'　/　'+v.route.title):v.foe.name+'　/　'+v.chapter.goal;
-  const portrait=key=>'<div class="d-actor '+(key===id?'speaks':'')+'">'+art(key)+'</div>';
+  const portrait=key=>'<div class="d-actor '+(key===id?'speaks':'')+(key==='x'?' d-silver':'')+'">'+art(key)+'</div>';
   this.show('talk','<article class="d-scene'+(id==='scene'?' d-cut':'')+(challenge?' d-clash':'')+'" role="dialog" aria-label="'+station.name+'" style="--com:'+tint+'">'+
-   '<canvas class="d-place" width="320" height="180"></canvas><div class="d-shade"></div>'+
+   '<canvas class="d-place" width="320" height="180"></canvas><canvas class="d-place d-tides" width="320" height="180" aria-hidden="true"></canvas><div class="d-shade"></div>'+
    '<header><div><small>'+number(v.target+1)+' / 07　'+v.route.title+'</small><h2>'+v.chapter.title+'</h2><span class="d-period">'+station.area+' · '+station.name+'　'+phase+'</span></div>'+
    btn('Skip',mode==='review'?pick('关闭','Close'):pick('跳过  »','Skip  »'),'d-skip')+'</header>'+
    '<div class="d-actors">'+portrait(left)+portrait(right)+'</div>'+
@@ -161,6 +172,13 @@ window.Transmission=class Transmission{
    btn('Prev','◀','d-prev',!at)+btn('Next',last?final:pick('继续 ▶','Next ▶'),'d-advance')+'</footer></section></article>');
   const root=document.querySelector('#overlay .d-scene');
   v.scene(root.querySelector('.d-place'));
+  const port=v.at;
+  this.cue=cue||(challenge?'battle':port===5?'ark':port===7||port===11?'ferry':
+    (port===4||port===0||port===10)&&at<3?'fleet':'');
+  this.ctx=root.querySelector('.d-tides').getContext('2d');
+  this.start=performance.now();
+  this.frame=-1;this.bells=0;
+  this.paint(this.start);
   const machine=root.querySelector('.d-machine');
   if(machine)RelicArt.machine(machine);
   const keeper=root.querySelector('.d-keeper');

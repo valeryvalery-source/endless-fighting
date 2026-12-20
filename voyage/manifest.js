@@ -41,6 +41,7 @@ window.VoyageManifest=class VoyageManifest {
  get boss(){return this.at===11}
  get foe(){
   const h=this.hero(this.chapter.foe);
+  if(!this.boss&&h.id==='x')return {...h,riverbound:true,name:I18n.pick('X · 守碑者','X · Keeper'),color:'#9dfff4'};
   return this.boss?{...h,escort:true,line:I18n.pick('执行押运指令。','Escort order confirmed.'),name:I18n.pick('押运机','Escort Unit'),color:'#ff6557'}:h;
  }
  get crew(){return this.all?this.practiceTeams[this.routeIndex]:this.save.crew}

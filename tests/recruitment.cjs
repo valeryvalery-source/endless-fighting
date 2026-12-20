@@ -44,7 +44,8 @@ function campaign(){
     assert.ok(text?.trim(),label);
     assert.equal(/\p{Script=Han}/u.test(text),!I18n.en,label+' '+text);
    }
-   return chapter.foe;
+   // An escort copies a fighter's moves but is a separate opponent.
+   return v.foe.escort?'escort':v.foe.id;
   });
   assert.equal(new Set(ids).size,7,route.ship+' repeats an opponent');
   return ids;

@@ -147,7 +147,7 @@ class Voyage extends VoyageManifest {
   if(kind==='packs'||kind==='crew'){FleetDesk.open(this,kind);return}
   el.innerHTML='<div class="v-window"><header><strong>'+pick('选择航线','Choose a route')+'</strong>'+btn('cancel','×')+'</header>'+
    '<div class="v-routes">'+this.routes.map((r,i)=>
-    btn('course'+i,canvas(64,48,'')+'<span>'+r.name+' · '+r.ship+'<small>'+r.title+'</small></span><em>'+this.records[i].wins+' / 7</em>',i===this.routeIndex?'current':'')).join('')+'</div></div>';
+    btn('course'+i,canvas(64,48,'')+'<span>'+r.name+' · '+r.ship+'<small>'+r.mission+'</small></span><em>'+this.records[i].wins+' / 7</em>',i===this.routeIndex?'current':'')).join('')+'</div></div>';
   this.paintShips();
   el.setAttribute('aria-label',el.querySelector('header strong').textContent);
   el.querySelector('header button').setAttribute('aria-label',pick('关闭','Close'));

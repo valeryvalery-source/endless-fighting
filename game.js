@@ -452,6 +452,9 @@ function help(){
    "攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。X按当前武器计算。",
    "Dealing or taking damage builds Super meter 25% faster for Psyche fighters and 25% slower for gunners. For X, this depends on his weapon."),
   pick(
+   "<strong>刀剑硬直</strong>　地面刀剑或巨剪起手，轻击和近战技能首击额外造成 4 帧硬直，重击额外造成 6 帧。格挡和连段追击不追加。",
+   "<strong>Blade stagger</strong> Open with a grounded blade or shears hit for 4 extra frames of hitstun on Light or melee Skill and 6 on Heavy. Blocks and combo extensions get no bonus."),
+  pick(
    "<strong>防御</strong>　按住防御可完全挡住子弹和炮弹。普通刀剑和巨剪的近身攻击每次有 25% 的概率破盾，造成完整伤害。",
    "<strong>Guard</strong> Hold Guard to block bullets and shells completely. Standard blades and shears have a 25% chance to break guard and deal full damage."),
   pick(
@@ -1036,6 +1039,7 @@ function beginRound(relayHP=0){
    const aiLevel=voyage?Math.min(6,1+voyage.target):theater||localDuel()?0:versus||stage===campusStage?3:stage+1;
    duel=new Duel(team[0].id,team[1].id,aiLevel,theater?-1:stage);
    if(team[1].escort)duel.fighters[1].escort=true;
+   if(team[1].riverbound)Object.assign(duel.fighters[1],{riverbound:true,stillThreads:reduceMotion});
    if(!theater)duel.enablePlatforms();
    if(voyage){
     if(relayHP)duel.fighters[1].hp=relayHP;
@@ -1125,6 +1129,7 @@ function eventFX(e){
   else if(e.move==='special')banner(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill);
   break;
  case 'hit':
+  if(e.bladeStagger&&(training()||!callout[p]))banner(pick('硬直 +','Stagger +')+e.bladeStagger+pick(' 帧','F'),25);
   if(e.throughGuard)banner(tr('粒子穿透'),32);
   if(e.bounces||e.rangeBonus){
    const shot=e.bounces===2?tr('二次反弹'):e.bounces?tr('反弹命中'):tr('远射');
@@ -1556,6 +1561,7 @@ function drawBattle(){
 }
 function frame(t){
  requestAnimationFrame(frame);
+ if(transmission)transmission.paint(t);
  if(modal==='lab'&&lab)labFrame(t);
  if(modal==='dojo'&&dojo){dojo.frame(t,input,taps);}
  if(modal==='faction')drawSeals(t);

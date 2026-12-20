@@ -4049,6 +4049,10 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(e.bladeStagger){
+              this.add('flash',x,y,5,ice,{radius:e.bladeStagger+4});
+              this.scatter(x,y,e.bladeStagger,[white,ice,cyan],5,.14);
+            }
             if(ultra&&id==='leoni'&&type==='hit'&&f.action?.haul)break;
             if(kind==='rapier'){
               const final=e.route==='U'&&e.index===9;

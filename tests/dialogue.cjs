@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 global.window=global;
 global.document={};
 for(const src of ['roster','i18n','voyage/orders','voyage/witness','voyage/embers','voyage/log','voyage/manifest'])require('../'+src+'.js');
-const voices=new Set([...I18n.cast.map(h=>h.id),'he','radio','scene','elder','tugu','escort','switchman']);
+const voices=new Set([...I18n.cast.map(h=>h.id),'he','radio','scene','wang','escort']);
 function score(){
  const v=new VoyageManifest({cast:I18n.cast,get:(k,d)=>d});
  const titles=new Set(),losses=new Set();
@@ -15,6 +15,8 @@ function score(){
  let turns=0;
  const cast=v.routes.map((r,i)=>{
   v.routeIndex=i;
+  check(r.mission);
+  if(r.captain==='lily')assert.equal(r.stops[1],5,'Rebels dock at the Ark in chapter 2');
   return r.chapters.map((ch,j)=>{
    v.target=j;
    [ch.title,ch.goal,ch.retry].forEach(check);
@@ -29,12 +31,17 @@ function score(){
     assert.match(lines.map(l=>l[1]).join(' '),I18n.en?/Levkin/:/列夫金/);
    }
    const cues=lines.map(l=>l[2]).filter(Boolean);
-   assert.deepEqual(cues,j===0?['memory','now']:[]);
+   assert(cues.every(c=>c==='signal'||c==='bell'),ch.title);
+   assert.equal(cues.filter(c=>c==='bell').length,v.boss?1:0,ch.title);
+   assert.equal(!!v.foe.riverbound,r.captain==='pan'&&j===5);
+   if(v.foe.riverbound)assert(cues.includes('signal')&&!v.foe.escort);
+   if(v.boss)assert(ch.after.some(line=>line[2]==='bell'));
+   for(const line of lines)assert.doesNotMatch(line[1],/伞柄胶片|道口复演|联邦/);
    turns+=lines.length;
-   return [ch.before.length,...lines.map(([id,text,period])=>{
+   return [ch.before.length,...lines.map(([id,text,cue])=>{
     assert(voices.has(id),id);
     check(text);
-    return [id,period];
+    return [id,cue];
    })];
   });
  });
@@ -45,4 +52,4 @@ function score(){
 const zh=score();
 I18n.toggle();
 assert.deepEqual(score(),zh);
-console.log(zh.turns+' story beats, 35 unique rematches, speakers, time cues and bilingual counterparts passed.');
+console.log(zh.turns+' story beats, 35 unique rematches, speakers, animation cues and bilingual counterparts passed.');

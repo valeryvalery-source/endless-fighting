@@ -1739,6 +1739,74 @@
     }
   }
 
+  // X's repaired arm. Both filaments leave the same shoulder socket and
+  // carry pulses back from separate viewpoints on the river.
+  const filament=ramp('141747 304990 6990e6 9ed8ff d8f9ff ffffff');
+  function riverArm(sx,sy,ex,ey,x,y,tick,still,fallen=false) {
+    const phase=still?0:tick*PI/52, g=filament;
+    at(sx,sy);
+    if(!fallen) for(let i=0;i<2;i++) {
+      const a=phase+i*2.4, n=round(49+i*11+3*cos(a));
+      const end=round(-9+i*20+3*sin(a)), pulse=(phase/(2*PI)+.43*i)%1;
+      // A shallow S curve changes its bow as the two tips drift apart.
+      for(let j=4;j<n;j++) {
+        const p=j/n;
+        const bow=sin(PI*p)*(5+2*i+3*sin(a-5*p))+3*sin(2*PI*p);
+        const v=round(mix(1,end,ease(p))+bow)+1;
+        const d=abs(1-p-pulse);
+        dot(g[1],-j,v+1);
+        dot(g[d<.09?5:i?3:4],-j,v);
+        if(d<.027)dot(ice,-j,v-1);
+        if(d<.011)dot(g[3],-j,v-2);
+      }
+      // The iris opens as a pulse leaves. Cool silver rims enclose a slit
+      // of light so both eyes read against the sword and the night sky.
+      const u=-n,v=end+1;
+      const h=round(3.6+.8*cos(a));
+      tile(ink,u,v,6,h,3);
+      for(const side of [-1,1]) {
+        path(g[side>0?3:5],u-7,v,u-1,v+side*h,u+1,v+side*h,u+7,v);
+        dot(g[2],u+side*8,v);
+      }
+      tile(ghost[2],u,v,2,min(2,h-1),1);
+      line(g[5],u,v+1-h,u,v+h-1);
+      dot(ice,u-1,v-1);
+      if(h===4) {
+        dot(g[4],u,v-6);
+        dot(g[3],u,v+6);
+      }
+    }
+    // Wrap the visible half of each coil around the actual limb axes.
+    // Reserving the last five pixels leaves the sword grip and pistol free.
+    at(0,0);
+    function coils(a,b,u,v,start,stop) {
+      const length=hypot(u-a,v-b);
+      if(length<=start+stop+2)return;
+      const dx=(u-a)/length,dy=(v-b)/length;
+      const loops=max(1,round((length-start-stop)/5));
+      for(let i=0;i<loops;i++) {
+        const offset=start+(length-start-stop)*(i+.5)/loops;
+        const shine=cos(phase*2-offset*.33);
+        const u=a+offset*dx,v=b+offset*dy;
+        if(u>sx+3&&v<sy-4)continue;
+        const bx=dx*2.6-dy*5,by=dy*2.6+dx*5;
+        line(g[1],u-bx+dx,v-by+dy,u+bx+dx,v+by+dy);
+        line(g[3],u-bx,v-by,u+bx,v+by);
+        line(g[shine>.1?5:4],u-.64*bx,v-.64*by,u+.64*bx,v+.64*by);
+        if(shine>.62)tile(g[5],u,v,1);
+      }
+    }
+    coils(sx,sy,ex,ey,5,1);
+    coils(ex,ey,x,y,0,5);
+    at(sx,sy);
+    path(g[3],-8,2,-5,-2,0,-5,5,-4);
+    path(g[2],-7,3,-4,5,0,5,5,1);
+    tile(g[0],-1,1,4,3,2);
+    path(g[4],-6,1,-1,-2,4,1,-1,4,-6,1);
+    line(g[5],-1,0,-1,2);
+    dot(g[3],0,0);
+  }
+
   function armSegment(id,rig,sx,sy,ex,ey,x,y,far,cast,glint) {
     if(rig.escort)return escortArm(sx,sy,ex,ey,x,y,far,cast);
     if(rig.recruit)return recruitArm(id,rig,sx,sy,ex,ey,x,y,far,cast,glint);
@@ -2121,6 +2189,8 @@
       const arc=Math.sqrt(max(0,17*17-n*n*.25))*(dx<0?-1:1);
       const ex=round((sx+u)*.5-arc*dy/n),ey=round((sy+v)*.5+arc*dx/n);
       armSegment(id,rig,sx,sy,ex,ey,u,v,far,open,0);
+      if(!far&&id==='x'&&f.riverbound===true&&!f.escort)
+        riverArm(sx,sy,ex,ey,u,v,tick,f.stillThreads,pose==='ko');
     }
     if(!sword) {
       const extend=active&&!charge?clamp((x-cx-10)/14):0;
@@ -4255,6 +4325,8 @@
       const arc=Math.sqrt(max(0,r*r-.25*d*d));
       const ex=round((sx+a)*.5-arc*dy/d),ey=round((sy+b)*.5+arc*dx/d);
       armSegment(id,rig,sx,sy,ex,ey,a,b,far,open,0);
+      if(!far&&id==='x'&&f.riverbound===true&&!f.escort)
+        riverArm(sx,sy,ex,ey,a,b,tick,f.stillThreads,pose==='ko');
       if(ape&&open) {
         at(a,b);
         for(let i=-1;i<=1;i++) {
@@ -4619,6 +4691,8 @@
       const flash=showPower&&(river||lee||ape)?max(strike,load):parry ? .6:0;
       const palm=(zoe||scar||x||psy||cast)&&!hurt&&!down&&!daze;
       armSegment(id,rig,sx,sy,ex,ey,u,v,far,palm,flash);
+      if(!far&&id==='x'&&f.riverbound===true&&!f.escort)
+        riverArm(sx,sy,ex,ey,u,v,tick,f.stillThreads,pose==='ko');
       if(down)return;
       const rad=angle*PI/180;
       if(!far&&blade) saber(id,u,v,min(rad,Math.asin(clamp((-v-4)/38))),max(load,strike),t);
@@ -4718,7 +4792,7 @@
     const frame=pose==='idle'?floor(tick/2)*2:tick;
     const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
       f.action?.time,f.haulFrame,f.action?.haul?.travel,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
-      f.thrownKind,f.throwPitch,f.thrown>0,f.beast==null?'':f.beast>0].join('/');
+      f.thrownKind,f.throwPitch,f.thrown>0,f.riverbound,f.stillThreads,f.beast==null?'':f.beast>0].join('/');
     if(cache.key!==key) {
       base.fill(0);
       const prop=drawRig(id,pose,frame,clamp(progress),f,rig);

@@ -789,6 +789,10 @@
       note(dest, t + i * step, 'sine', f / 2, dur * 1.4, volume * 0.65);
     });
     switch (event) {
+      case 'chapelBell':
+        for(const [ratio,volume] of [[1,.108],[2.006,.048],[2.73,.037],[4.17,.022]])
+          note(dest,t,'sine',247*ratio,.85,volume,245*ratio,.008,.49);
+        break;
       case 'move': tone('triangle', 550, 760, 0.065, 0.18); break;
       case 'select': riff([74,81], 0.053, 0.145, 0.20); break;
       case 'back': riff([69,62], 0.055, 0.12, 0.17); break;

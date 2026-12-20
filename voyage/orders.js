@@ -1,403 +1,393 @@
 window.VoyageChapters=window.VoyageChapters||{};
 
-// Vostok • Missing Persons. Pan can hear a reply through a ship’s hull.
 window.VoyageChapters.pan=()=>{
- const {pick}=I18n;
- return [
-  {
-   foe:'nikolaos',
-   title:pick('两下回声','Knock Twice'),
-   retry:pick('你要救车底下的人，就得先站稳了！','Plant your feet if you mean to save those men!'),
-   goal:pick('守住扳道杆，等车底的人脱钩','Hold the switch until the crew uncouples the tanker'),
-   before:[
-    ['scene',pick('皇朝第一枚洞泡导弹落在联合体兵站。烤肉摊的十张桌子，一张接一张，翻过了中立线。','The first Dynasty missile hits the Federation barracks. All ten tables at the grill flip across the neutral line, one by one.'),'memory'],
-    ['lee',pick('潘！车底下还有谁？给我个数，我去拽！','Pan! How many left under that train? Give me a count. I’ll get them out!')],
-    ['pan',pick('三……四个。老板的俩伙计，扳道工的徒弟，还有个穿皇朝军装的。那小子不敢喘气。','Three… four. Two kitchen hands, the switchman’s apprentice and a kid in Dynasty colours. He’s scared to breathe.')],
-    ['pan',pick('喂，小子！能听见我吗？我敲两下，你也敲两下。','Hey, kid! Can you hear me? I knock twice, you knock twice.')],
-    ['scene',pick('当。当。轮轴底下，也响了两声。','Clang. Clang. From under the axle, two knocks in reply.')],
-    ['nikolaos',pick('车里有个姑娘，胸口插着半截钢筋。她刚刚还跟我吵，说我要剪坏她的新裙子。现在她不吭声了。','A girl on that train has a rod through her chest. She was yelling at me for cutting her new dress. Now she’s quiet.')],
-    ['nikolaos',pick('海堤上就是我的手术室。把手拿开，我送她过去！','My operating room is right there on the seawall. Hands off that lever. I’m taking her in!')],
-    ['pan',pick('那罐油一路漏到道岔了。你扳一下，底下四个人就得拿命给你开路。','That tank’s leaking oil all the way to the switch. Throw it and four people under there pay for your ride.')],
-    ['nikolaos',pick('我这两只手按在她胸口，能给她争半分钟。你这两只手，能替她把血按回去吗？','Both hands on her chest might buy her thirty seconds. Can those hands of yours put the blood back in?')],
-    ['scene',pick('米多士一膝撞开闸箱。潘的光剑从他臂弯穿过，焊死了第一道齿。','Mitos knees the switch box open. Pan slips his blade under the medic’s arm and welds the first tooth solid.')],
-    ['pan',pick('上车给她按着去！今天这根杆子，我掰断了也得让它停在这儿！','Get back up there and keep her alive! I’ll snap this damn lever before I let it move!')]
-   ],
-   after:[
-    ['nikolaos',pick('你胳膊脱臼了。别动。数到三我给你接上。一……','Your shoulder’s out. Hold still. On three. One…')],
-    ['pan',pick('啊！你他妈倒是数到三啊！','OW! What the hell happened to three?')],
-    ['nikolaos',pick('好了。油罐进旧货场了。走，搭把手，咱俩把她抬……','There. Tankers rolled into the old yard. Come on, help me lift her off the…')],
-    ['scene',pick('钢轨还在抖。车头倒在火里。车头后方，从第一节到最后一节，整列车厢消失了。','The rails are still shaking. The engine lies on its side in flames. Every carriage behind it is gone.')],
-    ['lee',pick('老板，借支笔！就往菜单背面写。谁还记得车上人的名字？一个一个来！','Hey, chef! Got a pen? We’ll use the back of the menu. Who can name somebody on that train? One at a time!')],
-    ['scene',pick('三年后。东方号启航那天，菜单已经裱了起来。它后面订着厚厚一本失踪名册。','Three years later. Aboard Vostok, the menu is under glass. A thick book of missing persons hangs behind it.'),'now'],
-    ['scene',pick('李放起菜单背面夹着的录音。潘又敲了两下钢轨。一片寂静里，两下闷响从海堤那头传来。','Lee plays a tape tucked behind the menu. Pan strikes the rail twice more. In the silence two dull knocks come back from the seawall.')],
-    ['pan',pick('一千一百七十六人。最后一个，李只记下两排小点。那天车厢没了，我趴在铁轨上，还听见有人回我话。','1,176 people. Just two rows of dots for the last one. After the train vanished I put my ear to the rail. Someone was still answering.')],
-    ['pan',pick('昨天，白洞外边一只救生舱发出了同样的声音。东方号，先去奇迹海沟！咱们从头听一遍。','Yesterday a pod by the White Hole sent the same beat. Vostok, set course for Miracle Trench! Let’s hear how it started.')]
-   ]
-  },
-  {
-   foe:'leo',
-   title:pick('先别关掉录音','Keep It Rolling'),
-   retry:pick('这回您肯坐下听了吧，潘先生？','Ready to sit and listen now, Mr. Pan?'),
-   goal:pick('夺回开火前两秒的海底录音','Recover the two seconds before the attack'),
-   before:[
-    ['leo',pick('潘先生，请坐。您借的水下录音，我特意派了一艘潜艇给您送来。','Do sit down, Mr. Pan. I sent an entire submarine to deliver that hydrophone recording you wanted.')],
-    ['pan',pick('免了。我一坐下就得见血。您剪掉的那两秒，还在潜艇上吧？','I’d bleed all over your chair. Those two seconds you cut. Still aboard the sub?')],
-    ['leo',pick('战前的底噪。您这双耳朵是国宝，何苦拿它们听螺旋桨？','Propeller noise, before the battle. Why waste such a splendid pair of ears on that?')],
-    ['pan',pick('我在船厂干了十七年。螺旋桨转一圈，没见过还要停下来换口气的。','Seventeen years in a shipyard. I’ve yet to hear a propeller come up for breath after every turn.')],
-    ['scene',pick('里奥按住喉麦。舷窗外，一个水兵给录音匣绑上了铅块。','Leo touches his throat mic. Outside the porthole a sailor ties a lead weight to the recorder.')],
-    ['leo',pick('若那是一个人在呼救，联合体就会问，为什么皇朝的导弹里坐着一个人。','If that’s a distress call, the Federation will want to know what a man was doing inside a Dynasty missile.')],
-    ['pan',pick('我本来打算先问他家住哪儿。谢谢啊，给我省了一道。','I was going to start with his home address. Thanks for the tip.')],
-    ['leo',pick('开舱。潘先生若有兴趣，准他跟着下潜。','Open the hatch. If Mr. Pan is so inclined, let him dive with it.')],
-    ['pan',pick('喂，扔铅块的！想看摄政王游泳吗？','You there with the lead! Ever seen a regent swim?')]
-   ],
-   after:[
-    ['scene',pick('枪带绞进绞盘，里奥被拖到舱口。潘一脚踩住刹车，伸手从他领口捞起录音匣。','Leo’s rifle sling catches in the winch. As he slides toward the hatch, Pan hits the brake and fishes the recorder out of his collar.')],
-    ['leo',pick('您居然还拉了我一把。','You actually stopped to save me.')],
-    ['pan',pick('开庭的时候，我想听你亲口再说一遍。','I want to hear you say it again in court.')],
-    ['radio',pick('……北岸三一七……北岸三一七……','…North Bank 317… North Bank 317…')],
-    ['pan',pick('贾克斯北岸的水手。每句报两遍，怕浪打过来，家里人听不清。','A sailor from the north shore of Jax. Say it twice, in case a wave breaks and the family misses it.')],
-    ['lee',pick('救生舱里有个皇朝通信兵在转发这段话。重力号刚勾住那只舱。潘，你会拆他们的锁吗？','A Dynasty signaller in that pod is relaying it. Gravity just snagged the pod. Pan, can you crack one of their locks?')],
-    ['pan',pick('老子焊的。把扩张器拿来。','I welded the damn thing. Bring the spreader.')]
-   ]
-  },
-  {
-   foe:'river',
-   title:pick('守门员','The Keeper'),
-   retry:pick('地上可没球门，工兵。爬起来！','No goal down there, engineer. Get up!'),
-   goal:pick('压住吊臂，保住舱内三条命','Pin the crane arm and save all three survivors'),
-   before:[
-    ['scene',pick('重力号每转一圈，救生舱就在船壳上犁出一道火。瑞佛一只铁手锁住吊索，鞋底已经磨穿。','Every turn of Gravity’s ring ploughs a trail of fire across the hull. River grips the hoist with his metal hand. His soles are worn through.')],
-    ['river',pick('听得见我吗？舱里那三个，抓牢！我把你们提上来！','Can you hear me? All three of you, hang on! I’ll haul you up!')],
-    ['pan',pick('瑞佛，放低吊臂。那台机器一直在按着盖子，你扯它一下，舱里就少一口气。','River, lower the boom. That machine is holding the lid shut. Every tug costs those people a breath.')],
-    ['river',pick('往下放？下边是质量环！手一松，它能把你从这儿刨到腰！','Lower it into the mass ring? Let that thing slip and the ring will shave you down to the waist!')],
-    ['pan',pick('所以我得钻下去。你做的软吊带，我看过图。够宽，能托住舱底。','That’s why I’m going under. I saw the plans for your sling. It’s wide enough to cradle the pod.')],
-    ['river',pick('我也看过图！洛克洛格那座桥，图上说能跑八辆重卡。可我手一松，一列人就没了。','I’ve seen plans too! The bridge at Locklog was good for eight trucks. I let go for a second and lost a train full of people.')],
-    ['pan',pick('那天我就在桥边。我也听见他们喊了。','I was beside that bridge. I heard them screaming too.')],
-    ['river',pick('那你就该知道，我这只手死也不会松！','Then you know I’ll die before I let go again!')],
-    ['pan',pick('好！你抓紧了。连你带这条铁胳膊，我一块儿压下去！','Good! Hold tight. I’ll bring the whole arm down with you on it!')]
-   ],
-   after:[
-    ['scene',pick('吊臂猛地一沉。潘滑进舱底，接过莉莉递来的软带，甩了上去。瑞佛腾出肉手，凌空接住。','The boom drops. Pan slides under the pod. Lily feeds him the sling and he tosses it up. River catches it with his flesh hand.')],
-    ['river',pick('接住了……这回接住了！','Got it… I’ve got them this time!')],
-    ['lee',pick('两个通信兵，一个白头发老头。老头一出来就往我脸上啐，说我给他念错了祷词。','Two signallers and an old fellow with white hair. He just spat in my face. Apparently I got his prayer wrong.')],
-    ['elder',pick('我喊的是上田！开火车的上田！谁他妈给我翻译成了“上天显灵”？','I said Ueda! The train driver! Who the hell translated that as “a sign from heaven”?')],
-    ['pan',pick('上田？他追悼会上那张相片是我挑的啊。','Ueda? I picked the picture for his funeral.')],
-    ['river',pick('那你挑得真不怎么样。看老头拍的，昨天上田还在边陲星开校车。','Not a good likeness. Look at this photo. As of yesterday, he was driving a school bus on Frontier.')],
-    ['pan',pick('船骨街小学……李，把名册带上。借支红笔，今天咱们划掉一个算一个。','Keel Street School… Lee, bring the book. And a red pen. Let’s start crossing names off that list.')]
-   ]
-  },
-  {
-   foe:'james',
-   title:pick('小满的歌','Xiaoman’s Song'),
-   retry:pick('回去问问孩子，她想不想见你。','Ask the girl if she wants to see you.'),
-   goal:pick('突破校门，保住仅存的学籍簿','Get past the school gate and save the register'),
-   before:[
-    ['scene',pick('宾夕法尼亚号的龙骨下，几百年来头一回停了星际飞船。孩子们趴在窗上画东方号。','For the first time in centuries, a starship lands under Pennsylvania’s keel. Children trace Vostok on the classroom windows.')],
-    ['pan',pick('修士，你这儿有几个洛克洛格来的孩子？我想比对一下旧学籍。','Brother, how many of your kids came from Locklog? I need to see the old register.')],
-    ['james',pick('你右手那本书，翻到小满那一页。念念她父亲的住址。','That book in your right hand. Find Xiaoman and read me her father’s address.')],
-    ['pan',pick('海堤西街……你怎么知道她在我这本上？','West Seawall… How did you know she was in here?')],
-    ['james',pick('来收赎金的人也这么念。他爹卖了船，交了三回钱。第四回来的时候，他爹投了海。','That’s how the ransom man read it. Her father sold his boat. Paid three times. The fourth time they came, he walked into the sea.')],
-    ['scene',pick('一只灰毛大手从门里伸出，把旧学籍簿放上了碎纸机的传送带。','A grey hand reaches through the gate and sets the register on the shredder belt.')],
-    ['pan',pick('你烧了这本，以后再有孩子想找家，拿什么找？','Destroy that book and what do you give a kid who wants to go home?')],
-    ['james',pick('我背她去找！我这双腿能走遍这颗星。','I’ll carry her there myself! These legs can walk the length of this planet.')],
-    ['pan',pick('她家隔着一座白洞！高瑞拉，你背她到码头，剩下的路我送！','Her home’s across a white hole! Gorilla, you carry her to the docks. I’ll take her the rest of the way!')],
-    ['james',pick('上一艘来的船也答应过我。你要带走这些名字，今天得让我瞧瞧你有多大本事。','The last ship promised me that too. If you want those names, show me what you’re made of.')]
-   ],
-   after:[
-    ['scene',pick('潘把光剑掷进滚轴。碎纸机咬碎剑柄，停在了第一页。高瑞拉的拳头停在潘的鼻尖。','Pan hurls his sword into the rollers. They chew through the hilt and stop at page one. Gorilla’s fist stops at Pan’s nose.')],
-    ['pan',pick('你拿着书。我接通家属，你替孩子问。谁不想回去，我就把谁从名单上划掉。','You keep the book. I’ll call the families. Ask the kids. If they don’t want to go back, I’ll take them off my list.')],
-    ['james',pick('小满？你不是说，还有一首歌想唱给奶奶听吗？','Xiaoman? Didn’t you have one more song you wanted to sing for Grandma?')],
-    ['scene',pick('第一句还没唱完，电话那头就接上了下半句。修士低下头，给潘削好了那支红笔。','Before she finishes the first line, a voice on the phone joins in. The monk bows his head and sharpens Pan’s red pencil.')],
-    ['james',pick('还有件事。小满来的时候抱着块铁牌，说是有人把她从水里托起来，塞给她的。','One more thing. She came here clutching a metal tag. Said somebody shoved it into her hand as he lifted her out of the water.')],
-    ['pan',pick('这么小一张铁牌，怎么还穿了根这么长的绳子？','Why put such a long cord on a little tag?')],
-    ['james',pick('小满说，那人把绳头系在末节车厢上。白光一闪，车就从洛克洛格开到了这儿。绳子断了。','Xiaoman says he tied the other end to the last carriage. One flash and the train came through from Locklog. The cord snapped.')],
-    ['pan',pick('北岸三一七……背面怎么又打了个钢印？“故障引擎，退往山腹海四号水闸。”','North Bank 317… There’s another stamp on the back. “Faulty engine. Return to Sluice No. 4, Cavern Sea.”')],
-    ['james',pick('我的灯塔里还留着一把工兵剑。拿去吧。把那个人带回来，让小满亲手把牌子还给他。','I have an engineer’s blade at the lighthouse. Take it. Bring the man home so Xiaoman can give him back his tag.')]
-   ]
-  },
-  {
-   foe:'tony',
-   title:pick('北岸三一七','North Bank 317'),
-   retry:pick('你的手很稳。可惜，先抖的是膝盖。','Steady hands. Pity about your knees.'),
-   goal:pick('击退托尼博士，护住蓝色供氧阀','Drive Dr. Tony off the blue oxygen valve'),
-   before:[
-    ['pan',pick('我是联合体工兵约翰·潘。北岸三一七，我把耳朵贴在罐子上了。能听到吗？','John Pan, Federation engineers. North Bank 317, I’ve got my ear against the tank. Can you hear me?')],
-    ['scene',pick('厚钢板后传来两下轻响。潘赶紧回了两下。这一次，对面敲得又急又响。','Two faint taps behind the steel. Pan taps twice in reply. Now the blows from inside come hard and fast.')],
-    ['tony',pick('有趣。三年了，电压加到两倍它才肯动。你一来，连呼吸都快了。','Interesting. For three years it took double voltage to get a twitch. You walk in and even its breathing picks up.')],
-    ['pan',pick('你把一个贾克斯人装进了导弹。','You put a Jax sailor in a missile.')],
-    ['tony',pick('我让他游得比世上最快的飞船还快。你知道那两秒值多少钱吗？','I made him swim faster than any ship ever built. Do you have any idea what those two seconds were worth?')],
-    ['pan',pick('你进去。我替你掐表。','Get in. I’ll time you.')],
-    ['scene',pick('电针扎进潘的掌心。托尼博士另一只手拧住蓝阀，罐里的气泡稀了下去。','An electrode bites into Pan’s palm. Dr. Tony grips the blue valve with his free hand. The bubbles in the tank thin out.')],
-    ['tony',pick('剑举高一点。看见那根蓝管了吗？你挥剑的手只要抖那么一下……','A little higher with that sword. See the blue hose? One tremor in that hand…')],
-    ['pan',pick('我十六岁那年，趴在点着火的反应堆上，焊过比头发还细的缝。','At sixteen I lay across a live reactor to weld a seam finer than a hair.')],
-    ['pan',pick('博士，把手指头数清楚了！','Count your fingers, Doc!')]
-   ],
-   after:[
-    ['scene',pick('五根手指，一根不少。两根电针齐根断在潘掌心。博士松开蓝阀，氧气重新涌进水缸。','Five fingers, all intact. Both needles have snapped off in Pan’s palm. The doctor drops the valve. Bubbles flood the tank.')],
-    ['pan',pick('北岸三一七，我在。你慢点敲，咱们有的是工夫。','North Bank 317, I’m here. Tap as slowly as you need. We’ve got time.')],
-    ['tugu',pick('能不能……帮我翻个身？','Could you… turn me over?')],
-    ['pan',pick('好，好。是这颗螺母硌着你了？多久了？','Of course. Was it this loose nut digging into you? How long?')],
-    ['tugu',pick('点火就掉了。后来引擎脱落，卡在桥墩上。我在水下喊了好久，才听见有人在铁板上敲了两下。','At ignition. My engine broke away and wedged under the bridge. I yelled underwater for ages. Then two taps on the metal.')],
-    ['pan',pick('……你听见了。','…You heard me.')],
-    ['tugu',pick('你也听见了啊。我叫涂谷。北岸的涂谷。','So did you. Name’s Tugu. Tugu, from the north shore.')],
-    ['tugu',pick('扎我那两根针，你别扔。审他那天，抬也得把我抬到庭上去。','Keep those needles. When they try him, get me into that court. Carry me in if you have to.')],
-    ['pan',pick('李，红笔给我。最后一个名字，我自己写。','Lee, give me the red pencil. I’m writing the last name myself.')],
-    ['tugu',pick('长官，纸还有吗？下一趟进门井的冷链车上，还有四百一十二个跟我一样的。','Sir, have you got any more paper? The next cold train through the Gate Shaft has 412 more like me.')]
-   ]
-  },
-  {
-   foe:'lily',
-   title:pick('拦得下这一箭吗','Catch This One'),
-   retry:pick('潘！下次要比我的弦更快。','Pan! Next time, be quicker than my string.'),
-   goal:pick('截下莉莉的箭，保住救援通道','Intercept Lily’s arrows and keep the gate open'),
-   before:[
-    ['scene',pick('井下亮起一道白光。隔着几百光年，潘又闻到了洛克洛格的海腥味。门的另一端，正是那座断桥。','A white glare fills the shaft. Across hundreds of light-years, Pan smells the salt of Locklog. The broken bridge lies just beyond the gate.')],
-    ['lily',pick('潘，你在门井上边吗？往左迈两步。别让我今天得跟你家里人赔礼。','Pan, is that you above the gate? Two steps left. Don’t make me go apologize to your family.')],
-    ['pan',pick('你瞄着的是两列车共用的触头。你一箭下去，涂谷的同乡就全堵在那头了。','That contact feeds both tracks. Loose that arrow and Tugu’s people will be stranded on the other side.')],
-    ['lily',pick('第一列进来我就放箭。后面跟的是皇朝的装甲军列，井下病房有六百四十七张床。','I’ll shoot as soon as the first train’s through. There’s a Dynasty armoured train on its tail and 647 beds down here.')],
-    ['pan',pick('它们就隔一个车钩的距离。你有多大把握？','They’re a coupler apart. How sure are you?')],
-    ['lily',pick('我从小在风浪里射游鱼。你听见弦响的时候，鱼都上岸了。','I grew up shooting fish in a gale. By the time you hear the string, the fish is on the beach.')],
-    ['pan',pick('李，把皇朝海军的销毁单发给她。莉莉，他们把炸药装在了头车的刹车上。','Lee, send her the Dynasty Navy’s disposal order. Lily, they’ve wired the brakes on the first train to explosives.')],
-    ['lily',pick('……你肯信这个，也不肯信我这双手？','…You’d put your faith in a piece of paper over these hands?')],
-    ['pan',pick('我信。你替我守住这儿，我过门去西盘，亲手把军列拧到海边去。','I trust them. Hold the gate for me. I’ll go through to the west turntable and swing that train out to sea.')],
-    ['lily',pick('看清楚了，潘。要是连我的箭都赶不上，你拿什么去追那趟军列！','Watch close, Pan. If you can’t catch this arrow, how the hell are you going to catch that train?')]
-   ],
-   after:[
-    ['scene',pick('最后一支箭钉在潘的护腕里，箭头离触头只差一层漆。莉莉伸手握住箭尾，把他拽上平台。','The last arrow sticks in Pan’s bracer, a coat of paint short of the contact. Lily grabs the shaft and hauls him onto the platform.')],
-    ['lily',pick('下回记得躲。你要是死在这儿，我可不替你开船。','Dodge next time. If you die on me I’m not piloting your damn ship.')],
-    ['pan',pick('不用你开。留神上头那把剪子，我过门了！','You won’t have to. Watch those shears overhead. I’m going through!')],
-    ['scene',pick('西盘那头，末六节客车悬在海上。潘连人带剑卡进急停闸，佐伊一把扣住了他的剑柄。','Six coaches hang over the sea. Pan jams his sword into the emergency brake. Zoe grabs the hilt.')],
-    ['zoe',pick('潘！往下看，我哥用大剑接上了断轴！你不拔剑，我连你一块儿拔！','Pan! My cousin braced the axle with his sword! Pull yours free or I’ll pull you out with it!')],
-    ['scene',pick('光剑脱槽，手套炸裂。潘扑到 X 身边，两人合力扳下手轮，最后一节客车冲上了岸。','The blade comes free. A glove bursts. Pan dives for the wheel beside X. Together they wrench the last coach ashore.')],
-    ['radio',pick('军列已截停。返乡八百零六人。冷链车进站，接收四百一十……等会儿，谁在哭？','Troop train stopped. 806 home. Cold train in. We’ve got four hundred and… hang on, who’s crying?')],
-    ['lily',pick('刚生的。潘，给我留条空白的腕带。这一回，让他妈妈给他写名字。','A newborn. Save a blank wristband for me, Pan. This time his mother gets to write the name.')],
-    ['pan',pick('好。把旧腕带拿到北渡口来。守碑的禾婶来信了，她在一台押运机上见过同样的编号。','You got it. Bring the old bands to the north ferry. Aunt He, the stone keeper, saw that same code on an escort machine.')]
-   ]
-  },
-  {
-   foe:'x',
-   title:pick('十九根竹篙','Nineteen Poles'),
-   retry:pick('清除障碍。准许重复执行上一剑。','Path obstructed. Repeat last stroke.'),
-   goal:pick('守住白石线，把押运机掀下河滩','Hold the white line and drive the escort onto the flats'),
-   before:[
-    ['scene',pick('北渡口。禾婶从一把旧伞的柄里抽出胶片。第一格上，一群赤脚的船工正在磨他们的船篙。','At the north ferry, Aunt He takes a reel from an umbrella handle. In the first frame, barefoot boatmen sharpen their poles.')],
-    ['he',pick('去年涨水，来了个穿铁衣裳的，跟我要石库钥匙。我说，你先把脚从我家船上挪开。','Last flood, a fellow dressed in iron asked for the vault key. I told him to get his foot off my boat first.')],
-    ['escort',pick('皇朝军械署提货。白石线以内，准许使用致命武力。','Collection for Dynasty Ordnance. Lethal force authorized inside the white line.')],
-    ['he',pick('我们十九户，谁家都没出过这颗星。那怪物打完一梭子，忽然拔了剑。对岸的石碑把它照成了两个。','Nineteen families. None of us ever left this world. The thing emptied its rifle, drew a sword and the stones showed us two of it.')],
-    ['pan',pick('停一停。这个起手我认得。佐伊的表哥，阿特拉斯大学的 X 教授，教救援机拆舱门就用的这招。','Hold it. I know that stance. Zoe’s cousin, Professor X at Atlas, taught rescue units that cut to get through hatches.')],
-    ['he',pick('瞧仔细了。头一剑劈断了我儿子的篙。第二剑下来的时候，他手里的篙还是整的。','Look close. The first stroke split my boy’s pole. When the next one came down, the pole in his hands was whole again.')],
-    ['pan',pick('碑边的时间倒回去了……禾婶，您那会儿怎么知道往哪边躲？','Time ran backwards by the stones… How did you know which way to dodge?')],
-    ['he',pick('躲？我儿子还在那儿呢。把声音开大点。','Dodge? My boy was still out there. Turn it up.')],
-    ['he',pick('臭小子，趴下！撑船的，篙头顶它膝窝！跟着我的号子，一齐掀！','Get down, you little fool! Boatmen, poles behind its knees! When I call it, HEAVE!')]
-   ],
-   after:[
-    ['scene',pick('十九根竹篙弯成了弓。铁家伙仰面砸进浅滩。银幕一白，渡口的孩子们跟着喊完了最后一声。','Nineteen bamboo poles bend like bows. The machine crashes into the shallows. The screen goes white. Children at the ferry finish the chant.')],
-    ['he',pick('我们靠那匣子保住下游九口井。几百年前，宾夕法尼亚号把它从旧地带来。你们叫它列夫金芯片。','That box keeps our nine wells safe. Pennsylvania brought it from Old Earth centuries ago. You call it the Levkin chip.')],
-    ['zoe',pick('潘，这就是我表哥改航要找的东西。他失踪三年，我在门井见到他那一刻，差点没认出来。哥，手给他看看。','That’s what my cousin changed course to find. After three years missing, I barely knew him at the gate. Show Pan your hand.')],
-    ['x',pick('我记得帮这家人磨篙，竹刺扎在这儿。可北渡口再往北，我连一步路都想不起来。','I remember sharpening a pole for this family. A splinter went in here. I can’t remember a single step north of the ferry.')],
-    ['pan',pick('山姆把腕带上的胶泡开了。压在底下的是山姆叔叔军火联合会的运单，跟押运机一趟货。','Samplè soaked the glue off the bands. Underneath is an Uncle Sam Arms waybill. Same shipment as the escort.')],
-    ['zoe',pick('猩红教廷的王汝付的运费。钱是他向失踪者家属收的赎金。提货人那栏……哥？','Wang Ru of the Scarlet Church paid the freight with ransom money from the families. And the signature on the release…?')],
-    ['x',pick('是我的字。翻过来。','My writing. Turn it over.')],
-    ['scene',pick('纸背只有一行小字。潘把它凑到灯下，慢慢念出了声。','There’s a single line in tiny script. Pan holds it to the lamp and reads it aloud.')],
-    ['pan',pick('“别跟王汝去第二次。”','“Don’t go with Wang Ru a second time.”')],
-    ['x',pick('潘，你那本失踪名册，能不能再翻一遍？我想知道头一回跟我去的，还有谁。','Pan, could we go through that book of yours once more? I want to know who else went with me the first time.')]
-   ]
-  }
- ];
-};
-
-window.VoyageChapters.zoe=()=>{
   const {pick}=I18n;
   return [
     {
+      foe:'scarlett7',
+      title:pick('借我三十秒','Give Me Thirty Seconds'),
+      goal:pick('抢下通往白洞的航线','Secure a course into the White Hole'),
+      retry:pick('潘，这道题你又交了白卷。','Pan, you handed in another blank paper.'),
+      before:[
+        ['lee',pick('东方号全体同志听令！进白洞，找到列夫金芯片。在皇朝之前把它带回联合体。','All hands aboard Vostok! Find the Levkin chip inside the White Hole. Bring it home to the Federation before the Dynasty gets it.')],
+        ['pan',pick('李同志，世纪战争刚停火七天。你给我批的那张假条还算数吗？','Comrade Lee, it’s been seven days since the Century War truce. What about that leave you approved?')],
+        ['lee',pick('算。等你回来，连我的一块儿休了。先去把大学那台望远镜抢回来！','Still good. You can have my days too. First, take back the university telescope!')],
+        ['scene',pick('阿特拉斯大学的射箭场上，皇朝军车碾倒了最后一排箭靶。斯佳丽站在车顶，正把一颗卫星拖出轨道。','Dynasty trucks crush the last row of targets at Atlas University. On the roof of one, Scarlett is pulling a satellite out of orbit.')],
+        ['pan',pick('斯佳丽同志，您以前教我们算卫星轨道，可没教过怎么拿卫星砸自己的学生。','Comrade Scarlett, you taught us how to plot an orbit. I must’ve missed the class on dropping a satellite on your students.')],
+        ['scarlett7',pick('七年前我给你们挪走一颗快掉下来的卫星，你也是站在这儿跟我说话。那时候你还记得带束花。','Seven years ago I moved a falling satellite out of your way. You stood right there. At least you brought flowers that time.')],
+        ['pan',pick('那束花我记着呢。后来你替皇朝给轨道炮校准的那一夜，我也记着。','I remember the flowers. I remember the night you aimed the Dynasty’s orbital guns for them too.')],
+        ['scarlett7',pick('你在炮口底下焊了三层装甲，替你们的舰队偷了十分钟。今天你还想要多久？','You welded three layers of armour under my guns and bought your fleet ten minutes. How long do you want today?')],
+        ['pan',pick('三十秒。杰西卡同志，镜头对准白洞！','Thirty seconds. Comrade Jessica, point that scope at the White Hole!')],
+        ['scarlett7',pick('好。潘，接稳了。第一颗落在你右脚边。','Very well, Pan. Brace yourself. The first one lands by your right foot.')]
+      ],
+      after:[
+        ['scene',pick('潘的剑尖擦着靴底划过，坠落的卫星碎片被劈成两半。半边操场陷进了地里。','Pan’s blade skims his boot, splitting a chunk of falling satellite. Half the range caves in.')],
+        ['jessie',pick('拍到了，潘同志！我们往白洞发的探测波，有一道回声比预想的早了整整两秒。','Got it, Comrade Pan! One echo from our White Hole probe came back two seconds early.')],
+        ['scarlett7',pick('你们也收到了？……把我的眼镜还给我。','You heard it too? …Give me back my glasses.')],
+        ['pan',pick('“也”？斯佳丽同志，你们往里头发的是什么？','“Too”? What did your side send in, Comrade Scarlett?')],
+        ['scarlett7',pick('一封家书。你抢你的芯片吧，我们要找的那个人，以前就坐在你后排。','A letter from home. Go after your chip. The man we’re looking for used to sit behind you.')],
+        ['pan',pick('X 还活着？李同志，把东方号开到洛克洛格。我想看看，皇朝为接他回家动了多少兵。','X is alive? Comrade Lee, take Vostok to Locklog. Let’s see how many troops they’ve sent to bring him home.')]
+      ]
+    },
+    {
+      foe:'leo',
+      title:pick('隔街的老邻居','Old Neighbours'),
+      goal:pick('击穿皇朝的起飞封锁','Break the Dynasty launch blockade'),
+      retry:pick('停火线以南，请走回去。','South of the line, please. On foot.'),
+      before:[
+        ['scene',pick('中立环线。七天前刚刷好的停火白线，被新埋的地雷顶起了十几个小包。','Neutral Line. A dozen little humps of fresh earth lift the week-old ceasefire stripe.')],
+        ['leo',pick('潘先生，当年我在街那头当港务官，夜里总听得见你们船厂敲锤。今天倒安静了。','Mr. Pan. When I ran the port across the street, I could hear your shipyard hammering all night. Quiet today.')],
+        ['pan',pick('造船的同志都死在您最后那轮齐射里了。殿下，要不要我陪您过去数数？','My comrades in the yard died in your last volley, Your Highness. Shall we walk over and count them?')],
+        ['leo',pick('我也埋了一个儿子。就在这条街。你我都知道再开一枪要付什么代价。','I buried a son on this street myself. We both know the price of one more shot.')],
+        ['pan',pick('那就把您那一排硫磺雷起了。停火书上可没写，联合体的飞船得贴着地走。','Then dig up those sulphur mines. The truce says nothing about Federation ships crawling along the ground.')],
+        ['leo',pick('交出航线，东方号可以走。我得给帝王引擎留条干净的路，让佐伊把教授带回来。','Hand over your course and Vostok can leave. I need a clear lane for the professor’s return.')],
+        ['pan',pick('您带了两个登陆营来接一位教书的同志？','Two landing battalions to pick up one professor?')],
+        ['scene',pick('里奥从桌下抽出步枪。潘把谈判桌掀过白线，桌脚下的第一颗雷炸了。','Leo draws a rifle from under the table. Pan upends it across the stripe. A table leg sets off the first mine.')],
+        ['pan',pick('东方号，起飞！同志们，听见第二声就给我把油门推到底！','Vostok, lift off! Comrades, when you hear the second blast, open her up!')]
+      ],
+      after:[
+        ['leo',pick('一剑下去，把我的雷全串上了。你算过少响一颗，你的船会落在哪儿吗？','You chained every mine with one stroke. Do you know where your ship would’ve landed if one failed to go off?')],
+        ['pan',pick('您坐的这把椅子上。','On your chair.')],
+        ['scene',pick('东方号借爆风越过炮台。米黄色的合同纸卷上舷窗，页脚印着两家公司的标志。','Vostok clears the battery on the blast wave. A cream contract sheet sticks to the windscreen. Two company seals sit side by side.')],
+        ['sample',pick('潘同志，左边是山姆叔叔军火联合会，右边是 XU INDUSTRIES。开战前，他俩还抢着买对方的废钢呢。','Comrade Pan, that’s Uncle Sam Arms beside XU INDUSTRIES. They used to fight over each other’s scrap.')],
+        ['pan',pick('合起来叫联合公司……看签字的日期，停火前一天。他们比咱们早知道仗要打完了。','The Joint Company… Signed the day before the truce. They knew the war was ending before we did.')],
+        ['sample',pick('合同指定的接货船就在白洞外缘。潘同志，我认识开吊车的那位。小心他的左手。','Their receiving ship is on the White Hole rim. Comrade Pan, I know the crane operator. Watch his left hand.')]
+      ]
+    },
+    {
+      foe:'river',
+      title:pick('铁臂封航','Iron Grip'),
+      goal:pick('斩断重力号的登舰索','Cut Gravity’s boarding cable'),
+      retry:pick('你那条船，归我拖回港了！','I’ll tow that ship of yours home myself!'),
+      before:[
+        ['river',pick('东方号，关引擎。奉皇朝舰队令，重力号扣押所有擅闯飞梭入口的军舰。','Vostok, shut down. By order of the Dynasty fleet, Gravity is seizing warships entering the jump lane.')],
+        ['pan',pick('凯恩斯同志，去年你把我吊在船坞外面吹了半宿的风。今天换我来接你这只钩子。','Comrade Cairns, you left me dangling off a dry dock half the night last year. I’ll take that hook this time.')],
+        ['river',pick('上回你穿着我的队服混进禁区。我挨了三十天禁闭，你还好意思提？','You wore my old jersey to sneak through a cordon. Thirty days in the brig for me, and you bring it up?')],
+        ['scene',pick('吊钩一扭，东方号左舷的炮塔连根拔起。瑞佛踏着绷直的钢索，从白光里走上甲板。','The hook twists a turret clean off Vostok. River walks down the tight cable out of the glare.')],
+        ['river',pick('公司的人要你们那台接收器。自己松螺丝，还是我把甲板一块儿掀了？','The company wants your receiver. Going to loosen the bolts, or shall I take the deck with it?')],
+        ['pan',pick('李同志，把这东西接到舰桥喇叭上。让他也听听。','Comrade Lee, patch it to the bridge speakers. Let him hear it.')],
+        ['radio',pick('……逆潮号已发现失落方舟。船骨上有灯。重复，下面有人住！','…Riptide has found the Lost Ark. Lights on the keel. I repeat, people live down there!')],
+        ['river',pick('听到了。旗舰命令没变。离开那台接收器！','I heard. Flagship orders stand. Step away from the receiver!')],
+        ['pan',pick('过来拿！这回咱俩中间，可没隔着一整座船坞！','Come take it! We haven’t got a whole shipyard between us this time!')]
+      ],
+      after:[
+        ['scene',pick('钢索断开。瑞佛一把抱住炮塔，跟着它荡回重力号。东方号的转子全速点火。','The cable parts. River grabs the turret and swings back to Gravity with it. Vostok’s rotors fire at full thrust.')],
+        ['river',pick('喂！姓潘的！这炮膛里还有一发呢！','Hey, Pan! There’s a live round in this thing!')],
+        ['pan',pick('那就当我送给贵舰的礼炮！','Consider it a salute!')],
+        ['lee',pick('潘同志，先遣队跟上逆潮号了。几百年前坠进白洞的宾夕法尼亚号，真在边陲星上。','Comrade Pan, our scouts followed Riptide. Pennsylvania went down inside the White Hole centuries ago. She’s really on Frontier.')],
+        ['pan',pick('列夫金芯片就是那艘方舟从旧地带来的。全舰固定！沿逆潮号的尾迹，飞梭！','That ark brought the Levkin chip from Old Earth. Strap in! Jump in Riptide’s wake!')]
+      ]
+    },
+    {
       foe:'nikolaos',
-      title:pick('空白的战报','An Unsigned Report'),
-      retry:pick('手套挡得住子弹，挡得住我的膝盖吗？','Those gloves stop a bullet. How about a knee?'),
-      goal:pick('守住东道岔，给车底的人争取时间','Hold the east switch until the crew gets clear'),
+      title:pick('红十字以外','Beyond the Red Cross'),
+      goal:pick('进入方舟，查明芯片下落','Get aboard and locate the chip'),
+      retry:pick('战场急救第一条，先找掩体。','First rule of field medicine. Find cover.'),
       before:[
-        ['radio',pick('帝王引擎，摄政府来电。出航前，请舰长在洛克洛格战报上补签。','Imperial Engine, the Regent requests your captain’s signature on the Locklog report before departure.')],
-        ['zoe',pick('“遭联合体袭击，被迫还击。”里奥殿下，我就在道口。您要我签这个？','“Returned fire after a Federation attack.” Your Highness, I was at that crossing. You want my name on this?')],
-        ['leo',pick('我以为白洞那边有了救生舱的信号，你急着去找你表哥。三年了吧？','I thought a pod had signaled from the White Hole. Aren’t you in a hurry to find your cousin? Three years now, is it?')],
-        ['zoe',pick('三年零九天。把我手套里的录像放给殿下看。从第一发洞泡导弹落地前十一分钟开始。','Three years and nine days. Play him my glove recording. Start eleven minutes before the first missile hit.')],
-        ['scene',pick('三年前。爆风掀翻烤肉摊。半截站牌擦过佐伊的脸，钉进了道岔。','Three years earlier. The blast tips a grill over. Half a station sign grazes Zoe’s cheek and jams the switch.'),'memory'],
-        ['nikolaos',pick('穿军装的！把这块铁吸出来！伤员得送上海堤，我的医院船就在那儿！','You in uniform! Pull that iron out! I’ve got wounded bound for my hospital ship on the seawall!')],
-        ['zoe',pick('别扳！后面连着一节着火的油罐车。我的人正趴在底下摘钩！','Don’t throw it! There’s a burning tanker coupled to the train. My crew’s under there cutting it loose!')],
-        ['nikolaos',pick('我刚从头车爬出来。火已经烧到担架布了。你有几个人？我让他们上车，边走边摘！','I just crawled out of the first car. The stretchers are on fire. How many on your crew? I’ll get them aboard and cut loose on the move!')],
-        ['zoe',pick('四个。我的人卡在轮子底下，剩下三个在拼命往外拽他。','Four. My man’s caught under a wheel. The other three are trying to pull him free.')],
-        ['nikolaos',pick('……那就恨我吧。小姑娘，捂好耳朵。','Then you can hate me for it. Cover your ears, kid.')],
-        ['zoe',pick('你那把枪，打得穿这块铁。来试试我两只手加一块儿有多厚！','That pistol might punch through the iron. Let’s see it go through both my hands too!')]
+        ['scene',pick('船骨街。旧船壳上挂满了晒干的渔网。米多士用一卷白绷带封住方舟货舱，拇指拨开了手枪保险。','Keel Street. Nets dry on the old hull. Mitos stretches a white bandage across the cargo hatch, pistol safety off.')],
+        ['pan',pick('米多士同志，我带了你最缺的血浆。你的人可以先搬，门得给我开。','Comrade Mitos, I brought the plasma you needed. Your people can unload it. I need that hatch open.')],
+        ['nikolaos',pick('以前在前线互换伤员，你就爱把侦察兵塞在担架上。几年了，连个新花样都舍不得想？','You always slipped scouts onto the stretchers when we swapped wounded. All these years and still the same old trick?')],
+        ['pan',pick('我来拿方舟的卸货图。码头是哪户人家在管？','I want the cargo map. Who runs the dock?')],
+        ['nikolaos',pick('河民。生在白洞里，连星空长什么样都没见过。你们联合体却已经给人家画好了占领区。','The Riverfolk. Born inside the White Hole. Never seen a starry sky. Your Federation has already drawn up occupation zones.')],
+        ['pan',pick('皇朝的登陆艇就在后面！那东西要是落到里奥手里，下次咱俩换伤员，得拿货轮来装！','Dynasty landing craft are right behind us! If Leo gets it we’ll need freighters for the next exchange of wounded!')],
+        ['nikolaos',pick('你答应我，只看图，不派兵进村。敢不敢把这话录下来，发给你的司令部？','Promise me you’ll look at the map and keep your troops out of the village. Say it on the record. Send it to your command.')],
+        ['scene',pick('潘的通讯器亮着。他用拇指关了送话。','Pan’s transmitter is live. He thumbs it off.')],
+        ['nikolaos',pick('明白了。下次换俘，我会记得给你留副担架。','Understood. Next exchange, I’ll save you a stretcher.')]
       ],
       after:[
-        ['scene',pick('枪响了三次。第三颗弹头悬在两只手套之间，烫得掌心直冒烟。','Three shots. The last slug hangs between Zoe’s palms, smoke rising from the gloves.')],
-        ['nikolaos',pick('人出来了！快，把油罐甩进旧货场！……等等，后面那趟车呢？','He’s clear! Send the tanker into the old yard! Wait. Where’s the rest of the train?')],
-        ['zoe',pick('就在我眼前。一整列伤员车，连尾灯都没剩。那一晚，我表哥 X 的研究船也失联了。','Right before my eyes. A whole train of wounded, gone down to its tail lamps. My cousin X’s research ship went missing that same night.'),'now'],
-        ['leo',pick('这段我看过。你的手套能照出开火的人吗？','I’ve seen the footage. Did your glove get a good look at the gunner?')],
-        ['zoe',pick('拍到了咱们皇朝的理赔员。导弹还没落地，他已经给这列车念完了理赔案号。','It caught our own insurance man. He’d read out the claim number on that train before the first missile hit.')],
-        ['leo',pick('海沟的钟快两秒。到了法庭上，两秒足够让你把这几句话咽回去。','The trench clock runs two seconds fast. In court, two seconds is plenty of time to eat those words.')],
-        ['zoe',pick('好。我就把这两秒给您算清楚。帝王引擎，起飞！去阿特拉斯大学。','Fine. I’ll account for every fraction of those two seconds. Imperial Engine, lift off! Set course for Atlas University.')]
+        ['pan',pick('……这张图，我见过。咱们的炮兵刚拿它来跟我要过河口的坐标。','…I’ve seen this map. Our gunners wanted me to mark the mouth of the river on it.')],
+        ['nikolaos',pick('我倒想听听你刚才没敢对着上头说的那句话。','I’d love to hear what you couldn’t bring yourself to say on the radio.')],
+        ['pan',pick('司令部，约翰·潘报告。全体同志听好，炮口转离村子。谁往岸上开一炮，我把谁的炮拆了。','Command, John Pan reporting. All comrades, train your guns away from the village. Fire once at that shore and I’ll strip your guns myself.')],
+        ['nikolaos',pick('喇叭开大点。孩子们刚才吓坏了，让他们也听见。','Turn it up. You scared the life out of those kids. Let them hear it too.')],
+        ['scene',pick('米多士揭开图上的绷带。红笔圈着碑原的石库，旁边钉着一张联合公司派工单。','Mitos peels back the bandage. The vault on the Plain of Stelae is circled in red. A Joint Company work order is pinned beside it.')],
+        ['pan',pick('怎么已经有人在山脉重工试产了？山姆同志，跟我去看看，这厂子到底在造什么。','Trial production at Mountain Works already? Comrade Samplè, let’s see what they’re building.')]
       ]
     },
     {
-      foe:'lily',
-      title:pick('第三步','The Third Step'),
-      retry:pick('第三步，佐伊！你还是抬了手。','Third step, Zoe. You raised your hand.'),
-      goal:pick('顶住箭雨，护送校时箭穿过两道光栅','Survive the volley and clear a path for the timing arrow'),
+      foe:'tony',
+      title:pick('自愿参加','Volunteers'),
+      goal:pick('夺下试验台，放走被扣的工人','Take the test rig and free the workers'),
+      retry:pick('能把你这双耳朵借给我用几天吗？','Could I borrow those ears of yours for a few days?'),
       before:[
-        ['lily',pick('瞧瞧，皇朝派了艘军舰来听物理课。佐伊，你还记得这间看台吗？','A Dynasty warship for a physics class. Zoe, remember these bleachers?')],
-        ['zoe',pick('我哥在底下搭了张床。他在这儿教宇宙生物神经学，忙起研究来连家都不回。','My cousin kept a cot underneath. He taught astrobiological neuroscience here. Some weeks he never went home.')],
-        ['lily',pick('他还欠我一场决赛。你们家的引力手套，能不能把半空中的箭按在地上？','He owes me a final. Can those fancy gloves of yours pin an arrow to the turf in midair?')],
-        ['zoe',pick('能。你要问我能不能把它拨快两秒，我也能。','Yes. And if you’re asking whether I can make it arrive two seconds early, I can do that too.')],
-        ['jessie',pick('所以我来射校时箭。去程过大学的光栅，碰侧板折回来，再过海沟的。两台相机一起拍。','That’s why I’ll fire the timing arrow. Campus gate on the way out, trench gate on the rebound off the side plate. Two cameras rolling.')],
-        ['lily',pick('上次我们交了底片，皇朝的律师只挑了最后两张。今天全程直播，连你挨打那段也播。','Last time we handed over film, Dynasty lawyers picked two frames off the end. Today we go live. Even the part where I beat you up.')],
-        ['zoe',pick('里奥会说，打仗的时候满天炮火，操场上测的不算。你带了几支箭？','Leo will say a quiet field proves nothing under artillery fire. How many arrows did you bring?')],
-        ['lily',pick('两壶。你敢穿过箭雨，徒手护住特拉老师那一箭吗？离它三步以内不许开引力场。','Two quivers. Think you can get through and guard Professor Trah’s arrow by hand? No gravity field within three paces of it.')],
-        ['zoe',pick('把看台底下那张床挪出来。咱俩打完，总有一个人用得上。','Drag that cot out from under the stands. One of us is going to need it.')]
+        ['scene',pick('调度车间。莉莉刚带着合同原件撤走。潘的剑还插在墙上，一支珊瑚箭把他的袖口钉在剑柄上。','Dispatch Hall. Lily has escaped with the original contract. Pan’s sword is stuck in the wall. A coral arrow pins his cuff to its hilt.')],
+        ['lee',pick('潘同志，刚才那份合同你看清了？皇朝收专利费，联合公司把芯片的复制品卖给交战双方。谁掏头一笔钱？','Comrade Pan, did you see that contract? Royalties for the Dynasty, chip copies for sale to both sides. Who paid the deposit?')],
+        ['pan',pick('咱们。人马营订了两千套。李同志，你的签名我认得。','We did. Two thousand sets for the Centaur Battalion. I know your signature, Comrade Lee.')],
+        ['lee',pick('我订的是夜视头盔！让夜里摸雷的同志能看见侦察机拍到的路。','I ordered night-vision helmets! So our comrades clearing mines in the dark could see the path our scouts mapped out.')],
+        ['tony',pick('上校，恭喜你。我们又往前走了一步。看那排工人，我请他们帮你试试货。','Congratulations, Colonel. We’ve gone a step further. Those workers are testing the goods for you.')],
+        ['scene',pick('托尼博士扳动食指。十二个铆工一齐举起铆枪，枪口对准东方号的登舰队。','Dr. Tony crooks a finger. Twelve riveters raise their guns together and take aim at Vostok’s boarding party.')],
+        ['pan',pick('洛克洛格船厂的老伙计……博士同志！你把我师父他们从修船队骗到这儿来干什么？','The old crew from Locklog… Comrade Doctor! Why did you lure my mentor and his repair crew all the way out here?')],
+        ['tony',pick('你师父自己签的自愿书。想拔线？你猜他会先打中你的哪只眼睛？','Your old master signed the consent form himself. Go on, pull a lead. Which eye do you think he’ll hit first?')],
+        ['pan',pick('右眼。他教我的。','Right eye. He taught me that shot.')],
+        ['scene',pick('潘向左侧身，铆钉擦过耳尖。他一把扯破袖子，光剑连着半面墙拔了出来。','Pan leans left. A rivet grazes his ear. He tears his sleeve loose and wrenches the blade out, taking half the wall with it.')],
+        ['pan',pick('李同志，卧倒！我连台子一块儿给他劈了！','Comrade Lee, get down! I’m cutting right through his rig!')]
       ],
       after:[
-        ['lily',pick('你疯了？最后一支拿肩膀接！我都看见你抬手了，怎么又放下了？','Are you out of your mind? You took the last one in the shoulder! I saw you raise your hand. Why put it down?')],
-        ['zoe',pick('第三步。说好了的。……拍着了吗？','Third pace. We had a deal. Did we get it?')],
-        ['jessie',pick('拍到了。两秒的误差扣掉了。各位看这卷记录，先是皇朝的来弹，接着才是联合体拦截。','Yes. The two seconds are accounted for. Look at the trace. The Dynasty fired first. Then came the Federation interceptors.')],
-        ['zoe',pick('那理赔员还早到了整整十一分钟。殿下，您还在线吗？','And the claims man was still eleven whole minutes early. Your Highness? Are you still there?')],
-        ['lily',pick('他挂了。倒是有人把承保的合同发到了直播间。嘿，这个签名……','He hung up. But someone just posted the contract behind that policy in the live chat. Hang on. That signature…')],
-        ['zoe',pick('我的。我替 XU INDUSTRIES 签的冷链运输合同。翻到第十二页，看看他们准许谁搭车。','Mine. I signed for XU INDUSTRIES. A refrigerated freight contract. Turn to page twelve and see who else gets a ride.')],
-        ['radio',pick('副本缺页。白洞外缘，重力号截获救生舱呼号。保管正本的通信兵就在舱内。','Page missing. Gravity has a pod call sign at the White Hole rim. The signalman who carried the original is aboard.')]
-      ]
-    },
-    {
-      foe:'lee',
-      title:pick('失重格斗第二课','Lesson Two'),
-      retry:pick('第二课，别跟沙袋较劲。借它的劲！','Lesson two. Let the bag do the work!'),
-      goal:pick('抢下抛舱开关，救出三名幸存者','Seize the eject switch and save all three survivors'),
-      before:[
-        ['scene',pick('重力号外壳裂开一道红缝。每转一圈，挂在质量环上的救生舱就把缝划长一截。','A seam glows red on Gravity’s hull. With each turn of the mass ring, the snagged pod cuts it deeper.')],
-        ['zoe',pick('列欧尼，把刚才那几声再敲一遍。轻点儿。我把脸贴上去听。','Leoni, tap that pattern again. Softly. I’ll put my cheek against the hull.')],
-        ['scene',pick('隔着半尺厚的装甲，一只小药瓶磕磕绊绊地应了两声。','Through six inches of armor comes a feeble reply. Two taps from a little medicine bottle.')],
-        ['zoe',pick('有人回我了！瑞佛，吊带兜舱底。舱盖漏气，全靠救援机那只手压着。','Someone answered! River, get the sling under the pod. The hatch is leaking. That rescue unit’s hand is all that holds it shut.')],
-        ['lee',pick('刚才是你要弹舱，我劝你等等。现在环上断了两根梁，轮到你来劝我了。','You wanted to jettison it a minute ago. I talked you down. Now two beams have snapped. Your turn to talk me down.')],
-        ['zoe',pick('我能用手套托住质量环。让它再转一圈。','I can take the weight of the ring with my gloves. Give me one more turn.')],
-        ['lee',pick('你一抬胳膊，血就顺着袖子往下淌。我要拿船上八条命赌你抬得起来？','Every time you lift that arm, blood runs down your sleeve. You want me to stake eight lives on that shoulder?')],
-        ['zoe',pick('上校，你们联合体教过怎么在失重的时候抢开关吗？','Colonel, does the Federation teach you how to take a switch in zero gravity?')],
-        ['lee',pick('教啊，我拍的教材。头一课就是我让沙袋打飞了。','Sure. I made the training film. First lesson’s me getting knocked flat by a punching bag.')],
-        ['zoe',pick('摄影机还开着。来，把第二课拍了！','Camera’s still on. Let’s shoot lesson two!')]
-      ],
-      after:[
-        ['lee',pick('停，停！再拧半圈，我以后敬礼就得从背后绕了！','Easy! Another half turn and I’ll be saluting myself behind my back!')],
-        ['river',pick('吊带吃上劲了！潘，切！连盖带机器一起卸下来！','The sling’s taking the strain! Cut it, Pan! Take the lid and the machine off together!')],
-        ['scene',pick('两名通信兵。一个白发老人。佐伊挨个掀起面罩，又把最后一个轻轻扣好。','Two signalmen. An old man with white hair. Zoe lifts each visor, then gently closes the last one.')],
-        ['lee',pick('都活着。……佐伊，你哥多大了？','All three breathing. Zoe… how old would your cousin be now?')],
-        ['zoe',pick('就算他老成这样，见了我也得先问一句，敢不敢松手？小时候他教我试飞，回回都这么问。','Even if he’d aged that much, he’d still ask, “Dare you to let go?” It’s what he said when he taught me to fly.')],
-        ['lee',pick('那小兵塞给我个防水袋。合同缝得好好的，唯独第十二页，齐着根让人割了。','The kid gave me this waterproof bag. The contract’s still stitched tight. Page twelve’s been sliced clean out.')],
-        ['zoe',pick('还有一份，承运人自己签收的底单。进白洞，去边陲星。船骨街见，上校。','There’s one copy left. The carrier’s own receipt. We’re going through the White Hole to Frontier. See you on Keel Street, Colonel.')]
-      ]
-    },
-    {
-      foe:'sample',
-      title:pick('手心朝上','Palms Up'),
-      retry:pick('用尺子量过了。还差半寸。','I measured. Half an inch short.'),
-      goal:pick('夺下钢尺，卡住吞单的滚轴','Take the ruler and jam the shredder rollers'),
-      before:[
-        ['sample',pick('手放桌上，手心朝上。慢点。你们皇朝的签收章就刻在那副手套上吧？','Hands on the table, palms up. Easy. That’s the Dynasty seal cut into those gloves, right?')],
-        ['zoe',pick('山姆波尔，你拿枪顶着我，底下那台收件机可还在吞纸。我要最底下一张。','Samplè, that pistol’s pointed at me. The intake machine’s still eating paper. I need the slip at the bottom.')],
-        ['sample',pick('你上回盖了个章，三条街的人都收到了赎金单。这个抽屉里还有他们孩子现在的住址。','Last time you stamped a form, three streets got ransom bills. That drawer holds the kids’ current addresses.')],
-        ['zoe',pick('我没给谁盖过……等会儿。你把那个印放大。右下角怎么缺了一块？','I never stamped any… Wait. Blow up that seal. Why is the bottom corner chipped?')],
-        ['sample',pick('你想说有人冒充你？巧了。我在山姆叔叔的退货仓干过，每个挨查的主管都这么说。','Someone posing as you? Funny. I worked returns at Uncle Sam Arms. That was every supervisor’s story come audit time.')],
-        ['scene',pick('钢尺往下一砸，抽屉落了锁。玻璃底下，孩子们的住址一行行卷进化浆池。','The ruler slams the drawer shut. Behind glass, the children’s addresses roll into the pulp vat line by line.')],
-        ['zoe',pick('把尺子给我！烧掉住址我没意见，可那张底单上有第二枚印，我得知道是谁在替我签字！','Give me that ruler! Burn the addresses for all I care. There’s another seal on that slip. I need to know who’s signing for me!')],
-        ['sample',pick('拿这把尺卡齿轮？行啊。剩下最后一张的时候，你得正好赢了我。早一秒我都不撒手。','Jam the gears with my ruler? Fine. You’ll have to beat me just as the last slip comes up. I won’t let go a second sooner.')],
-        ['zoe',pick('我掐着点呢。你还有两枪。','I’m watching the clock. You’ve got time for two shots.')]
-      ],
-      after:[
-        ['sample',pick('……真就两枪。你欠我一把新尺，刻度得准到半毫米。','Two shots on the dot. You owe me a new ruler. Accurate to half a millimeter.')],
-        ['zoe',pick('你自己看。我的印是完整的。缺了角的这个，刻在一只旧手套上，我三年前就交回厂里了。','Look. My seal’s intact. The chipped one was cut into an old glove. I sent it back to the factory three years ago.')],
-        ['sample',pick('这条线可比你们厂老多了。宾夕法尼亚号坠毁以后，第七农具舱就从这儿往河谷送修井的家伙。','This line’s older than your factory. After the Pennsylvania went down, Farm Hold Seven sent well tools to the valley this way.')],
-        ['sample',pick('喏，往前翻三年。那晚，旧货线在洛克洛格断桥底下开了一道门。你猜第一趟运过来什么？','Flip back three years. That night someone opened the old freight gate under the bridge at Locklog. Guess what came through?')],
-        ['zoe',pick('丢的那列伤员车……这上面怎么连人带箱，按斤过磅？','The missing train full of wounded… They weighed the passengers along with the crates?')],
-        ['sample',pick('看这儿。经手人，托尼博士。新鲜的印油，山脉重工调度车间。','Right here. Handled by Dr. Tony. Fresh ink from the dispatch hall at Mountain Works.')],
-        ['zoe',pick('那只手套我认得，隔着一道墙也能把它拽回来。你肯不肯跟我去认认里面那只手？','I know that glove. I can pull it through a wall. Want to come along and see whose hand’s inside?')]
-      ]
-    },
-    {
-      foe:'yang',
-      title:pick('十剑悬顶','Ten Blades Overhead'),
-      retry:pick('我还留了最后一剑，给你削个西红柿吧。','One blade left. Want that tomato peeled?'),
-      goal:pick('扛住十剑，从调度台夺回旧手套','Brave the ten blades and recover the stolen glove'),
-      before:[
-        ['yang',pick('左脚收回去。你踩的那根绳子，一头吊着三号库的病房，另一头在我剪子里。','Take your left foot off that rope. One end holds up the ward in Warehouse Three. The other’s between my blades.')],
-        ['zoe',pick('调度台上有只旧手套，掌心朝下。托尼拿它压住了进站键。我一拔，军列就得等下一班。','There’s an old glove holding down the inbound switch. Tony put it there. Pull it off and the troop train misses its slot.')],
-        ['yang',pick('你一拔，绞车就松。病房还吊在顶网上。我从天亮忙到现在，底下才接住一半。','Pull it off and the winch unwinds. The ward’s hanging in the roof net. I’ve been at it since dawn and only half of them are down.')],
-        ['zoe',pick('还有多重？','How much weight is left?')],
-        ['yang',pick('别打这主意。我见过你在重力号上托质量环。那条胳膊现在抬得到肩膀吗？','Don’t. I saw you hold up Gravity’s ring. Can you even lift that arm to shoulder height now?')],
-        ['zoe',pick('够我抬到这儿。','I can lift it this high.')],
-        ['scene',pick('钢缆绷直。佐伊托起整张顶网，膝盖一沉。十点红光沿着她的手臂，排到了喉头。','The cables go taut. Zoe buckles under the net. Ten red points of light trace her arm all the way to her throat.')],
-        ['yang',pick('手抖成这样，还要分神抢手套？我封住你这只手，你专心托着。我还能多救几个。','You’re shaking. And you want to reach for the glove too? I’ll pin your free hand. Hold steady. I can get a few more out.')],
-        ['zoe',pick('那就快点救。羊士元，十把剑全用上！少一把，你可拦不住我！','Then get moving. Yang Shiyuan, you’d better use all ten! Nine won’t hold me!')]
-      ],
-      after:[
-        ['yang',pick('都下来了。最后那位婆婆非要抱着她种的西红柿。给你一个，拿得住吗？','Everyone’s down. The last old lady insisted on bringing her homegrown tomatoes. Here, can you hold one?')],
-        ['zoe',pick('搁我膝盖上吧。那只旧手套呢？','Put it on my knee. Where’s the glove?')],
-        ['yang',pick('空的。夹层里有张纸。第十二页，冷链车先行，后续车辆凭同一份许可过门。','Empty. A sheet in the lining. Page twelve. The refrigerated train goes first. Following trains cross on the same permit.')],
-        ['zoe',pick('我签了十二年。那天我还跟董事会拍桌子，说省一道检查，药就能早到半天。','I signed for twelve years. I pounded the boardroom table that day. Skip one inspection and the medicine gets there half a day sooner.')],
-        ['yang',pick('现在药箱里躺着四百一十二个活人。紧跟在后头的，是皇朝筑港营。','Now there are 412 people alive in those medicine crates. The Dynasty’s port troops are right behind them.')],
-        ['leo',pick('舰长，第一份命令是救人。现在听第二份。把西转车盘对准门井，接我军入境。','Captain, your first order was to save lives. Here’s your second. Align the west turntable with the gate and bring our troops through.')],
-        ['zoe',pick('我听清了。帝王引擎，全舰转向洛克洛格西盘。军列敢跟车，给我打断它的轨道！','I heard you. Imperial Engine, come about for the west turntable at Locklog. If that train follows, shoot the rails out from under it!')]
-      ]
-    },
-    {
-      foe:'pan',
-      title:pick('敢不敢松手','Can You Let Go?'),
-      retry:pick('我听见车轮了，还没听见它落地。','I hear the wheels. I don’t hear them landing.'),
-      goal:pick('夺下急停闸，让末六节客车越过白线','Release the brake and get the last six cars across'),
-      before:[
-        ['scene',pick('门井边，一把大剑砍向触头。佐伊用双手接住剑脊。剑后那张脸，她已经找了三年。','At the gate, a greatsword falls toward the contacts. Zoe catches the blade between her palms. She’s searched three years for that face.')],
-        ['zoe',pick('……哥？','X?')],
-        ['x',pick('佐伊！你身后那列兵车，进了门就是病房。我得断电！','Zoe! That troop train behind you will hit the ward as soon as it’s through. I have to cut power!')],
-        ['zoe',pick('别砍，前面还有一车活人！跟我过门去西盘。你管手轮，我去抢闸。跟小时候一样，敢不敢？','Don’t! The first train’s full of people! Through the gate to the west turntable. You take the wheel, I’ll get the brake. Game?')],
-        ['scene',pick('两人冲出门井。西盘上，六节返乡客车悬在海面。潘把光剑横进急停闸，生生卡住了转盘。','They burst through the gate. Six passenger cars hang over the sea. Pan jams his saber into the brake, stopping the turntable cold.')],
-        ['pan',pick('刚拦完莉莉的箭，又来个穿皇朝军装的。佐伊，我可听见里奥那道命令了！','I’ve just stopped Lily’s arrows. Now a Dynasty uniform. Zoe, I heard Leo’s order!')],
-        ['zoe',pick('你听见我的回话了吗？松闸！我把西盘往海里转九十度，让军列横在岸上！','Did you hear my answer? Release the brake! I’ll turn the table ninety degrees out to sea and strand the troop train on shore!')],
-        ['pan',pick('轮轴断了半截。松闸全靠那小子两只手！他左手连剑都握不住，你叫这六车人怎么信他？','The axle’s half gone. Let go and it’s all on that kid! His left can’t even hold a sword. Should six cars of people trust him?')],
-        ['x',pick('潘，往下看。我把剑穿进轴里了。左手空着呢。','Pan, look down. I’ve run the sword through the axle. My left hand’s free.')],
-        ['pan',pick('好小子。可我答应过车上的人，轮子落地以前，这把光剑我绝不拔！','Clever kid. But I gave those people my word. Until their wheels touch solid ground, this saber stays put!')],
-        ['zoe',pick('那就握紧了，潘！连人带剑，我一块儿拔！','Then hold on tight, Pan! You and that saber are coming out together!')]
-      ],
-      after:[
-        ['scene',pick('光剑脱槽。转盘猛地一沉。佐伊的手套炸开，五根手指死死抠住滚烫的轮缘。','The saber comes free. The table drops. Zoe’s glove blows apart. Her bare fingers cling to the burning rim.')],
-        ['x',pick('佐伊。敢不敢松手？','Zoe. Dare you to let go?')],
-        ['zoe',pick('……你可接好了！','You’d better catch me!')],
-        ['scene',pick('巨剑弯成一张弓。潘扑过来，和 X 一起扳下手轮。车尾那盏红灯越过白线。','The greatsword bends like a bow. Pan dives in beside X and heaves the wheel over. A red tail lamp clears the white line.')],
-        ['radio',pick('列欧尼拦住了里奥！军列横停，冷链车进站。返乡的八百零六人，全数过线！','Leoni’s stopped Leo! Troop train stranded. Refrigerated cars arriving. All 806 passengers are across and home!')],
-        ['zoe',pick('你这混蛋。三年了。连句平安都不能捎给家里吗？','You bastard. Three years. You couldn’t send one word home to say you were alive?')],
-        ['x',pick('我写过信。北渡口有家邮局，我还记得买了邮票。过了渡口……我怎么一点都想不起来了？','I wrote. There was a post office at North Ferry. I remember buying stamps. Past the ferry… Why can’t I remember anything?')],
-        ['pan',pick('那就回去看看。有个叫尼洛的技工给你捎了把伞。伞柄里有卷胶片，你自己拍的。','Then let’s go back. A mechanic named Nilo sent your umbrella along. There’s film in the handle. You shot it yourself.')]
+        ['scene',pick('电针飞进天花板。十二把铆枪先后落地。老师傅抖着手把潘的耳朵翻过来，看了看伤口。','Electrodes fly into the ceiling. Twelve rivet guns clatter down. Shaking, the old welder turns Pan’s ear over to inspect the wound.')],
+        ['pan',pick('没事，老同志。您当年拿焊条敲我手心，可比这疼多了。','You hit my knuckles harder than that. I’m fine, comrade. Sit down a minute.')],
+        ['lee',pick('博士跑了。潘同志，实验记录上有个名字，给你念念？','Doctor’s gone. Comrade Pan, there’s a name in the lab notes. Shall I read it out?')],
+        ['pan',pick('X。阿特拉斯大学的方舟意识芯片。那东西以前只能学人打拳。','X. The Ark Consciousness Chip from Atlas. All it could do was copy a fighter’s moves.')],
+        ['lee',pick('他把试验喊停了。最后一句是“去问河民，他们怎么松手”。下面画了去门井的路。','He shut the trials down. His last entry says “Ask the Riverfolk how they let go.” There’s a map to the Gate Shaft.')],
+        ['pan',pick('去找他。李同志，给营里的同志捎句话。谁也不许拆那批夜视头盔的封。','Let’s find him. Comrade Lee, tell the battalion to keep every single one of those boxes sealed.')]
       ]
     },
     {
       foe:'x',
-      title:pick('四分钟','Four Minutes'),
-      retry:pick('泊位尚未到期。继续执行提货指令。','Berth still reserved. Resume collection.'),
-      goal:pick('复演守碑之战，把押运机掀下河滩','Relive the defense and throw the escort onto the riverbank'),
+      title:pick('借我一双眼睛','Lend Me Your Eyes'),
+      goal:pick('迎战 X，夺取石库通行权','Face X for passage to the vault'),
+      retry:pick('你只听见我拔剑。河对岸还有十九双眼睛。','You heard one sword. You missed nineteen pairs of eyes across the river.'),
       before:[
-        ['he',pick('坐我这条船去碑原的，都得看一遍这卷片子。尤其是你，教授。上回你偏不信邪。','Anyone taking my ferry to the stelae watches this reel first. Especially you, Professor. You wouldn’t believe me last time.')],
-        ['scene',pick('伞柄胶片，一年前。白石线旁，两个孩子蹲在浅水里摸鞋。镜头外传来 X 的声音。','Film from the umbrella, one year ago. Two children feel for a shoe in the shallows by the white line. X speaks off camera.')],
-        ['x',pick('禾婶，我把大学的研究船改了航线，才找到列夫金芯片。让我进石库看一眼。四分钟就够。','I diverted the university research ship to find the Levkin chip. Let me see it in the vault, Aunt He. Four minutes is all I need.')],
-        ['he',pick('四分钟，照你的表算，还是照我的？孩子，上岸！水里的月亮多了一个！','Four minutes by your watch or mine? Kids, out of the water! There’s a second moon in the river!')],
-        ['escort',pick('皇朝军械署提货。授权人，X。调用方舟意识芯片，载入授权人格斗记录。','Collection for Dynasty Ordnance. Authorized by X. Loading his combat record from the Ark Consciousness Chip.')],
-        ['zoe',pick('停片！哥，那是你的签名。最后一笔还蹭了个墨点。你把自己的剑术教给了押运机？','Stop the film! That’s your signature. Even the ink smudge at the end. Did you teach an escort unit to fight like you?')],
-        ['x',pick('我只教过救援机。……往下放。它要出第二剑了。','I only taught the rescue units. Keep it running. Here comes the second cut.')],
-        ['he',pick('看碑影。这里的时辰走岔了。月亮一分家，石碑底下那一剑就要重来一遍。','Watch the shadows. Time slips between these stones. When the moon splits, that sword stroke happens all over again.')],
-        ['zoe',pick('哥，你劈完这一剑，左脚要往前补半步。它也得补，对吧？','After that cut you always take half a step forward with your left foot. Does it do that too?')],
-        ['he',pick('你眼睛倒尖。乡亲们，听我船篙敲地！头一剑伏低，第二剑，掀它的左脚！','Sharp eyes. Folks, listen for my pole striking the ground! Duck the first cut. On the second, sweep its left foot!')]
+        ['scene',pick('门井雾很大。桥头有人把巨剑横搁在膝盖上。沿着他的左臂，一束银丝没入水中。','The Gate Shaft is lost in fog. A man sits at the bridge with a greatsword across his knees. Silver threads run from his left arm into the water.'),'signal'],
+        ['pan',pick('X 同志，三年没见。那条胳膊怎么了？','Comrade X. Three years. What happened to the arm?')],
+        ['x',pick('在碑林里走岔了时间。出来的时候，左手已经老得握不动筷子。禾婶他们替我接了这条。','I walked into a fold in time among the stones. My hand came out too old to hold chopsticks. Aunt He’s people fitted this one.')],
+        ['pan',pick('上船吧。咱们把列夫金芯片带走，省得托尼那畜生再来拿活人试。','Come aboard. We’ll take the Levkin chip so that butcher Tony can’t try it on anyone else.')],
+        ['x',pick('带去哪儿？你们司令部？潘，你师父在联合公司的自愿书上按过手印。那张纸是谁给他的？','Where? Your command? Your old master put his thumbprint on that consent form. Who gave him the paper, Pan?')],
+        ['pan',pick('……我。那张纸上写的是招人修船。','…I did. It said they needed a crew to fix a ship.')],
+        ['x',pick('那你听好。岸上十九户人家，没一家准你把它带走。我答应替他们守这座桥。','Then hear this. Nineteen families on that bank. Not one gave you permission. I promised them I’d hold this bridge.')],
+        ['radio',pick('联合体司令部呼叫东方号。十分钟内未见夺取信号，舰炮将摧毁石库。','Federation Command to Vostok. Signal capture in ten minutes or fleet guns will destroy the vault.')],
+        ['pan',pick('X 同志，你知道舰炮打过来是什么样。把剑收了，让我过去！','Comrade X, you’ve seen what naval fire does. Sheathe that sword and let me through!')],
+        ['x',pick('禾婶，借我一双眼睛。','Aunt He, lend me your eyes.'),'signal'],
+        ['he',pick('拿去。小伙子，左边的桥架上，有人跳下来了！','Take them. Left, lad! They’re jumping off the truss!')],
+        ['scene',pick('潘的剑还在鞘里。X 背朝来人，横剑一扫。半空中，工兵的绳索齐齐断开。','Pan’s blade is still sheathed. Without turning, X sweeps his sword behind him. A dozen grappling ropes snap in midair.')],
+        ['x',pick('上回你替我守了三天实验室。今天轮到我。潘，别留手！','You held my lab for three days once. My turn now. Give me everything, Pan!')]
       ],
       after:[
-        ['scene',pick('押运机仰面栽进河滩。两个孩子抱着一只鞋，拼命往镜头前跑。胶片走完了。','The escort crashes onto its back in the shallows. Two children clutch a single shoe and race toward the lens. The reel runs out.')],
-        ['he',pick('我家那口子拿打鱼的网兜住了它。我们十九户守碑人，连天都没上过，还真打赢了你们天上来的。','My husband caught it in his fishing net. Nineteen families guard these stones. Never left the ground, any of us. Still beat you sky folk.')],
-        ['he',pick('宾夕法尼亚号从旧地带来的那枚古芯片，还在库里。下游九口井靠它供水。谁签字都拿不走。','The ancient chip the Pennsylvania brought from Earth is still in our vault. Nine wells depend on it. No signature can take it away.')],
-        ['zoe',pick('哥，我知道签个字能害多少人。我那份合同，差点把整支军队送进人家的病房。你有事别瞒我。','I know what a signature can do. Mine nearly sent an army into a hospital. If there’s something I should know, tell me.')],
-        ['x',pick('我想告诉你。可我看着镜头里那两个孩子，连自己到底有没有接住他们都不知道。','I want to. But I watch those kids running toward me and I can’t even tell you if I caught them.')],
-        ['scarlett7',pick('佐伊，里奥的排班表和押运机的提货联对上了。山姆叔叔军火联合会承运，猩红教廷的王汝拿赎金付的运费。','Zoe, Leo’s duty roster matches the pickup slip. Uncle Sam Arms carried the shipment. Wang Ru of the Scarlet Church paid with ransom money.')],
-        ['zoe',pick('军械署在北渡口只订了四分钟的泊位。哪用得着排早班和晚班？','Ordnance booked the landing at North Ferry for just four minutes. Why schedule a day shift and a night shift?')],
-        ['scarlett7',pick('我也这么想。直到我翻到了伙房的账。那四分钟里，他们给整支舰队送了七个月的面包。','I wondered too. Then I found the galley ledger. In those four minutes they delivered seven months of bread for an entire fleet.')],
-        ['zoe',pick('禾婶，您再把船往回划一点。……哥，你听。碑里头，是不是有人在喊换班？','Aunt He, take us back a little. X, listen. Is that someone calling a shift change inside the stones?')]
+        ['scene',pick('巨剑撞进桥墩。潘跨过剑脊，捡起脚边的一缕银丝。雾忽然散了。','The greatsword bites into a piling. Pan steps over its spine and picks up a silver thread. The fog clears.'),'signal'],
+        ['he',pick('看清没？河里那块尖石头，只有上游的船看得见。头船一瞧见，后头的人就都瞧见了。','See that rock? Only the first boat upstream can see it. When its pilot spots it, the rest of us can see it too.')],
+        ['pan',pick('这就是你们拿列夫金芯片做的事？……那现在怎么又看不见了？','That’s what you use the Levkin chip for? …Why can’t I see it now?')],
+        ['he',pick('我松手了呀。借你看一眼，你还想看一辈子？','I let go. I lent you a look. Did you want it for life?')],
+        ['pan',pick('我师父给绑在机器上，想松手都不成。','My teacher in that machine couldn’t let go.')],
+        ['x',pick('我来找这枚古芯片，原想弄明白我那块仿品还差在哪儿。潘，有人早就知道差在哪儿了。','I came looking for the ancient chip to learn what was missing from my copy. Pan, somebody already knew.')],
+        ['lee',pick('潘同志！还有三十秒，舰炮在等你的信号！','Comrade Pan! Thirty seconds! The guns are waiting for your signal!')],
+        ['pan',pick('东方号报告。石库已由我方控制。以约翰·潘的名义，请求炮火向河口外移。','Vostok reporting. We hold the vault. This is John Pan requesting fire be shifted offshore.')],
+        ['x',pick('你连岸都没上。','You haven’t even set foot on the bank.')],
+        ['pan',pick('那就帮我把这谎圆了，X 同志。河口那排联合公司的押运机，看见没有？跟我去抢滩！','Then make it true, Comrade X. See that row of Joint Company escorts in the shallows? Let’s take the beach!')]
+      ]
+    },
+    {
+      foe:'leo',
+      title:pick('我方控制','Under Our Control'),
+      goal:pick('截住西滩的押运机','Stop the escort on the west bank'),
+      retry:pick('已识别采购方军籍。请勿干扰交货。','Buyer’s military ID confirmed. Do not obstruct delivery.'),
+      before:[
+        ['scene',pick('白石线西滩。押运机越过第一排石碑，枪管下方挂着一枚崭新的联合体军牌。','West bank, White Stone Line. An escort crosses the first row of stones. A new Federation tag hangs beneath its barrel.')],
+        ['escort',pick('采购方，人马营。出让方，皇朝军械署。按联合公司合同，提取列夫金芯片。','Buyer, Centaur Battalion. Seller, Dynasty Ordnance. Collecting the Levkin chip under Joint Company contract.')],
+        ['lee',pick('撤销订单。现在！我是托尼·李上校，签字的人就在这儿！','Cancel that order! Now! Colonel Tony Lee speaking. I signed the damn thing!')],
+        ['escort',pick('撤销申请已转交担保人。','Cancellation forwarded to guarantor.')],
+        ['wang',pick('李上校，夜里踩中地雷的年轻人，你亲手抬回来过多少个？你答应过他们，下一仗用不着闭着眼睛走。','Colonel Lee, how many boys did you carry back from the minefields at night? You promised they’d never walk blind again.')],
+        ['lee',pick('猩红教廷的王汝。签合同那天，他连我营里每个伤员的名字都背得出来。','Wang Ru of the Scarlet Church. He knew the name of every wounded soldier in my battalion when I signed.')],
+        ['x',pick('枪口往下了。它在学里奥埋雷。潘，你还能听清脚底下的动静吗？','Muzzle’s dropping. It’s copying Leo’s mines. Pan, can you still hear under the sand?')],
+        ['pan',pick('一颗，两颗……李同志，记得当年怎么过雷场的吗？','One, two… Comrade Lee, remember how we crossed the minefields?')],
+        ['lee',pick('你听，我踩。要是踩错了，咱俩抱着一块儿飞。','You listen. I step. If I step wrong, we fly together.')],
+        ['pan',pick('这回换我踩！全体同志，跟紧我的脚印！','My turn to step! Comrades, follow my footprints!')]
+      ],
+      after:[
+        ['scene',pick('潘一剑挑起最后一颗雷。爆风把押运机掀过白石线。退潮时，河滩上留下两行歪歪扭扭、紧挨在一起的脚印。','Pan flicks the last mine up on his blade. The blast throws the escort back across the line. At low tide two crooked trails of footprints run side by side.')],
+        ['he',pick('把船靠过来吧，同志。是这么叫的吧？','Bring your boat in, comrade. Did I get that right?')],
+        ['pan',pick('对，禾婶同志。石库钥匙收好，谁拿我的名字来要，也别给。','Just right, Comrade He. Keep that vault key safe. Even if someone comes in my name.')],
+        ['x',pick('回去怎么交差？','What will you tell your superiors?')],
+        ['pan',pick('照实说。我打赢了，芯片没拿。军法庭要问是谁的主意，同志们都听见了，是我的。','The truth. I won and left the chip here. If the court asks whose idea it was, my comrades heard me. Mine.')],
+        ['scene',pick('战地礼拜堂的晚钟响了三声。潘和李同时抬起右手，向那台报废的机器敬了一个标准的军礼。','Three bells from the field chapel. Pan and Lee raise their right hands together and give the wreck a perfect salute.'),'bell'],
+        ['lee',pick('……潘同志，你刚才喊立正了？','…Comrade Pan, did you call us to attention?')],
+        ['pan',pick('李同志。把你左耳后面那块东西，拆下来给我看看。','Comrade Lee. Take that thing off behind your left ear. Let me see it.')]
+      ]
+    }
+  ];
+};
+
+// Imperial Engine • Bring Him Home
+window.VoyageChapters.zoe=()=>{
+  const {pick}=I18n;
+  return [
+    {
+      foe:'lee',
+      title:pick('一副手铐','A Pair of Cuffs'),
+      goal:pick('冲破联合体封锁，让帝王引擎升空','Break the Federation blockade and launch Imperial Engine'),
+      retry:pick('佐伊同志，七天前我这一拳可不会停。','Comrade Zoe, seven days ago I wouldn’t have pulled that punch.'),
+      before:[
+        ['leo',pick('佐伊舰长，奉陛下口谕，找到你表哥 X，活着带回皇朝。若他不肯，就用这副手铐。','Captain Zoe, by order of the Emperor, find your cousin X. Bring him back alive. If he refuses, use these cuffs.')],
+        ['zoe',pick('摄政王殿下，我找了他三年，申请一条小艇您都嫌贵。今天舍得把帝王引擎给我了？','Regent, for three years I couldn’t get you to spare a launch to look for him. Now you’re giving me Imperial Engine?')],
+        ['leo',pick('昨夜，他在阿特拉斯大学的实验室收到了白洞里来的信。联合体的人正在拆信。','Last night his lab at Atlas University got a letter from inside the White Hole. The Federation is opening it as we speak.')],
+        ['scene',pick('世纪战争停火第七天。帝王引擎刚越过洛克洛格中立线，四只着舰钩就咬住了船腹。','Day seven of the Century War ceasefire. Imperial Engine crosses the neutral line at Locklog. Four hooks bite into her belly.')],
+        ['lee',pick('佐伊同志，左舷再低半尺。谢谢。你上回轰了我一座塔台，赔款还没到。','Comrade Zoe, port side down another six inches. Thanks. You still owe me a control tower from last time.')],
+        ['zoe',pick('李上校，带你的人下船。今天我只想接个家里人。','Colonel Lee, get your troops off my ship. Today I’m just going to pick up a member of my family.')],
+        ['lee',pick('停火那天，我亲手把我弟弟从塔台底下挖了出来。','The day of the ceasefire I dug my brother out from under that tower with my bare hands.')],
+        ['zoe',pick('……他怎么样了？','…How is he?')],
+        ['lee',pick('少了条腿。昨儿他问我，皇朝的军舰再过线，你们还敢不敢打？','He lost a leg. Yesterday he asked if we’d have the guts to fight the next Dynasty warship that crossed the line.')],
+        ['scene',pick('李把两只拳套收紧，朝后摆了摆手。登舰队拉开枪栓。','Lee cinches his gloves and signals behind him. The boarding party racks its rifles.')],
+        ['lee',pick('佐伊同志，我得给他个准话！','Comrade Zoe, I owe him an answer!')]
+      ],
+      after:[
+        ['scene',pick('最后一只钩子连根拔起。李顺着缆绳滑下去，落地时还架着两条胳膊护住下巴。','The last hook tears loose. Lee slides down the cable. Even as his boots hit the ground he keeps his guard up.')],
+        ['zoe',pick('上校！塔台那晚，我接到的命令是打掉探照灯。炮是我开的。','Colonel! That night my orders were to take out the searchlight. I fired the gun.')],
+        ['lee',pick('记着这句话，佐伊同志。等他能走了，咱仨坐下来谈。','Remember that, Comrade Zoe. When he can walk again, the three of us are going to have a talk.')],
+        ['zoe',pick('好。你挑日子。','All right. You pick the day.')],
+        ['radio',pick('舰长，阿特拉斯大学封校。特拉教授把实验室的天线转到射箭场了。','Captain, Atlas is locked down. Professor Trah has swung the lab antenna over to the archery range.')],
+        ['zoe',pick('我知道那地方。小时候我哥上课，我就在靶场等他下班。帝王引擎，贴地飞！','I know the place. As a kid I’d wait there for my cousin to finish teaching. Imperial Engine, take us in low!')]
+      ]
+    },
+    {
+      foe:'jessie',
+      title:pick('靶场的来信','A Letter at the Range'),
+      goal:pick('突破反弹箭阵，抢下白洞来信','Break through the ricochets and seize the transmission'),
+      retry:pick('佐伊同志，箭出去得慢，回来可快。','Comrade Zoe, that arrow takes its time going out. Watch the return.'),
+      before:[
+        ['jessie',pick('佐伊同志，小时候我怎么教你的？靶场上亮红灯，天大的事也得站在线外。','Comrade Zoe, what did I teach you as a girl? Red light on the range, stay behind the line. No exceptions.')],
+        ['zoe',pick('特拉老师，信上有我哥的名字吗？','Professor Trah, is my cousin’s name on the letter?')],
+        ['jessie',pick('有。收件人，阿特拉斯大学宇宙生物神经学教授 X。发件人，也是他。','Yes. Addressed to X, Professor of Astrobiological Neuroscience at Atlas University. Sent by the same man.')],
+        ['zoe',pick('那他还活着！我就看一眼。','He’s alive! Just let me see it.')],
+        ['jessie',pick('你背后的兵也只看一眼？信里有列夫金芯片的线索。联合体命我守到东方号来取。','Will your soldiers settle for a peek too? It’s a lead on the Levkin chip. My orders are to hold it for Vostok.')],
+        ['scene',pick('天线开始回转。佐伊抬手，把沉重的接收盘定在了半空。','The antenna starts to turn away. Zoe lifts one hand and the heavy dish stops in midair.')],
+        ['jessie',pick('你小时候爱问，我是怎么从背后射掉你手里的苹果的。今天看仔细了。','You used to ask how I shot an apple out of your hand from behind. Watch closely.')],
+        ['zoe',pick('左边那块反射板，我进来的时候就拆了。','I took the reflector off the left wall on my way in.')],
+        ['jessie',pick('是吗？那你猜猜，我刚才为什么把天线转过来？','Did you? Then why do you suppose I turned the dish this way?')]
+      ],
+      after:[
+        ['scene',pick('箭从天线上弹回。佐伊反手一托，箭尖贴着掌纹滑过去，穿开了收信匣上的封条。','An arrow rebounds off the dish. Zoe tips it up, sliding the point along her palm and through the seal on the receiver.')],
+        ['zoe',pick('“找到列夫金了。别把我做的方舟意识芯片交出去。谁来要都不行。”','“Found Levkin. Don’t hand over the Ark Consciousness Chip I built. No matter who asks.”')],
+        ['jessie',pick('他那枚芯片能把一个人的动作录下来，让机器照做。列夫金是他找了多年的原型。','His chip records a person’s movements so a machine can repeat them. He spent years looking for the original, Levkin.')],
+        ['zoe',pick('他用咱家的重力号转发了这封信。老师，把弓放下，原件你留着。我要去查他的回信地址。','He relayed it through my family’s ship, Gravity. Keep the letter, Professor. I’ll go find the return address.')],
+        ['jessie',pick('佐伊同志，你只看了上半张。下面还有一句，写给你的。','Comrade Zoe, you only read the top half. There’s one more line. For you.')],
+        ['zoe',pick('“丫头，苹果要是掉了，就别伸手去接。”','“Kid, if the apple falls, let it go.”')]
+      ]
+    },
+    {
+      foe:'sample',
+      title:pick('两家生意','Strange Partners'),
+      goal:pick('夺回重力号的天线，锁定来信方位','Retake Gravity’s antenna and trace the signal'),
+      retry:pick('佐伊同志，你们家这船现在听我的。','Comrade Zoe, your family ship answers to me now.'),
+      before:[
+        ['scene',pick('白洞外缘。联合体的双菱旗飘在重力号的天线顶上。山姆波尔拿钢尺量好距离，往天线底座塞了一块炸药。','At the rim, Gravity’s dish flies Federation colours. Samplè measures the antenna mount with a steel ruler and wedges a charge under it.')],
+        ['zoe',pick('山姆，你以前替我们试枪，每打坏一块靶板都要找我签字。这次打算让我赔多少？','Samplè, you used to make me sign for every target you wrecked testing guns for us. What’s this one going to cost me?')],
+        ['sample',pick('佐伊同志，我早就穿军装了。东方号拿到了方位，我的任务是炸掉天线，断了皇朝的路。','Comrade Zoe, I’m in uniform now. Vostok has the bearing. My job is to blow this dish so the Dynasty can’t follow.')],
+        ['zoe',pick('船上还有我的检修班。','My maintenance crew is still aboard.')],
+        ['sample',pick('都在救生艇里。连养在轮机舱的那只老猫我都抱出来了。','All in the lifeboats. I even got that old cat out of the engine room.')],
+        ['zoe',pick('那你一会儿往哪儿跑？','And how are you getting off?')],
+        ['sample',pick('搭你的船。飞船打下来，照规矩归俘获它的人。','On your ship. Prize rules. Whoever takes her gets to keep her.')],
+        ['scene',pick('一发指令弹绕过护栏，直奔帝王引擎的进气口。佐伊双掌一合，弹丸悬在指缝里打转。','A guided round hooks around the rail toward Imperial Engine’s intake. Zoe claps her hands shut. The bullet spins between her fingers.')],
+        ['zoe',pick('跑道就在背后。你要有本事，自己把它开走！','Runway’s behind you. Come take her if you can!')]
+      ],
+      after:[
+        ['sample',pick('嘶……扳机卡了。佐伊同志，你手上这副铐子怎么有我老东家的厂标？','Ow… Trigger’s jammed. Comrade Zoe, why do your cuffs bear my old employer’s stamp?')],
+        ['zoe',pick('另一面是 XU INDUSTRIES。我家的厂子什么时候跟山姆叔叔军火联合会做起生意了？','XU INDUSTRIES on the other side. Since when does my family do business with Uncle Sam Arms?')],
+        ['sample',pick('好家伙，合资的新厂停火第二天就挂了牌，叫联合公司。咱俩还在拼命，老板们倒是握上手了。','Well, look at that. Day two of the ceasefire, the Joint Company opens. We’re still trading blows. The bosses shook hands.')],
+        ['radio',pick('收到起义军逆潮号的着陆信号！坐标和来信吻合。白洞之内，边陲星。','We’ve picked up the Rebel ship Riptide’s landing beacon! It matches the signal. Frontier, inside the White Hole.')],
+        ['zoe',pick('放一条艇给她。山姆，这两家联手打的铐子，值多少钱？','Leave her a boat. Samplè, what’s a pair of cuffs worth if it takes both our firms to build them?')],
+        ['sample',pick('那得看你准备铐谁了，佐伊同志。','Depends who you’re putting them on, Comrade Zoe.')],
+        ['zoe',pick('……全员归位。帝王引擎，准备飞梭。','…All hands to stations. Imperial Engine, prepare to skip.')]
+      ]
+    },
+    {
+      foe:'leoni',
+      title:pick('船上有谁','Who’s Aboard?'),
+      goal:pick('登上渡船，搜查皇朝通缉的船工','Board the ferry and search for the wanted boatman'),
+      retry:pick('舰长，等你的人把枪放下，我请你们吃饭。','Captain, dinner’s on me when your people put down those guns.'),
+      before:[
+        ['scene',pick('数百年前坠毁的失落方舟宾夕法尼亚号，龙骨下停着一条木船。太阳兄弟会的列欧尼正在收跳板。','A wooden ferry lies under the keel of Pennsylvania, the lost ark that crashed here centuries ago. Leoni is pulling in the gangplank.')],
+        ['leo',pick('佐伊，逆潮号先找到了这地方。起义军的照片上，背你表哥上岸的船工就在这条船上。抓回来。','Zoe, Riptide found this place first. Rebel photos put the boatman who carried X ashore on that ferry. Arrest him.')],
+        ['zoe',pick('列欧尼，皇朝要找个本地人。我把画像发给你了。','Leoni, the Dynasty wants a local man. I’ve sent you his picture.')],
+        ['leoni',pick('收到了。顺便告诉你，佐伊，你寄存在我店里的那瓶酒还在。欠的饭钱也还在。','Got it. By the way, Zoe, that bottle you left at my restaurant is still there. So’s your tab.')],
+        ['zoe',pick('把船工交给我。要不然，军械署的人就要挨个搜了。','Give me the boatman or Ordnance will search every passenger.')],
+        ['leoni',pick('围城那年你们也只找一个人。我交了客簿，第二天一整层楼都空了。','During the siege you only wanted one man too. I handed over the guest book. Next morning a whole floor was empty.')],
+        ['zoe',pick('我哥伤了，被人从河里捞起来。我得知道他在哪儿！登船！','My cousin was hurt. Somebody had to fish him out of the river. I need to know where he is! Board her!')],
+        ['scene',pick('皇朝士兵踏上跳板。列欧尼一刀斩断缆绳，木船横过来，第一排枪口全撞在了船舷上。','Dynasty troops step onto the plank. Leoni cuts the mooring. The ferry swings broadside, knocking the front rank’s rifles aside.')],
+        ['leoni',pick('这回客簿在我脑子里。来，搜吧！','This time the guest book’s in my head. Go on, search me!')]
+      ],
+      after:[
+        ['scene',pick('跳板落地。船舱里，老人把孩子往身后藏。一个小男孩踮起脚，把帽檐压低，努力装出大人的样子。','The gangplank drops. Old folks shelter children behind them. A boy stands on tiptoe and pulls his cap down low, trying to look grown.')],
+        ['zoe',pick('……照片里那顶帽子。是你背的？','…That’s the cap in the picture. You carried him?')],
+        ['he',pick('我孙子背不动，拿张网拖的。你们管皇帝叫陛下，管救你家人的孩子叫什么？','My grandson couldn’t lift him. He used a net. You call your emperor “Your Majesty”. What do you call the boy who saved your kin?')],
+        ['zoe',pick('恩人。把枪放下。全体下船！','My family’s saviour. Lower your guns. Everybody off the boat!')],
+        ['leoni',pick('把你们军械署那张通缉令也带走。孩子看不懂字，可认得自己的脸。','Take that Ordnance warrant with you. The boy can’t read your writing, but he knows his own face.')],
+        ['zoe',pick('当着你的面撕。禾婶，我还能见到我哥吗？','I’ll tear it up right here. Aunt He, will I see my cousin again?')],
+        ['he',pick('顺着栈桥进林子。找到他，你先问问他还想不想回去。','Take the bridge into the forest. When you find him, ask if he wants to go back.')]
+      ]
+    },
+    {
+      foe:'seer',
+      title:pick('老师的手','The Teacher’s Hand'),
+      goal:pick('突围过桥，抢在军械署前找到 X','Break through and reach X before Ordnance does'),
+      retry:pick('想找我学生，就把那副铐子留下。','Leave those cuffs behind if you want to find my student.'),
+      before:[
+        ['seer',pick('佐伊，把搜捕队撤回去。异星联盟已经封桥，河民的船没走完以前，谁也别想过。','Zoe, pull your search party back. The Alien Alliance holds this bridge until the last Riverfolk boat gets away.')],
+        ['zoe',pick('老师，军械署已经派了第二队。我要赶在他们前面带我哥走。','Professor, Ordnance has a second squad coming. I have to get my cousin out ahead of them.')],
+        ['seer',pick('你打算怎么把他带走？给我看看你腰上挂的东西。','How do you intend to do that? Show me what’s hanging from your belt.')],
+        ['zoe',pick('就凭这个能让军械署认账，把人交给我。您当年教过我哥，知道他有多倔。','With these I can claim custody. You taught him. You know how stubborn he is.')],
+        ['seer',pick('当年他带着第一枚方舟意识芯片来找我，说老师，你肯借我用一回你的手吗？','When he brought me the first Ark Consciousness Chip he asked, “Professor, could I borrow your hands for a minute?”')],
+        ['seer',pick('我说好。你知道那小子用我的手干了什么？给他自己的论文打了个满分。','I said yes. Know what the little devil did with my hands? Gave himself full marks on his paper.')],
+        ['zoe',pick('他跟我说，您只肯给他及格。','He told me you barely passed him.')],
+        ['seer',pick('对。我一松手就能改回来。你那副铐子上也有一对接入环。你找找，退出的开关在哪儿？','Right. I let go and changed the grade. Those cuffs have link rings too. Show me how the wearer gets out.')],
+        ['scene',pick('额冠喷出一道火。佐伊侧身护住腰间的手铐。桥头的木板在两人之间烧穿了一个洞。','Flame jets from the crown. Zoe turns to shield the cuffs. A hole burns through the planks between them.')],
+        ['seer',pick('我见过这东西干的好事。哪怕今天烧了这座桥，我也不能让你给我学生戴上它！','I’ve seen what those things do. I’ll burn this bridge down before I let you put them on my student!')],
+        ['zoe',pick('桥下还有船！老师，您这把火我带走了！','There are boats down there! I’ll take that fire, Professor!')]
+      ],
+      after:[
+        ['scene',pick('拳头擦过额冠，火焰被引力拖上树梢。栈桥露出一条路。佐伊手心里，烤化的铐壳掉了下来。','A fist grazes the crown. Gravity draws the fire over the trees. The bridge is clear. The molten casing of a cuff falls away in Zoe’s palm.')],
+        ['zoe',pick('这地方本该有个断路器。图纸是我签的。谁把线焊死了？','There should be a cutout here. I signed off on the design. Who soldered the line shut?')],
+        ['seer',pick('这下相信了？','Believe me now?')],
+        ['zoe',pick('信了。您拦住后面那队。要是连我也回不来，替我把图纸发给全校。','Yes. Hold off the next squad. If I don’t come back either, send my plans to everyone at Atlas.')],
+        ['seer',pick('等等！你哥在门井。他从前一紧张，就爱把左手藏到背后。等他说完再做决定，行吗？','Wait! He’s at the Gate Shaft. He used to hide his left hand behind his back when he was nervous. Hear him out first, will you?')],
+        ['zoe',pick('您当年还真给他改成了及格？','Did you really change his grade to a bare pass?')],
+        ['seer',pick('……九十八。扣了两分，字写得太丑。','…Ninety-eight. I took off two for handwriting.')]
+      ]
+    },
+    {
+      foe:'yang',
+      title:pick('左手伸出来','Show Me Your Left Hand'),
+      goal:pick('冲过十剑封锁，赶在电网合拢前进井','Get past the ten blades before the net closes'),
+      retry:pick('这十把剑要守住的，连你哥也算一个。','Your cousin is one of the people these ten blades protect.'),
+      before:[
+        ['scene',pick('门井下方，河民的小舟排成一线。对岸，潘收剑退开。一个男人站在他刚才站过的地方，左手背在身后。','Boats line the shaft below. Across the water Pan sheathes his blade. In his place stands a man with his left hand behind his back.')],
+        ['zoe',pick('哥！是我！','X! It’s me!')],
+        ['leo',pick('目标确认。放电网，封井。','Target confirmed. Deploy the electric net. Seal the shaft.')],
+        ['zoe',pick('谁准你动我船上的武器了？帝王引擎，断电！','Who gave you control of my weapons? Imperial Engine, cut power!')],
+        ['radio',pick('军械署已接管。电网即将收紧。','Ordnance has taken command. Net closing.')],
+        ['yang',pick('佐伊，把手从网绳上挪开。左边这根一剪，网就能沉底，我带他从水下走。','Zoe, hands off the line. I cut this one, the net sinks. I’ll take him out underwater.')],
+        ['zoe',pick('水下埋着皇朝的感应雷。给我把网提起来的工夫，我领你们走上面。','We mined that channel. Give me time to lift the net. I’ll get you all out over the top.')],
+        ['yang',pick('上次月庭撤离，我就是从你们给的路走的。出了门，一人一副铐子。','Last time, at the Moon Court, I took the way out you offered. Outside the gate there was a pair of cuffs for each of us.')],
+        ['scene',pick('十把镶红宝石的刺剑沿井壁张开。第一剑钉穿佐伊的袖口，第二剑直取手套关节。','Ten ruby-set rapiers fan out along the wall. The first pins Zoe’s sleeve. The second goes for the joints of her glove.')],
+        ['yang',pick('那天我剪了一整夜，才把自己人全放出来。这回，哪条路我自己挑！','I spent all night cutting my people free. This time I pick the way out!')]
+      ],
+      after:[
+        ['scene',pick('银剑落尽，电网悬在半空。羊士元踩上佐伊托起的网绳，一剪断开了主电缆。','The blades fall. The net hangs in midair. Yang steps onto the line Zoe holds aloft and cuts the main cable.')],
+        ['yang',pick('船出去了！喂，姓 X 的！你表妹快撑不住了！','Boats are clear! Hey, X! Your cousin could use a hand!')],
+        ['scene',pick('雾里，大剑贴着佐伊耳边扫过，把断网挑上岸。一缕银光从剑柄钻回持剑人的左袖。','In the fog a greatsword sweeps past Zoe’s ear and flings the net ashore. A thread of silver runs from the hilt up the man’s left sleeve.'),'signal'],
+        ['zoe',pick('左手伸出来。……你疯了？这么大的雾，差一点你就把我脑袋削了！','Show me your left hand. …Are you insane? In this fog? You nearly took my head off!')],
+        ['x',pick('瞧那边撑船的人。靠着列夫金，他能借我一双眼睛。你耳朵上那颗痣我都看得清。','See that boatman? Through Levkin he lent me his eyes. I could even make out the little mole on your ear.'),'signal'],
+        ['x',pick('三年前我进白洞找列夫金芯片，栽在了碑林里。那儿的时辰是乱的。有些日子，我怎么也想不起来。','Three years ago I came looking for the Levkin chip and went down among the stones. Time slips there. Some days are just gone.')],
+        ['x',pick('河民救了我，拿银丝接好了这条胳膊。我答应他们，谁来抢芯片，我都挡。刚才是潘。现在轮到你了。','The Riverfolk saved me. Wired this arm back together with silver. I promised to stop anyone taking their chip. First Pan. Now you.'),'signal'],
+        ['zoe',pick('……我是来抓你的。出发前我跟自己说，等见了面，他肯定愿意跟我回家。','…I came to arrest you. I kept telling myself, once he sees me, of course he’ll want to come home.')],
+        ['x',pick('丫头，我愿意回家。但我今天要留在这儿。','Kid, I’d love to come home. But today I’m staying here.')],
+        ['zoe',pick('好。帝王引擎听令，撤销抓捕。把炮口转向白石线。那群刚刚放网的混蛋，上岸了。','All right. Imperial Engine, call off the arrest. Train the guns on the white line. The bastards who dropped that net just made landfall.')]
+      ]
+    },
+    {
+      foe:'x',
+      title:pick('苹果落地','Let It Fall'),
+      goal:pick('截住东滩的押运机，守住石库','Stop the escort on the east bank and defend the vault'),
+      retry:pick('抓捕完成。授权人，佐伊舰长。','Arrest complete. Authorized by Captain Zoe.'),
+      before:[
+        ['he',pick('十九户人家把能撑的船都撑出来了。西边有人帮忙。丫头，你看东滩，那台已经摸到库门了！','All nineteen families are out in our boats. We have help in the west. Girl, look east! One’s reached the vault!')],
+        ['escort',pick('联合公司押运机。奉皇朝军械署令，提取列夫金芯片，拘捕 X 教授。','Joint Company escort unit. By order of Dynasty Ordnance, collect the Levkin chip and detain Professor X.')],
+        ['zoe',pick('里奥！你要他给联合公司做什么？','Leo! What do you want him to build for the Joint Company?')],
+        ['leo',pick('一名老兵看见敌人，整营新兵跟着举枪，连扣扳机的手法都一样。你说，这东西谁不肯买？','One veteran spots the enemy. A battalion of recruits takes aim with him, right down to his trigger pull. Who wouldn’t buy that?')],
+        ['leo',pick('只要你哥哥肯照着原样再造一枚，每个用它的兵，都得给皇朝和你家交一份专利费。','Your cousin makes us one good copy and every soldier using it earns royalties for the Crown and your family.')],
+        ['zoe',pick('所以你把断路器焊死了。','That’s why you soldered the cutout shut.')],
+        ['leo',pick('什么断路器？……接入环是猩红教廷在装。王汝说，他们只负责给伤兵调试。','What cutout? …The Scarlet Church fits the rings. Wang Ru said they only tune them for the wounded.')],
+        ['scene',pick('押运机拔剑。佐伊把电网上割下的一颗红浮球抛向半空。铁手一伸，稳稳接住。','The escort draws steel. Zoe tosses a red float from the net into the air. An iron hand reaches out and catches it.')],
+        ['x',pick('连这个毛病都学去了。小时候她一扔苹果，我就拿左手接。','They even copied that bad habit. When we were kids she’d toss an apple and I’d catch it in my left hand.')],
+        ['zoe',pick('哥，借你左手用一次，行吗？','Can I borrow your left hand just once?')],
+        ['x',pick('行！','All yours!')],
+        ['zoe',pick('那就把它的剑按住！这回你妹妹来给它上铐！','Then pin that sword! Your little cousin’s got an arrest to make!')]
+      ],
+      after:[
+        ['scene',pick('X 把巨剑钉在岸上。佐伊一把将铁腕和剑柄铐住。押运机猛抽手，连根拔掉了自己的胳膊。','X pins the greatsword. Zoe cuffs the iron wrist to the hilt. The escort yanks hard and tears its own arm off.')],
+        ['he',pick('库门关好了。我们守了几百年的东西，今天差点就叫一帮从天上来的卖了。','Vault’s shut. We’ve guarded that thing for centuries. Today a bunch of folks from the sky nearly sold it off.')],
+        ['zoe',pick('刚才军械署念了遍抓捕名单。头一个是你，第二个是我。哥，给我腾个铺。','Ordnance just read out the arrest list. You’re first. I’m second. Make up a bunk for me, will you?')],
+        ['x',pick('行，就是床板有点硬。……你小时候，苹果掉地上了会怎么办？','Sure. Beds are a little hard. …When you dropped an apple as a kid, what did you do?')],
+        ['zoe',pick('捡起来，往你衣服上擦两下。这个你也忘了？','Picked it up. Wiped it on your shirt. You forgot that too?')],
+        ['scene',pick('公频响起三声钟。滩上那只断手缓缓摊开，红浮球滚向水边。','Three bells sound on the open channel. The severed hand opens slowly. The red float rolls toward the water.'),'bell'],
+        ['scene',pick('兄妹俩同时弯腰，同时伸出了左手。','Both cousins bend down at exactly the same instant. Both reach with their left hands.')],
+        ['x',pick('丫头，别动。你从小就惯用右手。','Kid, hold still. You’ve always been right-handed.')]
       ]
     }
   ];

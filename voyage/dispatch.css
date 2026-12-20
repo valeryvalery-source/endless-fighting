@@ -158,3 +158,12 @@
 }
 .slot.recruit-locked .face{filter:grayscale(1) brightness(.5)}
 .slot.recruit-locked b{background:#141029;color:#ffc760;padding:.25em}
+
+/* Silver light from the river, and motion for the open radio channel. */
+.d-actor.d-silver.speaks{filter:drop-shadow(2px 0 #82fdeb) drop-shadow(-3px 0 #143654) drop-shadow(0 0 9px #79e6ff70)}
+@media(prefers-reduced-motion:no-preference){
+ .d-actor.speaks .d-wave i{animation:radioLevel .44s steps(4) infinite alternate}
+ .d-actor.speaks .d-wave i:nth-child(even){animation-delay:-.3s}
+ .d-actor.speaks .d-wave i:nth-child(3n){animation-duration:.31s;animation-delay:-.17s}
+ @keyframes radioLevel{from{transform:scaleY(.43)}to{transform:scaleY(1.14)}}
+}
