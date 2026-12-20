@@ -24,9 +24,20 @@ for(const [id,guide] of Object.entries(FightGuide)){
       const key=keys[t/10];
       hits.push(...tick(d,key?{[buttons[key]]:true}:{}).filter(e=>e.type==='hit'));
     }
-    assert.equal(hits.at(-1)?.route,keys,id+' '+keys);
+    // Samplè's third attack can mark the dummy for a separate ruler hit.
+    // It lands after hitstun ends but before the dummy walks back home.
+    const drops=id==='sample' && keys==='JKK';
+    if(drops){
+      assert.deepEqual(hits.map(e=>e.route),['J','JK','JKK','R']);
+      assert.deepEqual(hits.map(e=>e.combo),[1,2,3,1]);
+      assert.equal(hits.at(-1).kind,'ruler');
+      assert.equal(hits.at(-1).damage,9);
+    }
+    const chain=drops?hits.slice(0,-1):hits;
+    assert.equal(chain.at(-1)?.route,keys,id+' '+keys);
     const damage=hits.reduce((sum,e)=>sum+e.damage,0);
-    assert.deepEqual(d.stats,{hits:hits.length,damage,bestHits:hits.length,bestDamage:damage,total:damage});
+    assert.deepEqual(d.stats,{hits:drops?1:hits.length,damage:drops?9:damage,
+      bestHits:chain.length,bestDamage:chain.reduce((sum,e)=>sum+e.damage,0),total:damage});
   }
   const d=new TrainingDuel(id),moves=motionDemo(id),hits=[];
   for(let i=0;i<200;i++)hits.push(...tick(d,moves.get(i)).filter(e=>e.type==='hit'));

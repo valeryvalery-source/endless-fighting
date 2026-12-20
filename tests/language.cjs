@@ -25,7 +25,8 @@ for(const [i,h] of I18n.cast.entries()){
   assert.equal(SuperArts.lengthFor(h),frames[i]);
   const g=FightGuide[h.id];
   english(I18n.t(g.tip));
-  for(const ability of [...g.combos,g.motion,g.power].filter(Boolean)){
+  if(g.ruler)english(I18n.t(g.ruler.skill));
+  for(const ability of [...g.combos,g.motion,g.power,...(g.ruler?.combos||[]),g.ruler?.motion].filter(Boolean)){
     english(I18n.t(ability.name));
     english(I18n.t(ability.desc));
   }

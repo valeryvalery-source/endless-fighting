@@ -28,7 +28,7 @@ function fight(id, move, chance, { foe='pan', target, defend, detach } = {}) {
   }
   assert.equal(b.daze,0);
   const hits = events.filter(e=>e.type==='hit' && e.owner===0);
-  const dazes = events.filter(e=>e.type==='daze');
+  const dazes = events.filter(e=>e.type==='daze' && e.owner===1);
   assert.equal(dazes.length,hits.filter(h=>h.dazed).length);
   return { rolls, hits, dazes, events };
 }
@@ -58,6 +58,7 @@ for (const target of [{hp:1},{dazeCD:60}]) {
 for (const [type,defend] of [['block',()=>({guard:true})],['parry',t=>({parry:t===8})]]) {
   const result = fight('river','heavy',0,{defend});
   assert(result.events.some(e=>e.type===type));
+  assert.equal(result.events.some(e=>e.type==='daze'&&e.owner===0&&e.duration===30),type==='parry');
   assert.equal(result.rolls,0);
 }
 const armor = fight('river','heavy',0,{foe:'lee',defend:t=>({special:t===0})});

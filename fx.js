@@ -960,28 +960,59 @@
       line(c,-9,24,10,-27,white,2);
       return;
     }
-    glow(c,0,0,57,54,hot);
-    if(x) {
-      fracture(c,0,0,-.93,47*fade+26,6*fade,rose);
-      fracture(c,0,0,.77,42*fade+21,5*fade,cyan);
-    } else {
-      crescent(c,-29,0,59,61,1.66,-3.35,12,k,blue,white);
-      fracture(c,0,0,-1.13,51*fade+19,6*fade,gold);
+    // Successful contact bursts into two-tone mirror facets. Keep the
+    // opening over the defender's face clear, including during hitstop.
+    glow(c,0,0,41,42,hot);
+    for(const s of [-1,1]){
+      const a=s<0?PI+.24:.24;
+      arc(c,0,0,r*.65,r,ink,a,2.47,5,-.44);
+      arc(c,0,0,r*.65,r,s<0?hot:gold,a,2.47,3,-.44);
+      arc(c,0,0,r*.65,r,white,a+.15,1.71,1,-.44);
     }
-    for(let j=0;j<3;j++) {
-      const a=j*TAU/3+1.42*k;
-      arc(c,0,0,r*.71,r,base,a,1.67,6);
-      arc(c,0,0,r*.71,r,j===2?white:hot,a,1.67,3);
-      diamond(c,r*.71*cos(a),r*sin(a),4,j===2?gold:hot);
+    for(let j=0;j<(reduced?6:13);j++){
+      const a=j*2.4+.15,b=a+.6+2*k;
+      const d=(19+11*(j%5))*ease(k+.14),u=d*cos(a),v=d*sin(a);
+      const dx=cos(b),dy=sin(b),len=(10+(j%3)*5)*fade;
+      const w=3+(j%3),tint=j%3?hot:gold;
+      shard(c,u,v,-dx*len,-dy*len,w+2,ink);
+      shard(c,u,v,-dx*len,-dy*len,w,j%3?base:flame);
+      shard(c,u,v,-dx*len,-dy*len+2,w*.65,tint);
+      shard(c,u,v,-dx*len*.81,-dy*len*.81,1,white);
+      if(j%3===0)star(c,u,v,3*fade,5*fade,white);
     }
-    if(k<.45)flare(c,0,0,32*(1-k*2),white,.13,8);
-    if(e.kind) for(const s of [-1,1]) {
-      const y=s*12*fade;
-      const x=11+65*ease(k);
-      line(c,6,y,x,y,hot,2);
-      shard(c,x+16,0,-18,y,5,hot);
-      shard(c,x+15,0,-16,y,2,white);
+    if(k<.55){
+      const s=1-k/.55;
+      fracture(c,0,0,-1.06,45*s,7*s,gold);
+      fracture(c,0,0,.52,30*s,5*s,hot);
+      star(c,0,0,22*s,15*s,white);
     }
+  }
+  // The history is consumed backwards by the simulation. Guide dots mark
+  // the remaining turns. The wake below connects actual past positions.
+  function returnPath(c,p){
+    const path=p.history;
+    if(!path?.length)return;
+    const n=min(path.length,reduced?3:7);
+    for(let i=n-1;i>=0;i--){
+      const q=path[path.length-1-i];
+      if(q.bounce)diamond(c,q.x,q.y,4,gold,white);
+      else {
+        box(c,q.x-1,q.y-1,3,3,ink);
+        box(c,q.x,q.y,1,1,i%2?cyan:white);
+      }
+    }
+  }
+  function reflected(c,p){
+    const a=Math.atan2(p.vy,p.vx);
+    c.save();c.translate(round(p.x),round(p.y));c.rotate(a);
+    const r=min(27,(p.r||p.size*.5||5)+7);
+    for(const s of [-1,1]){
+      shard(c,r,0,-r,s*r,4,indigo);
+      shard(c,r,0,-r,s*r,2,cyan);
+      shard(c,r-1,0,-r*.8,s*r*.8,1,white);
+    }
+    star(c,r,0,4,4,white);
+    c.restore();
   }
   function rush(c,f,t,front) {
     const warm=f.id==='river'||f.id==='james',col=warm?gold:aqua,base=warm?ember:'#186bb9';
@@ -2167,25 +2198,129 @@
     diamond(c,tip,y,4,ink,e.color);
     star(c,tip,y,5,4,white);
   }
+  // Cool shadows, loaded middle tones and a narrow ridge of wet light.
+  // Individual bristles run out of paint at slightly different distances.
+  const pigment=[
+    ['#17104e','#3136b5','#266aff','#00dafe','#30ffbd','#defbff'],
+    ['#471340','#c61355','#fb3427','#ff872d','#ffe249','#fff4b2'],
+    ['#340d51','#6823b7','#a347ed','#fd368a','#ff76bd','#fff0eb']
+  ];
+  function paintStroke(c,e,k){
+    const hue=(e.paint+2)%3,inks=pigment[hue],accent=pigment[(hue+1)%3];
+    const direction=hue===1?1:-1,wide=e.rulerMode||hue===2;
+    const head=ease(k*3+.22),tail=.88*k*k;
+    c.scale(e.face,1);
+    const a=(wide ? .68:.46)*direction;
+    const dx=cos(a),dy=sin(a),len=wide?82:69;
+    const n=wide?19:14;
+    // Lay down curved ribbons, then add skip marks, tiny ridges and the
+    // beads thrown off by the advancing edge of the brush.
+    for(let j=-n;j<=n;j++){
+      const index=j+n;
+      const bristle=sin(index*43.36);
+      const edge=abs(j/n);
+      const start=max(tail,.12*edge+.09*bristle);
+      const end=head-.17*edge*edge+.12*sin(index*91.7);
+      if(start>end||edge>.75&&bristle<-.73)continue;
+      const stripe=j< -n*.55||j>n*.83?accent:inks;
+      const depth=round(2.72+1.05*bristle-j/n*.7);
+      const base=stripe[edge>.95?1:depth];
+      const count=round((end-start)*len);
+      for(let i=0;i<count;i++){
+        const u=start+i/len;
+        const thin=sin(u*PI),v=(u-.38)*len;
+        const lift=(thin*8-3)*direction;
+        const y=j*(.32+.37*thin)+lift;
+        const tint=i===0||i===count-1?stripe[1]:
+          (index%5===2&&i>4&&i<count*.68)||(i>count*.63&&i<count*.78&&j%4===1)?stripe[5]:base;
+        box(c,v*dx-y*dy,v*dy+y*dx,2,2,tint);
+      }
+    }
+    const amount=reduced?6:16;
+    for(let j=0;j<amount;j++){
+      const angle=j*2.4+a,h=ease(k+.06),r=(19+4*(j%8))*h;
+      const x=r*cos(angle)+14*h,y=r*.73*sin(angle)+18*k*k;
+      const shade=j%3?inks:accent,w=round((2+j%3)*(1-k*.7));
+      shard(c,x,y,-cos(angle)*8*(1-k),-sin(angle)*8*(1-k),w+1,shade[2]);
+      oval(c,x,y,w,w,shade[1]);oval(c,x,y-1,w*.77,w*.69,shade[3]);
+      box(c,x,y-2,2,1,shade[5]);
+    }
+  }
+  function rulerWarning(c,p) {
+    const q=clamp(p.age/(p.delay||20)),w=29-11*q;
+    const bottom=floor-2;
+    c.save();c.translate(round(p.x),0);
+    c.globalAlpha*=.65+.35*q;
+    for(const s of [-1,1]){
+      for(let y=95;y<bottom;y+=13){
+        box(c,s*8-1,y,3,6,ink);
+        box(c,s*8,y,1,5,s>0?gold:rose);
+      }
+      const y=93+(reduced?0:(p.age*3)%21);
+      for(let i=0;i<2;i++){
+        line(c,0,y+i*9,s*8,y+i*9-6,ink,5);
+        line(c,0,y+i*9,s*8,y+i*9-6,i?rose:gold,3);
+        line(c,0,y+i*9,s*8,y+i*9-6,white);
+      }
+    }
+    glow(c,0,bottom,w*1.6,9,rose);
+    arc(c,0,bottom,w,6,ink,0,TAU,5);
+    arc(c,0,bottom,w,6,crimson,0,TAU,3);
+    arc(c,0,bottom,w,6,gold,0,TAU,1);
+    for(const s of [-1,1])diamond(c,s*w,bottom,4,ink,gold);
+    c.restore();
+  }
+  function descendingRuler(c,p){
+    if(!p.reflected&&p.age<(p.delay||0))return;
+    const angle=Math.atan2(p.vy,p.vx);
+    c.save();c.translate(round(p.x),round(p.y));
+    c.rotate(angle-PI/2);
+    glow(c,0,-34,16,50,p.reflected?cyan:rose);
+    for(const s of [-1,1]){
+      const col=s>0?gold:p.reflected?cyan:rose;
+      shard(c,s*6,-1,s*6,-69,4,col);
+      shard(c,s*6,-1,s*6,-48,1,white);
+      if(!reduced)for(let j=0;j<3;j++){
+        const y=(p.age*7+j*27)%81-88;
+        box(c,s*(12+j*3),y,2,13-j*3,j===1?white:col);
+      }
+    }
+    c.scale(1.5,1.5);
+    window.drawSteelRuler?.(c,0,0,PI/2);
+    c.restore();
+  }
+  function rulerImpact(c,e,k){
+    const r=12+33*ease(k),h=24*(1-k);
+    if(!e.blocked) {
+      c.save();c.globalAlpha*=.67*(1-k);
+      const y=-18*sin(k*PI),x=e.face*10*k;
+      c.translate(round(x),round(y));c.scale(1.5,1.5);
+      window.drawSteelRuler?.(c,0,0,PI/2+(reduced?0:e.face*.59*k));
+      c.restore();
+    }
+    arc(c,0,0,r,r*.22,blue,0,TAU,3);
+    arc(c,0,0,r,r*.22,white,0,TAU,1);
+    for(let i=0;i<7;i++) {
+      const a=PI+.26+i*.43;
+      const x=cos(a),y=sin(a);
+      shard(c,x*r*.44,y*r*.37,x*h,y*h,5*(1-k),i%2?gold:cyan);
+      shard(c,x*r*.44,y*r*.37,x*h*.8,y*h*.8,2*(1-k),white);
+    }
+    if(!e.blocked&&k<.48)star(c,0,0,20-40*k,15-30*k,white);
+  }
   function projectile(c,p,pal,front,t,id) {
     const {kind,r}=p;
+    if(!front&&p.reflected)returnPath(c,p);
+    if(!front&&kind==='ruler'&&!p.reflected)rulerWarning(c,p);
     if(!front && kind!=='singularity' && kind!=='gravity' && kind!=='beacon') return;
+    if(front&&p.reflected)reflected(c,p);
+    if(kind==='ruler')return descendingRuler(c,p);
     c.save();
     c.translate(round(p.x),round(p.y));
     c.scale(p.face||1,1);
     // Face is already mirrored. The arrowhead and feathers follow the
     // instantaneous velocity, including on the descending part of the arc.
     if(kind==='arrow'||p.aim)c.rotate(Math.atan2(p.vy,abs(p.vx)));
-    if(p.reflected) {
-      const tint=id==='x'?rose:cyan;
-      const w=min(89,18+p.age*11);
-      for(const s of [-1,1]) {
-        shard(c,-5,s*4,-w,s*6,6,id==='x'?indigo:blue);
-        shard(c,-5,s*4,-w*.77,s*6,3,tint);
-        line(c,-16,s*9,1,0,white,2);
-      }
-      arc(c,0,0,12,16,tint,-1.35,2.7,3);
-    }
     if(p.route==='K'&&p.charge>.25&&kind!=='arrow'){
       const q=p.charge,r=p.r+2+q*2;
       for(const s of [-1,1]){
@@ -2316,6 +2451,113 @@
     }
     if(k<.43) star(c,u,v,4,4,white);
   }
+  // Use the very same hand / blade keyframes as the sprite. Sampling the
+  // tip avoids a circular slash drifting off the sword when the hips move.
+  function weaponWake(c,f,front){
+    const a=f.action,x=a?.def?.greatsword,ruler=f.id==='sample'&&f.rulerMode;
+    if(!x&&!ruler||!a?.def.hits?.length)return;
+    const tip=x?window.greatswordTip:window.rulerTip;
+    if(!tip)return;
+    const t=a.time,thrust=f.variant==='thrust',cleave=f.variant==='cleave';
+    const beat=a.def.hits.find(q=>t>=q.start-5&&t<=q.start+8);
+    if(!beat)return;
+    const frame=t-beat.start,point=tip(f,t);
+    if(!point)return;
+    const u=point.x,v=point.y,phase=pulse(frame,-5,8,4);
+    const edge=x?cyan:lilac;
+    c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
+    c.globalAlpha*=phase;
+    if(front){
+      if(frame<2){
+        glow(c,u,v,14,13,edge);
+        star(c,u,v,frame<0?3:7,frame<0?6:11,white);
+      }
+    }else if(thrust){
+      for(const s of [-1,1]){
+        const y=v+s*13;
+        shard(c,u,y,-51,-s*3,4,indigo);
+        shard(c,u,y,-46,-s*2,2,cyan);
+        shard(c,u,y,-35,-s*2,1,white);
+        if(!reduced)shard(c,u-13,v+s*18,-38,s*3,2,blue);
+      }
+    }else{
+      const depth=x?42:18,span=cleave?6:4.5,steps=reduced?7:18;
+      const path=[];
+      let prev;
+      for(let i=0;i<=steps;i++){
+        const q=i/steps,at=max(0,t-span*(1-q));
+        const p=tip(f,at);
+        if(!p)continue;
+        const w=depth*(.11+.89*q);
+        const dx=cos(p.angle),dy=sin(p.angle);
+        if(prev){
+          const count=max(1,round(Math.hypot(p.x-prev.x,p.y-prev.y)));
+          for(let j=1;j<=count;j++){
+            const px=prev.x+(p.x-prev.x)*j/count,py=prev.y+(p.y-prev.y)*j/count;
+            path.push({px,py,u:w*dx,v:w*dy});
+          }
+        }
+        if(!reduced&&i%3===0) {
+          const height=cleave?9:4;
+          box(c,p.x+dx*height,p.y+dy*height,2,2,i%2?gold:edge);
+        }
+        prev=p;
+      }
+      // Draw each band in one pass. Adjacent samples overlap on the
+      // inside of the bend and must not overwrite the brighter layers.
+      const stripe=(from,to,color,width=2)=>{
+        for(const {px,py,u,v} of path)
+          line(c,px-u*from,py-v*from,px-u*to,py-v*to,color,width);
+      };
+      stripe(0,1,x?'#172863':'#5733a5',3);
+      stripe(0,.68,x?'#247fff':'#e4408f');
+      stripe(0,.32,x?cyan:gold);
+      stripe(0,.09,white);
+      stripe(.84,.89,x?blue:cyan);
+    }
+    c.restore();
+  }
+  function steelContact(c,e,k){
+    const thrust=e.variant==='thrust',q=1-k;
+    const x=e.reach,y=thrust?(e.route==='JJ'?3:e.route==='JJJ'?-11:-5):-3;
+    const tint=e.ruler?lilac:cyan;
+    if(thrust){
+      // A narrow, hollow shock cone leaves the blade's silhouette visible.
+      const at=x+11*ease(k);
+      for(const s of [-1,1]){
+        shard(c,at,y,-31*q,s*19,4,indigo);
+        shard(c,at,y,-29*q,s*18,2,cyan);
+        shard(c,at,y,-22*q,s*14,1,white);
+      }
+      arc(c,x-14+8*k,y,6,16+11*k,blue,-1.34,2.68,2,.15);
+      star(c,at,y,12*q,6*q,white);
+    }else if(e.variant==='cleave'){
+      const w=x+3,s=.4+ease(k*1.92)*.63;
+      arc(c,24,-13,w-24,91,indigo,-1.37,1.87*s,6);
+      arc(c,24,-13,w-24,91,tint,-1.37,1.87*s,3);
+      arc(c,24,-13,w-22,91,white,-1.16,1.63*s);
+      if(k>.18){
+        const land=clamp((k-.18)*1.34);
+        for(const d of [-1,1]){
+          const dx=d*35*ease(land);
+          shard(c,x-12+dx,39,-dx,0,5*q,blue);
+          shard(c,x-12+dx,39,-dx,0,2*q,white);
+          if(!reduced)for(let i=1;i<=3;i++) {
+            const r=land*(i+2)*9;
+            const h=sin(land*PI)*(i+2)*5;
+            shard(c,x-12+d*r,39-h,-d*q*6,q*6,3, i%2?gold:cyan);
+          }
+        }
+      }
+    }else{
+      const a=e.variant==='rising'?-1.26:e.up?-.45:.38;
+      fracture(c,x-7,y,a,22*q,4*q,tint);
+      for(let j=0;j<3;j++){
+        const dx=(12+j*6)*q;
+        shard(c,x-4,y-6+j*5,-dx,6-j*6,2,pigment[j][3]);
+      }
+    }
+  }
   function sword(c,e,k) {
     const {id,color,variant,reach,move,finisher}=e;
     const x=id==='x', power=move!=='light'||finisher;
@@ -2441,9 +2683,10 @@
   }
 
   function swing(c,e,k) {
-    if(e.route==='M') return launcher(c,e,k);
+    if(e.route==='M'&&!e.ruler)return launcher(c,e,k);
     c.scale(e.face,1);
     if(e.aim)c.rotate(e.aim);
+    if(e.ruler||e.variant==='thrust'||e.variant==='cleave')return steelContact(c,e,k);
     if(e.variant==='knee'){
       const x=48-4*ease(k),y=-11*ease(k*3);
       crescent(c,8,2,48,34,1.41,-2.03,4,k,mint,white);
@@ -2888,6 +3131,7 @@
       this.colors=colors;
       this.palettes=colors.map(palette);
       this.items=[];
+      this.returnTips=new WeakMap();
       this.dazeAt=[0,0];
       this.controlSpan=[{},{}];
       this.time=0;
@@ -2907,6 +3151,18 @@
     update(duel,events=[]) {
       this.time++;
       this.items=this.items.filter(e=>++e.age<e.life);
+      if(!duel.freeze){
+        for(const group of [duel.projectiles,duel.crates||[]])for(const p of group){
+          if(!p.reflected){this.returnTips.delete(p);continue;}
+          const prev=this.returnTips.get(p);
+          if(prev&&(prev.x!==p.x||prev.y!==p.y)){
+            this.add('returnWake',prev.x,prev.y,reduced?3:8,cyan,{
+              dx:p.x-prev.x,dy:p.y-prev.y,front:false
+            });
+          }
+          this.returnTips.set(p,{x:p.x,y:p.y});
+        }
+      }
       for(const f of duel.fighters) {
         const dash=f.action?.def?.dash,t=f.action?.time;
         const color=this.colors[f.side];
@@ -2967,6 +3223,10 @@
             break;
           case 'guardBreak':
             this.add(type,x,y,17,crimson,pos);
+            if(e.greatsword){
+              this.add('shock',x,y,17,cyan,{...pos,face:-face,front:false});
+              this.scatter(x,y,8,[lilac,blue,gold],6,.29);
+            }
             this.scatter(x,y,9,[cyan,white,gold],4);
             break;
           case 'grab':
@@ -3022,6 +3282,11 @@
             this.scatter(x,y+36,9,[colors[id],white,gold],4,.11);
             break;
           case 'switch':
+            if(id==='sample'){
+              this.add('swapRuler',x,y,16,lilac,{...pos,ruler:e.rulerMode});
+              this.scatter(x+face*12,y,5,[gold,rose,cyan],3,.02);
+              break;
+            }
             this.add('shift',x,y,14,e.gunMode?rose:cyan,{...pos,gun:e.gunMode});
             this.scatter(x+face*20,y,7,[rose,cyan,white],4,0);
             break;
@@ -3048,11 +3313,9 @@
             this.add('case',f.x+face*13,f.y-34,22,light,{dx:-face*1.15,dy:-1.3,mag:true});
             break;
           case 'parry':
-            this.add('parry',x,y,18,colors[id],{...pos,kind});
-            for(const s of [-1,1]) this.add('echo',f.x-s*11,f.y,12,colors[id],{
-              ...pos,front:false,pose:'guard',progress:0,snapshot:{...f,variant:'parry'}
-            });
-            this.scatter(x,y,20,[light,white,gold,color],6,.09);
+            this.items=this.items.filter(q=>q.owner!==owner||q.type!=='prime');
+            this.add('parry',x,y,20,colors[id],pos);
+            this.scatter(x,y,11,[light,white,gold,color],5,.09);
             break;
           case 'blink':
             if(id==='river') this.add('vanish',x,y,14,gold,{...pos,arrive:portals[owner]!==undefined});
@@ -3077,14 +3340,14 @@
               break;
             }
             if(ultra&&id==='x')this.add('tear',x+face*33,y,13,color,{...pos,angle:f.action?.time<16 ? .61 : f.action?.time<24?-.7:.04});
-            this.add('arc',x,y,e.variant==='rapid'?6:ultra?12:move==='light'?8:10,color,{
-              ...pos,move,aim:e.aim,route:e.route,reach:e.reach,variant:e.variant||f.variant,foot:f.y,flurry:f.flurry||0,finisher,final:e.finisher||f.action?.time>35,
+            this.add('arc',x,y,e.variant==='cleave'?16:e.variant==='rapid'?6:ultra?12:move==='light'?8:10,color,{
+              ...pos,move,aim:e.aim,route:e.route,reach:e.reach,ruler:e.rulerMode??f.rulerMode,variant:e.variant||f.variant,foot:f.y,flurry:f.flurry||0,finisher,final:e.finisher||f.action?.time>35,
               up:move==='light'&&e.variant!=='cross'||ultra&&f.progress>.41||
                 finisher&&f.action?.hitIndex===1
             });
             break;
           case 'fire': {
-            if(kind==='gravity'||kind==='beacon') break;
+            if(kind==='gravity'||kind==='beacon'||kind==='ruler') break;
             if(kind==='particle'){
               this.add('flash',x,y,5,color,{radius:7});
               this.scatter(x,y,3,[color,white],2.5,0);
@@ -3137,6 +3400,11 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(kind==='ruler'){
+              this.add('rulerImpact',x,y,15,blue,{...pos,blocked:type==='block'});
+              this.scatter(x,y,8,[gold,cyan,white],4,.21);
+              break;
+            }
             if(kind==='particle'){
               if(e.throughGuard){
                 const target=duel.fighters[1-owner];
@@ -3158,6 +3426,7 @@
               break;
             }
             if(e.guardBreak)break;
+            if(id==='sample'&&type==='hit'&&!e.finisher&&!e.air&&!e.motion&&events.some(q=>q.type==='paint'&&q.owner===owner))break;
             if(id==='james'&&ultra&&e.finisher){
               this.add('flash',x,y,10,gold,{radius:26});
               this.scatter(x,y,8,[crimson,gold,white],5);
@@ -3195,16 +3464,27 @@
           }
         }
       }
+      // Leave the brush on the top layer even when a third hit triggers
+      // the falling ruler in the same tick.
+      for(const e of events)if(e.type==='paint'){
+        this.add('paint',e.x,e.y,16,lilac,{
+          face:e.face,paint:e.paint,rulerMode:e.rulerMode
+        });
+      }
     }
 
     draw(c,duel,front) {
       const t=this.time;
       if(!front&&duel.elements)BattleFX.drawElements(c,duel.stage,duel.elements,t,duel.fighters);
       if(duel.crates)for(const p of duel.crates) {
+        if(p.reflected&&p.state==='flying'){
+          if(front)reflected(c,p);else returnPath(c,p);
+        }
         if((p.state==='held'||p.state==='flying')===front)cargo(c,p,reduced?0:t);
       }
       let shaded=false;
       for(const f of duel.fighters) {
+        weaponWake(c,f,front);
         if(f.route==='Q'&&f.action)rush(c,f,f.action.time,front);
         if(!front&&f.route==='P'&&f.action)orbitPower(c,f,duel.fighters[1-f.side]);
         if(f.action?.name!=='ultimate') continue;
@@ -3216,8 +3496,10 @@
         }
         cinematic(c,f,duel.fighters[1-f.side],front);
       }
-      for(const p of duel.projectiles)
-        projectile(c,p,this.palettes[p.owner],front,t,duel.fighters[p.owner].id);
+      for(const p of duel.projectiles){
+        const caster=p.originalOwner??p.owner;
+        projectile(c,p,this.palettes[caster],front,t,duel.fighters[caster].id);
+      }
       for(const f of duel.fighters) actor(c,f,this.palettes[f.side],t,front);
       for(const e of this.items) {
         if(e.front!==front) continue;
@@ -3226,6 +3508,31 @@
         c.translate(round(e.x),round(e.y));
         c.globalAlpha*=min(1,fade*2.2);
         switch(e.type) {
+          case 'paint':paintStroke(c,e,k);break;
+          case 'rulerImpact':rulerImpact(c,e,k);break;
+          case 'swapRuler': {
+            c.scale(e.face,1);
+            for(let i=0;i<3;i++){
+              const t=i*.35+ease(k)*1.5;
+              arc(c,0,0,31+3*i,33+2*i,pigment[i][3],t,2.1,2);
+            }
+            if(e.ruler){
+              const r=43,u=-1.46+1.51*ease(k);
+              for(let j=0;j<12;j++){
+                const b=u-j*.105;
+                const m=j%3?3:8;
+                line(c,r*cos(b),r*sin(b),(r-m)*cos(b),(r-m)*sin(b),j%3?ice:gold,2);
+              }
+              star(c,r*cos(u),r*sin(u),6*fade,7*fade,white);
+            } else reticle(c,32,0,24-13*ease(k),rose,.7*k);
+            break;
+          }
+          case 'returnWake':
+            c.globalAlpha*=fade;
+            line(c,0,0,dx,dy,indigo,round(7*fade)+1);
+            line(c,0,0,dx,dy,color,round(4*fade)+1);
+            line(c,0,0,dx,dy,white);
+            break;
           case 'passShield':passShield(c,e,k);break;
           case 'chargedRelease':chargedRelease(c,e,k);break;
           case 'beastBurst': beastBurst(c,e,k); break;

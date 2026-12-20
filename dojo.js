@@ -11,11 +11,37 @@ const pick=(zh,en)=>window.I18n.pick(zh,en);
 const tr=text=>window.I18n.t(text);
 const bounces=n=>n+pick(' 次反弹',n===1?' bounce':' bounces');
 const damageText=n=>n+pick(' 伤害',' DMG');
-function weaponGuide(h,r,kb){
+const usesGun=f=>f.gunMode||f.system==='gun'&&!f.rulerMode;
+const launcher=(h,ruler)=>(ruler&&FightGuide[h.id].ruler||FightGuide[h.id]).motion;
+const launcherHelp=m=>tr(m.desc)+pick('。命中后立刻跳起，空中依次轻击、重击，再接必杀。换边时左右反向。',
+  '. Jump on hit. Chain Light, Heavy and Super. Mirror inputs if you switch sides.');
+const loadoutName=ruler=>ruler?pick('长钢尺','Steel Ruler'):pick('手枪','Pistol');
+function weaponGuide(h,r,kb,tag){
   const {power,system}=FightGuide[h.id];
-  const panel=(kind,title,subtitle,summary,body)=>'<div class="air-notes '+kind+'-notes" hidden>'+
+  const panel=(kind,title,subtitle,summary,body)=>'<div class="air-notes weapon-notes '+kind+'-notes" hidden>'+
     '<div class="air-title"><strong>'+title+'</strong><span>'+subtitle+'</span></div>'+
     '<div class="air-short">'+summary+'</div>'+body+'</div>';
+  if(system==='blade'||h.id==='sample'){
+    const great=h.id==='x',ruler=h.id==='sample';
+    const title=great?pick('星陨巨剑','Starfall Greatsword'):ruler?pick('长钢尺','Steel Ruler'):tr('弹反');
+    const role=great?pick('练破盾','Guard break'):ruler?pick('天降钢尺','Ruler Drop'):pick('时机练习','Timing');
+    const summary=great?
+      kb(r[4])+pick(' 突刺　',' thrust　')+kb(r[5])+pick(' 劈砍　',' cleave　')+kb(r[9])+pick(' 切枪',' swap'):
+      ruler?kb(r[9])+pick(' 手枪 / 长钢尺　',' pistol / ruler　')+kb(r[8])+pick(' 换弹 / 弹反',' reload / parry'):
+      kb(r[8])+pick(' 迎击　',' parry　')+kb(r[5])+pick(' 追打',' follow up');
+    const details=great?pick('巨剑出招慢、距离远，无法被弹反。攻击举盾的对手有 75% 概率破盾并使其眩晕 0.5 秒。',
+      'Slow, long-reaching sword strikes cannot be parried. Against a guarding foe, they have a 75% chance to break guard and stun for 0.5s.'):
+      ruler?pick('枪和尺每命中三招，天降钢尺会砸向地面标记处。试试连按三次轻击。',
+      'Land three pistol or ruler attacks to trigger Ruler Drop at the marked spot. Try three Light attacks.'):
+      pick('对手会反复出招。看准时机，在攻击到达前按键。可以开半速练习。',
+      'Your foe attacks repeatedly. Parry just before impact. Try half speed to learn the timing.');
+    return panel('parry',title,role,summary,'<p>'+details+'</p><p>'+
+      (ruler?pick('先切到钢尺。','Equip the ruler first. '):'')+
+      pick('按 '+kb(r[8])+' 弹反成功时，对手眩晕 0.5 秒，投掷物原路返回。',
+        'Press '+kb(r[8])+' to parry. A successful parry stuns for 0.5s and sends shots back along their path.')+
+      '</p><div class="air-commands">'+tag('doMelee',pick('近身弹反','Melee parry'))+
+      tag('doReflect',pick('反射子弹','Reflect shots'))+'</div>');
+  }
   if(power)return panel('power',tr(power.name),power.cd/60+pick(' 秒冷却','s cooldown'),
     pick('按 '+kb(r[8])+' 或点「异能」施放','Press '+kb(r[8])+' or tap Psyche.'),
     '<p>'+tr(power.desc)+pick(' 此招不消耗星轨。星轨会自动积蓄，按 '+kb(r[6])+' 施展'+h.skill+'时一同释放。',
@@ -40,9 +66,9 @@ function weaponGuide(h,r,kb){
   return '';
 }
 class Dojo {
- static template({h,p,hints:r,kb,tag,pad}){
-  const {motion:m,system}=FightGuide[h.id];
-  const drills={x:pick('弹反 / 切换','Parry / Swap'),leo:pick('练陷阱','Trap'),nikolaos:pick('练膝巨','Knee'),
+ static template({h,p,hints:r,kb,tag,pad,ruler=false}){
+  const {system}=FightGuide[h.id],m=launcher(h,ruler);
+  const drills={x:pick('练巨剑','Greatsword'),sample:pick('练钢尺','Ruler Drill'),leo:pick('练陷阱','Trap'),nikolaos:pick('练膝巨','Knee'),
     blade:pick('弹反','Parry'),fist:pick('闪步','Dodge'),gun:pick('换弹','Reload'),
     bow:pick('练瞄准','Aim Drill'),orbit:pick('练异能','Psyche Drill')};
   const weapon=drills[h.id]||drills[system];
@@ -53,15 +79,16 @@ class Dojo {
     [pick('空中重击','Air Heavy'),r[5]],[pick('满能量必杀','Full meter Super'),r[7]]];
   const rows=steps.map(([name,code],i)=>'<div class="air-step"><b>0'+(i+1)+'</b><span>'+name+'</span>'+kb(code)+'</div>').join('');
   return '<div class="dojo-body" style="--accent:'+h.color+'">'+
-   '<header class="coach-head"><h2>'+tr(h.name)+'</h2>'+tag('guide'+p,pick('地面连招','Ground combos'))+'</header>'+
+   '<header class="coach-head"><h2>'+tr(h.name)+'</h2>'+
+   (h.id==='sample'?tag('doLoadout',kb(r[9])+' <span>'+tr(ruler?'切枪':'切尺')+'</span>','lab-swap'):'')+
+   tag('guide'+p,pick('地面连招','Ground combos'))+'</header>'+
    '<div class="air-layout"><div class="air-mat"><canvas width="640" height="360"></canvas>'+
    '<div class="air-status"><span></span><b></b></div><div class="air-commands">'+
    tag('doReplay',pick('看演示','Demo'))+tag('doTry',pick('自己试','Try'))+tag('doSlow',pick('半速','0.5×'))+
    (weapon?tag('doWeapon',weapon):'')+'</div></div>'+
    '<div class="air-notes"><div class="air-title"><strong>'+tr(m.name)+'</strong><span>'+(p?pick('2P 朝左','2P faces left'):pick('1P 朝右','1P faces right'))+'</span></div>'+
    '<div class="air-short">'+pick('简化输入　','Shortcut　')+shortcut.map(kb).join(' › ')+'</div>'+
-   '<div class="air-rows">'+rows+'</div><p>'+tr(m.desc)+pick('。命中后立刻跳起，空中依次轻击、重击，再接必杀。换边时左右反向。',
-    '. Jump on hit. Chain Light, Heavy and Super. Mirror inputs if you switch sides.')+'</p></div>'+weaponGuide(h,r,kb)+'</div>'+
+   '<div class="air-rows">'+rows+'</div><p>'+launcherHelp(m)+'</p></div>'+weaponGuide(h,r,kb,tag)+'</div>'+
    '<div class="drill-pad">'+pad+'</div><div class="drill-foot">'+tag('close',pick('返回','Back'),'primary')+'</div></div>';
  }
  constructor(options){
@@ -75,37 +102,47 @@ class Dojo {
  }
  command(a){
   if(a==='doSlow')this.slow=!this.slow;
+  else if(a==='doLoadout'){
+    this.ruler=!this.ruler;
+    this.reset(this.mode,this.drill);
+  }
   else {
     if(a==='doTry')this.slow=false;
     if(a==='doReplay')this.slow=true;
-    this.reset(a==='doWeapon'?'weapon':a==='doTry'?'manual':'demo');
+    this.reset(a==='doTry'?'manual':a==='doReplay'?'demo':'weapon',a);
   }
   this.modeButtons();
  }
  modeButtons(){
-  const weaponNotes=$(this.h.id==='leo'?'.trap-notes':this.h.id==='nikolaos'||FightGuide[this.h.id].power?'.power-notes':'.bow-notes');
+  const weaponNotes=$('.weapon-notes');
   if(weaponNotes) {
    weaponNotes.hidden=this.mode!=='weapon';
    $('.air-notes').hidden=!weaponNotes.hidden;
   }
-  for(const [action,on] of Object.entries({doReplay:this.mode==='demo',doTry:this.mode==='manual',doWeapon:this.mode==='weapon',doSlow:this.slow})){
+  for(const [action,on] of Object.entries({doReplay:this.mode==='demo',doTry:this.mode==='manual',doWeapon:this.mode==='weapon',
+    doMelee:this.drill==='doMelee',doReflect:this.drill==='doReflect',doSlow:this.slow})){
    const b=$('[data-action='+action+']');if(b)b.classList.toggle('active',on);
   }
  }
- reset(mode){
+ reset(mode,drill='doWeapon'){
   sound.hush();
   this.mode=mode;this.t=0;this.last=performance.now();this.acc=0;this.hits=this.step=0;
   this.shot=null;this.lastTap=0;this.lastInfo='';this.history=[];this.prev={};
   const h=this.h,p=this.p;
-  const ranged=['gun','bow','orbit'].includes(FightGuide[h.id].system);
-  this.incoming=mode==='weapon'&&!ranged;
-  const other=window.endlessCast[this.incoming?3:h.i===0?8:0];
+  const {system,power}=FightGuide[h.id];
+  if(drill==='doWeapon'&&system==='blade'&&h.id!=='x')drill='doReflect';
+  this.drill=mode==='weapon'?drill:'';
+  this.attackClock=this.noticeUntil=0;
+  this.parryDrill=this.drill==='doMelee'||this.drill==='doReflect';
+  const shooting=this.drill==='doReflect'||mode==='weapon'&&system==='fist';
+  const other=window.endlessCast[shooting?3:h.i===0?(this.parryDrill?5:8):0];
   this.team=p?[other,h]:[h,other];
   this.d=new Duel(...this.team.map(a=>a.id),0,mode==='weapon'?0:-1);
-  const drillGap=FightGuide[h.id].system==='bow'?400:h.id==='leo'?91:h.id==='nikolaos'?44:h.id==='tony'?70:192;
-  const gap=this.incoming?270:mode==='weapon'?drillGap:44;
+  const drillGap=system==='bow'?400:({x:90,sample:56,leo:91,nikolaos:44,tony:70})[h.id]||192;
+  const gap=shooting?270:mode==='weapon'&&this.drill!=='doMelee'?drillGap:44;
   this.d.fighters[0].x=320-gap/2;this.d.fighters[1].x=320+gap/2;
   this.a=this.d.fighters[p];this.b=this.d.fighters[1-p];this.a.energy=100;
+  if(h.id==='sample')this.a.rulerMode=!!this.ruler;
   if(mode==='weapon'&&h.id==='leo')this.a.hp=this.b.hp-24;
   if(mode==='weapon'&&h.id==='tony')this.a.hp-=15;
   this.fx=new BattleFX(this.team.map(a=>a.color));
@@ -113,7 +150,6 @@ class Dojo {
   this.modeButtons();
   this.lastDir=5;
   const r=this.hints;
-  const {system,power}=FightGuide[h.id];
   const reload=r[8]+pick(' 换弹',' reload');
   const instructions={
    blade:r[8]+pick(' 迎弹反射',' reflect shots'),
@@ -122,7 +158,8 @@ class Dojo {
    bow:pick('按住 '+r[5]+'，'+r[2]+' / '+r[3]+' 瞄准反射板，松开发箭',
      'Hold '+r[5]+', aim with '+r[2]+'/'+r[3]+', release to fire'),
    orbit:power?r[8]+' '+tr(power.name)+' · '+r[6]+' '+tr(h.skill):'',
-   x:r[9]+pick(' 切换 · ',' swap · ')+r[8]+pick(' 弹反或换弹',' parry or reload'),
+   x:r[4]+pick(' 突刺 · ',' thrust · ')+r[5]+pick(' 劈砍',' cleave'),
+   sample:r[9]+pick(' 切换武器',' swap weapon'),
    nikolaos:r[5]+pick(' 膝巨 · ',' knee · ')+r[6]+pick(' 点射 · ',' burst · ')+reload,
    leo:r[6]+pick(' 布陷阱 · ',' trap · ')+r[5]+pick(' 射击 · ',' fire · ')+reload
   };
@@ -130,6 +167,21 @@ class Dojo {
   this.chargeHelp=system==='bow'?
     r[2]+'/'+r[3]+pick(' 瞄准 · ',' aim · ')+r[8]+pick(' 收弓 · 松手射击',' cancel · Release to fire'):
     pick('蓄满 0.7 秒 +75% · ','Hold 0.7s for +75% · ')+r[3]+pick(' 取消',' cancel');
+ }
+ // Use ordinary combat inputs so a drill has the same timing and hit rules as a match.
+ practiceTarget(){
+  const {a,b}=this;
+  if(this.parryDrill&&usesGun(a)){this.attackClock=0;return {}}
+  if(this.drill==='doReflect'||a.system==='fist')return {heavy:this.attackClock++%108===43};
+  const distance=Math.abs(a.x-b.x),toward=b.x>a.x?'left':'right';
+  if(this.drill==='doMelee'){
+    if(distance>48&&!b.charging){this.attackClock=0;return {[toward]:true}}
+    const frame=this.attackClock++%108;
+    return {heavy:frame>=24&&frame<48};
+  }
+  if(a.id==='x')return distance>94?{[toward]:true}:{guard:true};
+  if(a.id==='sample'&&distance>60)return {[toward]:true};
+  return {};
  }
  tick(raw){
   if(this.shot){
@@ -144,7 +196,7 @@ class Dojo {
     pad=this.moves.get(this.t-12)||{};
     if(this.p)pad={...pad,left:pad.right,right:pad.left};
   }
-  if(this.incoming&&this.t%108===43)foe.heavy=true;
+  if(this.mode==='weapon')foe=this.practiceTarget();
   const dir=(pad.guard||pad.down?2:5)+Number(!!pad.right)-Number(!!pad.left);
   if(this.lastDir!==dir&&dir!==5)this.history.push(arrow[dir]);
   this.lastDir=dir;
@@ -168,13 +220,28 @@ class Dojo {
         this.shot={h:this.h,p:this.p,t:0};
         if(e.airSuper)this.step=5;
       }
-      if(e.type==='parry')this.lastInfo=e.kind?pick('反射成功','Reflected'):pick('弹反成功','Parried');
+      if(e.type==='parry'){
+        this.notice=(e.reflected?pick('原路返回','Reflected'):pick('弹反成功','Parried'))+pick(' · 眩晕 0.5 秒',' · 0.5s stun');
+        this.noticeUntil=this.t+58;
+      }
       if(e.type==='slip')this.lastInfo=pick('闪步突进','Dodged');
-      if(e.type==='switch')this.lastInfo=e.gunMode?pick('手枪 · 轻单发 / 重霰弹','Pistol · Single / Spread'):pick('空间刃','Rift Blade');
+      if(e.type==='switch'){
+        if(this.h.id==='sample')this.ruler=this.a.rulerMode;
+        this.lastInfo=this.h.id==='sample'?loadoutName(this.ruler):e.gunMode?pick('手枪','Pistol'):pick('星陨巨剑','Starfall Greatsword');
+      }
+      if(e.type==='ruler'){
+        this.notice=pick('天降钢尺','Ruler Drop');
+        this.noticeUntil=this.t+60;
+      }
+      if(e.type==='hit'&&e.guardBreak){
+        this.notice=pick('破盾','Guard break')+(e.dazed?pick(' · 眩晕',' · Stunned'):'');
+        this.noticeUntil=this.t+48;
+      }
       if(e.type==='reload')this.lastInfo=tr('装填中');
       if(this.mode==='weapon'){
         if(e.type==='fire'&&e.kind==='arrow')this.lastInfo='';
         if(e.type==='bounce')this.lastInfo=bounces(e.count);
+        if(e.type==='block')this.lastInfo=pick('已格挡','Blocked');
         if(e.type==='hit')this.lastInfo=(e.bounces?bounces(e.bounces)+' · ':'')+damageText(e.damage);
       }
     }
@@ -183,7 +250,7 @@ class Dojo {
   }
   this.fx.update(this.d,events);this.t++;
   if(this.d.winner!==null||auto&&this.t>179||this.mode==='manual'&&this.lastTap&&this.t-this.lastTap>135){
-    this.reset(this.mode);
+    this.reset(this.mode,this.drill);
   }
  }
  frame(t,input,taps){
@@ -197,6 +264,44 @@ class Dojo {
    if(taps.size){taps.clear();raw=input(this.p)}
   }
   this.draw();
+ }
+ drillHint(){
+  const {a,b,hints:r}=this;
+  if(this.parryDrill){
+    if(usesGun(a))return r[9]+' '+tr(a.id==='sample'?'切尺':'切剑')+pick(' 后弹反',' to enable parry');
+    const windup=b.action?.def.hits[0]?b.action.def.hits[0].start-b.action.time:-1;
+    const ready=this.drill==='doReflect'?
+      this.d.projectiles.some(p=>p.owner!==this.p&&(a.x-p.x)*p.vx>0&&Math.abs(a.x-p.x)<118):
+      b.action?.name==='heavy'&&windup>=0&&windup<=6;
+    if(ready&&!a.parry&&!a.parryCD)return r[8]+pick(' 现在弹反！',' Parry now!');
+    return r[8]+(this.drill==='doReflect'?pick(' 反射子弹',' reflect shots'):pick(' 近身弹反',' melee parry'));
+  }
+  if(a.id==='x'&&a.gunMode)return r[9]+' '+tr('切剑')+' · '+r[8]+' '+tr('换弹');
+  if(a.id==='sample')return loadoutName(a.rulerMode)+' · '+r[9]+' '+tr(a.rulerMode?'切枪':'切尺');
+  return this.weaponHelp;
+ }
+ drillStatus(){
+  const {a,b}=this;
+  if(b.silence)return pick('感化 · 禁攻','Pacified');
+  if(b.bind)return pick('束缚','Bound');
+  if(b.mute)return pick('禁言','Silenced');
+  if(a.id==='sample'&&!this.parryDrill)return pick('油彩 ','Paint ')+a.paint+'/3';
+  if(b.daze)return pick('眩晕','Stunned');
+  if(a.powerCD)return pick('异能冷却 ','Psyche ')+Math.ceil(a.powerCD/60)+'s';
+  if(a.reload&&usesGun(a))return tr('装填中');
+  if(usesGun(a))return tr('弹药')+' '+a.ammo+'/'+a.mag;
+  return this.lastInfo;
+ }
+ updateLoadout(){
+  const ruler=this.a.rulerMode;
+  if(this.shownRuler===ruler)return;
+  this.shownRuler=ruler;
+  const m=launcher(this.h,ruler);
+  asText($('.air-notes .air-title strong'),tr(m.name));
+  asText($('.air-notes p'),launcherHelp(m));
+  const button=$('[data-action=doLoadout]');
+  asText(button.querySelector('span'),tr(ruler?'切枪':'切尺'));
+  button.title=button.ariaLabel=pick('切换练习武器 · ','Switch practice weapon · ')+loadoutName(!ruler);
  }
  draw(){
   const c=this.c,t=this.t,A=this.stageArt;
@@ -219,26 +324,20 @@ class Dojo {
   this.fx.draw(c,this.d,true);c.restore();
   if(this.shot)SuperArts.draw(c,this.shot,this.reduceMotion);
   const demo=this.mode==='demo',weapon=this.mode==='weapon';
-  const message=a.charging?this.chargeHelp:weapon?this.weaponHelp:this.step===5?(this.shot?pick('接入必杀','Super follow-up'):pick('空追必杀成功','Air Super landed')):
+  const message=a.charging?this.chargeHelp:weapon?this.drillHint():this.step===5?(this.shot?pick('接入必杀','Super follow-up'):pick('空追必杀成功','Air Super landed')):
     demo?pick('演示中 · 可直接按键','Demo · Press a key to play'):this.history.length?this.history.join(' '):pick('满能量 · 按方向起手','Full meter · Enter a direction');
   const damage=b.maxHp-b.hp;
   const stats=a.charging?(a.drawing?Math.round(-a.aim*1800/Math.PI)/10+'° · ':'')+tr('蓄力')+' '+Math.round(a.charge*100)+'%':
-    weapon?(b.silence?pick('感化 · 禁攻','Pacified'):b.bind?pick('束缚','Bound'):b.mute?pick('禁言','Silenced'):b.daze?pick('眩晕','Stunned'):
-      a.powerCD?pick('异能冷却 ','Psyche ')+Math.ceil(a.powerCD/60)+'s':a.reload?tr('装填中'):a.gunMode||a.system==='gun'?tr('弹药')+' '+a.ammo+'/'+a.mag:this.lastInfo):
+    weapon&&t<this.noticeUntil?this.notice:weapon?this.drillStatus():
     damage?this.hits+' HIT　'+damageText(damage):'';
   asText($('.air-status span'),message);asText($('.air-status b'),stats);
   window.updateInteractPad?.(this.d,this.p);
+  window.updateWeaponPad?.(this.d,this.p);
+  if(this.h.id==='sample')this.updateLoadout();
   this.steps.forEach((el,i)=>{
     el.classList.toggle('current',!weapon&&i===this.step);
     el.classList.toggle('done',!weapon&&i<this.step);
   });
-  const special=$('.drill-pad .t8');
-  if(special&&this.h.id==='x'){
-   const role=tr(a.gunMode?'换弹':'弹反'),label=(this.p+1)+'P '+role;
-   asText(special,role);
-   if(special.ariaLabel!==label)special.ariaLabel=label;
-   asText($('.drill-pad .t9'),tr(a.gunMode?'切剑':'切枪'));
-  }
  }
 }
 window.Dojo=Dojo;

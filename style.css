@@ -236,6 +236,13 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 .side1{right:2.25%;text-align:right;flex-direction:row-reverse;--player:var(--pink);--dark:#d02b79}
 .status .face{flex:0 0 6.8em;width:6.8em;height:6.8em;border:.22em solid var(--player);box-shadow:0 0 0 .23em #070622}
 .side1 .face,.side1 .gauge,.side1 .health{transform:scaleX(-1)}
+.status .face{position:relative}
+.paint-meter{position:absolute;bottom:0;left:0;width:100%;height:17%;display:flex;gap:5%;padding:2% 6%;background:#0b0a28e8}
+.paint-meter i{flex:1;background:#544f73;transform:skewX(-28deg);box-shadow:inset 0 .12em #ffffff38}
+.paint-meter[aria-valuenow]:not([aria-valuenow="0"]) i:first-child{background:linear-gradient(90deg,#00dafe,#30ffbd)}
+.paint-meter:is([aria-valuenow="2"],[aria-valuenow="3"]) i:nth-child(2){background:linear-gradient(90deg,#ff872d,#ffe249)}
+.paint-meter[aria-valuenow="3"] i:last-child{background:linear-gradient(90deg,#fd368a,#ff76bd)}
+.paint-meter[aria-valuenow="3"]{box-shadow:0 0 .8em #ff7ed7,inset 0 .15em #fff}
 .meters{flex:1;min-width:0}
 .name{font-size:1.76em;line-height:1;letter-spacing:.035em;margin-bottom:.33em;display:flex;align-items:center;gap:.5em}
 .name b{color:var(--player);font-size:.94em;letter-spacing:.03em}
@@ -604,6 +611,13 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 .coach-head h2{font-size:1.45em;margin:0}
 .coach-head button{padding:.52em .78em;border:.1em solid #978dc7;background:#211e4c;font-size:.89em;color:var(--blue)}
 .coach-head button:hover{color:var(--gold);border-color:var(--gold)}
+.coach-head .lab-swap{color:var(--gold);white-space:nowrap}
+.coach-head:has(.lab-swap){gap:.75em}
+.coach-head .lab-swap kbd{font-size:.9em}
+@media(max-aspect-ratio:11/10){
+ .lab .coach-head:has(.lab-swap){gap:.48em;font-size:.92em}
+ .coach-head:has(.lab-swap) button{padding:.55em}
+}
 .panel.help{width:56em;gap:1em;font-size:clamp(14px,min(3.75vw,2.32dvh),23px);max-height:92dvh}
 .panel.help .help-content{display:grid;grid-template-columns:19em 1fr;gap:2em;min-height:0;overflow:auto;overscroll-behavior:contain;width:100%;padding-right:.45em}
 .help .bindings{align-self:start;position:sticky;top:0}
@@ -733,6 +747,12 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  .air-commands{gap:.38em;margin-top:.45em}
  .air-commands button{font-size:.87em}
  .drill-pad{--btn:min(10.7vw,5.5dvh)}
+}
+@media(max-height:680px) and (orientation:portrait){
+ .panel.dojo{padding-block:.61em}
+ .dojo .air-layout{gap:.52em;margin:.42em auto}
+ .dojo .air-step{padding-block:.18em .27em}
+ .dojo .drill-pad{margin:.45em auto}
 }
 @media(max-height:540px) and (orientation:landscape){
  .panel.dojo{font-size:2.78dvh;padding:.97em 1.3em;width:61em}

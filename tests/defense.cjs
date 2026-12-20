@@ -29,7 +29,8 @@ function defend(side,id,key,{gap=44,roll=0,pistol=false,parry=false}={}){
 }
 
 for(const side of [0,1]){
-  for(const id of ['pan','x','yang','leoni']){
+  // X's solid blade uses a separate shatter and daze rule (greatsword.cjs).
+  for(const id of ['pan','yang','leoni']){
     const broken=defend(side,id,'heavy',{roll:.249});
     assert.equal(broken.rolls,1);
     assert(broken.events.some(e=>e.type==='guardBreak'&&e.owner===1-side&&e.attacker===side));

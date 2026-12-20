@@ -11,6 +11,9 @@ const previewStage={pan:0,zoe:2,river:2,sample:3,jessie:1,lee:0,nikolaos:3,scarl
  leo:0,tony:2,seer:5,leoni:3,lily:1,james:4};
 const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓矢'};
 const guide=h=>window.FightGuide[h.id];
+const weaponGuide=f=>f.rulerMode?guide(f).ruler:guide(f);
+const hasSwap=h=>h.id==='x'||h.id==='sample';
+const swapLabel=f=>tr(f.id==='x'?(f.gunMode?'切剑':'切枪'):(f.rulerMode?'切枪':'切尺'));
 const category=h=>tr(classes[guide(h).system]);
 // Keep the optional campus victory separate from the six-stage campaign save.
 const campusStage=6;
@@ -39,8 +42,8 @@ const names=['left','right','jump','guard','light','heavy','special','ultimate',
 const controlLabels=()=>['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器','上下拖动瞄准','抓人或拿箱'].map(tr);
 let labels=controlLabels();
 const hints=[['A','D','W','S','J','K','L','U','Q','E','I','H'],['←','→','↑','↓','1','2','3','4','5','6','0','7']];
-function weaponAction(h,gun=false){
- return gun?tr('换弹'):({blade:tr('弹反'),fist:tr('闪步'),gun:tr('换弹'),bow:tr('收弓'),orbit:tr('异能')})[guide(h).system]||'';
+function weaponAction(h){
+ return h.gunMode?tr('换弹'):h.rulerMode?tr('弹反'):({blade:tr('弹反'),fist:tr('闪步'),gun:tr('换弹'),bow:tr('收弓'),orbit:tr('异能')})[guide(h).system]||'';
 }
 const kb=x=>'<kbd>'+x+'</kbd>';
 
@@ -150,7 +153,13 @@ function readBio(offset=0){
 let demos=[],lab=null,dojo=null,speakerTimer=0;
 function demo(t){
  drawSeals(t);
- for(const d of demos)d.display.render((t-d.started)*.06);
+ for(const d of demos){
+  d.display.render((t-d.started)*.06);
+  if(d.h.id==='sample'){
+   const name=d.display.showRuler?tr(guide(d.h).ruler.skill):d.h.skill;
+   for(const el of d.titles)setText(el,name);
+  }
+ }
 }
 function roster(){
  const book=page==='archive',duo=versus&&!book,h=heroes[selected[0]];
@@ -170,7 +179,9 @@ function roster(){
  const now=performance.now();
  demos=$$('.demo').map(canvas=>{
   const hero=heroes[+canvas.dataset.i],p=+canvas.dataset.p;
-  return {canvas,h:hero,p,started:now,display:new Exhibition(canvas,hero,{flip:!!p,at:p?51:23,follow:true})};
+  const alternate=hero.id==='sample';
+  const titles=alternate?canvas.parentElement.querySelectorAll('.demo-title,.moves div:first-child strong'):null;
+  return {canvas,h:hero,p,titles,started:now,display:new Exhibition(canvas,hero,{flip:!!p,at:p?51:23,follow:true,alternate,gap:alternate?65:91})};
  });
  demo(now);
 }
@@ -185,26 +196,28 @@ function opponent(s){
  const foe=stages[s][1];
  return foe===selected[0]?[2,3,0,3,2,0,14][s]:foe;
 }
-function openGuide(p,fromPause=false){
- const h=fromPause?team[p]:heroes[selected[p]],g=guide(h);
+function openGuide(p,fromPause=false,ruler=fromPause&&duel.fighters[p].rulerMode,route=fromPause&&station?station.route:0){
+ const h=fromPause?team[p]:heroes[selected[p]],base=guide(h),g=ruler?base.ruler:base;
  clearTimeout(speakerTimer);opening.stop();
- showModal('lab','<header class="coach-head"><h2>'+h.name+'</h2>'+tag('air'+p,pick('搓招与空追 ','Air combos ')+icon('next'),'air-link')+'</header><div class="lesson" style="--accent:'+h.color+'"><div class="training">'+
+ const swap=base.ruler?tag('labSwap',kb(hints[p][9])+' '+tr(ruler?'切枪':'切尺'),'lab-swap'):'';
+ const weapon=base.ruler?(ruler?pick('长钢尺','Steel Ruler'):pick('指令手枪','Command Pistol')):h.weapon;
+ showModal('lab','<header class="coach-head"><h2>'+h.name+'</h2>'+swap+tag('air'+p,pick('搓招与空追 ','Air combos ')+icon('next'),'air-link')+'</header><div class="lesson" style="--accent:'+h.color+'"><div class="training">'+
  '<canvas width="292" height="151"></canvas><div class="sequence"></div><div class="tech"></div><div class="effect"></div><div class="try-input">'+pick('试招 ','Try ')+[...'JKL'].map((k,n)=>tag('try'+k,labels[n+4]+' '+hints[p][n+4])).join('')+'</div></div>'+
- '<div class="routes-list"><strong>'+category(h)+'　·　'+h.weapon+(g.power?'　'+kb(hints[p][8])+' '+tr('异能'):'')+'</strong><p>'+abilityNotes(h)+'</p>'+
+ '<div class="routes-list"><strong>'+(ruler?tr('兵器'):category(h))+'　·　'+weapon+(g.power?'　'+kb(hints[p][8])+' '+tr('异能'):'')+'</strong><p>'+abilityNotes(h)+'</p>'+
  g.combos.map((q,i)=>tag('route'+i,'<span>'+tr(q.name)+'</span><span>'+keyRow(q.keys,p)+'</span>')).join('')+
  '</div></div>'+(fromPause&&station?'<div class="pin-choice">'+tag('pinCombo',tr('练习这套连招'),'primary')+tag('close',tr('返回'))+'</div>':tag('close',fromPause?tr('返回暂停菜单'):tr('返回选角'),'primary')));
- lab={p,h,fromPause,maxKeys:Math.max(...g.combos.map(q=>q.keys.length)),canvas:$('.training canvas'),keys:$('.sequence'),tech:$('.tech'),idx:-1};
- playRoute(fromPause&&station?station.route:0);
+ lab={p,h,g,ruler,fromPause,maxKeys:Math.max(...g.combos.map(q=>q.keys.length)),canvas:$('.training canvas'),keys:$('.sequence'),tech:$('.tech'),idx:-1};
+ playRoute(route);
 }
 function playRoute(idx){
- const q=guide(lab.h).combos[idx];
+ const q=lab.g.combos[idx];
  lab.manual=false;lab.idx=idx;lab.started=performance.now();
- lab.display=new Exhibition(lab.canvas,lab.h,{combo:q.keys,period:155});
+ lab.display=new Exhibition(lab.canvas,lab.h,{combo:q.keys,ruler:lab.ruler,period:155});
  displayKeys(idx);
 }
 function displayKeys(idx){
  lab.idx=idx;
- const q=guide(lab.h).combos[idx];
+ const q=lab.g.combos[idx];
  lab.keys.innerHTML=keyRow(q.keys,lab.p);
  lab.steps=$$('.sequence kbd');
  lab.tech.textContent=tr(q.name);
@@ -216,12 +229,12 @@ function tryStrike(k){
  if(!lab.manual||t-lab.lastTap>710||lab.complete||lab.typed.length>=lab.maxKeys){
    lab.manual=true;lab.hits=0;lab.typed='';lab.complete='';lab.started=t;
    lab.commands=new Map();
-   lab.display=new Exhibition(lab.canvas,lab.h,{combo:'manual',commands:lab.commands,period:999});
+   lab.display=new Exhibition(lab.canvas,lab.h,{combo:'manual',ruler:lab.ruler,commands:lab.commands,period:999});
  }
  const pos=Math.max(Math.round((t-lab.started)*.06),lab.display.t+1,lab.typed.length?lab.lastFrame+3:0);
  lab.lastFrame=pos;lab.commands.set(pos,k);
  lab.typed+=k;lab.lastTap=t;
- const route=guide(lab.h).combos.findIndex(q=>q.keys===lab.typed);
+ const route=lab.g.combos.findIndex(q=>q.keys===lab.typed);
  if(route!==-1&&route!==lab.idx)displayKeys(route);
  sound.play(k==='J'?'light':k==='K'?'heavy':'special');
 }
@@ -229,7 +242,7 @@ function labFrame(t){
  const manual=lab.manual;
  const tick=Math.max(0,Math.floor((t-lab.started)*.06))%(manual?999:155);
  lab.display.render(tick);
- const [f,target]=lab.display.duel.fighters,route=guide(lab.h).combos[lab.idx];
+ const [f,target]=lab.display.duel.fighters,route=lab.g.combos[lab.idx];
  const damage=target.maxHp-target.hp;
  const stats=damage?'　'+damage+pick(' 伤害',' DMG'):'';
  if(!manual){
@@ -309,18 +322,27 @@ function hideModal(){
  overlay.hidden=true;modal='';overlay.innerHTML='';
  for(let item of [menu,$('#battle'),$('#home'),backBtn,$('#toolbar')])item.inert=false;
 }
-function openDojo(p){
+function openDojo(p,ruler=page==='battle'&&duel.fighters[p].rulerMode){
  const h=page==='battle'?team[p]:heroes[selected[p]];
  clearTimeout(speakerTimer);opening.stop();clearInputs();lab=null;
- const opts={h,p,hints:hints[p],keys:keys[p],pad:makePad(p,h),tag,kb,stageArt,reduceMotion};
+ const opts={h,p,ruler,hints:hints[p],keys:keys[p],pad:makePad(p,h),tag,kb,stageArt,reduceMotion};
  showModal('dojo',Dojo.template(opts));
  dojo=new Dojo(opts);
 }
 function help(){
  const controls=pick(
-  ['移动','跳跃 / 追击','下 / 防御','轻击','蓄力重击','技能','必杀','武器动作','艾克斯切换','弓手瞄准','抓 / 拿 / 抛'],
-  ['Move','Jump / Chase','Down / Guard','Light','Charge Heavy','Skill','Super','Weapon','Eikks swap','Bow aim','Grab / Throw']);
+  ['移动','跳跃 / 追击','下 / 防御','轻击','蓄力重击','技能','必杀','武器动作','切换武器','弓手瞄准','抓 / 拿 / 抛'],
+  ['Move','Jump / Chase','Down / Guard','Light','Charge Heavy','Skill','Super','Weapon','Swap weapon','Bow aim','Grab / Throw']);
  const notes=[
+  pick(
+   "<strong>弹反</strong>　用刀剑、巨剪或长钢尺，在受击前按 Q 或 5。弹反成功会击晕对方 0.5 秒，按重击可追击。被弹回的投掷物沿原路飞回，连反射板上的折角也会保留。",
+   "<strong>Parry</strong> With a blade, shears or ruler, press Q or 5 just before impact to stun the attacker for 0.5s. Follow with Heavy. Projectiles retrace their flight, including any bounces."),
+  pick(
+   "<strong>艾克斯</strong>　按 E 或 6 切换星陨巨剑和手枪。巨剑出招慢、距离远，轻击突刺，重击劈砍。剑身无法被弹反，命中防御时有 75% 概率破盾并击晕 0.5 秒。手枪轻击单发，重击散射。",
+   "<strong>Eikks</strong> E or 6 swaps between the Starfall Greatsword and pistol. The slow, long-reaching thrust and cleave cannot be parried. Each sword hit has a 75% chance to break guard and stun for 0.5s. The pistol fires single shots or a heavy spread."),
+  pick(
+   "<strong>山姆波尔</strong>　按 E 或 6 切换指令手枪和长钢尺。两种武器共用头像下的三格油彩，每命中一招点亮一格，连射只算一招。集满后钢尺从天而降，看到落点标记可走开、防御或弹反。",
+   "<strong>Samplè</strong> E or 6 swaps between pistol and steel ruler. Both fill the three paint marks on her portrait. Each landed move counts once, even a burst. When full, a ruler drops on the marked spot. Step away, block or parry it."),
   pick(
    "<strong>蓄力重击</strong>　按住 K、2 或「重」蓄力，松手出招。0.7 秒蓄满。非弓手最高增伤 75%，按防御取消。弓手用武器键收弓。连招、搓招和空中追击中的重击仍可快速接续。",
    "<strong>Charged Heavy</strong> Hold K, 2 or Heavy, then release. Full charge takes 0.7s. Non-bow fighters gain up to 75% damage. Use Guard to cancel, or Weapon for a bow. Heavy inputs inside combos and air chases stay quick."),
@@ -337,8 +359,8 @@ function help(){
    "箭飞得越远，伤害越高，最多增加 60%。上方和两侧的反射板可让箭反弹两次，反弹前后的路程合并计算。",
    "Longer flights deal up to 60% extra damage. Arrows can bounce twice off the mirrors above and on either side. The full path counts."),
   pick(
-   "<strong>武器动作</strong>　按 Q 或 5 可收弓。刀剑与巨剪用同一键弹反，徒手闪步，枪械换弹。",
-   "<strong>Weapon</strong> Q or 5 lowers a bow, parries with blades and shears, dodges with fists or reloads a gun."),
+   "<strong>其他武器动作</strong>　Q 或 5 可收弓、徒手闪步或给枪械换弹。",
+   "<strong>More weapon actions</strong> Q or 5 lowers a bow, dodges with fists or reloads a gun."),
   pick(
    "士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。",
    "Mitos uses a close-range Knee Strike on the ground without spending ammo. Psyche fighters have a unique power on Q or 5. It costs no Stars."),
@@ -346,8 +368,8 @@ function help(){
    "攻击和受击时，异能系必杀充能加快 25%，枪炮系减慢 25%。艾克斯按当前武器计算。",
    "Dealing or taking damage builds Super meter 25% faster for Psyche fighters and 25% slower for gunners. For Eikks, this depends on his weapon."),
   pick(
-   "<strong>防御</strong>　按住防御可完全挡住子弹和炮弹。刀剑和巨剪的近身攻击每次有 25% 的概率破盾，造成完整伤害。",
-   "<strong>Guard</strong> Hold Guard to block bullets and shells completely. Each melee strike with a blade or shears has a 25% chance to break guard and deal full damage."),
+   "<strong>防御</strong>　按住防御可完全挡住子弹和炮弹。普通刀剑和巨剪的近身攻击每次有 25% 的概率破盾，造成完整伤害。",
+   "<strong>Guard</strong> Hold Guard to block bullets and shells completely. Standard blades and shears have a 25% chance to break guard and deal full damage."),
   pick(
    "<strong>必杀反制</strong>　异能系必杀优先打断其他系。优先级相同时，后出招的打断先出招的，同帧出招则双方抵消。对手的必杀特写中也可按键反制。",
    "<strong>Super counters</strong> Psyche Supers beat other classes. At equal priority, the later Super interrupts the first. Simultaneous Supers of the same priority cancel out. You can tap Super during the other fighter’s cut-in."),
@@ -443,9 +465,14 @@ function action(a){
    const next=order.find(h=>guide(h).system===target);
    if(next)pickHero(next.i);return;
  }
- if(a.startsWith('air')){openDojo(+a[3]);return}
+ if(a==='labSwap'){sound.play('move');openGuide(lab.p,lab.fromPause,!lab.ruler,lab.idx);return}
+ if(a.startsWith('air')){openDojo(+a[3],lab?.ruler);return}
  if(a.startsWith('do')&&dojo){clearInputs();dojo.command(a);return}
- if(a.startsWith('guide')){if(dojo){dojo=null;opening.stop();clearInputs()}openGuide(+a[5],page==='battle');return}
+ if(a.startsWith('guide')){
+  const ruler=dojo?.a?.rulerMode;
+  if(dojo){dojo=null;opening.stop();clearInputs()}
+  openGuide(+a[5],page==='battle',ruler);return
+ }
  if(a.startsWith('route')){sound.play('move');playRoute(+a[5]);return}
  if(a.startsWith('line')){
    clearTimeout(speakerTimer);
@@ -477,7 +504,7 @@ function action(a){
  case 'playHero':versus=false;active=0;stage=Math.min(5,unlocked);to('stages');break;
  case 'pick':if(station)startMatch();else to('stages');break;
  case 'pinCombo':
-  station.route=lab.idx;lab=null;station.fromField=false;
+  station.route=lab.idx;station.ruler=lab.ruler;lab=null;station.fromField=false;
   station.completed=0;station.far=false;station.guard=false;
   resume();resetPost(false);break;
  case 'stationGuide':
@@ -565,6 +592,7 @@ document.addEventListener('keydown',e=>{
   }
   if(modal==='lab'){
    const i=keys[lab.p].indexOf(code)-4;
+   if(i===5&&guide(lab.h).ruler){e.preventDefault();action('labSwap');return}
    if(i>=0&&i<3){e.preventDefault();tryStrike('JKL'[i]);return}
   }
   const btns=$$('#overlay button');
@@ -616,9 +644,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput
 const touch=$('#touch');
 function makePad(p,h=team[p]){
  const role=weaponAction(h),bow=guide(h).system==='bow',extra=role?[8]:[];
- if(h.id==='x')extra.push(9);
+ if(hasSwap(h))extra.push(9);
  if(bow)extra.push(10);
- const texts=['←','→',tr('跳'),tr('防'),tr('轻'),bow?tr('拉弓'):h.id==='nikolaos'?tr('膝'):tr('重'),tr('技'),tr('必'),role,tr('切枪'),tr('瞄准'),tr('抓')];
+ const texts=['←','→',tr('跳'),tr('防'),tr('轻'),bow?tr('拉弓'):h.id==='nikolaos'?tr('膝'):tr('重'),tr('技'),tr('必'),role,swapLabel(h),tr('瞄准'),tr('抓')];
  return '<div class="pad pad'+p+(bow?' archer':'')+'">'+[0,1,2,3,4,5,6,7,...extra,11].map(i=>{
    const label=i===8?role:i===5?tr(bow?'按住拉弓，上下滑动瞄准，松开发箭':'按住蓄力，松手重击'):labels[i];
    return '<button class="pad-key t'+i+'" data-code="'+keys[p][i]+'" aria-label="'+(p+1)+'P '+label+'">'+texts[i]+'</button>';
@@ -638,6 +666,22 @@ function updateInteractPad(d,p){
  const hint=field&&$('[data-interact="'+p+'"]');
  if(hint)setText(hint,prompt);
 }
+function updateWeaponPad(d,p){
+ const f=d.fighters[p];
+ if(!hasSwap(f))return;
+ const field=d===duel,root=(field?'#touch':'.drill-pad')+' .pad'+p;
+ for(const [key,i,label] of [['q',8,weaponAction(f)],['swap',9,swapLabel(f)]]){
+  const button=$(root+' .t'+i);
+  if(button){
+   setText(button,label);
+   const title=(p+1)+'P '+(i===9?labels[9]+' · ':'')+label;
+   if(button.ariaLabel!==title)button.ariaLabel=title;
+  }
+  const hint=field&&$('[data-'+key+'="'+p+'"]');
+  if(hint)setText(hint,label);
+ }
+}
+window.updateWeaponPad=updateWeaponPad;
 window.updateInteractPad=updateInteractPad;
 function releaseKey(key){
  if(!key||[...pointers.values()].includes(key))return;
@@ -740,7 +784,7 @@ function startMatch(){
  $('#keys').innerHTML=hints.slice(0,localDuel()?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
  kb(row[0])+kb(row[1])+pick(' 移动 ',' Move ')+row.slice(2,8).map((v,i)=>kb(v)+' '+(i===3&&team[p].id==='nikolaos'?tr('膝巨'):labels[i+2])).join(' ')+
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
- (team[p].id==='x'?kb(row[9])+pick(' 切换',' Swap'):'')+(guide(team[p]).system==='bow'?kb(row[10])+pick(' 瞄准',' Aim'):'')+
+ (hasSwap(team[p])?kb(row[9])+' <span data-swap="'+p+'">'+swapLabel(team[p])+'</span>':'')+(guide(team[p]).system==='bow'?kb(row[10])+pick(' 瞄准',' Aim'):'')+
  kb(row[11])+' <span data-interact="'+p+'">'+tr('抓/拿')+'</span></div>').join('');
  beginRound();
 }
@@ -766,7 +810,7 @@ function stationPanel(){
   '<div class="pin-route"></div>';
 }
 function pinRoute(){
- const q=guide(team[0]).combos[station.route];
+ const q=weaponGuide(duel.fighters[0]).combos[station.route];
  const row=$('.pin-route');
  const arrowTip=station.far&&guide(team[0]).system==='bow';
  const sequence=matchMedia('(pointer:coarse)').matches?[...q.keys].map(k=>kb(({J:tr('轻'),K:tr('重'),L:tr('技')})[k])).join('<i>›</i>'):keyRow(q.keys,0);
@@ -812,6 +856,7 @@ function beginRound(){
  clearInputs();
  if(practice){
    duel=new TrainingDuel(team[0].id,station.far);
+   if(station.ruler)duel.fighters[0].rulerMode=true;
    duel.blocking=station.guard;
    fx=new BattleFX([team[0].color,'#ffb951']);
  }else{
@@ -834,7 +879,14 @@ function beginRound(){
  '<div class="combo"></div><div class="move"></div></div>').join('')+
  (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(versus?pick('第 '+round+' 局','Round '+round):stage===campusStage?tr('支线'):pick('第 '+(stage+1)+' 关','Stage '+(stage+1)))+'　'+stages[stage][0]+'</div>'+
  '<button class="pause-btn" data-action="pause" aria-label="'+tr('暂停')+'">'+icon('pause')+'</button>');
- huds=$$('.status').map(el=>['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve','.power-name'].map(s=>el.querySelector(s)));
+ huds=$$('.status').map((el,p)=>{
+   if(team[p].id==='sample'){
+     const face=el.querySelector('.face');
+     face.removeAttribute('aria-hidden');
+     face.innerHTML='<div class="paint-meter" role="meter" aria-label="'+tr('天降钢尺')+'" aria-valuemin="0" aria-valuemax="3"><i></i><i></i><i></i></div>';
+   }
+   return ['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve','.power-name','.paint-meter'].map(s=>el.querySelector(s));
+ });
  announce.className='';
  if(practice){
    phase='play';delay=0;announce.replaceChildren();
@@ -885,8 +937,8 @@ function eventFX(e){
    takes.push({h:team[p],p,t:0});banner((e.airSuper?pick('空追 · ','Air · '):'')+team[p].ult,90);
   }else if(e.route==='P')banner(tr(guide(team[p]).power.name));
   else if(e.variant==='knee')banner(tr('膝巨'),28);
-  else if(e.route==='M')banner(tr(guide(team[p]).motion.name));
-  else if(e.move==='special')banner(team[p].skill);
+  else if(e.route==='M')banner(tr(weaponGuide(f).motion.name));
+  else if(e.move==='special')banner(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill);
   break;
  case 'hit':
   if(e.throughGuard)banner(tr('粒子穿透'),32);
@@ -903,8 +955,12 @@ function eventFX(e){
     focusX=Math.max(120,Math.min(520,e.x));
   }
   break;
- case 'switch':banner(e.gunMode?tr('手枪 · 轻单发 / 重霰弹'):tr('空间刃 · 可弹反'),65);break;
+ case 'switch':
+  if(training()&&p===0){station.ruler=e.rulerMode;station.completed=0;pinRoute()}
+  banner(f.id==='sample'?tr(e.rulerMode?'长钢尺 · 可弹反':'指令手枪 · 点射'):
+   tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
  case 'reload':banner(tr('更换弹匣'),28);break;
+ case 'ruler':banner(tr('天降钢尺'),40);break;
  case 'slip':banner(tr('闪步'),19);break;
  case 'jump':if(e.chase)banner(tr('空中追击'));break;
  case 'spring':banner(tr('弹跳板 · 高跳'),30);break;
@@ -912,7 +968,7 @@ function eventFX(e){
  case 'drop':callout[p]=0;break;
  case 'pulse':banner(tr('冲击波')+(e.energy?pick(' · 能量 +',' · Meter +')+Math.round(e.energy):''),58);break;
  case 'parry':
-  banner(e.kind?tr('弹反 · 反射'):tr('弹反 · 反震'));
+  banner(tr(e.reflected?'弹反 · 原路返回':'弹反 · 眩晕 0.5 秒'));
   flash=4;zoom=15;shake=6;focusX=f.x;break;
  case 'chain':banner(tr(e.name),55);break;
  case 'guardBreak':banner(tr('破盾'),44);shake=Math.max(6,shake);break;
@@ -1049,7 +1105,14 @@ function updateHUD(){
  }
  duel.fighters.forEach((f,p)=>{
   if(station&&p===1)return;
-  const [lost,life,meter,skill,ult,combo,move,reserve,powerName]=huds[p];
+  const [lost,life,meter,skill,ult,combo,move,reserve,powerName,paint]=huds[p];
+  if(paint){
+   const marks=f.paint||(duel.projectiles.some(q=>q.kind==='ruler'&&q.owner===p&&!q.reflected)?3:0);
+   if(paint.ariaValueNow!==String(marks)){
+    paint.setAttribute('aria-valuenow',marks);
+    paint.title=tr('天降钢尺')+' '+marks+'/3';
+   }
+  }
   const hp=f.hp/f.maxHp;
   trail[p]=Math.max(hp,trail[p]-.004);
   lost.style.width=100*trail[p]+'%';life.style.width=100*hp+'%';
@@ -1057,7 +1120,7 @@ function updateHUD(){
   meter.style.width=f.energy+'%';meter.classList.toggle('full',f.energy>=100);
   const cpu=p&&!localDuel();
   if(!cpu)updateInteractPad(duel,p);
-  setText(skill,(cpu?'':hints[p][6]+' ')+team[p].skill+(f.cd?' '+Math.ceil(f.cd/60)+'s':''));
+  setText(skill,(cpu?'':hints[p][6]+' ')+(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill)+(f.cd?' '+Math.ceil(f.cd/60)+'s':''));
   const sealed=f.silence>0||f.mute>0;
   skill.classList.toggle('cool',f.cd>0||sealed);
   const power=guide(team[p]).power;
@@ -1110,13 +1173,7 @@ function updateHUD(){
   const read=f.id==='seer'&&f.orbits&&!cpu&&!f.action?mindRead(other):'';
   const grab=grabHint(f,p);
   setText(move,f.carry?grab:f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:tr(f.chainName))||padHint(f,p)||grab);
-  if(f.id==='x'&&!cpu){
-    const role=weaponAction(team[p],f.gunMode);
-    const q=$('[data-q="'+p+'"]');
-    if(q)setText(q,role);
-    const tile=$('.pad'+p+' .t8'),toggle=$('.pad'+p+' .t9');
-    if(tile){setText(tile,role);tile.ariaLabel=(p+1)+'P '+role;setText(toggle,f.gunMode?tr('切剑'):tr('切枪'))}
-  }
+  if(!cpu)updateWeaponPad(duel,p);
   if(f.mechanic){
    const role=f.system==='fist'?(f.slipCD?pick('闪步 ','Dodge ')+(f.slipCD/60).toFixed(1)+'s':tr('闪步就绪')):'';
    const charge=f.charging?f.charge:null;

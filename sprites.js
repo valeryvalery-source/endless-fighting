@@ -2,7 +2,7 @@
 // Limb geometry is rasterized into a reusable, transparent pixel buffer.
 (() => {
   'use strict';
-  const W = 224, H = 196, X = 104, Y = 152;
+  const W = 236, H = 218, X = 108, Y = 174;
   const surfaces = new Map();
   const buffer = document.createElement('canvas').getContext('2d').createImageData(W,H);
   const pixels = new Uint32Array(buffer.data.buffer);
@@ -1710,34 +1710,313 @@
     }
   }
 
+  // A split-spine plasma greatsword. The rear grip is a separate contact
+  // point, seventeen pixels behind the leading fist on the same rigid axis.
+  const slab=ramp('080d20 101c34 263758 426387 7298be bcdcf7 efffff');
+  const core=ramp('061952 003d9f 0065e2 008fff 00d4fc 87f9ff ffffff');
+  const edgeLength=76,ruleLength=40;
+  function greatsword(x,y,angle,t,load) {
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle)),m=slab,g=core;
+    // Braided black grip and an octagonal counterweight with a blue stud.
+    a(ink,-29,-2,-24,-5,-18,-3,10,-3,10,3,-18,3,-24,5,-29,2);
+    a(m[3],-28,-1,-24,-4,-21,-3,-20,3,-24,4,-28,2);
+    a(g[2],-27,-1,-24,-3,-22,-2,-22,2,-24,3,-27,1);
+    a(ice,-25,-1,-22,-1,-24,1);
+    for(let i=-21;i<=2;i+=4) {
+      a(m[2],i,-2,i+3,-2,i+5,2,i+2,2);
+      a(m[4],i,-2,i+2,-2,i+3,0,i+2,1);
+    }
+    // The angled tip and deep notches distinguish the two parallel rails.
+    a(ink,5,-8,13,-15,28,-15,32,-12,53,-12,56,-14,65,-14,76,-3,75,3,64,12,19,12,12,9,6,9);
+    a(m[2],7,-7,14,-14,27,-14,31,-11,54,-11,57,-13,65,-13,75,-2,74,2,63,11,20,11,12,8,7,8);
+    a(m[1],14,-8,28,-9,34,-6,62,-7,73,-1,61,6,25,6,19,2,16,2);
+    a(m[4],13,-13,27,-14,30,-11,18,-11,14,-7,9,-7);
+    a(m[5],31,-11,54,-11,51,-10,33,-10);
+    a(m[3],31,-10,53,-10,49,-7,36,-7);
+    a(m[4],55,-10,57,-13,65,-13,74,-3,68,-6,64,-10,60,-10,55,-7);
+    a(m[6],58,-13,65,-13,70,-8,64,-11,58,-12);
+    for(let i=0;i<4;i++)a(m[0],18+i*3,-10,20+i*3,-10,17+i*3,-6,15+i*3,-6);
+    a(m[4],33,-5,58,-6,56,-5,36,-4);
+    a(m[5],61,-9,64,-9,64,-7,61,-7);
+    a(m[0],62,-9,64,-9,64,-8,62,-8);
+    // A bright continuous channel is enclosed by dark steel on both sides.
+    a(g[1],12,-4,62,-4,73,-1,62,3,24,3,20,1,13,1);
+    a(g[3],13,-3,61,-3,71,-1,61,2,25,2,21,0,13,0);
+    a(g[4],15,-2,62,-2,70,-1,61,1,28,1,23,0,15,0);
+    a(g[6],18,-1,63,-1,59,0,21,0);
+    const p=23+round((sin(t*3)*.5+.5)*33);
+    a(g[5],p-3,-3,p,-4,p+7,-1,p,1,p-5,0);
+    a(white,p-2,-2,p+3,-1,p,1);
+    // Wide cutting bevel with a clipped heel and three wear facets.
+    a(m[3],15,2,22,5,61,5,74,0,63,11,20,11,15,8);
+    a(m[5],18,6,60,6,73,2,62,10,23,11);
+    a(m[6],20,9,61,9,75,1,64,11,22,11);
+    a(m[4],31,6,38,6,33,10,26,10);
+    a(m[4],48,6,51,6,47,10,44,10);
+    a(white,57,8,65,5,60,10,55,10);
+    // Canted guard. The power cell seats between the two forks.
+    a(ink,3,-12,9,-18,19,-18,12,-11,9,-7,12,4,18,12,15,16,7,12,3,4);
+    a(m[3],4,-11,9,-17,16,-17,8,-9,8,3,16,12,14,14,8,11,4,3);
+    a(m[5],4,-10,9,-17,15,-17,8,-13,5,-6);
+    a(m[1],7,-5,12,-7,19,-5,23,-2,19,3,14,5,8,3);
+    a(m[4],9,-5,15,-7,21,-4,18,-4,14,-5,10,-3);
+    a(g[3],10,-1,14,-5,19,-1,15,3);
+    a(white,12,-1,14,-3,17,-1,15,1);
+    a(g[4],6,4,9,5,14,10,11,9);
+    if(load>.3) {
+      a(ice,17,-2,61,-3,69,-1,61,0,18,0);
+      a(white,30,-2,60,-2,57,0,33,0);
+      chargeGlint(x+59*cos(angle),y+59*sin(angle),t,g,load);
+    }
+  }
+
+  // The same graduated instrument is used in hand and for falling rulers.
+  function steelRuler(x,y,angle,paint=0,load=0,t=0) {
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle)),m=steel;
+    a(ink,-14,-3,-13,-5,39,-5,40,-4,40,4,39,5,-13,5,-14,3);
+    a(m[3],-13,-4,39,-4,39,4,-13,4);
+    a(m[5],-12,-4,39,-4,39,2,-12,2);
+    a(silver[4],8,-4,16,-4,10,3,2,3);
+    a(white,16,-4,22,-4,15,3,11,3);
+    a(silver[4],29,-4,33,-4,26,3,22,3);
+    a(m[2],-13,3,39,3,39,4,-13,4);
+    for(let i=-12;i<40;i+=2) {
+      const h=(i-4)%10===0?1:(i-4)%4===0?-1:-2;
+      a(m[0],i,-4,i+1,-4,i+1,h,i,h);
+    }
+    for(let i=4;i<39;i+=10) {
+      a(red[2],i,-4,i+1,-4,i+1,2,i,2);
+      a(m[2],i+3,0,i+5,0,i+5,2,i+3,2);
+      a(white,i+4,0,i+5,0,i+5,1,i+4,1);
+    }
+    // Brass-lined hanging hole and two enamel inlays for stored pigments.
+    a(ink,-12,-2,-9,-2,-9,2,-12,2);a(gold[4],-12,-2,-10,-2,-10,0,-12,0);
+    a(lavender[1],-7,-4,4,-4,4,4,-7,4);
+    for(let n=0;n<2;n++){
+      const k=-7+4*n;
+      a(n<paint?(n?rose[3]:aqua[3]):silver[3],k,-4,k+2,-4,k+2,4,k,4);
+    }
+    a(white,37,-4,39,-4,39,4,37,1);
+    if(load>.25)chargeGlint(x+37*cos(angle),y+37*sin(angle),t,lavender,load);
+  }
+  let fallingRuler;
+  window.drawSteelRuler=function(ctx,x,y,angle=PI*.5) {
+    if(!fallingRuler) {
+      base.fill(0);steelRuler(0,0,0);expose(0,'sample');
+      fallingRuler=document.createElement('canvas');
+      fallingRuler.width=58;fallingRuler.height=14;
+      fallingRuler.getContext('2d').putImageData(buffer,16-X,7-Y);
+    }
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.translate(round(x),round(y));ctx.rotate(angle);
+    ctx.drawImage(fallingRuler,-56,-7);ctx.restore();
+  };
+
+  // Hip, shoulder, leading wrist, blade angle, step and fabric drag.
+  // Interpolate angles before projecting the tip, including sub-frame times
+  // sampled by the effects renderer. A cut always follows a circular arc.
+  const swordReady=[0,-40,3,-62,10,-45,-140,0,.13];
+  const rulerReady=[0,-42,-1,-63,19,-47,-53,0,.08];
+  const overhead=[-6,-35,-9,-59,8,-83,-134,-4,.58];
+  const rulerOverhead=[-4,-37,-7,-59,-18,-76,-126,-3,.4];
+  const blendPose=(a,b,k)=>a.map((n,i)=>mix(n,b[i],k));
+  function steelFrames(keys,time) {
+    let i=0;
+    while(i+1<keys.length&&time>keys[i+1][0])i++;
+    const [k,first]=keys[i],[end,last]=keys[i+1]||keys[i];
+    if(end===k)return first.slice();
+    const d=clamp((time-k)/(end-k));
+    return blendPose(first,last,mix(d,ease(d),.62));
+  }
+
+  function bladeStrike(sword,f,k,stage) {
+    const def=f.action?.def,route=f.route,variant=f.variant;
+    const ready=sword?swordReady:rulerReady;
+    const poke=sword?(variant==='thrust'||!variant&&stage===0):variant==='jab';
+    const chop=sword&&(variant==='cleave'||!variant&&stage===1);
+    const hold=blendPose(ready,sword?overhead:rulerOverhead,ease((f.charge||0)*1.32));
+    if(variant==='charge')return hold;
+    const hits=def?.hits||[];
+    const at=hits[0]?.start??(poke?10:chop?18:stage===0?5:10);
+    const end=(def?.length??(poke?27:chop?40:31))-1;
+    if(sword&&poke) {
+      const reach=(hits[0]?.reach||91)-edgeLength;
+      const level=route==='JJ'?-39:route==='JJJ'?-53:-47;
+      return steelFrames([
+        [0,ready],[at*.32,[-4,-36,-3,-60,12,-51,-109,-1,.46]],
+        [at*.58,[-7,-31,-9,-52,-7,level-6,-27,-4,.6]],
+        [at*.77,[-12,-29,-11,-49,-18,level,0,-3,.7]],
+        [at,[4,-31,6,-51,reach,level,0,14,1.7]],
+        [at+4,[7,-30,9,-50,reach+2,level+1,0,15,1.4]],
+        [at+7,[2,-28,7,-47,13,-36,11,9,.86]],
+        [end-4,[-2,-34,-3,-55,18,-46,-85,3,.57]],[end,ready]
+      ],k);
+    }
+    if(chop) {
+      const reach=(hits[0]?.reach||107)-edgeLength;
+      return steelFrames([
+        [0,hold],[at*.43,overhead],
+        [at-5,[-9,-39,-15,-66,-6,-84,-157,-5,.75]],
+        [at-3,[-3,-44,-9,-69,1,-87,-122,0,.97]],
+        [at-2,[1,-42,2,-67,16,-82,-76,5,1.2]],
+        [at-1,[7,-35,13,-59,26,-68,-34,12,1.56]],
+        [at,[12,-29,20,-49,reach,-46,-2,17,1.95]],
+        [at+3,[15,-24,26,-41,reach-1,-32,16,20,2]],
+        [at+6,[13,-23,25,-40,reach-4,-29,15,19,1.7]],
+        [end-6,[0,-34,5,-57,22,-43,-41,6,.7]],[end,ready]
+      ],k);
+    }
+    const rise=variant==='rising'||route==='M',air=route==='AK'||route==='AJ'||variant==='air';
+    const strikes=hits.length?hits:def?.shots?.length?def.shots:[{start:at}];
+    let i=0;
+    while(i+1<strikes.length&&k>=strikes[i+1].start)i++;
+    const cue=strikes[i].start,last=i===strikes.length-1;
+    // Air pursuit extends the point to 120px. A short contact instead
+    // lands on the flat of the blade, with the grip still in front.
+    const contact=beat=>sword?max(10,(beat.reach??86)-edgeLength):(beat.reach??76)-ruleLength;
+    const reach=contact(strikes[i]);
+    const up=rise||i%2===1&&route!=='U';
+    const top=sword?[1,-37,2,-61,12,-74,-99,3,1]:[-3,-39,-7,-60,-18,-74,-122,0,.8];
+    const low=[-2,-28,4,-48,10,-29,sword?12:34,0,.7];
+    const prep=up?low:poke?[-6,-37,-9,-57,3,-49,-5,-4,.4]:top;
+    const strike=poke?[6,-38,9,-59,reach,-50,0,9,.78]:
+      [10,-31,18,-51,reach,air?-31:-46,up?-13:0,14,1.52];
+    if(k<cue) {
+      const start=route==='K'?hold:ready;
+      return steelFrames([[0,start],[cue*.48,prep],[cue,strike]],k);
+    }
+    if(!last) {
+      const next=strikes[i+1],distance=contact(next);
+      return steelFrames([[cue,strike],[(cue+next.start)*.5,up?top:low],
+        [next.start,[10,-31,18,-51,distance,air?-31:-46,up||route==='U'?0:-13,14,1.52]]],k);
+    }
+    const finish=up?[5,-43,8,-67,20,-77,-83,10,1.5]:poke?[7,-37,11,-58,reach+1,-48,4,9,.7]:
+      [14,-23,23,-42,26,-31,sword?15:32,16,1.6];
+    if(route==='U')return steelFrames([[cue,strike],[31,finish],[38,overhead],
+      [42,[0,-42,3,-65,18,-82,-80,2,1.4]],[44,[13,-25,25,-44,28,-42,10,14,2]],
+      [51,[14,-23,23,-39,25,-33,16,15,1.4]],[end,ready]],k);
+    return steelFrames([[cue,strike],[cue+3,finish],[end,ready]],k);
+  }
+  function projectBlade(sword,pose) {
+    const [,,,,gripX,gripY,degrees]=pose;
+    const length=sword?edgeLength:ruleLength,angle=degrees*PI/180;
+    return {x:gripX+length*cos(angle),y:gripY+length*sin(angle),angle,gripX,gripY};
+  }
+  window.greatswordTip=(f,time)=>projectBlade(true,bladeStrike(true,f,time,strikes.indexOf(f.pose)));
+  window.rulerTip=(f,time)=>projectBlade(false,bladeStrike(false,f,time,strikes.indexOf(f.pose)));
+
+  function steelFighter(id,pose,tick,p,f) {
+    const sword=id==='x',rig=rigs[id],stage=strikes.indexOf(pose);
+    const t=tick*PI*2/rig.breath,step=tick*PI*2/rig.pace;
+    const gait=sin(step),bob=round(sin(t)*1.5),walk=pose==='walk';
+    const d=pose==='daze'&&dazeMotion(p),hit=pose==='hurt',guard=pose==='guard';
+    const parry=guard&&f.variant==='parry',victory=pose==='win';
+    const active=stage>=0||pose==='ultimate',charge=f.variant==='charge';
+    const jump=pose==='jump'||f.variant==='air'||f.route==='AJ'||f.route==='AK'||
+      active&&f.action?.def?.hits?.[0]?.start===14&&f.variant==='cleave';
+    const start=sword?swordReady:rulerReady;
+    const preview=pose==='ultimate'&&!f.action?.def;
+    const motion=preview?{route:'U',action:{def:{length:70,hits:[11,19,27].map(start=>({start,reach:64}))}}}:f;
+    const k=f.action?.time??p*((motion.action?.def?.length??(stage===0?27:stage===1?40:31))-1);
+    let [hx,hy,cx,cy,x,y,degrees,shift,wind]=active?bladeStrike(sword,motion,k,stage):start;
+    if(walk||pose==='idle') {
+      const rise=walk?round(abs(gait)*3):bob;
+      hx+=round(walk?2*cos(step):cos(t));hy+=rise;cx+=walk?6:hx;cy+=rise;
+      x+=round(walk?5-4*gait:cos(t));y+=rise;
+      degrees+=round(walk?gait*8:sin(t)*2);
+      if(walk)wind=.75;
+    } else if(guard) {
+      const lock=parry?sin((f.parry||4)*PI/10):0;
+      hx=-3;hy=-32;cx=1;cy=-53;
+      x=round(23+9*lock);y=-46;degrees=sword?-86:-79+round(lock*26);
+      wind=lock*.9+.15;
+    } else if(pose==='jump') {
+      hx=-3;hy=-37;cx=4;cy=-60;x=15;y=-55;degrees=sword?-149:-26;wind=.95;
+    } else if(hit||d) {
+      const recoil=hit?1-ease(p):0;
+      hx=round(d?5*d.sway:-8*recoil);hy+=round(d?d.drop*9:0);
+      cx=hx+round(d?7*d.sway:-10*recoil);cy=hy-20+round(d?5*d.drop:2);
+      x=cx+12;y=cy+20;degrees=sword?9:25;wind=.4+recoil;
+    } else if(victory) {
+      const win=ease(p/.55);
+      [hx,hy,cx,cy,x,y,degrees,shift,wind]=blendPose(start,
+        sword?[1,-41,0,-64,22,-66,-62,3,.36]:[2,-43,-1,-65,18,-78,-53,0,.28],win);
+    }
+    // On weapon change the pommel clears the holster first.
+    const swap=!active&&!guard&&!hit&&!d&&!victory?ease(((f.switchCD||0)-10)/10):0;
+    if(swap) {
+      x=mix(x,-6,swap);y=mix(y,-34,swap);
+      degrees=mix(degrees,sword?-102:-124,swap);
+    }
+    hx=round(hx);hy=round(hy);cx=round(cx);cy=round(cy);
+    x=round(x);y=round(y);
+    const angle=degrees*PI/180;
+    const by=jump?-17:walk?-5-round(10*max(0,-cos(step))):-5;
+    const fy=jump?-23:walk?-5-round(10*max(0,cos(step))):-5;
+    const bx=walk?-round(rig.stride*gait):jump?-24:-rig.stride;
+    const fx=walk?round(rig.stride*gait):jump?10:rig.stride-2+round(shift);
+    equipment(id,cx,cy,hx,hy,t,wind,true);
+    tails(id,rig,hx,hy,cx,cy,t,wind,false);
+    leg(id,rig,true,hx,hy,round((hx+bx)/2+4),round((hy+by)/2),bx,by);
+    leg(id,rig,false,hx,hy,round((hx+fx)/2+11),round((hy+fy)/2-4),fx,fy);
+    tails(id,rig,hx,hy,cx,cy,t,wind,true);
+    function hand(far,u,v,open=false) {
+      const sx=cx+(far?rig.width:-rig.width),sy=cy+2;
+      const dx=u-sx,dy=v-sy,n=hypot(dx,dy)||1;
+      const arc=Math.sqrt(max(0,17*17-n*n*.25))*(dx<0?-1:1);
+      const ex=round((sx+u)*.5-arc*dy/n),ey=round((sy+v)*.5+arc*dx/n);
+      armSegment(id,rig,sx,sy,ex,ey,u,v,far,open,0);
+    }
+    if(!sword) {
+      const extend=active&&!charge?clamp((x-cx-10)/14):0;
+      hand(true,round(cx+(guard?16:hit||d?9:12-36*extend)),round(cy+(guard?12:hit||d?29:8+15*extend)),!guard);
+    }
+    torso(id,rig,hx,hy,cx,cy);
+    const headX=cx+(sword?4:2),headY=cy-1;
+    const rearX=round(x-17*cos(angle)),rearY=round(y-17*sin(angle));
+    const load=f.route==='K'?heavyCoil(f):0;
+    if(sword) {
+      hand(true,x,y);
+      greatsword(x,y,angle,t,load);
+    }
+    const overheadGrip=sword&&y<headY-9;
+    if(d)dazedHead(id,headX,headY+round(d.drop*3),t,wind,d.tilt);
+    else if(!overheadGrip){at(headX,headY);face(id,t,wind,hit);}
+    if(sword) {
+      // Curl both hands around the same hilt. The sliver of exposed grip
+      // between them stays visible as the rear elbow changes sides.
+      hand(false,rearX,rearY);
+      at(x,y);tile(ink,0,0,5);tile(steel[2],0,0,4);tile(steel[3],1,-1,3);
+      for(let j=-1;j<=1;j++)line(steel[1],-2,j*2,4,j*2);
+      rect(aqua[3],-3,-3,2,5);dot(white,-3,-3);
+      if(overheadGrip){at(headX,headY);face(id,t,wind,false);}
+    } else {
+      steelRuler(x,y,angle,f.paint,load,t);
+      hand(false,x,y);
+    }
+  }
+
   function saber(id,x,y,angle,charge,t) {
     if(id==='leoni')return stealthKnife(x,y,angle,charge,t);
     at(x,y);
-    const curved=id==='x';
-    const length=curved?26:35;
+    const length=35;
     const a=axis(0,0,cos(angle),sin(angle));
-    const g=curved?ghost:aqua;
-    if(!curved) {
-      a(ink,-9,-2,9,-2,9,2,-9,2);
-      a(steel[2],-8,-1,8,-1,8,1,-8,1);
-      a(ink,2,-7,6,-6,8,-3,8,4,3,7,1,6);
-      a(steel[3],3,-6,6,-5,6,4,2,6);
-      a(g[4],3,-5,4,-3,4,4,3,5);
-    } else {
-      // The spatial blade crystallises out of the guard, with floating shards.
-      for(let i=0;i<3;i++) {
-        const u=6+i*6,v=round(5+sin(3*t+i)*1.7);
-        a(g[i+2],u,-v,u+4,-v-2,u+2,2-v);
-      }
-    }
-    const d=length+round(charge*2),end=curved?-5:0;
+    const g=aqua;
+    a(ink,-9,-2,9,-2,9,2,-9,2);
+    a(steel[2],-8,-1,8,-1,8,1,-8,1);
+    a(ink,2,-7,6,-6,8,-3,8,4,3,7,1,6);
+    a(steel[3],3,-6,6,-5,6,4,2,6);
+    a(g[4],3,-5,4,-3,4,4,3,5);
+    const d=length+round(charge*2),end=0;
     a(g[1],4,-4,d-8,-4,d,end-3,d,end+3,4,4);
     a(g[3],5,-3,d-9,-3,d,end-3,d,end+2,5,3);
     a(g[5],6,-2,d-7,-2,d-1,end-2,d-1,end+1,6,1);
     a(g[3],6,-2,12,0,6,0);
     a(white,8,-1,d-4,end-1,8,0);
     const shine=round(8+(d-12)*(.5+.5*sin(t*3)));
-    if(!curved) a(ice,shine,-5,shine+1,0,shine,5,shine-1,0);
+    a(ice,shine,-5,shine+1,0,shine,5,shine-1,0);
   }
 
   // Single service pistol. The slide opens independently of the grip and
@@ -2116,24 +2395,6 @@
       [58,5,-30,11,-51,26,-31,10,-26,0,7,.8],
       [65,-1,-40,-4,-62,16,-47,-10,-43,0,1,.4]
     ]],
-    x:[70,[
-      [4,-4,-33,-11,-53,9,-40,8,-65,36,0,.8],
-      [8,-6,-24,-12,-44,-27,-57,4,-34,-124,-2,1.3],
-      [11,13,-27,26,-46,38,-42,14,-32,0,14,2],
-      [14,12,-23,24,-39,27,-22,9,-26,34,11,1.6],
-      [17,-2,-25,-7,-45,-11,-26,17,-56,72,3,1.5],
-      [19,10,-33,20,-53,36,-42,11,-34,-6,12,2],
-      [22,7,-37,13,-59,23,-79,21,-40,-66,9,1.6],
-      [25,-5,-28,-12,-48,-21,-68,4,-32,-106,-2,1.3],
-      [27,13,-25,26,-42,43,-38,14,-29,-4,16,2],
-      [31,10,-22,26,-37,18,-22,37,-22,14,15,1.4],
-      [36,0,-39,0,-61,13,-57,15,-41,-32,6,1],
-      [41,-3,-43,-7,-65,15,-56,16,-54,-71,5,1.6],
-      [43,5,-37,12,-58,33,-80,34,-32,-38,10,2],
-      [48,8,-34,17,-54,25,-84,28,-23,-62,12,1.8],
-      [55,4,-36,10,-58,23,-74,27,-32,-73,8,1],
-      [63,-2,-40,-3,-62,11,-55,14,-43,0,3,.6]
-    ]]
   };
 
   // Animated actor props stay attached to the wrist even during hit stop.
@@ -2232,14 +2493,6 @@
       [17,6,-41,4,-62,12,-82,-7,-39,-104,8,1.3],
       [23,4,-31,6,-54,18,-38,17,-41,-16,5,.6]
     ]],
-    x:[9,[
-      [4,-7,-24,-13,-44,-24,-44,9,-47,39,-4,1.3],
-      [6,6,-21,16,-39,7,-25,24,-36,31,6,1.6],
-      [9,13,-27,24,-43,35,-37,14,-29,-8,12,1.9],
-      [12,9,-36,17,-54,35,-64,-1,-38,-49,11,1.8],
-      [16,0,-42,-6,-64,-17,-79,12,-48,-156,6,1.4],
-      [21,-3,-38,-7,-59,-19,-54,13,-42,-219,3,.9]
-    ]],
     zoe:[12,[
       [5,-4,-35,-9,-56,-16,-46,14,-43,0,-4,.6],
       [9,1,-22,13,-39,24,-12,30,-19,0,5,.8],
@@ -2310,7 +2563,7 @@
     lily:[[15,-56,26,-46,37,-42,-30,23],[19,-48,22,-34,40,-34,77,17]],
     james:[[16,-56,40,-42,11,-27,0,20],[21,-47,44,-34,40,-32,0,13]],
     pan:[[16,-54,22,-41,5,-31,-12,23],[23,-43,31,-37,8,-40,31,12]],
-    x:[[22,-51,31,-42,8,-48,-7,16],[18,-46,37,-35,13,-67,26,26]],
+
     zoe:[[11,-57,37,-46,2,-37,0,25],[17,-49,43,-29,32,-36,0,17]],
     scarlett7:[[4,-59,33,-49,-9,-43,0,19],[9,-53,39,-29,21,-50,0,27]],
     river:[[16,-51,45,-41,19,-33,0,22],[-12,-47,-22,-25,4,-38,0,31]],
@@ -2494,7 +2747,7 @@
     const end=def?.length??(air?(heavy?22:17):timing+18);
     const band=(a,b,c,d)=>ease((k-a)/(b-a))*(1-ease((k-c)/(d-c)));
     const power=band(0,start,start+4,end-1),t=k*.23;
-    const pan=id==='pan',rift=id==='x',river=id==='river',lee=id==='lee';
+    const pan=id==='pan',river=id==='river',lee=id==='lee';
     const scar=id==='scarlett7',zoe=id==='zoe',bow=id==='jessie'||id==='lily';
     const medic=id==='nikolaos',sample=id==='sample';
     let bx=-stride,by=-5,fx=stride-4,fy=-5,rx,ry,kx,ky,kick=false,flash=power;
@@ -2537,7 +2790,7 @@
     } else if(air) {
       const [a,b,x,y,u,v,deg,n]=pursuit[id][heavy?1:0];
       const reach=end-1;
-      const tilt=pan||rift||bow||medic||sample||id==='leo'||id==='leoni';
+      const tilt=pan||bow||medic||sample||id==='leo'||id==='leoni';
       const pull=heavy?-20:8;
       pose=keyPose(rig,end,[
         [1,0,-34,lean,-54,-5,-37,19,-48,ready[4],0,.8],
@@ -2582,7 +2835,7 @@
       const dx=a-sx,dy=b-sy,d=hypot(dx,dy)||1;
       const arc=Math.sqrt(max(0,225-.25*d*d))*(dx<0?-1:1);
       const ex=round((sx+a)*.5-arc*dy/d),ey=round((sy+b)*.5+arc*dx/d);
-      armSegment(id,rig,sx,sy,ex,ey,a,b,far,scar||zoe||rift,flash);
+      armSegment(id,rig,sx,sy,ex,ey,a,b,far,scar||zoe,flash);
     };
     hand(true,u,v);torso(id,rig,hx,hy,cx,cy);
     at(cx+4+round(wind),cy-1);face(id,t,wind,false);
@@ -2594,7 +2847,7 @@
     } else if(id==='seer'||id==='tony') {
       focusPalm(id,x+5,y-6,t,power);
       if(!air)focusPalm(id,u+5,v-6,t+1,power*.65);
-    } else if(pan||rift||id==='leoni') {
+    } else if(pan||id==='leoni') {
       saber(id,x,y,min(rad,Math.asin(clamp((-y-5)/38))),flash,t);
       if(parry&&flash>.2) {
         at(x,y);
@@ -2602,7 +2855,6 @@
         const n=pan?35:26;
         a(rig.glow[3],2,6,n+2,6,n-8,10,7,8);
         a(white,8,7,n-4,6,17,8);
-        if(rift)saber(id,u,v,.73,flash,t);
       }
     } else if(zoe||scar) {
       const orb=zoe?pulse:atom;
@@ -2634,7 +2886,7 @@
     const band=(a,b,c,d)=>ease((k-a)/(b-a))*(1-ease((k-c)/(d-c)));
     const flash=band(0,10,duration-16,duration-4);
     const pan=id==='pan', medic=id==='nikolaos', river=id==='river', lee=id==='lee', scar=id==='scarlett7';
-    const bow=id==='jessie'||id==='lily', sample=id==='sample', zoe=id==='zoe', rift=id==='x';
+    const bow=id==='jessie'||id==='lily', sample=id==='sample', zoe=id==='zoe';
     const royalBurst=id==='leo'&&k>=12&&k<39&&(k-12)%4<2;
     if(royalBurst){x-=3;y--;u-=3;v-=2;degrees-=4;cx-=2;}
     const burst=pan&&k>=10&&k<=31;
@@ -2703,7 +2955,7 @@
       const dx=a-sx,dy=b-sy,d=hypot(dx,dy)||1;
       const arc=Math.sqrt(max(0,225-.25*d*d))*(dx<0?-1:1);
       const ex=round((sx+a)*.5-arc*dy/d),ey=round((sy+b)*.5+arc*dx/d);
-      const hand=zoe||scar||id==='tony'||id==='seer'||rift&&k>31||(medic||sample)&&far&&k<25;
+      const hand=zoe||scar||id==='tony'||id==='seer'||(medic||sample)&&far&&k<25;
       armSegment(id,rig,sx,sy,ex,ey,a,b,far,hand,flash);
       if(lee&&k>=17&&k<=43) {
         at(a,b);
@@ -2853,19 +3105,6 @@
         for(let i=0;i<6;i++) {
           const a=i*PI/3+t;
           span(gold[4],cos(a)*8,sin(a)*8,cos(a)*23,sin(a)*23,3,0);
-        }
-      }
-    } else if(rift) {
-      if(k<33||k>=59)saber(id,x,y,rad,flash,t);
-      if(k>=8&&k<31)saber(id,u,v,PI+rad*.65,flash,t+1);
-      if(k>=33&&k<59) {
-        at(0,0);
-        span(ghost[2],x,y,u,v,5,3);
-        span(ink,x,y,u,v,3,1);line(ice,x-2,y,u-2,v);
-        nova(x,y,ghost,.33,t);nova(u,v,ghost,.33,-t);
-        if(k>=43) {
-          saber(id,x,y,-.8,1,t);
-          saber(id,u,v,.77,1,t);
         }
       }
     }
@@ -3731,6 +3970,11 @@
       if(f.beast>0||awakened&&f.beast==null)return silverback(pose,tick,p,f);
       if(awakened)pose='idle'; // The player can end the form during recovery.
     }
+    if(pose!=='ko'&&(
+      id==='x'&&(!f.gunMode||f.action?.def?.greatsword||pose==='special'||pose==='ultimate'||
+        strikes.includes(pose)&&['M','Q','AJ','AK'].includes(f.route))||
+      id==='sample'&&f.rulerMode&&pose!=='ultimate'
+    ))return steelFighter(id,pose,tick,p,f);
     if(id==='yang')return drawYang(pose,tick,p,f);
     if(pose==='ultimate')return finale(id,p,f);
     if(id==='nikolaos'&&pose==='heavy'&&(f.variant==='knee'||f.variant==='charge')){
@@ -3739,7 +3983,7 @@
     }
     if(pose==='special'&&f.route==='P'&&orbitGestures[id])
       return technique(id,f.action?.time??round(p*(orbitGestures[id][0]-1)),'P',rigs[id],f.action?.def);
-    if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='x'||id==='leoni'))
+    if(pose==='guard'&&f.variant==='parry'&&(id==='pan'||id==='leoni'))
       return technique(id,9-(f.parry||5),'parry',rigs[id]);
     if(strikes.includes(pose)&&['M','Q','AJ','AK'].includes(f.route)) {
       const end=f.action?.def?.length??(f.route==='Q'?15:f.route==='AJ'?17:f.route==='AK'?22:launchers[id][0]+18);
@@ -3755,7 +3999,7 @@
     const gun=sample||medic||handgun||rifle;
     const walk=pose==='walk',jump=pose==='jump',hurt=pose==='hurt',down=pose==='ko';
     const daze=pose==='daze'&&dazeMotion(p);
-    const switching=x&&!active&&!hurt&&!down&&!daze&&f.switchCD>10?ease((f.switchCD-10)/10):0;
+    const switching=(x||sample)&&!active&&!hurt&&!down&&!daze&&f.switchCD>10?ease((f.switchCD-10)/10):0;
     const guard=pose==='guard',fall=down?ease(p/.65):0, triumph=pose==='win'?ease(p/.5):0;
     const variant=f.variant||(special?controls[id]:light?'jab':heavy&&(bow||gun)?'shot':'');
     const parry=guard&&variant==='parry', rising=active&&variant==='rising';
@@ -3786,7 +4030,7 @@
     const shove=id==='lily'&&drive&&!release;
     const shoulder=ape&&drive&&special&&(!f.route||f.route==='L');
     const pull=holding?clamp(f.charge||0):0;
-    const blade=pan||spy||(x&&!handgun&&(active||guard||!hurt&&!down));
+    const blade=pan||spy;
     let [prep,strike,follow]=timing(id,stage,p,variant,bow&&f.route==='K'?null:def);
     const load=heavy&&!bow?heavyCoil(f):0;
     if(variant==='charge')prep=strike=follow=0;
@@ -4142,7 +4386,7 @@
       surfaces.set(id,cache);
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
-    const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
+    const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
       f.action?.time,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,
       f.thrownKind,f.throwPitch,f.thrown>0,f.beast==null?'':f.beast>0].join('/');
     if(cache.key!==key) {

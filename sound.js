@@ -452,16 +452,71 @@
         tone('triangle',527,1068,.122,.125);
         break;
       case 'parry':
-        tone('sine',1410,1318,.38,.21);
-        tone('sine',2120,1975,.29,.13);
-        rush(4600,3620,.1,.4);
-        tone(pulse,296,74,.154,.21);
-        tone('sine',143,46,.225,.32);
+        // A hard stop, then the two beating partials of the guard ringing.
+        rush(7800,3160,.071,.42);
+        tone(pulse,265,81,.118,.19);
+        tone('sine',168,46,.225,.29);
+        tone('sine',1661,1568,.59,.23);
+        tone('sine',1635,1562,.47,.11,.008);
+        tone('sine',3070,3000,.19,.086,.012);
+        tone('triangle',2355,2349,.29,.077,.064);
         break;
       case 'reflect':
-        tone(velvet,327,1176,.196,.182);
-        rush(1150,5730,.215,.32,.027);
-        tone('sine',1397,713,.169,.084,.1);
+        tone(velvet,493,139,.086,.14);
+        tone(velvet,139,1480,.206,.17,.085);
+        rush(1150,5730,.215,.29,.027,.073);
+        break;
+      case 'steelDraw':
+        rush(760,2450,.13,.25,.035);
+        tone('triangle',361,298,.23,.12);
+        tone('sine',723,689,.29,.076,.019);
+        break;
+      case 'thrust':
+        rush(390,5000,.127,.52,.025);
+        tone(velvet,314,77,.127,.22);
+        tone('sine',1474,1150,.232,.116,.017);
+        break;
+      case 'cleave':
+        rush(4280,240,.36,.63,.03);
+        tone(velvet,165,41,.31,.36);
+        tone('sine',90,33,.43,.38,.029);
+        tone('triangle',750,483,.37,.137,.023);
+        break;
+      case 'steelCrack':
+        tone('sine',287,245,.37,.27);
+        tone('sine',905,880,.36,.17);
+        tone('triangle',1501,1489,.23,.085,.038);
+        break;
+      case 'drawRuler':
+        rush(880,5350,.108,.21);
+        tone('sine',818,1380,.22,.14);
+        tone('triangle',1400,1120,.28,.087,.074);
+        break;
+      case 'swingRuler':
+        rush(4280,580,.139,.28);
+        tone('sine',1050,750,.215,.104);
+        break;
+      case 'paint':
+        rush(870,3250,.111,.23,.018);
+        for(let i=0;i<3;i++){
+          tone('triangle',490+i*160,188+i*43,.065,.11,i*.029);
+          rush(2850,1040,.053,.19,.002,.035+i*.029);
+        }
+        break;
+      case 'ruler':
+        riff([81,88],.088,.14,.15);
+        tone('sine',880,880,.2,.085,.092);
+        break;
+      case 'fallRuler':
+        tone('sine',1750,314,.274,.126);
+        rush(4600,460,.253,.26,.103);
+        break;
+      case 'rulerImpact':
+        rush(4200,146,.182,.5);
+        tone(velvet,188,47,.18,.29);
+        tone('triangle',712,670,.34,.21);
+        tone('sine',1890,1860,.273,.15);
+        tone('sine',1120,1150,.16,.127,.089);
         break;
       case 'blade':
         tone(velvet,550,83,.29,.22);
@@ -675,9 +730,12 @@
     if(!e || !ctx || !enabled) return;
     const {type,move,kind,effect,route}=e;
     const cue=name=>play(name,f);
+    const contact=name=>play(name,{x:e.x,side:e.owner});
     const payload=kind==='truck'?'wreck':kind==='ball'?'detonate':null;
     switch(type) {
       case 'swing':
+        if(e.greatsword)return cue(e.variant==='thrust'?'thrust':'cleave');
+        if(e.rulerMode)return cue('swingRuler');
         if(f?.id==='yang')cue('snip');
         if(f?.id==='leoni')cue('stiletto');
         return;
@@ -685,6 +743,8 @@
         if(move==='ultimate')return cue('ultimate');
         if(e.variant==='particle')return; // One rising note per shot.
         if(route==='K'&&e.charge>=.5)cue('chargedRelease');
+        if(e.greatsword)return cue('steelDraw');
+        if(f?.rulerMode)return;
         if(route==='P')return cue('power');
         if(e.variant==='toss')return cue('grab');
         if(e.variant==='knee')return cue('knee');
@@ -694,6 +754,7 @@
             (f?.system==='gun'&&route==='K'))return; // Fire on muzzle flash.
         return cue(move==='heavy'&&f?.system==='blade'?'blade':move);
       case 'hit':
+        if(kind==='ruler')return contact('rulerImpact');
         if(kind==='particle')return play(e.throughGuard?'throughGuard':'particleHit',{x:e.x,side:e.owner});
         if(payload)return cue(payload);
         if(e.finisher)return cue('finisher');
@@ -701,6 +762,7 @@
         if(e.air)return cue(route==='AK'?'aerialHeavy':'aerial');
         return cue(e.damage>=12?'smash':'hit');
       case 'fire':
+        if(kind==='ruler')return contact('fallRuler');
         if(kind==='particle')return cue('particle'+(e.index||0));
         if(kind==='chicken'||kind==='salamander')return cue(kind);
         if(kind==='trap')return cue('trap');
@@ -714,20 +776,29 @@
         if(kind==='star'||kind==='orb'||kind==='singularity')return cue('star');
         if(f?.id==='sample'&&(kind==='bullet'||kind==='shell'))return cue('pistol');
         return cue('fire');
-      case 'switch':return cue(e.gunMode?'drawGun':'drawBlade');
+      case 'switch':
+        if(f?.id==='sample')return cue(e.rulerMode?'drawRuler':'drawGun');
+        return cue(e.gunMode?'drawGun':'drawBlade');
+      case 'paint':return contact('paint');
+      case 'ruler':return contact('ruler');
       case 'bounce':case 'spring':return play(type,{x:e.x,side:e.owner});
       case 'jump':return cue(e.chase?'chase':'jump');
       case 'parry':
-        cue('parry');
-        if(kind)cue('reflect');
+        contact('parry');
+        if(e.reflected)contact('reflect');
         return;
       case 'block':
+        if(kind==='ruler')return contact('rulerImpact');
         if(payload)cue(payload);
         return cue(e.bulletGuard?'bulletGuard':'block');
       case 'beast': if(e.active)cue('beast');return;
       case 'interrupt': if(!e.tie||!e.owner)cue('interrupt');return;
-      case 'guardBreak':return cue('guardBreak');
-      case 'explode':return cue(payload||'detonate');
+      case 'guardBreak':
+        if(e.greatsword)contact('steelCrack');
+        return cue('guardBreak');
+      case 'explode':
+        if(kind==='ruler')return contact('rulerImpact');
+        return cue(payload||'detonate');
       case 'mute':case 'bind':case 'pulse':case 'grab':case 'throw':
       case 'land':case 'ko':case 'chain':case 'orbit':case 'chargeStart':case 'charge':case 'reload':case 'silence':
       case 'blink':case 'slip':case 'parryStart':case 'heal':case 'catch':case 'daze':

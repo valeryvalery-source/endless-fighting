@@ -151,15 +151,22 @@ class Exhibition{
   const other=h.id==='pan'?'x':'pan';
   const d=this.duel=new Duel(h.id,other,0);
   const [a,b]=d.fighters;
+  if((opts.ruler||this.showRuler)&&h.id==='sample')a.rulerMode=true;
   a.x=218;b.x=a.x+(opts.combo?44:opts.gap||91);a.energy=100;
   this.fx=new BattleFX([h.color,'#819bff']);this.t=-1;
  }
  render(tick){
   const {opts,canvas,context:c,h}=this;
   const w=canvas.width,H=canvas.height;
-  tick=Math.max(0,Math.floor(tick))%(opts.period||178);
-  if(tick===this.t)return;
-  if(this.t<0||tick<this.t)this.reset();
+  const period=opts.period||178;
+  tick=Math.max(0,Math.floor(tick));
+  const ruler=!!(opts.alternate&&Math.floor(tick/period)%2);
+  tick%=period;
+  if(tick===this.t&&ruler===this.showRuler)return;
+  if(this.t<0||tick<this.t||ruler!==this.showRuler){
+   this.showRuler=ruler;
+   this.reset();
+  }
   const d=this.duel,[a,b]=d.fighters,combo=opts.combo;
   while(this.t<tick){
    const n=++this.t,inputs={};
@@ -182,7 +189,9 @@ class Exhibition{
   // Frame the launch apex and the knockback together, even on the 292 px pad.
   const center=combo?(a.x+b.x)/2:a.x;
   const y=H-(combo?13:9);
-  const scale=combo?Math.min(1,y/(303-Math.min(a.y,b.y)+101),w/(Math.abs(a.x-b.x)+112)):1;
+  // Leave room above the shoulders for the entire two-handed wind-up.
+  const height=h.id==='x'?166:101;
+  const scale=combo?Math.min(1,y/(303-a.y+height),y/(303-b.y+101),w/(Math.abs(a.x-b.x)+112)):Math.min(1,y/height);
   c.translate(round(w*(combo?.5:(opts.center||.375))-scale*center),round(y-303*scale));
   c.scale(scale,scale);
   for(const f of combo?[a,b]:[a]){

@@ -1,5 +1,18 @@
 // English move list. Keys match the names, descriptions and tips shown by FightGuide.
 window.moveEnglish = {
+  "双线裁切": "Double Cut",
+  "钢尺上挑": "Ruler Lift",
+  "长尺上挑，将对手打向空中": "Flick the ruler up to launch your opponent",
+  "逆锋": "Backhand",
+  "连刺后反手上挑，击飞对手": "Thrust twice, then launch with a rising backhand",
+  "速写三连": "Triple Sketch",
+  "快步逼近，连续挥尺三次": "Step in and swing the ruler three times",
+  "水平截击": "Level Sweep",
+  "尺背重扫，拉开距离": "Sweep with the flat of the ruler to create space",
+  "交叉断线": "Crosscut",
+  "上挑后追身斜劈两次": "Launch, then chase with two diagonal cuts",
+  "回身横尺": "Turning Sweep",
+  "近身连击后以长尺横扫收尾": "Finish a close combo with a wide sweep",
   // pan
   "天狼升刃": "Sirius Rising",
   "滑步后光刃上挑": "Slide in and swing the light blade upward",
@@ -243,9 +256,8 @@ window.moveEnglish = {
   const blade=tip("近身斩击有 25% 概率破盾。", "Melee slashes have a 25% chance to break guard.");
   const gun=tip("子弹与炮弹被防御时不造成伤害。", "Blocking stops all bullet and shell damage.");
   const orbit=tip("轻击连射三枚粒子，穿透防御。必杀优先打断其他系必杀，命中无视霸体。", "Light fires three particles through guards. Supers beat other classes' Supers and ignore armor.");
-  const pistol=tip("手枪射击可被完全防御。", "Blocking stops all pistol damage.");
-  tip("受击前按弹反键，可反震近身攻击并反射飞行道具。成功后按重击追击。",
-    "Parry just before impact to repel a strike or reflect a projectile. Follow with Heavy.", blade);
+  tip("受击前弹反，令对手眩晕 0.5 秒，投掷物原路返回。成功后按重击追击。",
+    "Parry just before impact to stun for 0.5s and send projectiles back along their path. Follow with Heavy.", blade);
   tip("星轨随时间积蓄，每轮粒子首次命中也会增加一枚，最多三枚。施放技能时一并发射。",
     "Gain up to three Stars over time and on the first hit of a burst. Use Skill to fire them all.", orbit);
   tip("重击有 25% 概率击晕，必杀终结击有 50% 概率击晕。三层拳势追加快拳，六层强化重击。",
@@ -256,8 +268,10 @@ window.moveEnglish = {
     "Hold Heavy to draw, aim up or down and release to fire. Press Weapon to cancel. Arrows gain up to 60% damage with distance and can bounce twice off the top and side mirrors.");
   tip("地面重击「膝巨」近身膝顶，不耗弹。空中重击三连射，按武器动作键换弹。",
     "Ground Heavy uses Knee Strike at close range for no ammo. Air Heavy fires three shots. Press Weapon to reload.", gun);
-  tip("空间刃可按弹反键反震攻击。切换手枪后轻击单发，重击近距离散射，按换弹键装填。",
-    "Parry with the Rift Blade. With the pistol, Light fires one shot and Heavy fires a close-range spread. Press Reload to refill.", blade, pistol);
+  tip("巨剑出招慢、距离远。轻击突刺，重击劈砍。剑身攻击无法弹反，有 75% 概率破盾并击晕 0.5 秒。按 E / 6 切换手枪。",
+    "Slow, long reach. Light thrusts, Heavy cleaves. Sword hits cannot be parried and have a 75% chance to break guard and stun for 0.5s. E / 6 draws the pistol.");
+  tip("按 E / 6 切换手枪和长钢尺。手枪可换弹，钢尺可弹反。每命中三招，钢尺从对手上方落下。",
+    "E / 6 swaps weapons. Reload with the pistol or parry with the ruler. Every third landed move drops a ruler from above.", gun);
   tip("月牙双剪第二剪束缚对手1秒。受击前按弹反键格开攻击，再按重击突进反击。",
     "The second cut of Twin Crescents binds for 1s. Parry just before impact, then press Heavy to dash in and counter.", blade);
   tip("陷阱持续6秒。结算后若对手生命仍高于里奥，被动「长谈」触发「硫磺早晨」，感化对手并禁攻2秒。",
