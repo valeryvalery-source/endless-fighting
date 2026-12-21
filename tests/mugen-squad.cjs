@@ -6,8 +6,9 @@ require('../combat.js');
 for(const name of ['route','bestiary','predators','squad','supply','run'])require('../mugen/'+name+'.js');
 
 assert.equal(endlessCast.length,19);
-for(const {id,faction} of endlessCast) {
+for(const {id,faction} of endlessCast.filter(h=>h.id!=='x')) {
   const allies=endlessCast.filter(a=>a.faction===faction&&a.id!==id);
+  if(faction==='异星')allies.push(endlessCast.find(h=>h.id==='jessie'));
   const party=[id,allies[0].id,allies[1].id];
   // Pin a durable target at point-blank or normal reach, including height
   // differences. A projectile must not skip a monster inside its muzzle.
@@ -58,7 +59,7 @@ for(const {id,faction} of endlessCast) {
 // supplies inputs for the leader. Close to mid-range before opening fire so
 // both companions can engage even when the leader starts with a pistol.
 for(const ids of [['pan','jessie','sample'],['leo','river','zoe'],['lily','nikolaos','steve'],
-                   ['x','seer','yang'],['leoni','fei','james']]){
+                   ['jessie','seer','yang'],['leoni','fei','james']]){
   const g=new MugenRun(ids),active=new Set();
   for(let t=0;t<2300&&!g.open&&g.state==='run';t++){
     const h=g.player,m=g.nearest(h),dx=m?m.x-h.x:Infinity;
@@ -69,4 +70,4 @@ for(const ids of [['pan','jessie','sample'],['leo','river','zoe'],['lily','nikol
   assert(g.open&&g.kills>0&&!g.mobs.length,ids.join(' '));
   assert.deepEqual(active,new Set(ids));
 }
-console.log('Mugen: 19 move sets, 456 attack contacts, tag controls and five faction patrols passed.');
+console.log('Mugen: 18 playable move sets, 432 attack contacts, tag controls and five faction patrols passed.');

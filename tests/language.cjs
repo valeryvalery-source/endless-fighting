@@ -9,7 +9,7 @@ for(const module of ['roster','moves-en','i18n','story','combat','ultimate'])req
 const zh=I18n.cast;
 require('../factions.js');
 assert.deepEqual(Factions.names.map(I18n.t),['联合体','皇朝','起义军','兄弟会','异星']);
-assert(zh.every(h=>Factions.names.includes(h.faction)));
+assert(zh.every(h=>h.id==='x'?h.faction==='BOSS':Factions.names.includes(h.faction)));
 const frames=zh.map(SuperArts.lengthFor);
 assert.equal(zh.length,19);
 assert.equal(zh[16].id,'fei');

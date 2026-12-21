@@ -1,0 +1,19 @@
+#hud .location.lesson-cue {
+ color: #fff4b8;
+ background: #0d092cee;
+ border-inline: .2em solid var(--gold);
+ line-height: 1.16;
+ padding: .27em .65em;
+ white-space: pre;
+}
+#hud .location.lesson-cue.passed { color: var(--blue); border-color: var(--blue) }
+.routes .lesson-count { font-size: .65em; color: var(--blue); letter-spacing: .04em }
+.routes .details .lesson-prize { display: block; color: var(--blue); margin-top: .42em; font-size: .91em }
+.panel.result .win-credits { color: var(--gold) }
+@media(min-aspect-ratio:11/10){
+ #hud .location.lesson-cue { top: 8.65em }
+ #battle:has(.lesson-cue) #keys { font-size: 1em }
+}
+@media(max-aspect-ratio:11/10){
+ .routes .details .lesson-prize { line-height: 1.35 }
+}

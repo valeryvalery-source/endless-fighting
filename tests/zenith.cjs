@@ -52,7 +52,8 @@ try {
       assert.equal(events('swing').length,0);
       assert.equal(events('fire','laserKnife').length,1);
       // Holding L cannot start a skill or spend its cooldown while locked.
-      play(359,()=>({}),()=>({special:true}));
+      // A guaranteed bottle creates its own hitstop. Count active ticks.
+      for(let i=0;i<380&&b.lLock>1;i++)tick({},{special:true});
       assert.deepEqual([b.lLock,b.cd,b.mute,b.silence],[1,0,0,0]);
       assert(!b.action);
       tick();
@@ -160,20 +161,15 @@ try {
       play(160,start);
       assert.equal(events('hit','laserKnife').length,1);
       assert.equal(events('hit','bottle').length,1,'Long assist at '+gap);
+      assert(Math.abs(b.x-a.x)<=49,'bottle pull at '+gap);
     }
-    for(const mode of ['missRoll','hit','block','parry','link']){
-      Math.random=()=>mode==='missRoll'?.25:.249;
+    for(const mode of ['highRoll','hit','block','parry','link']){
+      Math.random=()=>mode==='highRoll'?.999:.249;
       const {a,b,play,events,dir,near}=match(side,mode==='link'?LinkReplays.zenith[0]:120);
       play(120,mode==='link'?i=>linkInputs('zenith',i)[0]:start,
         ()=>({guard:mode==='block'&&!!b.lLock,parry:mode==='parry'&&near('bottle')}));
       assert.equal(events('hit','laserKnife').length,1);
-      assert(!a.steveAssist);
-      if(mode==='missRoll'){
-        assert.equal(events('steveCall').length,0);
-        assert.equal(a.steveCD,0);
-        assert.equal(events('steveBeat').length,0);
-        continue;
-      }
+      assert(a.steveAssist);
       assert.equal(events('steveCall').length,1);
       assert.equal(events('fire','bottle').length,1);
       assert.equal(events('fire','bottle')[0].face,dir);
@@ -185,7 +181,8 @@ try {
         assert.equal(a.maxHp-a.hp,5);
         assert(!a.lLock);
       } else {
-        assert.deepEqual(events('hit','bottle').map(e=>[e.damage,e.stun]),[[4,0]]);
+        assert.deepEqual(events('hit','bottle').map(e=>[e.damage,e.stun]),[[4,30]]);
+        assert(events('daze').some(e=>e.duration===30));
         if(mode==='link'){
           assert.equal(events('link').length,1);
           assert.equal(events('hit').filter(e=>e.route==='K').length,1);
@@ -195,7 +192,7 @@ try {
     {
       Math.random=()=>0;
       const {a,b,dir,d,tick,play,events}=landBlade(side);
-      assert.equal(a.steveCD,480);
+      assert.equal(a.steveCD,180);
       assert.equal(a.steveAssist.age,0);
       for(let age=1;age<=15;age++){
         const beats=tick().filter(e=>e.type==='steveBeat');
@@ -203,18 +200,15 @@ try {
       }
       const bottle=d.projectiles.find(p=>p.kind==='bottle');
       assert(bottle.autonomous&&bottle.vx===11*dir&&bottle.vy<0);
-      assert.equal(a.steveCD,465);
-      play(160);
-      // Steve's eight-second cooldown is shorter than the new blade's.
-      // Reset only the blade here to exercise the assist guard separately.
-      a.cd=0;b.x=a.x+140*dir;
-      play(100,start);
-      assert.equal(events('hit','laserKnife').length,2);
+      assert.equal(a.steveCD,165);
+      play(130);
       assert.equal(events('steveCall').length,1);
       play(a.steveCD-1);
       assert.equal(a.steveCD,1);
+      assert.equal(a.steveAssist.age,179);
       tick();
       assert.equal(a.steveCD,0);
+      assert(!a.steveAssist);
       play(a.cd);
       b.x=a.x+140*dir;
       play(100,start);

@@ -16,15 +16,14 @@ function crew(v){
  return '<p>'+r.ship+'　·　'+pick('选派本阵营至多三人接力出战，舰长负责联络。','Deploy up to three allies in relay. Your captain stays on comms.')+'</p>'+
  '<div class="d-crew" style="--count:'+r.members.length+'">'+cards+'</div>'+
  '<div class="v-order">'+(v.temp.map(id=>v.hero(id).name).join('  ›  ')||pick('请选择首发成员','Choose a starter'))+'</div>'+
- (r.captain==='seer'?'<p class="d-avatar">'+pick('X 仍在白洞内。想使用他，请前往自由对战或修炼空间站。','X is still inside the White Hole. Play as him in Versus or Training.')+'</p>':'')+
  '<div class="d-actions">'+button('packs',pick('招募卡包 ','Packs ')+(!v.all?'× '+v.packs:''),'d-secondary')+
  button('confirm',pick('确认编队','Confirm'),'v-go',v.temp.length?'':'disabled')+'</div>';
 }
 function packs(v){
  const complete=v.collectionSize===v.rosterSize;
- const rule=v.all?pick('全解锁已开启。所有队员与关卡可用，卡包暂停。X 仅限自由对战与修炼。','All crews and stages are open. Packs are paused. X is exclusive to Versus and Training.'):
+ const rule=v.all?pick('全解锁体验中。通关进度、卡包与信用点暂停结算。','All access. Progress, packs and credits paused.')+(!v.started?pick('请在主菜单恢复正常进度。',' Return to the main menu to resume progress.'):''):
   complete?pick('五支舰队已全部招募完毕。切换航线，调整各舰的出战顺序。','All five crews are complete. Choose a ship to set its fighting order.'):
-  pick('远征或单人关卡首通奖励一包。每包从所有阵营等概率抽取一名未招募角色。','First clears in Voyage or Arcade earn a pack. All unrecruited fighters have equal odds.');
+  pick('每条航线第 4、7 站的 BOSS 首胜各送一包。每包等概率抽取一名未招募的阵营成员，首次招募会点亮对应航线。X 不在卡池内。','Beat the bosses at stops 4 and 7 for one pack each, once per route. Each unowned recruit has equal odds and opens their route. X is excluded.');
  const buttonText=v.all||complete?pick('查看编队','View crew'):v.packs?pick('开一包','Open pack'):pick('前往任务','To mission');
  const roster=v.routes.map((r,i)=>{
   const owned=v.records[i].owned;
@@ -37,22 +36,22 @@ function packs(v){
  return '<div class="d-store"><div class="d-pouch"><canvas width="96" height="120"></canvas><b>× '+number(v.packs)+'</b>'+details+'</div>'+
  '<section><h3>'+pick('已招募 ','Recruited ')+v.collectionSize+' / '+v.rosterSize+'</h3>'+roster+'</section></div>'+
  '<p>'+rule+'</p><div class="d-actions">'+
- button('toggle',v.all?pick('恢复正常进度','Restore progress'):pick('全解锁','Unlock all'),'d-secondary')+
+ (v.started?button('toggle',v.all?pick('恢复正常进度','Restore progress'):pick('全解锁','Unlock all'),'d-secondary'):'')+
  button(v.all||complete?'crew':v.packs?'draw':'cancel',buttonText,'v-go')+'</div>';
 }
 function reward(v,card){
  const {hero:h,index,joined}=card,ship=v.routes[index].ship;
  return '<div class="d-reveal" style="--accent:'+h.color+'"><div class="d-ticket">'+
  '<small>'+v.routes[index].name+'</small>'+v.portrait(h.i)+'<strong>'+h.name+'</strong><span>'+h.weapon+'</span></div></div>'+
- '<p class="d-caption">'+ship+'　·　'+(joined?pick('已加入出战队伍','Added to the squad'):pick('已加入候补，可在编队中替换','In reserve. Edit your squad to deploy.'))+'</p>'+
+ '<p class="d-caption">'+ship+'　·　'+(v.records[index].owned.length===1?pick('新航线已点亮','New route unlocked'):joined?pick('已加入出战队伍','Added to the squad'):pick('已加入候补，可在编队中替换','In reserve. Edit your squad to deploy.'))+'</p>'+
  '<div class="d-actions">'+button('packs',pick('返回卡包','Packs'),'d-secondary')+
  button('join'+index,(v.routeIndex===index?pick('调整编队','Manage crew'):pick('切换至','Go to ')+ship),'v-go')+'</div>';
 }
 function toggle(v){
  const missions=v.routes.reduce((n,r)=>n+r.chapters.length,0);
  return '<section class="d-free"><h3>'+pick('开启全解锁？','Enable all access?')+'</h3><p>'+
- pick('可体验 '+v.rosterSize+' 位队员、'+missions+' 次远征任务和所有单人关卡。按阵营编队。X 仅限自由对战与修炼。','Play '+v.rosterSize+' fighters, '+missions+' missions and all Arcade stages. Squads stay within their factions. X is exclusive to Versus and Training.')+
- '</p><p>'+pick('体验期间不记录通关和招募。随时回到卡包关闭，即可恢复正常队伍、进度和未开卡包。','Clears and recruitment pause. Turn this off in Packs to restore your saved crews, progress and packs.')+
+ pick('可体验 '+v.rosterSize+' 位队员和 '+missions+' 次远征任务，按阵营编队。X 不参与远征编队。','Try '+v.rosterSize+' fighters across '+missions+' missions. Squads stay in their factions. X cannot join a crew.')+
+ '</p><p>'+pick('体验期间暂停记录通关、招募和信用点。关闭后即可恢复原有队伍、进度和未开卡包。','Clears, recruitment and credits pause. Turn this off to restore your crews, progress and packs.')+
  '</p></section><div class="d-actions">'+button('packs',pick('暂不开启','Cancel'),'d-secondary')+button('unlock',pick('确认开启','Enable'),'v-go')+'</div>';
 }
 function open(v,kind,focusKey,card){
@@ -66,9 +65,13 @@ function open(v,kind,focusKey,card){
  (focusKey&&el.querySelector('[data-fly="'+focusKey+'"]:enabled')||primary||el.querySelector('button:enabled')).focus({preventScroll:true});
 }
 function action(v,key){
+ if((key==='toggle'||key==='unlock')&&!v.started)return true;
  if(key==='toggle'&&!v.all){open(v,'toggle');return true}
  if(key==='toggle'||key==='unlock'){
-  v.toggleFree();v.updateUI();open(v,'packs');sound.play('beacon');return true;
+  const index=v.routeIndex;
+  v.toggleFree();
+  if(v.routeIndex!==index)v.setCourse(v.routeIndex);
+  v.updateUI();open(v,'packs');sound.play('beacon');return true;
  }
  if(key==='draw'){
   const card=v.openPack();
@@ -77,7 +80,10 @@ function action(v,key){
  }
  if(key.startsWith('join')){
   const i=Number(key.slice(4));
-  if(i!==v.routeIndex){v.setCourse(i);v.persist();v.updateUI()}
+  if(i!==v.routeIndex){
+   if(!v.setCourse(i))return true;
+   v.persist();v.updateUI()
+  }
   v.choose('crew');return true;
  }
  return false;
@@ -151,7 +157,7 @@ window.Transmission=class Transmission{
     '<div class="d-wave" aria-hidden="true">'+[2,4,3,7,5,11,8,4,6,3,8,4,2].map(n=>'<i style="height:'+n*6+'%"></i>').join('')+'</div>';
   const tint=h?.color||(id==='he'?'#88eed3':id==='scene'?'#b2c9fe':id==='wang'?'#ff8e9b':id==='escort'?'#ff826e':'#ffe196');
   const btn=(code,txt,cls='',off=false)=>'<button data-action="talk'+code+'" class="'+cls+'" '+(off?'disabled':'')+'>'+txt+'</button>';
-  const final=mode==='review'?pick('返回星图','Back'):after?pick('任务结算','Results'):pick('开始战斗','Fight');
+  const final=mode==='review'?pick('返回星图','Back'):after?pick('任务结算','Results'):v.isBoss(v.target)?pick('挑战 BOSS','Fight boss'):pick('开始战斗','Fight');
   const last=at===this.lines.length-1;
   const station=v.port;
   const label=after?pick('战后','After'):pick('战前','Before');
@@ -163,7 +169,7 @@ window.Transmission=class Transmission{
   const portrait=key=>'<div class="d-actor '+(key===id?'speaks':'')+(key==='x'?' d-silver':'')+'">'+art(key)+'</div>';
   this.show('talk','<article class="d-scene'+(id==='scene'?' d-cut':'')+(challenge?' d-clash':'')+'" role="dialog" aria-label="'+station.name+'" style="--com:'+tint+'">'+
    '<canvas class="d-place" width="320" height="180"></canvas><canvas class="d-place d-tides" width="320" height="180" aria-hidden="true"></canvas><div class="d-shade"></div>'+
-   '<header><div><small>'+number(v.target+1)+' / 07　'+v.route.title+'</small><h2>'+v.chapter.title+'</h2><span class="d-period">'+station.area+' · '+station.name+'　'+phase+'</span></div>'+
+   '<header><div><small>'+number(v.target+1)+' / 07　'+v.route.title+(v.isBoss(v.target)?'　BOSS':'')+'</small><h2>'+v.chapter.title+'</h2><span class="d-period">'+station.area+' · '+station.name+'　'+phase+'</span></div>'+
    btn('Skip',mode==='review'?pick('关闭','Close'):pick('跳过  »','Skip  »'),'d-skip')+'</header>'+
    '<div class="d-actors">'+portrait(left)+portrait(right)+'</div>'+
    '<section class="d-box" aria-live="polite"><div class="d-meta"><b>'+who+'</b><small>'+label+'　'+number(at+1)+' / '+number(this.lines.length)+'</small></div>'+

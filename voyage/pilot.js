@@ -38,7 +38,7 @@ function crop(canvas,atlas,index,w,h){
  frame(c,atlas,index,w,h,0,0,canvas.width);
 }
 const text=(el,str)=>{if(el.textContent!==str)el.textContent=str};
-const btn=(key,word,cls='')=>'<button class="'+cls+'" data-fly="'+key+'">'+word+'</button>';
+const btn=(key,word,cls='',disabled=false)=>'<button class="'+cls+'" data-fly="'+key+'"'+(disabled?' disabled':'')+'>'+word+'</button>';
 const canvas=(w,h,cls)=>'<canvas class="'+cls+'" width="'+w+'" height="'+h+'" aria-hidden="true"></canvas>';
 const vector={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 class Voyage extends VoyageManifest {
@@ -53,9 +53,24 @@ class Voyage extends VoyageManifest {
  }
  scene(el){crop(el,'grounds',this.at,320,180)}
  setCourse(i){
-  this.routeIndex=(i+this.routes.length)%this.routes.length;
+  if(!this.routes[i]||!this.lit(i))return false;
+  this.routeIndex=i;
   this.target=Math.min(last,this.save.wins);
   this.pilot=0;this.bonus=false;this.resetPosition=true;
+  return true;
+ }
+ adjacentCourse(step){
+  const n=this.routes.length;
+  for(let j=1;j<n;j++){
+   const i=(this.routeIndex+j*step+n)%n;
+   if(this.lit(i))return i;
+  }
+  return this.routeIndex;
+ }
+ bossLabel(i){
+  if(!this.isBoss(i))return '';
+  const reward=this.all?pick('体验','Preview'):i<this.save.wins?pick('已领卡包','Claimed'):pick('首胜卡包 ×1','1st win +1 pack');
+  return 'BOSS · '+reward;
  }
  release(){
   this.inputs.clear();this.pointer=null;this.goal=null;this.auto=false;
@@ -117,10 +132,11 @@ class Voyage extends VoyageManifest {
   this.$('.v-packs').innerHTML=icon('flag')+(this.all?pick('全解锁','All on'):pick('卡包 ','Packs ')+'<b>'+this.packs+'</b>');
   this.$('.v-packs').classList.toggle('bright',this.packs>0||this.all);
   this.$('.v-chapters').innerHTML=r.stops.map((k,i)=>{
-   const label=pad(i)+' '+this.ports[k].name;
-   return '<button data-fly="nav'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(this.target===i)+'" class="'+(i<rec.wins?'v-won':'')+'" '+(i>this.limit?'disabled':'')+'>'+pad(i)+'</button>';
+   const boss=this.bossLabel(i),label=[pad(i),this.ports[k].name,boss].filter(Boolean).join(' ');
+   return '<button data-fly="nav'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(this.target===i)+'" class="'+(i<rec.wins?'v-won ':'')+(boss?'v-boss':'')+'" '+(i>this.limit?'disabled':'')+'>'+pad(i)+'</button>';
   }).join('');
-  text(this.$('.v-report small'),pad(this.target)+' / 07　'+p.area);
+  this.$('.v-report').classList.toggle('v-boss',this.isBoss(this.target));
+  text(this.$('.v-report small'),pad(this.target)+' / 07　'+(this.bossLabel(this.target)||p.area));
   text(this.$('.v-report strong'),p.name);
   text(this.$('.v-report div'),this.chapter.goal);
   crop(this.$('.v-scene'),'grounds',this.at,320,180);
@@ -145,9 +161,14 @@ class Voyage extends VoyageManifest {
   el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   this.temp=this.crew.slice();
   if(kind==='packs'||kind==='crew'){FleetDesk.open(this,kind);return}
+  const hint=this.all?pick('全解锁体验中，通关进度、卡包与信用点暂停结算。','All access. Progress, packs and credits paused.'):
+   pick('招募任意一名成员点亮阵营。每条航线有两名 BOSS，分别在首次击败时奖励一个卡包。','Recruit one fighter to open their route. Each of its two bosses awards one pack on your first victory.');
   el.innerHTML='<div class="v-window"><header><strong>'+pick('选择航线','Choose a route')+'</strong>'+btn('cancel','×')+'</header>'+
-   '<div class="v-routes">'+this.routes.map((r,i)=>
-    btn('course'+i,canvas(64,48,'')+'<span>'+(r.shortName||r.name)+' · '+r.ship+'<small>'+r.mission+'</small></span><em>'+this.records[i].wins+' / 7</em>',i===this.routeIndex?'current':'')).join('')+'</div></div>';
+   '<p>'+hint+'</p><div class="v-routes">'+this.routes.map((r,i)=>{
+    const lit=this.lit(i),wins=this.records[i].wins;
+    const progress=lit?wins+' / '+r.stops.length:icon('lock')+pick('未点亮','Locked');
+    return btn('course'+i,canvas(64,48,'')+'<span>'+(r.shortName||r.name)+' · '+r.ship+'<small>'+r.mission+'</small></span><em>'+progress+'</em>',i===this.routeIndex?'current':'',!lit);
+   }).join('')+'</div></div>';
   this.paintShips();
   el.setAttribute('aria-label',el.querySelector('header strong').textContent);
   el.querySelector('header button').setAttribute('aria-label',pick('关闭','Close'));
@@ -178,8 +199,11 @@ class Voyage extends VoyageManifest {
    sound.play('move');FleetDesk.open(this,'crew',key);return;
   }
   if(key==='prev'||key==='next'||key.startsWith('course')){
+   const direct=key.startsWith('course');
+   const i=direct?Number(key.slice(6)):this.adjacentCourse(key==='next'?1:-1);
+   if(!direct&&i===this.routeIndex){this.choose('select');return}
+   if(!this.setCourse(i))return;
    this.cancel();this.release();
-   this.setCourse(key.startsWith('course')?+key.slice(6):this.routeIndex+(key==='next'?1:-1));
    this.persist();this.updateUI();sound.play('flightLaunch');return;
   }
   if(key.startsWith('nav')){this.navigate(+key.slice(3));return}
@@ -190,6 +214,7 @@ class Voyage extends VoyageManifest {
   }
  }
  navigate(i){
+  if(!this.lit(this.routeIndex)||!Number.isInteger(i)||i<0)return;
   if(this.resetPosition&&this.ctx)this.resize();
   if(i>this.limit){this.toast(pick('先完成上一站','Clear the previous stop first'));return}
   this.release();
@@ -241,6 +266,7 @@ class Voyage extends VoyageManifest {
   return false;
  }
  land(){
+  if(!this.lit(this.routeIndex)||this.target>this.limit||!this.crew.length)return;
   if(!this.ready){load();this.toast(pick('正在接收星图，请稍候再试','Loading charts. Try again shortly.'));return}
   this.release();this.docking=1;this.pilot=0;
   this.$('.v-landing').hidden=false;
@@ -450,10 +476,11 @@ class Voyage extends VoyageManifest {
    }
    const short=this.ports[this.route.stops[i]].name;
    const font=Math.max(10,(active?15:12)*k);
-   const caption=(done?'✓ ':pad(i)+' ')+short;
+   const boss=this.isBoss(i);
+   const caption=(done?'✓ ':pad(i)+' ')+(boss?'BOSS ':'')+short;
    c.font=Math.round(font)+'px Pixel, sans-serif';
    const half=c.measureText(caption).width/2+4;
-   if(active||x>=half&&x<=w-half)label(caption,clamp(half,x,w-half),ly,col,font);
+   if(active||x>=half&&x<=w-half)label(caption,clamp(half,x,w-half),ly,boss&&!done?'#ffae88':col,font);
   }
   if(!this.bonus){
    const x=crystal.x,y=crystal.y+Math.sin(4*t)*2;

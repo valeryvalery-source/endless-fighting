@@ -687,13 +687,13 @@ function symbol(q,id){
  };
  switch(id){
  case 'knife':
-   // Serrated spine, matte grip, bronze rivets and a tapered point.
-   p(ink,39,25,70,9,101,6,82,24,49,41);
-   p(steel,42,27,70,11,96,8,79,23,49,38);
-   p(silver,42,26,70,11,96,8,75,18,49,34);
-   p(snow,48,35,75,19,96,8,80,22,49,39);
-   line(rim,55,24,76,13,2);
-   for(let i=0;i<5;i++)line(ink,44+i*4,23-i*2,46+i*4,25-i*2,2);
+   // Luminous cutting edge and stepped emitter.
+   p(ink,39,25,78,6,101,5,86,19,49,41);
+   p(pool,42,27,78,8,98,6,83,19,49,38);
+   p(ice,42,28,79,9,96,7,83,17,49,36);
+   p(snow,44,31,82,10,94,8,82,14,46,34);
+   line(mint,56,16,73,7,2);line(ice,71,26,83,20,1);
+   star(snow,92,9,4);
    p(ink,10,40,41,24,49,37,21,54,12,50);
    p(dusk,12,41,39,27,45,36,21,52,15,49);
    line(rim,13,42,39,28,2);line(steel,19,49,44,35,2);

@@ -16,7 +16,7 @@
 .mk-head b{display:inline-flex;align-items:center;gap:.5em;background:#121132;color:var(--gold);border:1px solid #7c603d;padding:.13em 1em .13em .54em;font-size:1.25em}
 .mk-coin{display:inline-block;width:.78em;height:.84em;vertical-align:middle;flex:none;background:linear-gradient(90deg,#f08022 16%,#fff19c 16% 32%,#ffb31b 32% 62%,#ffed66 62% 83%,#eb791a 83%);border-block:.12em solid #ffdc59;box-shadow:0 .11em #a23b21;clip-path:polygon(19% 0,81% 0,81% 12%,100% 12%,100% 88%,81% 88%,81% 100%,19% 100%,19% 88%,0 88%,0 12%,19% 12%)}
 #mugen .mk-leave{position:absolute;top:.74em;right:.74em;padding:.65em .75em;background:#151538e8;border:.13em solid #8c8dcc;min-height:2.6em}
-.mk-line,.mk-line nav,.mk-heroes,.mk-brief,.mk-refill{display:flex;align-items:center}
+.mk-line,.mk-line nav,.mk-heroes,.mk-brief{display:flex;align-items:center}
 .mk-line{justify-content:space-between;background:#1a1b47;gap:.8em;border-bottom:.12em solid #52548d}
 .mk-line nav{align-self:stretch}
 .mk-line nav button{border-right:1px solid var(--edge);color:var(--ice);min-width:6.5em;padding:.7em;height:100%;border-bottom:.22em solid transparent;white-space:nowrap}
@@ -28,9 +28,7 @@
 .mk-heroes .here{color:var(--gold);background:#393052;border-color:var(--gold)}
 .mk-body{padding:0 1em 1em}
 .mk-brief{min-height:3em;gap:1.3em;color:var(--fade);font-size:.95em}
-.mk-brief b,.mk-games b{color:var(--gold)}
 .mk-brief span:first-of-type{color:#83f3a4}
-.mk-brief button{margin-left:auto;padding:.55em .7em;color:var(--ice);border:1px solid var(--edge)}
 .mk-floor{display:grid;grid-template-columns:1.82fr 1fr;gap:.85em}
 .mk-goods{display:flex;flex-direction:column;gap:.65em;min-width:0}
 .mk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}
@@ -52,16 +50,9 @@
 .mk-card.sold{opacity:.5}
 #mugen .mk-board .marked{border-color:var(--gold);box-shadow:inset 0 0 0 .1em #c17429,0 .17em #80353a}
 #mugen .mk-board button:focus-visible{outline:2px solid #f9fbff;outline-offset:1px}
-.mk-refill{gap:.6em}
-.mk-refill button{background:#20234c;border:.12em solid var(--edge);flex:1;height:2.72em;color:var(--gold)}
-.mk-refill canvas{width:4.6em}
-.mk-refill b{color:#fff}
 .mk-detail{display:flex;flex-direction:column;min-width:0;gap:.64em;padding:1em;background:linear-gradient(120deg,#212450,#141432);border:.12em solid #51548b;box-shadow:inset 0 .18em var(--hi)}
 .mk-kicker{color:var(--hi);font-size:.92em}
 .mk-board h3{display:flex;align-items:center;gap:.46em;color:#fff7dc;line-height:1.25;font-size:1.34em;font-weight:400}
-.mk-meter{display:inline-flex;gap:.2em}
-.mk-meter i{width:.69em;height:.42em;background:#474773;transform:skewX(-12deg)}
-.mk-meter .lit{background:var(--hi)}
 .mk-board p,.mk-detail small{line-height:1.46;color:var(--fade)}
 .mk-detail p{color:#edeaff}
 .mk-stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:.55em 0;background:#0e102f;gap:.21em}
@@ -70,16 +61,7 @@
 .mk-feedback{margin-top:auto;color:#7effbf;font-size:.9em}
 #mugen .mk-pay{min-height:2.75em;padding:.35em .65em;font-size:1.14em;background:linear-gradient(#fff07d 10%,#ffdc56 10% 50%,#ffc33d 50%);color:#211330;border:.12em solid #ffdd82;box-shadow:0 .17em #aa4729}
 #mugen .mk-pay:disabled{background:#32365b;color:var(--fade);border-color:#52577d;box-shadow:none;cursor:default}
-.mk-games article{background:var(--panel);padding:.75em;border:.12em solid var(--edge)}
-.mk-stats i{font-size:.72em;font-style:normal;margin-left:.1em}
-.mk-stats .plus{color:#8aff87}
-.mk-stats .minus{color:#ff898c}
 .mk-t4{--hi:#79ffcf;--gem:#16535a}
-.mk-games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.82em}
-.mk-games article{display:flex;flex-direction:column;align-items:center;gap:.82em;text-align:center;padding:1em;background:radial-gradient(ellipse at top,var(--gem),#131436 68%);border-top-color:var(--hi)}
-.mk-games canvas{width:10em;max-width:100%}
-.mk-games button{width:100%;margin-top:auto}
-.mk-games>p{grid-column:1/-1;text-align:center}
 .mk-draft{padding-top:1.2em}
 .mk-draft .mk-goods{justify-content:center}
 .mk-draft .mk-card{font-size:1.1em}
@@ -107,8 +89,6 @@
  .mk-heroes button{flex:1;min-width:0;padding:.14em;min-height:3.4em}
  .mk-heroes span{max-width:calc(100% - 3em)}
  .mk-brief{font-size:.86em;gap:.66em;min-height:3.7em}
- .mk-brief b{display:none}
- .mk-brief button{min-height:3em}
  .mk-body{padding:0 .65em .7em}
  .mk-floor{grid-template-columns:1fr;gap:.72em}
  .mk-grid{gap:.44em}
@@ -116,16 +96,11 @@
  .mk-card b{font-size:.96em}
  .mk-card canvas{height:3.4em}
  .mk-card em{font-size:.82em}
- .mk-refill button{min-height:3em;font-size:.95em}
- .mk-refill canvas{width:3.1em}
  .mk-detail{gap:.36em;padding:.76em}
  .mk-detail h3{font-size:1.16em}
  .mk-detail p{min-height:2.9em}
  .mk-detail small,.mk-detail .mk-feedback:empty{display:none}
  .mk-stats{padding:.32em 0}
- .mk-games{gap:.52em}
- .mk-games article{padding:.76em}
- .mk-games h3{font-size:1.15em}
  .mk-draft .mk-card{font-size:1em}
 }
 @media(max-height:510px) and (min-aspect-ratio:6/5){
@@ -146,10 +121,6 @@
  .mk-detail h3{font-size:1.12em}
  .mk-detail p{font-size:.95em}
  .mk-stats{padding:.32em 0}
- .mk-refill button{height:2.9em}
- .mk-games canvas{width:7em}
- .mk-games article{padding:.75em}
- .mk-games{gap:.6em}
 }
 
 @media(max-aspect-ratio:6/5) and (max-height:685px){
@@ -164,7 +135,6 @@
  .mk-heroes button,.mk-line nav button{min-height:3.34em}
  .mk-head small{letter-spacing:.06em}
  .mk-detail p{min-height:0}
- .mk-refill button{min-height:3.22em}
 }
 @media(min-aspect-ratio:6/5) and (max-width:670px){
  .mk-head canvas{right:4.4em}
@@ -180,32 +150,68 @@
 .mk-mystery .mk-line{background:#291951}
 .mk-mystery .mk-detail{background:linear-gradient(140deg,#34214d,#1b1339)}
 @media(min-aspect-ratio:6/5) and (min-height:511px){
- .mk-games article{gap:.6em;padding:.8em}
  .mk-arcade .mk-head{height:8.6em}
 }
 .mk-arcade .mk-board{border-color:#8b8af0;background:#0e1031}
-.mk-brief em{margin-left:auto;color:var(--gold);font-size:.93em}
-.mk-games article h3{color:var(--hi)}
-.mk-games>p{padding:.56em .32em;background:#22224b}
 .mk-board button:disabled{cursor:default}
 @media(max-aspect-ratio:6/5){
  .mk-head h2{font-size:1.48em}
  html[lang=en] .mk-head h2{font-size:1.26em}
  .mk-head b{padding:.15em .55em}
- .mk-games{grid-template-columns:1fr;gap:.65em}
- .mk-games article{
-  display:grid;grid-template-columns:5em 1fr minmax(5.6em,auto);grid-template-rows:auto auto;
-  text-align:left;align-items:center;gap:.23em .56em;background:radial-gradient(ellipse at left,var(--gem),#141639 84%);
-  padding:.9em .62em;
- }
- .mk-games article p{font-size:.92em;line-height:1.32}
- .mk-games article canvas{grid-area:1/1/3/2;width:5.65em}
- .mk-games article h3{font-size:1.11em}
- #mugen .mk-games article button{grid-area:1/3/3/4;font-size:.99em;min-height:3.4em;margin:0;padding:.2em .42em}
 }
-@media(max-height:510px) and (min-aspect-ratio:6/5){
- .mk-games article{padding:.36em .7em;gap:.52em}
- .mk-games article p{line-height:1.25}
- .mk-games>p{padding:.2em .5em;font-size:.92em}
- .mk-games article h3{font-size:1.14em}
+.mk-shell .mk-tabs{display:flex;gap:.23em;margin-bottom:.6em}
+.mk-tabs button,.mk-more{background:#191d43;color:#b9c8ec;border:.12em solid #484f81;min-height:2.6em;padding:.35em}
+.mk-tabs button{flex:1}
+.mk-tabs .here{color:#6cfaff;background:#21446a;border-color:#71dfe8}
+.mk-tabs [data-shop=tab-eternal]{color:#ffe28e;border-color:#dc944b}
+.mk-more{align-self:stretch;color:#a3f3ff}
+.mk-head>div{pointer-events:none}
+.mk-t4{--hi:#affec7;--gem:#1c705d}
+.mk-brief{justify-content:space-between;gap:.3em}
+.mk-detail .mk-feedback:empty{margin-top:auto}
+.mk-detail .mk-pay{margin-top:auto}
+#mugen .mk-card{height:7.7em;padding:.42em}
+.mk-card canvas{height:3.1em}
+.mk-card b{line-height:1.1}
+@media(max-aspect-ratio:6/5){
+ .mk-shell .mk-head{height:6.85em}
+ .mk-shell .mk-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3em}
+ .mk-tabs button{min-height:2.92em}
+ .mk-line nav button{min-height:2.85em}
+ .mk-brief{min-height:2.5em}
+ .mk-brief span{font-size:.95em}
+ #mugen .mk-card{height:7.24em}
+ .mk-card b{font-size:.91em}
+ .mk-card canvas{height:2.92em}
+ .mk-detail small{display:block;font-size:.87em}
+ .mk-detail p{min-height:0;font-size:.96em}
+ .mk-detail .mk-feedback:empty,.mk-detail small:empty{display:none}
+ .mk-detail .mk-pay{margin-top:.25em}
+}
+@media(min-aspect-ratio:6/5) and (max-height:520px){
+ .mk-shell .mk-head{height:4.75em}
+ .mk-tabs button{min-height:2.83em}
+ .mk-brief{min-height:2.3em}
+ #mugen .mk-card{height:6.8em;padding:.32em .4em}
+ .mk-card canvas{height:2.55em}
+ .mk-detail{gap:.35em}
+}
+@media(max-height:705px) and (max-aspect-ratio:6/5){
+ .mk-shell .mk-head{height:5.8em}
+ .mk-head h2{font-size:1.46em}
+ .mk-shell .mk-body{padding-bottom:.56em}
+ .mk-detail{padding:.64em;gap:.25em}
+ .mk-detail p{line-height:1.32}
+ .mk-detail h3{font-size:1.06em}
+ .mk-grid{gap:.38em}
+ #mugen .mk-card{height:6.84em;padding:.32em}
+ .mk-card canvas{height:2.5em}
+}
+@media(min-aspect-ratio:6/5) and (min-height:521px){
+ .mk-shell .mk-head{height:8em}
+}
+@media(min-aspect-ratio:6/5) and (max-height:380px){
+ .mk-shell .mk-head{height:4.28em}
+ .mk-shell .mk-brief{min-height:2em}
+ .mk-shell .mk-grid{gap:.4em}
 }

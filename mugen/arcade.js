@@ -266,9 +266,9 @@ class Arcade {
      const valid=lanes.filter(l=>l!==prev&&abs(l-prev)<=3);
      prev=valid[floor(r()*valid.length)];
      lanes.splice(prev,1);
-     const add=(l,good)=>this.items.push({x:48+l*60,y:200-(137+i*65)*2.14,good,row:i});
+     const add=(l,good)=>this.items.push({x:48+l*60,y:200-(94+i*49)*2.98,good,row:i});
      add(prev,true);
-     for(let n=0;n<(i>=4?2:1);n++)add(lanes.splice(floor(r()*lanes.length),1)[0],false);
+     for(let n=0;n<(i>=4?3:2);n++)add(lanes.splice(floor(r()*lanes.length),1)[0],false);
    }
    this.mode='intro';
    root.innerHTML=`<section class="arc-shell" aria-label="${pick('补给街机','Supply arcade')}">
@@ -319,14 +319,14 @@ class Arcade {
    const b=this.canvas.getBoundingClientRect();
    this.to=clamp((e.clientX-b.left)/b.width*W,20,W-20);
  }
- get stars(){return this.flight?min(3,floor(this.score/3)):this.score}
+ get stars(){return this.flight?Number(this.score>=5)+Number(this.score>=8)+Number(this.score>=11):this.score}
  get title(){return this.flight?pick('星轨捕手','Star Catcher'):pick('星纹翻牌','Star Pairs')}
  hud(){
-   const count=this.flight?this.score+' / 12':(6-this.turns)+' / 6';
+   const count=this.flight?this.score+' / 12':(4-this.turns)+' / 4';
    const label=pick('剩余','Moves');
-   const pct=this.flight?1-this.frame/900:1-this.turns/6;
+   const pct=this.flight?1-this.frame/660:1-this.turns/4;
    this.find('track').style.setProperty('--ar',max(0,pct)*100+'%');
-   const s=(this.flight?Math.ceil(max(0,900-this.frame)/60)+'s':label)+'　'+count;
+   const s=(this.flight?Math.ceil(max(0,660-this.frame)/60)+'s':label)+'　'+count;
    if(s!==this.stamp||this.previousStars!==this.stars){
      this.find('counter').textContent=s;
      if(this.previousStars!==this.stars){
@@ -335,7 +335,7 @@ class Arcade {
      this.stamp=s;
    }
    const notice=this.mode!=='play'?'':!this.flight?
-     this.frame<92?pick('记住位置！','Memorize!'):'':this.frame<47?pick('准备起飞','Ready'):'';
+     this.frame<50?pick('记住位置！','Memorize!'):'':this.frame<47?pick('准备起飞','Ready'):'';
    if(notice!==this.last){
      this.last=notice;this.find('notice').textContent=notice;
    }
@@ -348,13 +348,13 @@ class Arcade {
     this.stars?pick('挑战成功','Cleared!'):pick('挑战结束','Run over'):this.title;
    this.find('panel').querySelector('h2').textContent=title;
    const instruction=this.flight?
-      pick('触摸画面左右滑动，或用 A / D 驾驶。接住金卡，碰红雷会丢 1 张。','Drag on the field or use A / D. Catch gold cards. Red mines cost 1 card.'):
-      pick('记住牌面，再点两张相同的卡。6 次机会，每配成一对得 1 星。','Memorize the cards, then flip pairs. Six tries. Each match earns one star.');
-   const payout=this.flight?pick('15 秒内收集 3 / 6 / 9 张得 1 / 2 / 3 星。','15 seconds. Catch 3 / 6 / 9 for 1 / 2 / 3 stars.'):
+      pick('触摸画面左右滑动，或用 A / D 驾驶。接住金卡，碰红雷会丢 2 张。','Drag on the field or use A / D. Catch gold cards. Red mines cost 2 cards.'):
+      pick('记住牌面，再点两张相同的卡。4 次机会，每配成一对得 1 星。','Memorize the cards, then flip pairs. Four tries. Each match earns one star.');
+   const payout=this.flight?pick('11 秒内收集 5 / 8 / 11 张得 1 / 2 / 3 星。','11 seconds. Catch 5 / 8 / 11 for 1 / 2 / 3 stars.'):
       pick('点牌或按 1–6 翻牌。','Tap cards or press 1–6.');
-   const prize=pick('每星 +$80，三星另得 1 金币。至少一星选一张卡。','Pick a card from 1 star. $80 per star. +1 gold for 3 stars.');
+   const prize=pick('每星 +$200。通关选卡并得 1 金币，三星得 3 金币。','$200 per star. Clear for a card and 1 gold, or 3 gold for 3 stars.');
    this.find('how').textContent=exit?pick('放弃后无法领取本次奖励。','Leaving forfeits this reward.'):done?
-      this.stars?pick('获得 '+this.stars+' 星，奖励 $'+this.stars*80+'。选一张技能卡带回小队。',this.stars+' ★ · +$'+this.stars*80+'. Pick a skill for your squad.'):
+      this.stars?pick('获得 '+this.stars+' 星，奖励 $'+this.stars*200+'。选一张技能卡带回小队。',this.stars+' ★ · +$'+this.stars*200+'. Pick a skill for your squad.'):
         pick('未获得星星。本次没有技能卡。','No stars this round. No skill card earned.'):
       instruction;
    this.find('pay').textContent=exit||done?'':payout+(play?'':' '+prize);
@@ -428,7 +428,7 @@ class Arcade {
  }
  flip(i){
    const b=this.cards[i];
-   if(this.lock||this.frame<104||b.open)return;
+   if(this.lock||this.frame<62||b.open)return;
    this.cursor=i;b.open=true;sound.play('move');
    if(this.first===-1){this.first=i;return}
    this.second=i;this.turns++;this.lock=40;
@@ -440,7 +440,7 @@ class Arcade {
    }
  }
  pairs(){
-   if(this.frame===92){for(const b of this.cards)b.open=false;sound.play('reload')}
+   if(this.frame===50){for(const b of this.cards)b.open=false;sound.play('reload')}
    for(const b of this.cards)b.face=clamp(b.face+(b.open?.095:-.095),0,1);
    if(!this.lock)return;
    const a=this.cards[this.first],b=this.cards[this.second],match=a.value===b.value;
@@ -453,7 +453,7 @@ class Arcade {
    if(!this.lock){
      if(!match)a.open=b.open=false;
      this.first=-1;
-     if(this.score===3||this.turns>=6)this.show('done');
+     if(this.score===3||this.turns>=4)this.show('done');
    }
  }
  fly(){
@@ -463,17 +463,17 @@ class Arcade {
    this.x=clamp(this.x+this.vx,20,316);
    if(this.blink)this.blink--;
    for(const m of this.items){
-     m.y+=2.14;
+     m.y+=2.98;
      if(m.hit||m.row===this.caughtRow||abs(m.y-200)>19||abs(m.x-this.x)>20)continue;
      // Sliding straight to the next card can't trigger a second hit on the same row.
      m.hit=true;this.caughtRow=m.row;
      if(m.good){
        this.explode(m.x,m.y,gold);this.score++;sound.play('heal');
      }else{
-       this.explode(m.x,m.y,red);this.score=max(0,this.score-1);this.blink=16;sound.play('hit');
+       this.explode(m.x,m.y,red);this.score=max(0,this.score-2);this.blink=16;sound.play('hit');
      }
    }
-   if(this.frame===900)this.show('done');
+   if(this.frame===660)this.show('done');
  }
  step(){
    this.time++;
@@ -520,7 +520,7 @@ class Arcade {
        const face=demo?(i%2===0?i/2: -1):b.face>.5?b.value:-1;
        c.save();c.translate(x,y+(demo?round(2*sin(t*.046+i)):0));
        c.scale(this.reduce||demo?1:max(.05,abs(cos(PI*b.face))),1);
-       plaque(c,face,b.done,play&&this.cursor===i&&this.frame>=104,t);
+       plaque(c,face,b.done,play&&this.cursor===i&&this.frame>=62,t);
        c.restore();
      }
    }

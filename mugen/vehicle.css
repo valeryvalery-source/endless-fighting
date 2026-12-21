@@ -1,0 +1,66 @@
+.vh-screen{
+ --accent:#7df4ff;--hot:#207194;--dark:#0b1131;--face:#19234a;
+ position:absolute;inset:0;z-index:303;display:grid;place-items:center;
+ background:repeating-linear-gradient(0deg,#100f2c 0 3px,#0b0a25 3px 5px);
+ isolation:isolate;overflow:hidden;touch-action:none;user-select:none;
+ font:clamp(12px,min(1.88vw,3.36dvh),27px)/1.2 Pixel,"Microsoft YaHei",sans-serif;
+}
+.vh-road{--accent:#ffdf82;--hot:#983f48;--dark:#240f2c;--face:#461c3f}
+.vh-panel{position:relative;width:min(121dvh,calc(100vw - 8em - env(safe-area-inset-left) - env(safe-area-inset-right)));margin-right:6.55em;background:var(--dark);box-shadow:0 0 0 .14em var(--hot),0 0 0 .32em #05051f,0 0 6em #3b216c}
+.vh-panel canvas{width:100%;display:block;image-rendering:pixelated;touch-action:none}
+.vh-panel header,.vh-dash{
+ display:flex;align-items:center;gap:.55em;height:3em;position:relative;
+ padding-left:.68em;border-bottom:.13em solid var(--hot);color:#fff;
+}
+.vh-hull,.vh-mag{color:#77f7ff;flex:1;letter-spacing:.06em;white-space:nowrap}
+.vh-quota,.vh-level{color:var(--accent);letter-spacing:.05em}
+.vh-timer,.vh-score{flex:1;text-align:right}
+.vh-dash{height:2.24em;border-bottom:none;padding-right:.66em;border-top:.13em solid var(--hot)}
+.vh-panel footer{
+ position:absolute;display:grid;gap:.72em;width:5.76em;bottom:0;right:-6.55em;
+}
+#game .vh-screen button{
+ display:flex;align-items:center;justify-content:center;flex-flow:column;gap:.12em;
+ border:.12em solid #757db2;border-bottom-width:.23em;letter-spacing:.01em;
+ background:#242753;color:#fff;min-height:2.7em;min-width:3em;padding:.33em .6em;
+ font-size:1em;line-height:1.2;touch-action:none;
+}
+#game .vh-screen button:active,#game .vh-screen .active{filter:brightness(1.42)}
+#game .vh-panel header button{border:0;border-left:.12em solid var(--hot);height:100%;background:var(--face)}
+#game .vh-panel footer button{min-height:4em}
+#game .vh-panel footer small{font-size:.76em;color:#d5e6ff}
+#game .vh-panel [data-vh=fire]{border-color:var(--accent);background:var(--hot)}
+#game .vh-panel [data-vh=dash]{border-color:#76e9ff;background:linear-gradient(to right,#195b82 var(--cool),#151a34 var(--cool))}
+.vh-overlay{display:grid;place-items:center;position:absolute;inset:0;overflow:auto;background:#04072058}
+.vh-overlay section{
+ width:min(94%,24em);margin:auto;padding:1em 1.24em 1.22em;
+ position:relative;border-block:.28em solid var(--accent);
+ text-align:center;background:linear-gradient(135deg,var(--face) 2%,var(--dark) 87%);
+ box-shadow:0 0 0 .18em #05051d,0 .4em #05051d,inset 0 0 0 .11em var(--hot);
+}
+.vh-overlay section:before,.vh-overlay section:after{
+ content:"";position:absolute;width:26%;height:.28em;left:0;top:-.28em;
+ background:repeating-linear-gradient(-45deg,var(--hot) 0 .21em,var(--accent) .21em .48em);
+}
+.vh-overlay section:after{inset:auto 0 -.28em auto}
+.vh-overlay small{font-size:.86em;letter-spacing:.17em;color:var(--accent)}
+.vh-overlay h2{font-size:1.95em;letter-spacing:.04em;line-height:1.14;color:#fff5c4;font-weight:400;text-shadow:.04em .09em #a64345,.1em .14em #1d0c2f;margin:.17em 0 .34em}
+.vh-overlay h2:before,.vh-overlay h2:after{display:none}
+.vh-overlay strong{color:var(--accent);font-size:1.08em}
+.vh-overlay p{max-width:23em;line-height:1.35;font-size:.93em;margin:.8em auto;color:#fff}
+.vh-overlay section div{color:#beccfb;font-size:.93em}
+.vh-overlay nav{margin-top:1em;display:flex;justify-content:center;gap:1em}
+#game .vh-overlay [data-vh=go]{min-width:7em;background:#ffcf58;color:#281427;border-color:#fff1b8;border-bottom-color:#ec8842}
+@media (orientation:landscape) and (max-height:440px){
+ .vh-screen{font-size:clamp(11px,3.3dvh,14px)}
+}
+.vh-tall.vh-screen{font-size:clamp(12px,min(4.1vw,2.45dvh),27px)}
+.vh-tall .vh-panel{position:relative;width:min(97vw,61dvh);margin-right:0}
+.vh-tall .vh-panel footer{position:static;width:100%;grid-template-columns:1fr 1fr 1fr;gap:.48em;padding:.5em}
+.vh-tall .vh-panel header,.vh-tall .vh-dash{gap:.27em;font-size:.95em}
+.vh-tall .vh-hull{letter-spacing:0}
+@media (max-height:330px){
+ .vh-overlay section{padding:.6em 1em .8em}
+ .vh-overlay p{margin:.42em auto}
+ .vh-overlay nav{margin-top:.66em}
+}

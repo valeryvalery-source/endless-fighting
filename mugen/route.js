@@ -10,7 +10,7 @@ const places=[
 const tasks={
  sweep:['歼灭巡逻队','Clear the patrol'], relay:['登上高台，开启电闸','Reach the high switch'],
  hold:['守住信标','Capture the beacon'], rush:['截击增援','Repel the waves'],
- hunt:['猎杀精英','Hunt the elite'], cache:['开启补给箱','Open the cache'],
+ hunt:['猎杀精英','Hunt the elite'],
  boss:['击败首领','Defeat the boss']
 };
 const shifts=[
@@ -61,15 +61,15 @@ const layouts=[
 ];
 const base=[0,1,2,3,4,5,6,7];
 // Each district leads to an adjacent location with an appropriate vehicle.
-function make(level,index){
+function make(level,index,node){
  const rank=1+Math.floor((level-1)/10),major=level%10===0;
- const seed=(Math.imul(level,79997)+index*1087+119)>>>0,rand=random(seed);
+ const seed=(Math.imul(level,79997)+index*1087+119+(node?.seed||0))>>>0,rand=random(seed);
  const pick=a=>a[Math.floor(rand()*a.length)];
- const count=6+Number(level%2===0||level%5===0),boss=index===count-1;
+ const count=node?.count??(6+Number(level%2===0||level%5===0)),boss=index===count-1;
  const start=(level-1)*3+Math.floor((level-1)/8);
- const theme=base[(start+index)%8];
+ const theme=base[((node?.theme??start)+index)%8];
  const gate=boss?5:[level%2?1:0,3,0,2,4,4,5,2][theme];
- const order=['relay','rush','hold','hunt','cache'];
+ const order=['relay','rush','hold','hunt','sweep'];
  const task=boss?'boss':!index?'sweep':order[(index-1+(level-1)*2)%5];
  const width=boss?1040:task==='rush'?1152:task==='hold'?1240:level===1&&!index?1260:1320+Math.floor(rand()*7)*80;
  const platforms=[],objects=[],waves=[];
@@ -83,13 +83,12 @@ function make(level,index){
  }
  const atop=(p,kind)=>put(kind,p.x+p.w/2,p.y);
  const high=platforms.filter(p=>p.y<195);
- if(task==='relay'||task==='cache'){
+ if(task==='relay'){
    const target=high.pop();
-   atop(target,task==='relay'?'switch':'chest').key=true;
+   atop(target,'switch').key=true;
  }
  if(task==='hold')put('beacon',width/2);
- if(high.length)atop(high[0],task==='cache'?'coin':'chest');
- if(high.length>1)atop(high[1],'coin');
+ if(high.length)atop(high[0],'coin');
  const low=platforms.filter(p=>p.y>=195);
  atop(low[0],boss?'med':pick(['cell','cell','med']));
  if(boss)atop(low[1],'cell');
@@ -127,7 +126,9 @@ function make(level,index){
    waves.push(group);
  }
  const shift=rank<2?0:1+((level*7+index+rank)%4);
- return {level,index,count,seed,rank,major,shift,width,theme,task,boss,gate,platforms,objects,waves,exit:width-76};
+ return {level,index,count,seed,rank,major,shift,width,theme,task,boss,gate,platforms,objects,waves,exit:width-76,
+   rival:boss&&node?.boss||null,scene:node?.scenes?.[index]||'fight'};
+
 }
 window.MugenRoute={make,random,places,tasks,traits,deal,shifts};
 })();

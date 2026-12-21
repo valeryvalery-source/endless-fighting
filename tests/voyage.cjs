@@ -26,6 +26,33 @@ function size(v,w,h){
  v.resetPosition=true;
  v.resize();
 }
+const account=create();
+assert.equal(account.started,false);
+assert.deepEqual(account.crew,[]);
+assert.equal(account.limit,-1);
+for(let i=0;i<5;i++)assert.equal(account.setCourse(i),false);
+const starter=account.startFaction(2);
+assert.ok(starter&&starter.id!=='x');
+assert.equal(account.crew[0],starter.id);
+assert.equal(account.setCourse(2),true);
+assert.equal(account.adjacentCourse(1),2);
+assert.equal(account.setCourse(4),false);
+assert.equal(account.routeIndex,2);
+account.earn(300000);
+account.buyRandom(4);
+assert.equal(account.adjacentCourse(1),4);
+assert.equal(account.adjacentCourse(-1),4);
+account.toggleFree();
+assert.equal(account.setCourse(1),true);
+assert.equal(account.limit,6);
+account.target=6;
+assert.equal(account.finish(),false);
+account.toggleFree();
+assert.equal(account.lit(account.routeIndex),true);
+assert.equal(account.lit(1),false);
+assert.equal(account.limit,0);
+assert.equal(account.target,0);
+for(const i of [0,1,3])assert.equal(account.buyRandom(i).index,i);
 const flight=create(),visited=new Set();
 assert.equal(flight.routes.length,5);
 const firstShips=v=>v.routes.slice(0,2).map(({name,ship})=>[name,ship]);
@@ -39,11 +66,13 @@ assert.deepEqual(routesEN.map(r=>r.members),flight.routes.map(r=>r.members));
 I18n.toggle();
 assert.deepEqual(firstShips(create()),firstShips(flight));
 for(let r=0;r<5;r++){
- flight.setCourse(r);
+ assert.equal(flight.setCourse(r),true);
+ assert.equal(flight.routeIndex,r);
  assert.equal(flight.target,0);
  const {stops,chapters}=flight.route;
  const crew=flight.crew;
- assert.ok(crew.every(k=>flight.hero(k)));
+ assert.equal(crew.length,1);
+ assert.ok(crew.every(k=>flight.hero(k)&&k!=='x'));
  assert.equal(stops.length,7);
  assert.equal(chapters.length,7);
  for(let i=0;i<7;i++){
@@ -69,15 +98,24 @@ for(let r=0;r<5;r++){
    assert.ok(flight.inRange&&!flight.auto);
    assert.ok(flight.bonus,'missed crystal on cruise');
   }
-  flight.finish();
-  assert.equal(create().save.wins,i+1);
+  const boss=i===3||i===6,packs=flight.packs;
+  assert.equal(flight.isBoss(),boss);
+  assert.equal(flight.bossLabel(i).includes('首胜卡包'),boss);
+  assert.equal(flight.finish(),boss);
+  assert.equal(flight.finish(),false);
+  assert.equal(flight.bossLabel(i).includes('已领卡包'),boss);
+  const saved=create();
+  assert.equal(saved.save.wins,i+1);
+  assert.equal(saved.packs,packs+Number(boss));
   flight.advance();
  }
 }
 assert.equal(visited.size,12);
+assert.equal(flight.packs,10);
+assert.ok(create().xReady);
 assert.equal(records.size,1);
 records.set('voyage','{"route":99,"records":[{"wins":-1,"crew":["x","x","unknown"]}]}');
-assert.deepEqual(create().save,{wins:0,crew:['pan'],owned:['pan']});
+assert.deepEqual(create().save,{wins:0,crew:[],owned:[]});
 records.set('voyage','{');
 assert.equal(create().routeIndex,0);
 console.log('Ship names, flight, drag, recharge, chapter gates and campaign saves passed');

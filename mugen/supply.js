@@ -1,5 +1,5 @@
-// One kit per hero, one wallet per run. Only the weapon type and card levels
-// are persistent. Combat procs are stamped on contact volumes at launch.
+// One two-slot loadout per fighter, one wallet per run. Attack effects
+// are stamped on contact volumes at launch, before a possible weapon swap.
 (() => {
 'use strict';
 const pick=(a,b)=>window.I18n?.en?b:a;
@@ -8,20 +8,20 @@ const models={tb7:['TB-7 手枪','TB-7 pistol'],nova:['新星霰弹枪','Nova sh
 const entries=[
  // ID, channel, credit cost, tier, cap, name, cumulative effect at level n
  ['nova','main',105,3,1,'新星霰弹枪','Nova shotgun',()=>['近距五弹齐发，共用 1 发。','Five pellets for one round.']],
- ['rail','main',120,3,1,'线圈步枪','Coil rifle',()=>['长射程，弹道穿透整排敌人。','Long shots pierce the whole line.']],
+ ['rail','main',120,3,1,'线圈步枪','Coil rifle',()=>['持续扫射，按 R 替换烧毁的线圈。','Hold to sweep. R replaces burnt coils.']],
  ['command','main',112,3,1,'指令手枪','Command pistol',()=>['山姆波尔的双点射，每次点燃 1 秒。','Samplè’s two-shot burst ignites for 1s.']],
  ['court','main',110,3,1,'王庭突击步枪','Royal rifle',()=>['里奥的速射步枪。重击可强力击退。','Leo’s rapid rifle. Heavy fire knocks back.']],
- ['gun','main',55,1,3,'增压枪管','Overbore',n=>['主武器伤害 +'+n*14+'%','Main damage +'+n*14+'%']],
- ['expand','main',42,1,3,'双排弹匣','Long magazine',n=>['弹量上限 +'+n*8+'，补 8 发。','Capacity +'+n*8+'. Load 8 rounds.']],
- ['burn','main',70,2,3,'曳光弹','Tracer',n=>['主枪点燃 '+n+' 秒，副武器可引爆。','Ignite for '+n+'s. Signature hits detonate.']],
- ['pierce','main',75,2,3,'穿甲芯','Penetrator',n=>['主枪贯穿，命中护盾时伤害 +'+n*30+'%。','Pierce targets. +'+n*30+'% vs shields.']],
- ['blade','side',55,1,3,'武器专精','Mastery',n=>['副武器轻重击伤害 +'+n*18+'%','Signature damage +'+n*18+'%']],
- ['ice','side',68,2,3,'零度重击','Cold snap',n=>['副武器重击冰冻 '+(.4*n).toFixed(1)+' 秒。','Signature heavy freezes for '+(.4*n).toFixed(1)+'s.']],
- ['chain','side',82,3,3,'电弧跳跃','Arc link',n=>['副武器命中弹射 '+n*6+' 伤害，间隔 0.6 秒。','Chain '+n*6+' damage every 0.6s.']],
- ['blood','side',70,2,3,'虹吸','Siphon',n=>['副武器击杀回复 '+n*3+' 点生命。','Heal '+n*3+' on signature kills.']],
- ['panCut','side',88,3,3,'潘 · 方刃','Pan · Slash',n=>['主枪命中后，下一次副武器命中追加 '+n*13+' 点范围斩。','Hit with your gun, then your signature for a '+n*13+' DMG slash.']],
- ['jessieBolt','side',82,2,3,'杰西卡 · 雷箭','Jess · Bolt',n=>['副武器每命中 3 招，发射贯穿雷箭，造成 '+n*14+' 伤害。','Every third signature hit fires a piercing bolt for '+n*14+'.']],
- ['yangRapier','side',94,3,3,'羊 · 三剑','Yang · Rain',n=>['副武器重击命中落下 3 把刺剑，每把 '+n*4+' 伤害。','Signature heavy calls down 3 rapiers, '+n*4+' DMG each.']],
+ ['gun','main',55,1,3,'增压枪管','Overbore',n=>['枪械伤害 +'+n*14+'%','Gun damage +'+n*14+'%']],
+ ['expand','main',42,1,3,'双排弹匣','Long magazine',n=>['装填时间缩短 '+n*12+'%，加 8 发备弹。','Reload '+n*12+'% faster. +8 spare rounds.']],
+ ['burn','main',70,2,3,'曳光弹','Tracer',n=>['枪械点燃 '+n+' 秒，专属武器可引爆。','Ignite for '+n+'s. Signature hits detonate.']],
+ ['pierce','main',75,2,3,'穿甲芯','Penetrator',n=>['枪械贯穿，命中护盾时伤害 +'+n*30+'%。','Pierce targets. +'+n*30+'% vs shields.']],
+ ['blade','side',55,1,3,'武器专精','Mastery',n=>['专属武器轻重击伤害 +'+n*18+'%','Signature damage +'+n*18+'%']],
+ ['ice','side',68,2,3,'零度重击','Cold snap',n=>['专属武器重击冰冻 '+(.4*n).toFixed(1)+' 秒。','Signature heavy freezes for '+(.4*n).toFixed(1)+'s.']],
+ ['chain','side',82,3,3,'电弧跳跃','Arc link',n=>['专属武器命中弹射 '+n*6+' 伤害，间隔 0.6 秒。','Chain '+n*6+' damage every 0.6s.']],
+ ['blood','side',70,2,3,'虹吸','Siphon',n=>['专属武器击杀回复 '+n*3+' 点生命。','Heal '+n*3+' on signature kills.']],
+ ['panCut','side',88,3,3,'潘 · 方刃','Pan · Slash',n=>['枪械命中后，下一次专属武器命中追加 '+n*13+' 点范围斩。','Hit with your gun, then your signature for a '+n*13+' DMG slash.']],
+ ['jessieBolt','side',82,2,3,'杰西卡 · 雷箭','Jess · Bolt',n=>['专属武器每命中 3 招，发射贯穿雷箭，造成 '+n*14+' 伤害。','Every third signature hit fires a piercing bolt for '+n*14+'.']],
+ ['yangRapier','side',94,3,3,'羊 · 三剑','Yang · Rain',n=>['专属武器重击命中落下 3 把刺剑，每把 '+n*4+' 伤害。','Signature heavy calls down 3 rapiers, '+n*4+' DMG each.']],
  ['skill','skill',60,1,3,'技能强化','L boost',n=>['L 技能伤害 +'+n*20+'%','L damage +'+n*20+'%']],
  ['focus','skill',60,2,3,'加速回路','Quick loop',n=>['L 冷却 −'+n*12+'%','L cooldown −'+n*12+'%']],
  ['echo','skill',90,3,3,'脉冲回响','Aftershock',n=>['L 首次命中追加 '+n*12+' 点范围伤害。','First L hit deals '+n*12+' area damage.']],
@@ -30,7 +30,7 @@ const entries=[
  ['shock','tech',68,2,3,'闪步震波','Dash burst',n=>['闪避时对周围造成 '+n*8+' 伤害。','Dodge deals '+n*8+' area damage.']],
  ['shield','tech',72,2,3,'反应装甲','Reactive plate',n=>['每区首次受击减免 '+n*30+'% 伤害。','First hit each room deals '+n*30+'% less.']],
  ['luck','tech',46,1,3,'赏金猎人','Bounty',n=>['该角色击杀额外获得 '+n*2+' 现金。','Earn $'+n*2+' extra per kill.']],
- ['ammo','item',20,1,0,'弹药包','Ammo pack',()=>['立即装填 15 发。','Load 15 rounds.']],
+ ['ammo','item',20,1,0,'弹药包','Ammo pack',()=>['增加 15 发备弹。','Add 15 spare rounds.']],
  ['med','item',34,1,0,'急救针','Med shot',()=>['立即回复 36 点生命。','Restore 36 HP.']]
 ];
 const cards=Object.fromEntries(entries.map(([id,type,cost,tier,max,zh,en,effect])=>[id,{id,type,cost,tier,max,zh,en,effect}]));
@@ -39,10 +39,10 @@ const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number.isFinite(v)?Math.floor
 const amount=(set,k)=>set[k]||0;
 const round=n=>Math.round(n*100)/100;
 const classes={
- blade:['tb7','fire','#ff8969','剑士','Swordsman','战术刀伤害 +25%','Knife damage +25%'],
+ blade:['tb7','fire','#ff8969','剑士','Swordsman','激光短刀伤害 +25%','Laser knife damage +25%'],
  fist:['nova','void','#ffcf60','拳斗家','Brawler','冲刺闪避冷却 −20%','Dodge cooldown −20%'],
- gun:['court','volt','#5cecff','枪炮手','Gunner','射速加快 · 弹仓 +10','Faster fire · +10 capacity'],
- bow:['rail','toxin','#a4ef7d','弓箭手','Archer','捡到弹药时额外补 4 发','Loot +4 rounds per pickup'],
+ gun:['court','volt','#5cecff','枪炮手','Gunner','射速加快 · 备弹 24 发','Faster fire · 24 spare rounds'],
+ bow:['rail','toxin','#a4ef7d','弓箭手','Archer','初始 9 支箭 · 每次 L 耗一支','9 arrows · L uses one'],
  orbit:['command','ice','#dd9eff','异能者','Psion','技能冷却 −15%','Skill cooldown −15%']
 };
 const elements={
@@ -52,29 +52,108 @@ const elements={
  toxin:['#a5fb67','剧毒','Venom','每 3 招施毒 4 秒，全队对目标伤害 +25%。','Every third hit exposes the target for 4s (+25% damage).'],
  void:['#ca90ff','虚空','Void','每 3 招吸取 4 点生命并拉近目标。','Every third hit pulls the target and drains 4 HP.']
 };
-const current=h=>h.primary?h.model:h.knife?'knife':'side';
-const usesAmmo=(h,id=current(h))=>id==='side'?h.system==='gun':!!models[id];
-function wield(h,id){
- if(!['knife','side'].includes(id)&&!models[id])return false;
- if(!h.ammo&&usesAmmo(h,id))return false;
- h.primary=!!models[id];h.knife=id==='knife';
- if(h.primary)h.model=id;
- h.swapPending=false;
+// A hero owns a magazine for each firearm, shared loose rounds, spare
+// coils and a separate quiver. Empty holsters are never selected.
+const sizes={tb7:8,nova:2,rail:100,command:6,court:12};
+const second=id=>({pan:'tb7',sample:'ruler',fei:'nova'})[id]||'knife';
+const nativeGun=h=>h.system==='gun'?'side':h.id==='fei'?'nova':h.id==='pan'?'tb7':null;
+const capacity=(h,id)=>id==='side'?(h.system==='gun'?h.s.mag:0):
+ id==='nova'&&h.id==='fei'?9:sizes[id]||0;
+const names={knife:['激光短刀','Laser knife'],ruler:['长钢尺','Steel ruler'],...models};
+const current=h=>h.primary?h.model:h.rulerMode?'ruler':h.knife?'knife':'side';
+const usesAmmo=(h,id=current(h))=>capacity(h,id)>0;
+function weaponName(h,id){
+ if(id==='side'){
+   if(h.system==='orbit')return pick('核心','Core');
+   if(h.system==='fist')return pick('手套','Gloves');
+   if(h.id==='sample')return pick(...models.command);
+   if(h.id==='fei')return pick('登船钩','Boarding hook');
+   const cast=window.I18n?.cast||window.endlessCast;
+   return cast?.find(a=>a.id===h.id)?.weapon||h.id;
+ }
+ return names[id]?pick(...names[id]):id;
+}
+function armory(h,owned,save,held){
+ const mags={};
+ for(const id of owned){
+   const cap=capacity(h,id);
+   if(cap)mags[id]=clamp(save?.mags?.[id]??cap,0,cap);
+ }
+ const supplied=!!Object.keys(mags).length;
+ return {mags,held,
+   rounds:clamp(save?.rounds??(supplied?(h.system==='gun'?24:12):0),0,999),
+   coils:clamp(save?.coils??0,0,99),
+   arrows:clamp(save?.arrows??(h.system==='bow'?9:0),0,99)};
+}
+function read(h,id=current(h)){
+ const a=h.armory;
+ const gun=usesAmmo(h,id),coil=id==='rail',active=id===current(h);
+ // When wielding a blade, keep the next consumable skill supply visible.
+ const src=gun?id:nativeGun(h);
+ const arrows=a?.arrows||0,arrow=h.system==='bow'&&!gun;
+ const max=arrow?Math.max(9,arrows):capacity(h,src),ammo=arrow?arrows:a?.mags[src]||0;
+ const reserve=coil?a?.coils||0:src?a?.rounds||0:0;
+ const loading=!!(h.reload&&(h.reloadID===id||active));
+ const progress=loading?1-h.reload/h.reloadLength:0;
+ const label=coil?ammo+'% ×'+reserve:arrow?'↗'+arrows:
+   src?ammo+'/'+max+' +'+reserve:'∞';
+ return {name:weaponName(h,id),slot:(h.slots||[]).indexOf(id)+1,gun,coil,
+   ammo,max,reserve,arrows,progress,loading,label};
+}
+function sync(h){
+ const a=h.armory,id=current(h);
+ const src=usesAmmo(h,id)?id:nativeGun(h);
+ h.ammo=src?(a.mags[src]||0):h.system==='bow'?a.arrows:0;
+ h.maxAmmo=src?capacity(h,src):h.system==='bow'?Math.max(9,a.arrows):0;
+}
+function canReload(h,id=current(h)){
+ const a=h.armory;
+ return !!a&&(id==='rail'?!a.mags.rail&&a.coils>0:
+   a.rounds>0&&a.mags[id]<capacity(h,id));
+}
+const usable=(h,id=current(h))=>id!=='empty'&&(!usesAmmo(h,id)||!!h.armory?.mags[id]||canReload(h,id));
+function refill(h,id,limit=Infinity){
+ if(!canReload(h,id))return false;
+ const a=h.armory;
+ if(id==='rail'){a.mags.rail=capacity(h,id);a.coils--}
+ else{
+   const count=Math.min(limit,a.rounds,capacity(h,id)-a.mags[id]);
+   a.mags[id]+=count;a.rounds-=count;
+ }
+ sync(h);
  return true;
 }
-function next(h,cpu=false){
- if(cpu){
-   if(!h.ammo)return wield(h,usesAmmo(h,'side')?'knife':'side');
-   return wield(h,h.primary?'side':h.model);
- }
- const order=h.slots||[h.model,'side','knife'],pos=order.indexOf(current(h));
- for(let n=1;n<order.length;n++){
-   const id=order[(Math.max(pos,0)+n)%order.length];
-   if(wield(h,models[id]?h.model:id))return true;
- }
- return false;
+function relay(h,amount){
+ const id=[current(h),...h.slots,nativeGun(h)].find(k=>k!=='rail'&&canReload(h,k));
+ return !!id&&refill(h,id,amount);
 }
-window.MugenGear={current,usesAmmo,next,classes,elements};
+function wield(h,id){
+ if(id==='empty'||!h.slots.includes(id))return false;
+ h.armory.held=id;
+ h.primary=!!models[id];h.rulerMode=id==='ruler';h.knife=id==='knife'||h.rulerMode;
+ if(h.primary)h.model=id;
+ if(h.reload)h.busy=false;
+ h.swapPending=false;h.reload=0;h.reloadPending=false;
+ sync(h);return true;
+}
+function nextId(h,cpu=false){
+ const start=h.slots.indexOf(current(h));
+ for(let d=1;d<h.slots.length;d++){
+   const id=h.slots[(start+d)%h.slots.length];
+   if(id!=='empty'&&(!cpu||usable(h,id)))return id;
+ }
+}
+function next(h,cpu=false){
+ const id=nextId(h,cpu);
+ return !!id&&wield(h,id);
+}
+function standard(h){
+ const holster=second(h.id);
+ h.slots=['side',holster,'empty'];h.armory=armory(h,h.slots,null,'side');
+ wield(h,'side');
+ return h;
+}
+window.MugenGear={current,usesAmmo,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
 for(const [id,[color,zh,en,desc,english]] of Object.entries(elements)){
  const k='core-'+id;
  cards[k]={id:k,core:id,type:'element',cost:2,tier:3,max:1,zh:zh+'核心',en:en+' core',effect:()=>[desc,english]};
@@ -83,22 +162,29 @@ function buildKit(id,saved){
  const book={};
  for(const k of Object.keys(cards))if(saved?.book?.[k]&&cards[k].max)
    book[k]=clamp(saved.book[k],0,cards[k].max);
- // Profiles come from the same roster that defines the combat moves.
- const system=MugenSquad.make(id).system,[start,core]=classes[system];
- const owned=[...new Set([start,start==='tb7'?'command':'tb7',...Object.keys(models).filter(k=>book[k])])];
- const model=owned.includes(saved?.model)?saved.model:start;
- const slots=saved?.slots?.length===3&&[model,'side','knife'].every(s=>saved.slots.includes(s))
-   ?saved.slots.slice():[model,'side','knife'];
+ const h=MugenSquad.make(id),system=h.system,[start,core]=classes[system];
+ // Restore purchases from the older three-slot backpack, where the first
+ // two firearms came with the class and were not recorded in its book.
+ const legacy=saved&&!saved.armory;
+ const owned=new Set(['side','knife',second(id)]);
+ if(Array.isArray(saved?.owned))for(const m of saved.owned)if(models[m])owned.add(m);
+ if(legacy)for(const m of [start,start==='tb7'?'command':'tb7',saved.model])
+   if(models[m])owned.add(m);
+ for(const k of Object.keys(models))
+   if(book[k]||saved?.owned?.includes(k))owned.add(k);
+ const model=models[saved?.model]?saved.model:models[second(id)]?second(id):start;
+ const old=Array.isArray(saved?.slots)?saved.slots:[];
+ const fitted=old.filter(k=>owned.has(k));
+ const valid=!legacy&&[2,3].includes(old.length)&&fitted.length>=2&&
+   new Set(fitted).size===fitted.length&&old.every(k=>owned.has(k)||k==='empty');
+ const slots=valid?old.slice():['side',legacy&&owned.has(model)?model:second(id)];
+ if(slots.length===2)slots.push('empty');
+ const held=slots.includes(saved?.armory?.held)&&saved.armory.held!=='empty'?saved.armory.held:slots.find(k=>k!=='empty');
  const element=elements[saved?.element]&&book['core-'+saved.element]?saved.element:core;
- return {system,book,model,slots,element};
+ return {system,book,model,slots,element,owned:[...owned],armory:armory(h,owned,saved?.armory,held)};
 }
 function owns(kit,k){
- const [start,core]=classes[kit.system];
- return !!kit.book[k]||[start,'core-'+core,start==='tb7'?'command':'tb7'].includes(k);
-}
-function selectGun(kit,id){
- kit.slots[kit.slots.indexOf(kit.model)]=id;
- kit.model=id;
+ return !!kit.book[k]||kit.owned.includes(k)||k==='core-'+classes[kit.system][1];
 }
 class Depot {
  constructor(g,data={}){
@@ -119,18 +205,16 @@ class Depot {
  snapshot(){
    return {cash:this.cash,coins:this.coins,shop:this.shop,receipt:this.receipt,ticket:this.ticket,
     stock:this.stock.map(row=>row.map(o=>({...o}))),
-    kits:this.kits.map(k=>({model:k.model,slots:k.slots.slice(),element:k.element,book:{...k.book}})),
+    kits:this.kits.map(k=>({model:k.model,slots:k.slots.slice(),element:k.element,book:{...k.book},
+      owned:k.owned.slice(),armory:{...k.armory,mags:{...k.armory.mags}}})),
     seed:this.seed,visit:this.visit,used:[...this.used],gift:this.gift,paid:[...this.paid]};
  }
  bind(h,i){
    const kit=this.kits[i];
-   h.kit=i;h.book=kit.book;h.model=kit.model;
+   h.kit=i;h.book=kit.book;h.model=kit.model;h.armory=kit.armory;
    h.slots=kit.slots;h.element=kit.element;
    h.elementColor=elements[kit.element][0];h.elementName=pick(...elements[kit.element].slice(1,3));
-   h.maxAmmo=(h.system==='gun'?40:30)+8*(h.book.expand||0);
-   h.ammo=clamp(h.ammo??18,0,h.maxAmmo);
-   h.primary=!!(h.ammo&&h.primary!==false);
-   h.knife=!h.primary&&(!!h.knife||!h.ammo&&usesAmmo(h,'side'));
+   wield(h,kit.armory.held);
    h.cdMax=Math.round(MugenSquad.stats(h.id).cool*(h.system==='orbit'?.85:1)*(1-.12*(h.book.focus||0)));
    h.cd=Math.min(h.cd,h.cdMax);
    return h;
@@ -144,7 +228,7 @@ class Depot {
    const level=Math.min(n+1,c.max);
    const currency=this.shop==='mystery'&&c.type!=='item'?'coins':'cash';
    const price=currency==='coins'?(c.tier===3?2:1):c.cost+(c.max?n*(c.tier*6+6):0);
-   const capped=c.max?(n>=c.max||c.max===1&&owns(this.kits[i],k)):k==='ammo'?h.ammo>=h.maxAmmo:!h.hp||h.hp>=h.maxHp;
+   const capped=c.max?(n>=c.max||c.max===1&&owns(this.kits[i],k)):k==='ammo'?h.armory.rounds>984:!h.hp||h.hp>=h.maxHp;
    const show=rank=>pick(...c.effect(rank));
    return {...c,name:pick(c.zh,c.en),level,current:n,currency,price,capped:!!capped,description:show(level),now:n?show(n):''};
  }
@@ -203,62 +287,82 @@ class Depot {
    if(c.capped||this[c.currency]<c.price)return false;
    this[c.currency]-=c.price;this.install(i,id);return true;
  }
+ // The caller owns pricing and settlement. A gun brings its first loaded
+ // magazine; spare rounds, replacement coils and arrows are separate goods.
+ give(i,id,n=1){
+   const kit=this.kits[i],h=this.g.heroes[i];
+   if(!kit||!h||!Number.isInteger(n)||n<=0)return false;
+   const a=kit.armory;
+   if(models[id]){
+     if(kit.owned.includes(id))return false;
+     kit.owned.push(id);a.mags[id]=capacity(h,id);
+   }else{
+     const key={ammo:'rounds',coil:'coils',arrow:'arrows'}[id];
+     if(!key||a[key]+n>(key==='rounds'?999:99))return false;
+     a[key]+=n;
+   }
+   sync(h);return true;
+ }
  install(i,k){
    const g=this.g,h=g.heroes[i],book=h.book;
    if(cards[k].max)book[k]=(book[k]||0)+1;
-   if(models[k])selectGun(this.kits[i],k);
-   if(cards[k].core)this.kits[i].element=cards[k].core;
-   this.bind(h,i);
-   const rounds=k==='ammo'?15:k==='expand'?8:models[k]?12:0;
-   // Apply supplies to the live fighter and to the entrance save separately.
-   for(const target of [h,g.entry.party[i]]){
-     if(rounds)target.ammo=Math.min(h.maxAmmo,target.ammo+rounds);
-     if(k==='med'&&target.hp>0)target.hp=Math.min(h.maxHp,target.hp+36);
-     if(models[k]){target.primary=true;target.knife=false}
+   if(models[k]){
+     this.give(i,k);
+     const slots=this.kits[i].slots,empty=slots.indexOf('empty');
+     if(!slots.includes(k))this.move(i,k,empty<0?1:empty,false);
+     wield(h,k);
    }
+   if(cards[k].core)this.kits[i].element=cards[k].core;
+   if(k==='ammo'||k==='expand')this.give(i,'ammo',k==='ammo'?15:8);
+   this.bind(h,i);
+   if(k==='med')for(const target of [h,g.entry.party[i]])
+     if(target.hp>0)target.hp=Math.min(h.maxHp,target.hp+36);
    g.bankKit();
  }
  pack(i){
    const h=this.g.heroes[i],kit=this.kits[i];
    const [,,color,zh,en,perk,perkEn]=classes[h.system];
    return {role:pick(zh,en),perk:pick(perk,perkEn),color,current:current(h),slots:kit.slots.slice(),
-     reserve:Object.keys(models).filter(k=>k!==kit.model&&owns(kit,k)),element:kit.element,
+     reserve:kit.owned.filter(k=>!kit.slots.includes(k)),element:kit.element,
      elements:Object.entries(elements).map(([id,[color,z,e,desc,other]])=>
        ({id,name:pick(z,e),description:pick(desc,other),color,owned:owns(kit,'core-'+id)}))};
  }
  weapon(i,id){
-   const h=this.g.heroes[i],hero=window.I18n?.cast?.find(a=>a.id===h.id);
-   if(id==='knife'){
-     const s=MugenSquad.knife,scale=(1+this.g.perks[0]*.15)*(h.system==='blade'?1.25:1);
-     return {...s,light:Math.round(s.light*scale),heavy:Math.round(s.heavy*scale),rate:round(60/s.interval),
-       name:pick('战术短刀','Combat knife'),description:pick('贴身快斩，无需弹药。','Fast close cuts. No ammo required.')};
+   const h=this.g.heroes[i],name=weaponName(h,id);
+   if(id==='knife'||id==='ruler'){
+     const ruler=id==='ruler',s=ruler?MugenSquad.ruler:MugenSquad.knife;
+     const scale=(1+this.g.perks[0]*.15)*(!ruler&&h.system==='blade'?1.25:1);
+     return {...s,light:Math.round(s.light*scale),heavy:Math.round(s.heavy*scale),rate:round(60/s.interval),name,
+       description:ruler?pick('挥动钢尺横扫前方，蓄力劈砍可击退。','Sweep the steel ruler. Charge for knockback.'):
+       pick('激光近斩，蓄力时延长光刃。','Quick laser cuts. Charge to extend the blade.')};
    }
-   if(id==='side')return {...this.stats(i,false),name:hero?.weapon||h.id,
-     description:usesAmmo(h,id)?
-       pick('与主枪共用弹药，弹尽自动切刀。','Shares main ammo. Switches to knife when empty.'):
+   if(id==='side')return {...this.stats(i,false),name,
+     description:usesAmmo(h,id)?pick('独立弹匣，按 R 装填备弹。','Separate magazine. Press R to reload.'):
+       h.system==='bow'?pick('L 每次消耗一支箭。','L consumes one arrow.'):
        pick('英雄专属，保留原有招式。','Your hero’s signature attacks.')};
-   return {...this.stats(i,true,id),name:pick(...models[id]),
-     description:cards[id]?pick(...cards[id].effect(1)):pick('可靠的制式手枪。','Reliable service pistol.')};
+   return {...this.stats(i,true,id),name,
+     description:id==='rail'?pick('按住轻击扫射。线圈损坏时按 R 安装备用线圈。','Hold light to sweep. Press R to replace a burnt coil.'):
+       cards[id]?pick(...cards[id].effect(1)):pick('可靠的制式手枪。','Reliable service pistol.')};
  }
- move(i,id,to){
-   const kit=this.kits[i];
-   if(!kit||![0,1,2].includes(to))return false;
-   let from=kit.slots.indexOf(id);
-   if(from===-1){
-     if(!models[id]||!owns(kit,id))return false;
-     from=kit.slots.indexOf(kit.model);selectGun(kit,id);
-     this.g.heroes[i].model=id;
-   }
-   [kit.slots[from],kit.slots[to]]=[kit.slots[to],kit.slots[from]];
-   this.g.bankKit();return true;
+ move(i,id,to,save=true){
+   const kit=this.kits[i],h=this.g.heroes[i];
+   if(!kit||![0,1,2].includes(to)||!kit.owned.includes(id))return false;
+   const from=kit.slots.indexOf(id),old=kit.slots[to];
+   if(old===id)return false;
+   if(from!==-1)kit.slots[from]=old;
+   kit.slots[to]=id;
+   if(from===-1&&current(h)===old)wield(h,id);
+   if(save)this.g.bankKit();
+   return true;
  }
  draw(i,id){
    const kit=this.kits[i],h=this.g.heroes[i];
-   if(!kit||!kit.slots.includes(id)&&!(models[id]&&owns(kit,id)))return false;
+   if(!kit||!kit.owned.includes(id))return false;
+   if(!kit.slots.includes(id)){
+     const empty=kit.slots.indexOf('empty');
+     this.move(i,id,empty<0?1:empty,false);
+   }
    if(!wield(h,id))return false;
-   if(models[id])selectGun(kit,id);
-   const entry=this.g.entry.party[i];
-   entry.primary=h.primary;entry.knife=h.knife;
    this.g.bankKit();return true;
  }
  attune(i,id){
@@ -282,11 +386,12 @@ class Depot {
    this.ticket=null;
    stars=clamp(stars,0,3);
    if(stars){
-     const credit=stars*80;
+     const credit=stars*200;
      this.cash+=credit;
-     if(stars===3)this.coins++;
+     this.coins+=stars===3?3:1;
      const options=this.deal(i,MugenRoute.random(seed+79),true).map(o=>o.id);
      this.gift={i,stars,credit,options};
+     this.g.events?.credits?.(stars*100);
    }else if(kind===2){
      const penalty=Math.min(100,this.cash);
      this.cash-=penalty;
@@ -294,7 +399,7 @@ class Depot {
      for(const target of [...this.g.heroes,...this.g.entry.party])
        if(target.hp)target.hp=Math.max(1,target.hp-hp);
      this.receipt={penalty,hp};
-   }
+   }else this.receipt={penalty:0,hp:0};
    this.g.bankKit();return true;
  }
  take(k){
@@ -314,7 +419,7 @@ class Depot {
  }
 }
 function stamp(h,opt){
- if(!h.book||opt.environment)return opt;
+ if(!h.book||opt.environment||opt.proc)return opt;
  const k=h.action?.key;
  const channel=opt.knife?'knife':opt.primary?'gun':opt.super||k==='U'?'ult':k==='L'?'skill':k==='J'||k==='K'?'blade':'';
  if(!channel)return opt;
@@ -356,6 +461,9 @@ function activate(g,h,m,id){
 }
 function hit(g,h,m,opt){
  const book=h.book,side=opt.channel==='blade',y=m.y-25;
+ if(opt.art==='knife'&&h.id==='zenith'&&!h.steveAssist){
+   MugenSquad.callSteve(g,h,m);
+ }
  if(opt.coreHit&&!opt.coreHit.used){
    opt.coreHit.used=true;
    h.elementHits=((h.elementHits||0)+1)%3;

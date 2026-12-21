@@ -4,7 +4,7 @@
  --trim:#636698;--text:#bec9e7;--aqua:#73f7ff;--metal:#24254a;--case:#0c0e25;
  display:flex;position:absolute;inset:0;z-index:35;touch-action:pan-y;overflow:auto;overscroll-behavior:contain;
  background:radial-gradient(ellipse at 50% 20%,#292955e8,#05051bf7 77%);
- color:#f6fbff;font-size:clamp(12px,min(1.65vw,2.54dvh),24px);
+ color:#f6fbff;font-size:clamp(12px,min(1.65vw,2.44dvh),24px);
  padding:max(1.4dvh,env(safe-area-inset-top)) max(1.5vw,env(safe-area-inset-right)) max(1.4dvh,env(safe-area-inset-bottom)) max(1.5vw,env(safe-area-inset-left));
 }
 .pk-shell button>*{pointer-events:none}
@@ -174,4 +174,78 @@
  .pk-weapon canvas{height:3.08em}
  .pk-reserve canvas{height:2.48em}
  .pk-reserve .pk-weapon{font-size:.78em}
+}
+/* Empty holsters are valid drop targets and regular tap/keyboard buttons. */
+#mugen .pk-vacant{background:#0d102b;border-style:dashed;color:#a1add5;cursor:pointer}
+.pk-vacant strong{font-size:2em;color:#6677a9}
+.pk-vacant:is(.picked,.over) strong{color:var(--aqua)}
+.pk-tools nav button{min-width:5.7em;padding-inline:.64em}
+.pk-rank{color:var(--class);font-size:.93em}
+.pk-rank:has(b){display:flex;align-items:center;justify-content:space-between;gap:.4em;flex-wrap:wrap}
+.pk-rank b{color:var(--gold)}
+.pk-body .pk-abilities h3{font-size:1em;color:var(--class)}
+#mugen .pk-style{
+ margin-top:.48em;border:1px solid var(--flow);border-left:.23em solid var(--flow);
+ box-shadow:inset 0 -.16em #040826;background:#1d2149;color:var(--flow);font-size:1em;
+ padding:.23em .62em .32em;min-height:2.35em;white-space:nowrap;letter-spacing:.02em;
+}
+.pk-style kbd{font:inherit;color:#f4f6ff;padding:.08em .28em;border:1px solid #8796c4;background:#0d112f}
+.pk-style b{color:#fff6d6;margin-left:.36em}
+.pk-style svg{width:.86em}
+@media(max-aspect-ratio:6/5){
+ #mugen .pk-style{min-height:2.54em;padding-inline:.46em;gap:.24em}
+ .pk-style kbd{display:none}
+ .pk-band:has(.pk-style) canvas{width:4.8em}
+}
+@media(max-width:480px){
+ .pk-band:has(.pk-style) canvas{width:3.45em}
+ .pk-band:has(.pk-style) h2{font-size:1.21em}
+}
+@media(max-height:520px) and (min-aspect-ratio:6/5){
+ #mugen .pk-style{margin:0;min-height:3.1em}
+ .pk-style kbd{display:none}
+ .pk-band:has(.pk-style) h2{font-size:1.37em;white-space:nowrap}
+}
+.pk-up{color:#a2ffdd;background:#193f4b;border:2px solid #408978;min-height:2.5em;padding:.45em}
+.pk-up:disabled{color:#b1b5cd;background:#292d56;border-color:#525588}
+.pk-rack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em;margin-bottom:.62em}
+#mugen .pk-tile{position:relative;min-width:0;min-height:7.6em;border:.12em solid #535b8e;color:#fff4d4;background:linear-gradient(#242957,#13132b);padding:.5em .28em;display:flex;flex-direction:column;gap:.12em}
+.pk-tile small{align-self:flex-start;color:var(--text);padding:0 .36em;font-size:.85em}
+.pk-tile b{font-size:.94em;line-height:1.2;overflow-wrap:anywhere}
+.pk-tile span{flex:1;display:grid;place-items:center;font-size:2em;color:#576090}
+.pk-tile canvas{width:min(100%,7.5em)}
+#mugen .pk-tile.picked{border-color:var(--aqua);box-shadow:inset 0 0 0 .1em #2994c9;background:#1b3d61}
+.pk-empty{padding:.8em;background:#0a1026;border:1px dashed #51608a;color:var(--text);line-height:1.5}
+.pk-assign{display:flex;gap:.35em}
+.pk-assign button{min-height:3em;flex:1;border:1px solid var(--trim);font-size:.88em;background:#1d2346;color:#9de6ff}
+.pk-gallery{grid-column:1/-1}
+.pk-gallery h3{padding:.4em .2em .86em}
+.pk-gallery .pk-tile{align-items:center;text-align:center}
+.pk-gallery .pk-tile.locked canvas{filter:grayscale(1) brightness(.5)}
+.pk-gallery p{line-height:1.55;color:var(--text);margin:.45em}
+@media(max-aspect-ratio:6/5){
+ .pk-tools{padding-right:0}
+ .pk-tools>span{display:none}
+ .pk-tools nav{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .pk-tools nav button{padding:.48em .06em;min-width:0;font-size:.93em;min-height:3.45em}
+ html[lang=en] .pk-tools nav button{font-size:.78em;min-height:4em}
+ .pk-member small{gap:.1em;flex-wrap:wrap;min-height:2.68em}
+ .pk-member small b:last-child{margin-left:auto}
+ .pk-slots .pk-weapon canvas{width:6.6em}
+ .pk-detail{gap:.42em}
+ .pk-up{min-height:2.94em}
+}
+@media(min-aspect-ratio:6/5) and (max-height:520px){
+ .pk-tools nav button{min-width:5.8em}
+ .pk-detail{gap:.32em}
+ .pk-slots .pk-weapon canvas{width:6.25em}
+ .pk-detail p{line-height:1.22}
+ .pk-note:empty{display:none}
+}
+@media(max-aspect-ratio:6/5) and (min-height:631px){
+ .pk-pane0 .pk-slots .pk-weapon{min-height:6.86em}
+ .pk-pane0 .pk-slots{margin-bottom:.34em}
+ .pk-pane0 .pk-weapon canvas{width:6.1em}
+ .pk-detail{gap:.32em;padding:.65em}
+ .pk-instruction{min-height:1.85em}
 }

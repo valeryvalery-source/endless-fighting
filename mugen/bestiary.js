@@ -1342,7 +1342,58 @@ const cache=new Map();
 const lit=new Map();
 for(const bank of [steel,jet,ivory,sun,rust,red,pink,violet,blue,ice,cyan,mint,leaf,amber])
   for(let j=0;j<6;j++)lit.set(bank[j],j<2?ivory[3]:j===2?ivory[4]:white);
+// Visitors occupy a guardian slot without extending the 40-creature spawn
+// pool. Their names and animation rigs follow the same IDs as the squad.
+function rival(id){
+  const hero=window.endlessCast?.find(h=>h.id===id);
+  const z=id==='zhou',x=id==='x';
+  return {rival:id,zh:z?'周姐':x?'X 的幻影':hero?.name||id,
+    en:z?'Zhou':x?'Phantom X':hero?.en||id,
+    style:z?'leap':'dash',color:z?'#d88aff':x?'#82f5ff':hero?.color||'#ff643d',
+    hp:1,speed:z?1.04:x?1.13:1,fly:false};
+}
+function drawRival(ctx,m,t){
+  const id=m.rival,age=m.age??t;
+  ctx.save();
+  if(m.flash>2)ctx.globalAlpha*=.73;
+  if(id==='zhou'){
+    window.ZhouArt.boss(ctx,m);
+  }else{
+    const w=m.tell>0,hit=m.swing>0||m.travel>0,x=id==='x';
+    const heavy=['shield','bomb','nova','drop','leap'].includes(m.skill);
+    const pose=w||hit?heavy?'heavy':'light':abs(m.vx)>.22?'walk':'idle';
+    const mid=heavy?18:10,length=heavy?40:27;
+    const k=w?round(mid*(1-m.tell/m.wind)):m.travel?mid:
+      hit?mid+round((length-mid-1)*(1-m.swing/16)):0;
+    const actor={id,pose,y:308,face:m.face,vx:m.vx,progress:k/(length-1),mag:8,ammo:6,
+      variant:x?heavy?'cleave':'thrust':'',route:heavy?'K':'J',phantom:x,
+      action:w||hit?{time:k,def:{length,hits:[{start:mid,reach:heavy?101:91}]}}:null};
+    if(x){
+      for(let i=0;i<8;i++){
+        const u=(age+i*11)%91;
+        ctx.fillStyle=i%2?'#bcffff':'#69d3ff';
+        ctx.fillRect(round(-8+sin(age*.045+i)*31),-u,1,1+i%4);
+      }
+      if(m.travel){
+        for(let j=2;j>=1;j--){
+          ctx.save();ctx.translate(-28*j,0);ctx.globalAlpha*=.36/j;
+          window.drawFighter(ctx,id,pose,age,actor.progress,actor);ctx.restore();
+        }
+      }
+      ctx.globalAlpha*=.85;
+    }
+    window.drawFighter(ctx,id,pose,age,actor.progress,actor);
+  }
+  if(m.flash>0){
+    ctx.fillStyle='#ffffdc';
+    for(let i=-1;i<=1;i+=2){
+      ctx.fillRect(i*14-6,-48,13,2);ctx.fillRect(i*14,-54,2,14);
+    }
+  }
+  ctx.restore();
+}
 function draw(ctx,m,t=0){
+  if(m.rival){drawRival(ctx,m,t);return}
   id=m.type;
   const boss=id>=32,a=list[id],fly=a.fly;
   // Eight running poses, twelve idle poses per rig. Reuse animation cells
@@ -1388,5 +1439,5 @@ function draw(ctx,m,t=0){
   cache.set(key,canvas);
   ctx.drawImage(canvas,-w/2,H-Y-h);
 }
-window.MugenBeasts={list,draw};
+window.MugenBeasts={list,draw,rival};
 })();

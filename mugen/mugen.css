@@ -130,6 +130,7 @@ html[lang=en] .mg-launch button{font-size:.9em}
 .mg-pad [data-key=right],.mg-pad [data-key=j]{--r:0;--x:1}
 .mg-pad [data-key=left],.mg-pad [data-key=k]{--r:0;--x:0}
 .mg-pad [data-key=jump],.mg-pad [data-key=l]{--r:1;--x:1}
+.mg-pad [data-key=reload]{--r:2;--x:2;left:calc(var(--x) * var(--g));--rim:#ffc868;--cap:#ffe88d;--face:#422739;--bevel:#684024}
 .mg-pad [data-key=drop]{--r:1;--x:2;--rim:#92c5ff;--cap:#bce5ff;--face:#1a2851}
 .mg-pad [data-key=guard],.mg-pad [data-key=u]{--r:1;--x:0}
 .mg-pad [data-key=dash],.mg-pad [data-key=use]{--r:2;--x:0}
@@ -315,7 +316,8 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  .touch .mg-pad{bottom:var(--bottom);height:calc(3 * var(--g) + var(--k))}
  .touch .mg-pad [data-key=drop]{--x:1}
  .touch .mg-pad [data-key=jump]{--r:2}
- .touch .mg-pad [data-key=weapon]{--r:3;--x:0;width:calc(var(--g) + var(--k));border-radius:10% / 21%}
+ .touch .mg-pad [data-key=weapon]{--r:3;--x:0}
+ .touch .mg-pad [data-key=reload]{--r:3;--x:1}
  .touch:not(.ride) .mg-view{
    flex:0 1 auto;width:var(--scene-width);min-height:0;aspect-ratio:16/9;
    margin-block:calc(0px - min(4vw,7.6dvh)) calc(0px - min(3.9vw,7.2dvh));
@@ -341,4 +343,21 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
 @media(aspect-ratio<=1/2){
  #mugen.mg-play.touch:not(.ride){font-size:min(3.54vw,1.86dvh)}
  .touch:not(.ride) .mg-reads{font-size:3.3vw}
+}
+
+.mg-signal{position:absolute;inset:0;background:#07091eee;z-index:44;display:flex;overflow:auto;overscroll-behavior:contain;padding:1.2em;font-size:clamp(12px,min(3.8vw,2.7dvh),21px)}
+.mg-signal section{margin:auto;width:min(100%,29em);background:#121534;border:.15em solid #60649f;padding:1.1em;text-align:center;box-shadow:0 .35em #08051c}
+.mg-signal small{color:#77f4ff;letter-spacing:.12em}
+.mg-signal canvas{display:block;width:100%;margin:.8em auto;border-block:2px solid #484f87}
+.mg-signal h2{color:#ffe466;font-size:1.64em;margin:.3em 0}
+.mg-signal p{line-height:1.5;color:#f9faff}
+.mg-signal nav{display:flex;gap:.25em;justify-content:center}
+#mugen .mg-signal button{margin:.85em 0 0;padding:.7em .4em;background:#262852;border:.12em solid #656fa9;min-height:2.9em;font-size:.93em;flex:1}
+#mugen .mg-signal button[aria-pressed=true]{border-color:var(--ice);color:var(--ice);background:#103654}
+#mugen .mg-signal [data-signal]{display:block;width:100%;background:#ffdb53;border-color:#fff7aa;color:#1a1034;font-size:1.09em}
+@media(max-height:520px) and (min-aspect-ratio:6/5){
+ .mg-signal section{width:43em;display:grid;grid-template-columns:42% 1fr;gap:.3em .92em;align-items:center}
+ .mg-signal canvas{grid-row:2/6;margin:auto}
+ .mg-signal small{grid-column:1/-1}
+ .mg-signal :is(h2,p,nav,[data-signal]){grid-column:2}
 }

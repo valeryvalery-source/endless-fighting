@@ -195,7 +195,7 @@ class Cipher {
    this.demo=circuit(571,level);
    for(const i of this.demo.path)this.demo.cells[i]=this.demo.solution[i];
    trace(this.demo);this.demoBg=panel(this.demo);
-   this.limit=level===1?25000:20000;
+   this.limit=level<10?15000:12000;
    this.left=this.limit;this.stars=0;this.clock=0;this.t=0;this.turns=0;
    this.cursor=this.board.source*this.board.cols;this.spin=this.board.cells.map(()=>-1000);
    root.innerHTML=`<section class="cy-shell" role="dialog" aria-label="${title()}">
@@ -240,11 +240,11 @@ class Cipher {
     pause?pick('已暂停','Paused'):exit?pick('确认放弃？','Give up?'):title();
    this.find('panel').querySelector('h2').textContent=name;
    const how=pick('点击方块旋转线路，从左侧电源接通右侧门锁。','Tap tiles to turn them clockwise. Connect power on the left to the lock on the right.');
-   const payout=pick('通关选一张技能卡。每星 $80，三星再得一枚金币。','Clear and pick a skill card. $80 per star. Three stars add 1 gold.');
+   const payout=pick('通关选一张技能卡。每星 $200，另得 1 金币，三星得 3 金币。','Clear and pick a skill card. $200 per star plus 1 gold, or 3 gold at three stars.');
    const left=this.find('how'),info=this.find('info'),cost=this.find('fee');
    left.classList.toggle('cy-outcome',done&&this.stars>0);
    left.textContent=exit?pick('放弃后本次机会失效。','Giving up spends this attempt.'):done?
-     this.stars?'+$'+80*this.stars+(this.stars===3?pick('　＋1 金币','　+1 GOLD'):''):
+     this.stars?'+$'+200*this.stars+(this.stars===3?pick('　＋3 金币','　+3 GOLD'):pick('　＋1 金币','　+1 GOLD')):
      pick('计时结束，信号已断开。','Out of time. Signal lost.'):how;
    info.textContent=done&&this.stars?pick('现在可以选择一张技能卡。','You can now pick a skill card.'):exit||done?'':active?
      pick('方向键选格，J 旋转。点辅助或按 H 修复一格，耗时 3 秒，限一次。','Arrows move. J rotates. Tap Fix or press H once to solve one tile for 3s.'):payout;

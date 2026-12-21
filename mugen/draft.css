@@ -1,0 +1,108 @@
+/* Mid-route keyword draft, shared by the read-only field guide. */
+.dr-shell{
+ position:absolute;inset:0;isolation:isolate;z-index:36;display:grid;place-items:center;
+ background:radial-gradient(ellipse at 50% 30%,#2d215aaa,#080821 82%),url(../voyage/sky.png) center/cover;
+ image-rendering:pixelated;touch-action:none;font-size:min(1.6vw,2.71dvh);
+ --dc:#ffd364;--slate:#636eaa;--pearl:#c3ccf5;--paper:#16193a
+}
+.dr-main{display:grid;grid-template-rows:3.2em 4.1em 3.36em minmax(0,1fr) 2.84em;gap:.73em;
+ width:min(57em,95vw);height:min(34em,94dvh);color:#f9f9ff}
+.dr-main header,.dr-rule,.dr-main footer{display:flex;align-items:center;justify-content:space-between;gap:.8em}
+.dr-main header div{display:grid;line-height:1.05;margin-right:auto}
+.dr-main header small{font-size:.76em;color:#86edff;letter-spacing:.03em}
+.dr-main header strong{color:#fff3bb;font-size:1.7em;text-shadow:.055em .1em #a13b34}
+.dr-main header span{color:var(--pearl);font-size:1em}
+.dr-main header b{color:#6cfbc5;font-size:1.3em}
+#mugen [data-draft]{
+ background:var(--paper);border:.12em solid var(--slate);box-shadow:inset 0 .12em #f4fbff12,0 .21em #04061e;
+ color:white;min-width:0;touch-action:none
+}
+#mugen [data-draft]:focus-visible{outline:.15em solid white;outline-offset:.12em}
+#mugen [data-draft]:not([disabled]):hover{border-color:#c0c7ff}
+#mugen .dr-main :is(header,footer) button{height:2.63em;padding:.28em .82em;white-space:nowrap}
+.dr-main nav{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em}
+#mugen .dr-main nav button{justify-content:flex-start;gap:.76em;padding:.23em .95em}
+#mugen .dr-main nav button[aria-pressed=true]{
+ border-color:var(--dc);background:linear-gradient(105deg,color-mix(in srgb,var(--dc) 34%,#131332),#11132f);
+ box-shadow:inset .24em 0 var(--dc),0 .21em #04061e
+}
+.dr-main nav .face{width:3.34em;flex-shrink:0}
+.dr-main nav span{display:grid;text-align:left;line-height:1.24;gap:.26em}
+.dr-main nav b{font-size:1.12em}
+.dr-main nav small{color:var(--dc);font-size:.89em}
+.dr-rule{padding:.25em 1em;justify-content:flex-start;gap:1.06em;background:#141835ef;border-block:.08em solid #455485}
+.dr-rule b{color:var(--dc);white-space:nowrap;font-size:1.08em}
+.dr-rule span{font-size:.95em;color:#dce7ff;line-height:1.32}
+.dr-shelf{display:flex;justify-content:center;gap:1.12em;min-height:0}
+#mugen .dr-shelf>button,.dr-zoom{
+ position:relative;flex:1;max-width:18.25em;min-width:0;display:flex;flex-direction:column;align-items:center;
+ gap:.59em;padding:.52em;background:linear-gradient(#202755,#161839);
+ box-shadow:0 .24em #09051f,inset 0 0 0 .15em #060925,inset 0 0 0 .23em #323d70;
+ justify-content:flex-start;line-height:1.3
+}
+.dr-shelf button em{font-size:.92em;color:#bfc8f9;background:#11112f;position:absolute;top:.56em;left:.56em;padding:.1em .38em}
+.dr-shelf canvas{display:block;width:100%;height:47%;object-fit:contain;background:#0f1030;image-rendering:pixelated}
+.dr-shelf strong{display:block;font-size:1.38em;line-height:1.1;color:var(--dc);text-shadow:.08em .08em #080823}
+.dr-shelf span{display:block;text-align:left;font-size:.97em;line-height:1.35;color:#edf2ff;padding:0 .54em}
+#mugen .dr-shelf [aria-pressed=true]{
+ border-color:#ffdb63;background:linear-gradient(#38274b,#272049);
+ box-shadow:inset 0 0 0 .11em #ffb039,inset 0 -.26em #904422,0 0 1em #ffba3824
+}
+#mugen .dr-shelf [aria-pressed=true] em{color:#211631;background:#ffdb63}
+#mugen .dr-shelf [aria-pressed=true] strong{color:#ffec92}
+.dr-main footer{color:var(--pearl);text-align:center}
+.dr-main footer span{font-size:.96em;line-height:1.24}
+#mugen .dr-main footer button{min-width:8.8em}
+#mugen .dr-main [data-draft=apply]{
+ color:#241334;background:linear-gradient(#ffeb8e 10%,#ffd759 10% 49%,#ffbf3d 49% 90%,#ed872f 90%);
+ border-color:#fff1a2;box-shadow:0 .2em #9b412a
+}
+#mugen .dr-main [data-draft=apply]:disabled{filter:grayscale(1);opacity:.45}
+.dr-owned{display:flex;flex-direction:column;justify-content:center;gap:.6em;width:20em}
+#mugen .dr-owned button{position:relative;text-align:left;justify-content:flex-start;gap:.85em;height:2.86em;padding-left:1em}
+.dr-owned button em{position:static}
+.dr-zoom{border:.13em solid var(--slate)}
+.dr-empty{color:var(--pearl);text-align:center;display:grid;align-content:center;gap:1.2em;justify-items:center}
+.dr-empty canvas{width:13em;height:auto}
+html[lang=en] .dr-shelf strong{font-size:1.17em}
+html[lang=en] .dr-shelf span{font-size:.925em}
+@media(max-aspect-ratio:11/10){
+ .dr-shell{font-size:min(3.72vw,2.03dvh)}
+ .dr-main{width:min(95vw,34em);height:min(51em,95dvh);grid-template-rows:3em 4.12em 4.55em minmax(0,1fr) 3.45em;gap:.69em}
+ .dr-main header,.dr-main footer{gap:.3em}
+ .dr-main header strong{font-size:1.35em}
+ .dr-main header span{font-size:.86em;text-align:right;display:grid;margin-right:.45em}
+ #mugen .dr-main header button{min-height:3em;padding-inline:.58em}
+ .dr-main nav{gap:.43em}
+ #mugen .dr-main nav button{padding:0 .33em;gap:.25em;position:relative;align-items:flex-start;justify-content:center}
+ .dr-main nav .face{width:2.12em;margin-top:.2em}
+ .dr-main nav b{font-size:.9em;display:flex;align-items:center;height:2.74em;line-height:1.08}
+ .dr-main nav small{position:absolute;left:0;bottom:.41em;width:100%;font-size:.8em;text-align:center}
+ html[lang=en] .dr-main nav b{font-size:.75em;height:3.34em}
+ html[lang=en] .dr-main nav small{font-size:.73em}
+ .dr-rule{display:block;align-content:center;padding:.28em .48em;line-height:1.24}
+ .dr-rule b{font-size:1em;margin-right:.62em}
+ .dr-rule span{font-size:.92em}
+ html[lang=en] .dr-rule span{font-size:.82em}
+ .dr-shelf{flex-direction:column;gap:.7em}
+ #mugen .dr-shelf>button,.dr-zoom{flex:none;display:grid;grid-template-columns:30% minmax(0,1fr);grid-template-rows:auto auto;gap:.32em .61em;
+   align-content:center;max-width:100%;height:min(31%,9.7em);text-align:left;padding:.6em .68em .6em .54em}
+ .dr-shelf :is(button,.dr-zoom) canvas{grid-row:1/-1;width:100%;height:auto}
+ .dr-shelf button em{font-size:.84em}
+ .dr-shelf strong{font-size:1.22em}
+ .dr-shelf span{font-size:.93em;line-height:1.29;padding:0}
+ html[lang=en] .dr-shelf strong{font-size:1.08em}
+ html[lang=en] .dr-shelf span{font-size:.85em}
+ #mugen .dr-main footer button{min-width:6em;padding-inline:.33em;min-height:3em}
+ .dr-main footer span{font-size:.78em;padding-inline:.51em}
+ .dr-owned{width:100%}
+ #mugen .dr-shelf .dr-zoom{height:34%;max-height:11em}
+}
+@media(min-aspect-ratio:11/10) and (max-height:480px){
+ .dr-shell{font-size:min(1.81vw,2.99dvh)}
+ .dr-main{grid-template-rows:3.15em 3.5em 3.24em minmax(0,1fr) 3.3em;gap:.51em}
+ .dr-main nav .face{width:2.74em}
+ #mugen .dr-main :is(header,footer) button{height:3.14em}
+ .dr-shelf canvas{height:41%}
+ .dr-owned{gap:.31em}
+}

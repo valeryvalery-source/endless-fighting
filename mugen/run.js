@@ -10,8 +10,14 @@ const dec=(a,k)=>{if(a[k]>0)a[k]--};
 class Run {
  constructor(ids,save,events={}){
    this.events=events;
-   this.ids=[...ids];
+   // A seconded Union scholar fills the third alien berth in pre-chart saves.
+   this.ids=ids.map(id=>id==='x'?'jessie':id);
+   this.seed=save?.seed??Math.floor(Math.random()*0x100000000);
+   this.path=save?.path?.slice()||[];
+   this.node=save?.node?structuredClone(save.node):null;
    this.depot=new MugenDepot(this,save?.depot);
+   this.locker=window.MugenLocker?new MugenLocker(this,save?.locker):null;
+   this.styles=window.MugenStyles?new MugenStyles(this,save?.styles):null;
    this.perks=save?.perks.slice()||R.traits.map(()=>0);
    this.t=0;this.freeze=0;this.shake=0;this.lastSound={};
    this.slot=save?.slot??0;
@@ -20,10 +26,12 @@ class Run {
    this.rooms=save?.rooms||0;this.bestCombo=save?.combo||0;
    this.elapsed=save?.elapsed||0;this.state='run';
    this.risk=save?.risk===1?1:0;
-   this.stop=save?.stop||'';
+   this.stop=save?.path?save.stop:window.MugenAtlas?'atlas':'';
+   if(this.stop==='atlas')this.index=0;
    this.enter(save?.party,true);
    if(this.depot.ticket)this.depot.finish(0);
    if(this.depot.gift||this.depot.receipt)this.stop='arcade';
+   else if(this.stop==='arcade'&&this.node&&this.depot.used[this.node.game]===this.level)this.leaveStop();
    if(save?.upgrade)this.reward();
  }
  static compare(a,b){
@@ -36,19 +44,21 @@ class Run {
  }
  party(){return this.heroes.map(({hp,energy,cd,primary,ammo,knife})=>({hp,energy,cd,primary,ammo,knife}))}
  snapshot(){
-   return {...this.record,slot:this.slot,level:this.level,party:this.party(),perks:this.perks.slice(),depot:this.depot.snapshot(),stop:this.stop,risk:this.risk,upgrade:this.state==='upgrade'};
+   return {...this.record,seed:this.seed,path:this.path.slice(),node:this.node?structuredClone(this.node):null,
+     styles:this.styles?.snapshot(),locker:this.locker?.snapshot(),slot:this.slot,level:this.level,party:this.party(),perks:this.perks.slice(),depot:this.depot.snapshot(),stop:this.stop,risk:this.risk,upgrade:this.state==='upgrade'};
  }
  checkpoint(){this.entry=this.snapshot();this.events.save?.(this.entry)}
  // Purchases are permanent within a run but never checkpoint mid-fight
  // kills or score. The room receipt set prevents double-paying on reload.
  bankKit(){
    this.entry.depot=this.depot.snapshot();
+   this.entry.locker=this.locker?.snapshot();
    this.events.save?.(this.entry);
  }
  enter(party,restoring=false){
    if(!restoring)this.depot.paid.clear();
    this.serial=0;
-   const room=this.room=R.make(this.level,this.index);
+   const room=this.room=R.make(this.level,this.index,this.node);
    this.rank=room.rank;
    this.heat=Math.min(1,(this.level-1)/12+this.index*.012);
    this.rand=R.random(room.seed+2813);
@@ -62,17 +72,19 @@ class Run {
      return this.depot.bind(Object.assign(h,{x:i===this.slot?160:i===(this.slot+1)%3?95:43,
        hp:s?clamp(s.hp,0,h.maxHp):h.maxHp,energy:s?s.energy:40,cd:s?s.cd:0,
        jumpCount:0,bufferJump:0,dash:0,dashCD:0,drop:0,coyote:0,pad:0,rescue:0,blink:0,
-       inv:30,guardAge:0,stun:0,drift:0,prev:{},wasGround:true,
+       inv:30,guardAge:0,stun:0,poison:0,dizzy:0,drift:0,prev:{},wasGround:true,
        ammo:s?.ammo??18,primary:s?.primary??true,knife:s?.knife||false}),i);
    });
    this.objects=room.objects;
-   const stash=room.platforms.filter(p=>!this.objects.some(o=>o.y===p.y&&o.x>=p.x&&o.x<=p.x+p.w));
-   const shelf=stash.find(p=>p.y>195)||stash[0];
-   const x=shelf?shelf.x+shelf.w/2:room.exit-92;
-   this.objects.push({kind:'ammo',x,y:shelf?.y??308,active:false});
+   this.locker?.bind();this.styles?.bind();
    this.charges=[];
    if(room.shift)this.notice(pick(...R.shifts[room.shift]),room.shift<=2?red:mint);
    this.waveIn();
+   if(room.boss&&room.scene==='fight'){
+     const b=this.mobs[0];
+     this.notice(pick(b.zh+'   ·   B 背包强化',b.en+'   ·   B for upgrades'),gold);
+     this.banner.life=138;
+   }
    this.entry=this.snapshot();
  }
  waveIn(){
@@ -83,9 +95,9 @@ class Run {
    }
  }
  spawn(type,x,y,elite=false){
-   const def=MugenBeasts.list[type],boss=type>=32;
+   const boss=type>=32,def=boss&&this.room.rival?MugenBeasts.rival(this.room.rival):MugenBeasts.list[type];
    const scale=1+Math.min(1.2,(this.level-1)*.069)+Math.sqrt(this.rank-1)*.42+Math.max(0,this.rank-2)*.26;
-   const hp=Math.round(def.hp*scale*(boss?(this.room.major?665:448):elite?95:36));
+   const hp=Math.round(def.hp*scale*(boss?9*(this.room.major?665:448):elite?95:36));
    const m={...def,serial:++this.serial,type,boss,x,y,elite,face:-1,hp,maxHp:hp,vx:0,vy:0,age:0,freeze:0,
      tell:0,swing:0,flash:0,stun:0,burn:0,awake:this.wave>1,shield:0};
    this.mobs.push(m);
@@ -136,7 +148,7 @@ class Run {
    this.tagCD=forced?0:42;
    if(!forced&&this.room.shift===4)h.cd=0;
    if(!forced&&h.book.relay&&!(h.reloadAt>this.t)){
-     h.ammo=Math.min(h.maxAmmo,h.ammo+2*h.book.relay);h.reloadAt=this.t+360;
+     MugenGear.relay(h,2*h.book.relay);h.reloadAt=this.t+360;
    }
    h.inv=Math.max(h.inv,20);
    h.stun=h.dash=0;h.prev={};
@@ -151,10 +163,14 @@ class Run {
    if(h.hp<=0||h.inv||h.dash||this.open)return false;
    const blocked=h.guard&&(sourceX-h.x)*h.face>=-5;
    const counter=blocked&&h.guardAge<=10;
-   const mult=(1.22+this.heat*.7+(this.rank-1)*.24)*(this.risk?1.18:1);
+   const mult=(1.55+this.heat*.7+(this.rank-1)*.24)*(this.risk?1.18:1);
    const shield=!blocked&&h.book.shield&&!h.protectedOnce?h.book.shield:0;
    if(shield){h.protectedOnce=true;this.ring(h.x,h.y-26,cyan,44)}
-   const loss=blocked?0:Math.max(1,Math.round(damage*mult*(h===this.player?1:.64)*(1-.3*shield)));
+   let loss=blocked?0:Math.max(1,Math.round(damage*mult*(h===this.player?1:.64)*(1-.3*shield)*(1-(h.load?.defense||0))));
+   if(!blocked&&this.styles){
+     loss=this.styles.on(h,'hurt',loss,opt)??loss;
+     if(loss<=0){h.inv=16;return false}
+   }
    h.hp=Math.max(0,h.hp-loss);
    h.inv=blocked?8:27;
    if(blocked){
@@ -166,8 +182,20 @@ class Run {
      }
      return false;
    }
-   h.stun=opt.stun??10;
-   h.drift=sgn(h.x-sourceX)*(opt.push??3);
+   const poise=1-(h.load?.poise||0);
+   h.stun=Math.ceil((opt.stun??10)*poise);
+   const enemy=opt.attacker;
+   if(enemy){
+     const toxin=opt.poison||['heal','summon','lob'].includes(enemy.style)||[5,7,12,14,15].includes(enemy.type);
+     const heavy=opt.dizzy||['leap','dash','pull','nova'].includes(enemy.style)||enemy.boss&&enemy.enraged;
+     if(toxin){
+       h.poison=240;this.label(h.x,h.y-72,pick('中毒','POISON'),'#b2fc63');
+     }else if(heavy&&(opt.dizzy||this.rand()<.34)){
+       h.dizzy=h.stun=Math.ceil(42*poise);
+       this.label(h.x,h.y-72,pick('眩晕','STUN'),gold);
+     }
+   }
+   h.drift=sgn(h.x-sourceX)*(opt.push??3)*poise;
    h.blink=9;
    this.label(h.x,h.y-50,'−'+loss,red);this.sfx('hit');
    this.burst(h.x,h.y-30,red,6);
@@ -187,7 +215,10 @@ class Run {
    if(m.hp<=0)return;
    const cpu=h!==this.player;
    const guard=m.shield>0&&(h.x-m.x)*m.face>0;
-   const n=Math.max(1,Math.round(base*(m.venom?1.25:1)*(opt.boost||1)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
+   const direct=this.styles&&!opt.proc&&!opt.environment&&!opt.dot;
+   const before=m.hp,stylePower=direct?this.styles.on(h,'power',m,opt)??1:1;
+   const growth=!opt.environment&&this.styles?this.styles.growth:1;
+   const n=Math.max(1,Math.round(base*stylePower*growth*(opt.environment?1:h.load?.attack??1)*(m.venom?1.25:1)*(opt.boost||1)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
    const direction=sgn(m.x-h.x);
    m.hp=Math.max(0,m.hp-n);m.flash=5;m.awake=true;
    if(!m.boss&&!guard&&!opt.dot){
@@ -227,8 +258,6 @@ class Run {
      if(this.depot.credit('k'+m.serial,cash,m.boss?1:0))
        this.label(m.x,y-31,'+$'+cash+(m.boss?'  +1 ◆':''),gold);
      if(opt.channel==='blade'&&h.book.blood)this.heal(h,3*h.book.blood);
-     if(m.serial%4===2&&!m.boss)
-       this.objects.push({kind:'ammo',x:m.x,y:this.ground(m.x,m.y),active:false});
      if(this.room.shift===2&&!m.boss&&this.kills%2===0)
        this.charges.push({x:m.x,y:m.y-18,r:62,life:49,max:49});
      const points=(m.boss?1500:m.elite?360:100)+10*Math.min(20,this.chain);
@@ -239,10 +268,11 @@ class Run {
      if(m.boss)this.freeze=12;
      if(this.rand()<.18||m.elite)this.objects.push({kind:m.elite?'med':'cell',x:m.x,y:this.ground(m.x,m.y)});
    }
+   if(direct)this.styles.on(h,'hit',m,opt,Math.min(n,before));
    if(opt.channel)MugenDepot.hit(this,h,m,opt);
  }
  strike(h,x,y,w,height,damage,opt={}){
-   opt=MugenDepot.stamp(h,opt);
+   opt=MugenDepot.stamp(h,opt);this.styles?.prepare(h,opt,x,y);
    let hits=0;
    for(const m of this.mobs){
      const r=m.boss?42:25;
@@ -262,7 +292,7 @@ class Run {
    this.strike(h,o.x,o.y-21,217,136,32,{push:6,stun:27,burn:90,environment:true,color:'#ff8334'});
  }
  shoot(h,x,y,vx,vy,damage,opt={}){
-   opt=MugenDepot.stamp(h,opt);
+   opt=MugenDepot.stamp(h,opt);this.styles?.prepare(h,opt,x,y);
    this.shots.push({h,x,y,vx,vy,damage,kind:opt.kind,life:opt.life??85,r:opt.r??5,color:opt.color||cyan,opt,touched:new Set()});
  }
  enemyShot(m,x,y,vx,vy,damage,opt={}){
@@ -278,7 +308,7 @@ class Run {
          if(!h.inv&&h.guard&&h.guardAge<=10&&(p.m.x-h.x)*h.face>=0){
            this.shoot(h,p.x,p.y,-p.vx*1.4,-p.vy*1.4,p.damage*3,{color:cyan,r:p.r+1});
          }
-         this.hurt(h,p.damage,p.m.x,p.opt);p.life=0;break;
+         this.hurt(h,p.damage,p.m.x,{...p.opt,attacker:p.m});p.life=0;break;
        }
      }else{
        for(const m of this.mobs){
@@ -297,41 +327,82 @@ class Run {
    this.shots=this.shots.filter(p=>p.life>0);
  }
  follow(h,i){
-   const p=this.player,s=h.primary?MugenSquad.arms(h):h.knife?MugenSquad.knife:MugenSquad.stats(h.id),m=this.nearest(h);
-   const slot=(i-this.slot+3)%3;
-   // Rejoin via a short warp only if separated by almost an entire viewport.
-   if(Math.abs(p.x-h.x)>474){
-     h.x=clamp(p.x-p.face*(slot*43),20,this.room.width-20);
+   // Each ally selects a task independently. Scouts screen the next pack,
+   // while the rear guard favours snipers, medics and the current objective.
+   const p=this.player,scout=(i-this.slot+3)%3===1;
+   const goal=this.objective;
+   const mate=this.heroes.find(a=>!a.hp&&dist(h,a)<395);
+   let m=null,best=Infinity;
+   for(const enemy of this.mobs){
+     if(!enemy.hp||(!enemy.awake&&dist(enemy,p)>455))continue;
+     const contested=this.heroes.some(a=>a!==h&&a.hp&&a.focus===enemy.serial);
+     const priority=['heal','sniper','summon','gun'].includes(enemy.style);
+     const cost=dist(enemy,h)+.22*dist(enemy,p)+(contested?105:0)-(priority&&!scout?197:0);
+     if(cost<best){best=cost;m=enemy}
+   }
+   if(m&&dist(m,p)>550)m=null;
+   h.focus=m?.serial;
+   const res=mate&&(!m||dist(m,h)>108||dist(h,mate)<39);
+   const work=!res&&goal&&!goal.active&&!scout&&(!m||dist(h,m)>165)&&Math.abs(goal.x-p.x)<398;
+   const target=res?mate:work?goal:m;
+   const gear=MugenGear,other=gear.nextId(h,true);
+   const armed=gear.usesAmmo(h),usable=gear.usable(h),ranged=armed&&usable;
+   const range=!usable?46:h.primary?MugenSquad.arms(h).range:h.rulerMode?MugenSquad.ruler.range:
+     h.knife?MugenSquad.knife.range:MugenSquad.stats(h.id).range;
+   const dx=m?m.x-h.x:0,d=Math.abs(dx),inBattle=m&&!work&&!res;
+   const reach=Math.max(20,Math.min(range*.52,ranged?175:75));
+   let x=target?target.x:p.x+(scout?115:-68)*p.face,y=target?.y??p.y;
+   if(inBattle)x=d<=reach?h.x:m.x-sgn(dx)*reach;
+   if(Math.abs(p.x-h.x)>650&&!inBattle&&!res){
+     h.x=clamp(p.x-(scout?43:83)*p.face,20,this.room.width-20);
      h.y=p.y;h.vy=0;this.ring(h.x,h.y-31,cyan,25);
    }
-   const engage=m&&dist(h,m)<284&&Math.abs(p.x-m.x)<325;
-   const dx=engage?m.x-h.x:0;
-   let x=engage?m.x-sgn(dx)*Math.min(s.range*.72,slot===1?120:83):p.x-p.face*46*slot;
-   if(engage&&Math.abs(dx)<s.range*.64)x=h.x;
-   if(!engage)x=clamp(x,24,this.room.width-24);
-   const y=engage?m.y:p.y;
-   const jump=y<h.y-48&&Math.abs(x-h.x)<155&&(h.ground||(h.jumpCount<2&&h.vy>=-.35));
-   const k={dir:Math.abs(x-h.x)>12?sgn(x-h.x):0,jump,drop:y>h.y+62&&h.ground};
-   if(engage){
-     if(!h.busy)h.face=sgn(dx);
-     const line=Math.abs(m.y-h.y)<(s.range>105?95:66);
-     const d=Math.abs(dx);
-     // A companion conserves ammunition in close quarters and draws
-     // their pistol again at range. Weapon choice remains manual for 1P.
-     const far=d>140&&h.ammo>0,melee=d<54&&MugenSquad.stats(h.id).range<110;
-     if(!h.busy&&!h.charging&&!h.swapPending&&((far&&!h.primary)||(melee&&h.primary)||(h.knife&&d>66&&(h.ammo||h.system!=='gun'))))k.weapon=true;
-     k.u=h.energy>=100&&d<152&&(m.boss||m.elite||this.mobs.length>=3);
-     k.l=d<(MugenSquad.stats(h.id).range>110?208:105)&&line&&h.cd<=0;
-     k.j=d<s.range+9&&line;
-     k.guard=!!m.tell&&m.tell<7&&d<62&&((h.age%5)+i)%3===0&&!h.busy;
-     k.face=sgn(dx);
+   const k={dir:Math.abs(x-h.x)>10?sgn(x-h.x):0,jump:y<h.y-50&&Math.abs(x-h.x)<138&&(h.ground||h.jumpCount<2&&h.vy<=1&&h.vy>=-.6),
+     drop:y>h.y+56&&h.ground};
+   if(res&&dist(h,mate)<44&&!h.stun){
+     if((h.aidTime=(h.aidTime||0)+1)>=100){
+       mate.hp=Math.ceil(mate.maxHp*.29);mate.inv=88;mate.stun=0;mate.poison=0;
+       h.aidTime=0;this.label(mate.x,mate.y-45,pick('救援','RESCUE'),mint);this.sfx('heal');
+     }
+   }else h.aidTime=0;
+   if(work&&h.ground&&Math.abs(h.y-goal.y)<22&&Math.abs(h.x-goal.x)<32&&!h.stun){
+     if(goal.kind==='beacon')goal.pulse=Math.min(1,goal.pulse+1/230);
+     if(goal.kind==='switch'||goal.pulse===1){
+       goal.active=true;this.score+=300;this.sfx('charge');this.depot.credit('switch'+goal.x,22);
+       this.label(h.x,h.y-68,pick('接通','ONLINE'),gold);
+     }
+   }
+   if(!inBattle)return k;
+   const line=Math.abs(m.y-h.y)<(range>105?89:55);
+   if(!h.busy&&!h.charging&&!h.reload&&other&&!(h.nextGear>this.t)){
+     if(!usable||d>174&&!armed&&gear.usesAmmo(h,other)||d<53&&armed&&!gear.usesAmmo(h,other)){
+       k.weapon=true;h.nextGear=this.t+90;
+     }
+   }
+   k.face=sgn(dx);
+   k.u=h.energy>=100&&d<159&&(m.boss||m.elite||this.mobs.length>=3);
+   k.l=d<(h.system==='bow'||h.system==='gun'?224:110)&&line&&!h.cd;
+   k.j=d<range+9&&line;
+   if(h.charging||(!h.busy&&k.j&&!armed&&h.age%75<10)){
+     k.k=h.charge<.62;k.j=false;
+   }
+   const threat=this.shots.some(a=>a.m&&(h.x-a.x)*a.vx>0&&Math.abs(h.x-a.x)<58&&Math.abs(h.y-30-a.y)<41);
+   if((threat||m.tell>0&&m.tell<=8&&d<123)&&!h.busy&&!h.charging&&!h.reload){
+     if(h.ground)k.guard=true;
+     else if(!h.dashCD)k.dash=true;
    }
    return k;
  }
+
  move(h,k){
    const mine=h===this.player;
-   h.age++;
+   h.age++;this.locker?.tick(h);dec(h,'dizzy');
+   if(h.poison>0&&(--h.poison)%40===0&&h.hp>1){
+     const venom=Math.min(h.hp-1,Math.ceil(3*(1-(h.load?.defense||0))));
+     h.hp-=venom;this.label(h.x,h.y-45,'−'+venom,'#adfc56');
+   }
    for(const key of ['stun','inv','drop','blink','pad','dash','dashCD','bufferJump','coyote'])dec(h,key);
+   this.styles?.on(h,'tick',k);
    const dir=k.dir||0;
    // Only two distinct presses in the same direction can latch a sprint.
    if(mine&&dir&&(k.dirPress||dir!==h.prev.dir)){
@@ -361,7 +432,7 @@ class Run {
      }
      if(tap('dash')&&!h.dashCD&&!h.busy){
        h.dash=11;h.dashCD=Math.round(44*(h.system==='fist'?.8:1)*.82**this.perks[4]);h.inv=15;h.guard=false;
-       this.sfx('blink');
+       this.sfx('blink');this.styles?.on(h,'dash');
        if(h.book.shock){
          this.ring(h.x,h.y-33,cyan,90);
          this.strike(h,h.x,h.y-33,180,96,h.book.shock*8,{color:cyan,environment:true});
@@ -369,11 +440,12 @@ class Run {
      }
    }
    // Keep the launch arc shared. Route ledges are spaced for a normal jump.
-   const pace=(h.primary&&h.ground?.79:1)*(h.sprinting?1.68:1);
+   const pace=(h.load?.speed||1)*(MugenGear.usesAmmo(h)&&h.ground?.88:1)*(h.sprinting?1.68:1);
    if(h.sprinting&&h.ground&&this.t%4===0)
      this.fx('spark',h.x-dir*9,h.y-3,h.elementColor,9,{vx:-dir*1.5,vy:-1.25});
    h.vx=(h.stun||h.guard?0:h.dash?h.face*9.2:
     dir*pace*(mine?3.45:dist(h,this.player)>160?4.5:3.4)*(h.charging?.6:h.busy?.35:1));
+   if(!h.dash&&this.styles)h.vx*=this.styles.on(h,'pace',k)??1;
    const action=h.action;
    MugenSquad.tick(this,h,h.dash?{}:k);
    if(h.action!==action&&h.action?.key==='U'&&h.book.ult)this.heal(h,h.book.ult*5);
@@ -401,14 +473,10 @@ class Run {
    };
    const cycle=(this.t+(o.offset||0))%172;
    switch(o.kind){
-    case 'switch':case 'chest':
-     if(interact(o.kind==='switch'?'接通电闸':'开箱',o.kind==='switch'?'Power on':'Open')){
-       o.active=true;this.score+=o.key?300:500;
-       this.depot.credit('cache'+o.x,o.kind==='chest'?48:22);
-       if(o.kind==='chest'){
-         for(const a of this.heroes)if(a.hp){this.gain(a,24);this.heal(a,12)}
-         this.label(o.x,o.y-36,o.key?'+300':'+500');
-       }else this.label(o.x,o.y-40,'+300');
+    case 'switch':
+     if(interact('接通电闸','Power on')){
+       o.active=true;this.score+=300;
+       this.depot.credit('switch'+o.x,22);this.label(o.x,o.y-40,'+300');
        this.burst(o.x,o.y-18,gold);this.sfx('charge');
      }
      break;
@@ -416,16 +484,6 @@ class Run {
      if(!o.active&&Math.abs(dx)<69&&Math.abs(dy)<44&&h.ground){
        o.pulse=Math.min(1,o.pulse+1/211);
        if(o.pulse>=1){o.active=true;this.score+=400;this.ring(o.x,o.y-25,cyan,91);this.sfx('charge')}
-     }
-     break;
-    case 'ammo':
-     if(close&&!o.active&&this.heroes.some(a=>a.hp&&a.ammo<a.maxAmmo)){
-       o.active=true;
-       for(const a of this.heroes)if(a.hp){
-         const amount=Math.min(a.maxAmmo-a.ammo,(a===h?10:5)+(a.system==='bow'?4:0));
-         if(amount){a.ammo+=amount;this.label(a.x,a.y-67,'+'+amount,cyan)}
-       }
-       this.burst(o.x,o.y-14,gold);this.sfx('reload');
      }
      break;
     case 'coin':case 'med':case 'cell':
@@ -517,13 +575,112 @@ class Run {
    }else this.door=0;
  }
  depart(){
-   if(this.state!=='run'||!this.open)return;
+   if(this.state!=='run'||this.stop||!this.open)return;
    this.state='transit';this.travel=0;this.skipTrip=false;
    this.roomPoints=500+(this.roomHits?0:300)+Math.max(0,300-Math.floor(this.t/6))+(this.room.boss?2500:0);
    this.score+=this.roomPoints;this.rooms++;
-   this.depot.credit('clear',this.room.boss?80:32);
+   this.depot.credit('clear',this.room.boss?190:72);
    if(this.risk)this.depot.credit('risk',240,2);
    this.sfx('launch');
+ }
+ // The map, events and combat each have a separate random stream. Reloads
+ // retain the chosen lane, the encounter roster and the result of a '?' roll.
+ get chart(){return MugenAtlas.make(this.seed,this.level)}
+ selectNode(node){
+   if(this.stop!=='atlas'||this.state!=='run')return false;
+   const options=MugenAtlas.choices(this.chart,this.path);
+   const selected=options.find(n=>n.id===node.id);
+   if(!selected)return false;
+   const seed=(this.seed+Math.imul(139021,this.level)+selected.depth*5521+selected.lane*379)>>>0;
+   const n=this.node={...selected,seed};
+   const rand=R.random(seed),any=list=>list[Math.floor(rand()*list.length)];
+   this.index=0;
+   this.risk=0;
+   let kind=n.kind;
+   if(kind==='mystery'){
+     const draw=rand();
+     kind=draw<.46?'arcade':draw<.57?'chest':draw<.65?'shop':'duel';
+     if(kind==='duel'){
+       const roster=window.I18n?.cast||window.endlessCast||[];
+       const home=roster.find(a=>a.id===this.ids.find(id=>id!=='jessie'))?.faction;
+       const rivals=roster.filter(a=>a.faction!==home&&!this.ids.includes(a.id)&&a.id!=='x');
+       n.boss=draw<.8?'x':draw<.87?'zhou':any(rivals)?.id||'x';
+       this.risk=1;
+     }else if(kind==='arcade'){
+       n.game=Math.floor(rand()*4);
+       this.depot.used[n.game]=0;
+     }
+   }
+   n.event=kind;
+   n.scenes=Array(n.count).fill(kind==='car'||kind==='flight'?kind:'fight');
+   if(kind==='battle'){
+     const shuffle=['runner','swarm','maze'];
+     // Keep the opening fight and final boss intact, with a change of
+     // pace after every one or two platform rooms.
+     for(let i=1;i<n.count-1;i+=2){
+       if(!shuffle.length)break;
+       n.scenes[i]=shuffle.splice(Math.floor(rand()*shuffle.length),1)[0];
+     }
+   }
+   this.stop=n.kind==='mystery'?'reveal':kind==='chest'?'chest':kind==='shop'?'mystery':'';
+   this.enter(this.party());
+   if(!this.stop)this.nextScene();
+   this.checkpoint();
+   return true;
+ }
+ reveal(){
+   if(this.stop!=='reveal')return;
+   const event=this.node.event;
+   this.stop=event==='duel'?'':event==='shop'?'mystery':event;
+   this.checkpoint();
+ }
+ nextScene(){
+   const scene=this.room.scene;
+   this.stop=scene==='fight'?'':scene;
+   if(scene==='runner'){
+     const ready=this.heroes.map((h,i)=>h.hp?i:-1).filter(i=>i>=0);
+     this.node.runner=ready[this.room.seed%ready.length];
+   }
+ }
+ finishScene(won,score,frames){
+   if(!['car','flight','runner','maze','swarm'].includes(this.stop))return;
+   this.elapsed+=Math.max(0,Math.floor(frames));
+   if(!won){
+     const all=this.stop==='car'||this.stop==='flight';
+     const i=this.stop==='runner'?this.node.runner:this.slot;
+     for(const [j,h] of this.heroes.entries())if(h.hp&&(all||j===i))
+       h.hp=Math.max(0,h.hp-(all?16:24));
+     if(!this.player.hp)this.slot=this.heroes.findIndex(h=>h.hp);
+     if(this.slot<0){this.slot=0;this.state='over';this.events.end?.(this.record);return}
+     this.nextScene();this.checkpoint();return;
+   }
+   this.stop='';this.open=true;
+   this.roomHits=1;
+   const extra=clamp(Math.floor(score||0),0,9999);
+   this.score+=extra;
+   if(this.room.boss){this.kills++;this.depot.credit('convoy',170,1)}
+   this.depart();
+   this.roomPoints+=extra;
+ }
+ completeNode(party=this.party()){
+   const combat=['battle','car','flight','duel'].includes(this.node.event);
+   this.path.push(this.node.id);
+   this.index=0;this.node=null;this.risk=0;
+   const cleared=this.path.length===4;
+   if(cleared){this.level++;this.path=[]}
+   this.stop='atlas';
+   this.enter(party);
+   if(cleared||this.path.length===2)this.styles?.earn();
+   if(cleared)this.reward();
+   this.checkpoint();
+   if(cleared||combat)this.events.credits?.((cleared?500:0)+(combat?600:0));
+ }
+ leaveStop(){
+   if(!['sam','mystery','arcade','chest'].includes(this.stop)||this.depot.gift||this.depot.ticket)return false;
+   this.depot.receipt=null;
+   if(!this.node){this.stop=window.MugenAtlas?'atlas':'';this.checkpoint();return true}
+   this.completeNode();
+   return true;
  }
  arrive(){
    if(this.state!=='transit')return;
@@ -531,58 +688,21 @@ class Run {
    const party=this.party();
    for(const [i,a] of party.entries()){
      if(!a.hp&&boss)a.hp=Math.round(this.heroes[i].maxHp*.35);
-     if(a.hp)a.hp=Math.min(this.heroes[i].maxHp,a.hp+5+this.perks[2]*5+(boss?18:0));
+     if(a.hp)a.hp=Math.min(this.heroes[i].maxHp,a.hp+7+this.perks[2]*5+(boss?18:0));
      a.cd=Math.max(0,a.cd-120);
    }
+   if(this.node&&boss){this.completeNode(party);return}
    if(boss){this.level++;this.index=0}else this.index++;
-   this.risk=0;
    this.enter(party);
-   // An early stop, a mid-stage fork and a final opportunity before the boss.
-   this.stop=boss||[1,3,5].includes(this.index)?'fork':this.index===2?'barrage':'';
-   if(boss)this.reward();
+   if(this.node){
+     this.nextScene();
+     // A first build after room two, then a pick before each combat boss.
+     const opener=this.level===1&&!this.path.length&&this.index===2;
+     if(opener||(this.room.boss&&this.room.scene==='fight'))this.styles?.earn();
+   }else{this.risk=0;if(boss)this.reward()}
    this.checkpoint();
  }
- // Settle the crossing on the result frame. A reload then starts at the
- // next airlock without granting a second attempt or duplicating supplies.
- land(stars,graze){
-   if(this.stop!=='barrage')return false;
-   this.stop='';
-   if(stars){
-     for(const h of this.heroes)h.ammo=Math.min(h.maxAmmo,h.ammo+stars*2);
-     this.score+=stars*100+graze*5;
-   }
-   this.checkpoint();
-   return true;
- }
- roads(){
-   if(this.stop!=='fork')return [];
-   const gamesLeft=[0,1,2,3].some(k=>this.depot.used[k]!==this.level);
-   if(this.index===1)return ['sam',gamesLeft?'arcade':'safe','risk'];
-   if(this.index===3)return ['mystery','safe',gamesLeft?'arcade':'sam'];
-   if(this.index===5)return ['sam','risk',this.depot.coins?'mystery':'safe'];
-   return ['sam','mystery','arcade'];
- }
- routeTo(id){
-   if(this.state!=='run'||!this.roads().includes(id))return false;
-   this.stop=id;
-   if(id==='risk'){
-     this.risk=1;this.stop='';
-     this.notice(pick('险路 · 通关 +$240  +2 金币','BOUNTY  +$240  +2 GOLD'),red);
-   }else if(id==='safe'){
-     for(const h of this.heroes){
-       h.hp=Math.min(h.maxHp,h.hp+32);
-       h.ammo=Math.min(h.maxAmmo,h.ammo+10);
-     }
-     this.stop='';this.notice(pick('医疗站 · 全队 +32 HP  +10 弹药','CLINIC  +32 HP  +10 AMMO'),mint);
-   }else if(id!=='arcade')this.depot.open(id,false);
-   this.checkpoint();
-   return true;
- }
- leaveStop(){
-   if(!['sam','mystery','arcade'].includes(this.stop)||this.depot.gift||this.depot.ticket)return false;
-   this.depot.receipt=null;this.stop='';this.checkpoint();
-   return true;
- }
+
  reward(){
    this.state='upgrade';this.choices=R.deal(this.level-1,this.perks);
  }
@@ -602,7 +722,7 @@ class Run {
      if(this.travel>=126||this.travel>16&&this.skipTrip)this.arrive();
      return;
    }
-   if(this.state!=='run'||this.stop)return;
+   if(this.state!=='run'||this.stop||this.styles?.pending)return;
    if(this.freeze){this.freeze--;return}
    this.t++;this.elapsed++;
    if(this.banner&&!--this.banner.life)this.banner=null;
@@ -616,8 +736,12 @@ class Run {
    else if(k.slot!=null)this.swap(k.slot);
    const p=this.player;
    for(const m of this.mobs)if(Math.abs(p.x-m.x)<359||m.x>=this.cam&&m.x<this.cam+640)m.awake=true;
+   if(k.item!=null)this.locker?.use(this.slot,k.item);
    this.move(p,k);
-   for(const [i,h] of this.heroes.entries())if(h.hp&&p!==h)this.move(h,this.follow(h,i));
+   for(const [i,h] of this.heroes.entries()){
+     if(!h.hp&&h.steveAssist)MugenSquad.guest(this,h);
+     if(h.hp&&p!==h)this.move(h,this.follow(h,i));
+   }
    const aim=clamp(p.x-284+p.face*26,0,this.room.width-640);
    this.cam=clamp(this.cam+(aim-this.cam)*.139,p.x-562,p.x-78);
    this.cam=clamp(this.cam,0,this.room.width-640);

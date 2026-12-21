@@ -12,8 +12,7 @@ require('../voyage/manifest.js');
 
 const captains=['pan','zoe','lily','leoni','seer'];
 const deployable=I18n.cast.map(h=>h.id).filter(id=>id!=='x');
-const recruitCount=deployable.length-captains.length;
-assert.equal(recruitCount,13);
+assert.equal(deployable.length,18);
 function storage(old){
  let data=JSON.stringify(old);
  const get=(key,def)=>key==='voyage'?data??def:def;
@@ -32,13 +31,17 @@ function campaign(){
  assert.deepEqual(v.routes.find(r=>r.captain==='seer').members,['yang','seer']);
  assert.deepEqual(v.routes.find(r=>r.captain==='leoni').members,['leoni','james','fei']);
  assert.deepEqual(v.routes.find(r=>r.captain==='lily').members,['nikolaos','lily','zenith','steve']);
- assert.equal(v.collectionSize,5);
+ assert.equal(v.collectionSize,0);
+ assert.equal(v.started,false);
  assert.equal(v.packs,0);
  assert.equal(v.openPack(),undefined);
  return v.routes.map((route,i)=>{
   v.routeIndex=i;
-  assert.deepEqual(v.save,{wins:0,owned:[captains[i]],crew:[captains[i]]});
-  assert.equal(v.limit,0);
+  assert.deepEqual(v.save,{wins:0,owned:[],crew:[]});
+  assert.equal(v.lit(i),false);
+  assert.equal(v.limit,-1);
+  v.target=0;
+  assert.equal(v.finish(),false);
   v.target=1;
   assert.equal(v.finish(),false,'a locked chapter gave a pack');
   assert.equal(v.save.wins,0);
@@ -66,221 +69,310 @@ I18n.toggle();
 assert.deepEqual(campaign(),zh);
 I18n.toggle();
 
-// Probe the same evenly spaced rolls on every route. All possible first
-// draws must each land on one distinct fighter regardless of the current ship.
+// Each member of each faction is an equally likely starter. Every other
+// recruit is an equal candidate for a global draw, even on a different ship.
 const random=Math.random;
 try{
- const missing=deployable.filter(id=>!captains.includes(id));
- for(let route=0;route<captains.length;route++){
-  const rolls=missing.map((_,i)=>{
-   const load=storage({route,records:[{wins:1}]}),v=load();
-   Math.random=()=>(i+.5)/missing.length;
-   const {hero,index}=v.openPack();
-   const restored=load();
-   assert.equal(restored.routeIndex,route);
-   assert(restored.routes[index].members.includes(hero.id));
-   assert(restored.records[index].crew.includes(hero.id));
-   assert(!restored.pool.includes(hero.id));
-   assert.equal(restored.packs,0);
-   return hero.id;
-  });
-  assert.deepEqual(rolls,missing);
+ const routes=storage()().routes;
+ for(const bad of [-1,null,undefined,'1',NaN,5,3.1]){
+  const m=storage()();
+  assert.equal(m.startFaction(bad),undefined);
+  assert.equal(m.collectionSize,0);
+ }
+ for(const [i,route] of routes.entries()){
+  for(const [j,id] of route.members.entries()){
+   const load=storage(),v=load();
+   Math.random=()=>(j+.5)/route.members.length;
+   assert.equal(v.startFaction(i).id,id);
+   assert.equal(v.startFaction((i+1)%5),undefined);
+   const m=load();
+   assert.equal(m.starter,id);
+   assert(m.started&&m.lit(i));
+   assert.equal(m.routeIndex,i);
+   assert.deepEqual(m.crew,[id]);
+   assert.deepEqual(m.owned,[id]);
+   assert.equal(m.limit,0);
+   assert.equal(m.collectionSize,1);
+   const missing=deployable.filter(k=>k!==id);
+   assert.deepEqual(m.pool,missing);
+   assert.deepEqual(m.routes.map((_,k)=>m.lit(k)),m.routes.map((_,k)=>k===i));
+   const rolls=missing.map((_,k)=>{
+    const save=storage(VoyageManifest.read(m.get)),test=save();
+    assert.equal(test.earn(10000),10000);
+    Math.random=()=>(k+.5)/missing.length;
+    const {hero,index,joined}=test.buyRandom();
+    assert(joined&&save().lit(index));
+    assert(save().records[index].crew.includes(hero.id));
+    assert.equal(save().credits,0);
+    return hero.id;
+   });
+   assert.deepEqual(rolls,missing);
+  }
  }
 }finally{Math.random=random}
 
-// Each ship starts a separate run. Newly recruited fighters leave the global pool.
+// Complete each of the 35 unique encounters, relaunch and replay every
+// single stop, and check the actual per-boss payout, including the 10th.
 for(let start=0;start<5;start++){
- const load=storage(),seen=new Set(captains);
+ const load=storage();
  let v=load();
+ v.startFaction(start);
+ v.earn(190000);
+ assert.equal(v.redeem('steve'),undefined);
+ assert.equal(v.tutorialComplete(),true);
+ v=load();
+ assert.equal(v.choices,1);
+ assert.equal(v.redeem('x'),undefined);
+ assert.equal(v.redeem('bogus'),undefined);
+ assert.equal(v.redeem(v.starter),undefined);
+ const chosen=(start+1)%5;
+ assert.equal(v.redeem(v.routes[chosen].captain).index,chosen);
+ assert.equal(v.tutorialComplete(),false);
+ assert.equal(v.choices,0);
+ assert.equal(v.credits,190000);
+ for(let i=2;i<5;i++){
+  const ship=(start+i)%5;
+  assert(!v.lit(ship));
+  v.routeIndex=ship;v.target=0;
+  assert.equal(v.finish(),false,'no clearing a dark route');
+  assert.equal(v.save.wins,0);
+  assert.deepEqual(v.crew,[]);
+  assert.equal(v.buyRandom(ship).index,ship);
+  assert(v.lit(ship));
+ }
+ assert.equal(v.credits,100000);
+ assert.equal(v.collectionSize,5);
+ assert.equal(v.choices,0);
+ assert.equal(load().tutorialComplete(),false);
+ let won=0;
  for(let win=0;win<35;win++){
   v.routeIndex=(start+Math.floor(win/7))%5;
   v.target=win%7;
-  assert.equal(v.finish(),win<recruitCount);
-  assert.equal(v.finish(),false,'a replay gave a pack');
+  const boss=v.target===3||v.target===6;
+  assert.equal(v.isBoss(),boss);
+  assert.equal(v.xReady,false);
+  assert.equal(v.buyHero('x'),undefined);
+  assert.equal(v.credits,100000);
+  assert.equal(v.finish(),boss);
   assert.equal(v.save.wins,v.target+1);
-  assert.equal(v.packs,win<recruitCount?1:0);
-  v=load();
-  if(win>=recruitCount){
-   assert.equal(v.openPack(),undefined);
-   continue;
-  }
-  const missing=deployable.filter(id=>!seen.has(id));
-  assert.deepEqual(v.pool,missing);
-  const {hero,index,joined}=v.openPack();
-  assert.equal(v.routes[index].faction,hero.faction);
-  assert(!seen.has(hero.id));
-  seen.add(hero.id);
-  v=load();
-  v.target=v.save.wins-1;
-  assert.equal(v.finish(),false,'a spent pack was restored by replaying');
-  assert(v.records[index].owned.includes(hero.id));
-  assert.equal(joined,v.records[index].crew.includes(hero.id));
-  assert.equal(v.records[index].crew.length,Math.min(3,v.records[index].owned.length));
+  v=load();v.target=win%7;
+  assert.equal(v.finish(),false,'a replay gave a pack');
+  assert.equal(v.packs,boss?1:0);
+  if(!boss)continue;
+  const card=v.openPack();
+  assert(card&&card.hero.id!=='x');
+  assert.equal(v.records[card.index].crew.includes(card.hero.id),card.joined);
+  assert.equal(v.records[card.index].crew.length,Math.min(3,v.records[card.index].owned.length));
+  assert.equal(v.collectionSize,5+(++won));
+  v=load();v.target=win%7;
+  assert.equal(v.finish(),false,'a spent pack was restored by a replay');
   assert.equal(v.packs,0);
-  assert.equal(v.collectionSize,seen.size);
+  assert(v.unlocked(card.hero.id)&&!v.pool.includes(card.hero.id));
  }
- assert.equal(seen.size,v.rosterSize);
- assert(!seen.has('x'));
+ assert.equal(won,10);
  assert.deepEqual(v.records.map(r=>r.wins),[7,7,7,7,7]);
- assert.deepEqual(v.pool,[]);
+ assert(v.xReady&&!v.unlocked('x'));
+ assert.equal(v.buyHero('x').hero.id,'x');
+ v=load();
+ assert(v.unlocked('x'));
+ assert.equal(v.credits,0);
+ assert.equal(v.collectionSize,15);
+ assert(!v.records.some(r=>r.owned.includes('x')));
+ assert(!v.pool.includes('x'));
+ assert.equal(v.earn(100000),100000);
+ assert.equal(v.buyHero('x'),undefined);
+ assert.equal(v.credits,100000);
+ for(const i of [0,1,2,3,4]){
+  v.routeIndex=i;
+  v.crew=['x'];
+  assert(v.crew.length&&!v.crew.includes('x'));
+ }
 }
 
-// Legacy mixed parties keep stage clears as unopened packs, without importing
-// visiting fighters or locked recruits into a ship's permanent roster.
-const migrate=storage({route:1,records:[
- {wins:3,crew:['x','sample','pan']},{wins:2,crew:['river','x','x']},
- {wins:-1,crew:['missing']}
-]});
-let v=migrate();
-assert.equal(v.routeIndex,1);
-assert.equal(v.packs,5);
-assert.deepEqual(v.records.map(r=>r.crew),captains.map(id=>[id]));
-assert.deepEqual(v.records.map(r=>r.wins),[3,2,0,0,0]);
-const legacyDraw=v.openPack();
-v=migrate();
-assert(v.records[legacyDraw.index].owned.includes(legacyDraw.hero.id));
-assert.equal(v.packs,4);
-const full=storage({records:captains.map(()=>({wins:99}))})();
-assert.equal(full.packs,recruitCount);
-assert(full.records.every(r=>r.wins===7));
-
-// The new slots belong to two separate crews. Existing first clears
-// count once, even if the old version already displayed a full collection.
+// A second cockpit and a wallet opened before a win cannot overwrite it.
+// An unrelated credit change also must not suppress the first-clear payout.
 {
- const route=full.routes.findIndex(r=>r.captain==='leoni');
- const records=full.routes.map(r=>{
-  const owned=[r.captain,...r.members.filter(id=>id!==r.captain&&full.hero(id).i<16)];
-  return {wins:7,owned,crew:owned.slice(0,3)};
- });
- const reload=storage({version:2,route,records});
- const older=reload();
- assert.equal(older.collectionSize,15);
- assert.deepEqual(older.pool,['fei','zenith','steve']);
- assert.equal(older.packs,3);
- assert.deepEqual(older.crew,['leoni','james']);
- older.toggleFree();
- older.crew=['fei','leoni','james'];
- older.persist();
- const practice=reload();
- assert.deepEqual(practice.crew,['fei','leoni','james']);
- practice.toggleFree();
- assert.deepEqual(reload().records,records);
- const recruits=reload().pool.map(()=>reload().openPack());
- assert.deepEqual(recruits.map(r=>r.hero.id).sort(),['fei','steve','zenith']);
- const [first,reserve]=recruits.filter(r=>r.hero.faction==='起义军');
- assert(first.joined&&!reserve.joined);
- const updated=reload();
- assert.deepEqual(updated.crew,['leoni','james','fei']);
- assert.deepEqual(updated.records.map(r=>r.wins),records.map(r=>r.wins));
- updated.routeIndex=reserve.index;
- assert.deepEqual(updated.crew,['lily','nikolaos',first.hero.id]);
- assert(updated.owned.includes(reserve.hero.id));
- assert.equal(updated.collectionSize,18);
- updated.crew=['steve','zenith','fei','lily'];
- updated.persist();
- assert.deepEqual(reload().crew,['steve','zenith','lily']);
- assert.equal(updated.packs,0);
- assert.equal(updated.openPack(),undefined);
+ const load=storage(),v=load();
+ v.startFaction(3);
+ for(v.target=0;v.target<3;v.target++)v.finish();
+ const other=load(),wallet=load();
+ other.target=v.target;
+ wallet.earn(400);
+ assert.equal(v.finish(),true);
+ assert.equal(other.finish(),false);
+ assert.equal(load().packs,1);
+ assert.equal(load().credits,400);
+ assert(wallet.openPack());
+ assert.equal(v.openPack(),undefined);
+ assert.equal(load().packs,0);
 }
-const mixed=storage({version:2,route:42,records:[
- {wins:1,owned:['x','lee','lee','unknown'],crew:['x','lee','sample','lee']}
-]})();
-assert.equal(mixed.routeIndex,0);
-assert.deepEqual(mixed.save,{wins:1,owned:['pan','lee'],crew:['lee']});
-assert.equal(mixed.packs,0);
 
-// X was formerly a random recruit. Preserve that card's history, return
-// its spent draw once and sanitize both lineups, even on an all-access save.
+// Shop authorization, prices, duplicate protection and skin persistence.
+{
+ const load=storage(),m=load(),stale=load();
+ for(const amount of [500,10000])assert.equal(m.earn(amount),0);
+ m.startFaction(4);
+ assert.equal(stale.startFaction(2),undefined);
+ assert.equal(stale.starter,m.starter);
+ for(const amount of [-1,NaN,Infinity,1.5,'10000',Number.MAX_SAFE_INTEGER+1])assert.equal(m.earn(amount),0);
+ assert.equal(m.earn(9999),9999);
+ assert.equal(m.buyRandom(),undefined);
+ assert.equal(m.buySkin('fei','dawn'),false);
+ assert.equal(m.buySkin(m.starter,'bogus'),false);
+ m.earn(40000);
+ assert.equal(m.buyHero('fei'),undefined);
+ assert.equal(m.buyHero('x'),undefined);
+ m.earn(1);
+ assert.equal(m.buyHero('fei').index,3);
+ assert.equal(m.credits,0);
+ assert.equal(m.buySkin('fei','dawn'),false);
+ assert.equal(stale.earn(100000),100000);
+ assert.equal(m.buyHero('fei'),undefined);
+ assert.equal(m.buyHero('unknown'),undefined);
+ assert.equal(m.buyRandom('x'),undefined);
+ assert.equal(m.buyRandom(5),undefined);
+ assert.equal(m.buyRandom(-1),undefined);
+ assert.equal(m.credits,100000);
+ assert.equal(m.buyRandom(4).index,4);
+ assert.equal(m.buyRandom(4),undefined);
+ assert.equal(m.credits,70000);
+ assert(m.buySkin('fei','dawn'));
+ assert(!m.buySkin('fei','dawn'));
+ assert(!m.equipSkin('fei','dusk'));
+ assert.equal(load().skin('fei'),'dawn');
+ assert(load().ownsSkin('fei','dawn'));
+ assert(m.equipSkin('fei',''));
+ assert.equal(load().skin('fei'),'');
+ assert(m.buySkin('fei','dusk'));
+ assert.equal(load().skin('fei'),'dusk');
+ assert(m.equipSkin('fei','dawn'));
+ assert.equal(load().credits,58000);
+ assert.equal(load().skin('fei'),'dawn');
+ assert.equal(m.buyHero('zenith').index,2);
+ assert.equal(load().credits,8000);
+ m.earn(1e6);
+ for(const id of m.pool)assert.equal(m.buyHero(id).hero.id,id);
+ assert.equal(m.collectionSize,m.rosterSize);
+ assert.equal(m.buyRandom(),undefined);
+ assert.equal(load().credits,1008000-(18-4)*50000);
+ m.crew=['x','yang','seer','seer'];
+ assert.deepEqual(m.crew,['yang','seer']);
+ m.routeIndex=2;
+ m.crew=['steve','zenith','fei','lily','nikolaos'];
+ assert.deepEqual(m.crew,['steve','zenith','lily']);
+}
+
+// Free access never grants X or spends real balances and can be started
+// before enlistment. Return to a real ship when leaving a borrowed one.
+{
+ const load=storage();
+ let v=load();
+ v.toggleFree();
+ assert(!v.started&&v.all&&!v.unlocked('x'));
+ assert.equal(v.startFaction(2),undefined);
+ assert.equal(v.earn(10000),0);
+ v.toggleFree();
+ assert.equal(load().collectionSize,0);
+ v.startFaction(1);
+ v.tutorialComplete();
+ v.earn(150000);
+ for(v.target=0;v.target<4;v.target++)v.finish();
+ const saved=structuredClone(v.records);
+ v.toggleFree();
+ assert(VoyageManifest.free(v.get));
+ assert.equal(v.limit,6);
+ assert.equal(v.finish(),false);
+ assert.equal(v.openPack(),undefined);
+ assert.equal(v.redeem('steve'),undefined);
+ assert.equal(v.earn(10000),0);
+ assert.equal(v.buySkin(v.starter,'dawn'),false);
+ assert.equal(v.buyRandom(),undefined);
+ assert.equal(v.buyHero('x'),undefined);
+ assert.deepEqual(v.owned,v.route.members);
+ v.crew=['river','leo','river','pan','tony','zoe'];
+ v.persist();
+ v=load();
+ assert(v.all&&!v.unlocked('x'));
+ assert.deepEqual(v.crew,['river','leo','tony']);
+ v.routeIndex=4;v.target=6;
+ v.crew=['x','yang','seer'];
+ assert.deepEqual(v.crew,['yang','seer']);
+ v.toggleFree();
+ assert.equal(v.routeIndex,1);
+ assert.equal(v.target,4);
+ v=load();
+ assert.equal(VoyageManifest.free(v.get),false);
+ assert.deepEqual(v.records,saved);
+ assert.deepEqual(v.crew,saved[1].crew);
+ assert.equal(v.packs,1);
+ assert.equal(v.choices,1);
+ assert.equal(v.credits,150000);
+ assert.equal(v.limit,4);
+}
+
+// V2 migration retains paid draws and wins; a captain with no prior
+// victories no longer activates an entire route for free.
 for(const all of [false,true]){
- const route=4;
- const old={version:2,route,all,records:[],practiceTeams:[]};
- old.records[route]={wins:1,owned:['seer','x'],crew:['x']};
- old.practiceTeams[route]=['x','yang','seer'];
+ const old={version:2,route:4,all,records:captains.map(id=>({wins:0,owned:[id],crew:[id]})),practiceTeams:[]};
+ old.records[0]={wins:3,owned:['pan','sample','sample','bogus'],crew:['sample','lee']};
+ old.records[2]={wins:0,owned:['lily','steve'],crew:['lily','steve']};
+ old.records[4]={wins:1,owned:['seer','x'],crew:['x']};
+ old.practiceTeams[4]=['x','yang','seer'];
  const load=storage(old);
- let game=load();
- assert(game.legacyX);
- assert.deepEqual(game.save,{wins:1,owned:['seer'],crew:['seer']});
- assert.deepEqual(game.practiceTeams[route],['yang','seer']);
- assert.equal(game.packs,1);
- assert(!game.unlocked('x'));
- assert(!game.pool.includes('x'));
- assert(!game.owned.includes('x'));
- game.crew=['x'];
- assert.deepEqual(game.crew,['seer']);
- game.pilot=0;
- assert.equal(game.active,'seer');
- game.toggleFree();
- game=load();
- assert(game.legacyX&&!game.unlocked('x'));
- game.crew=['x','yang','seer'];
- assert.deepEqual(game.crew,game.all?['yang','seer']:['seer']);
- if(game.all)game.toggleFree();
- const replacement=game.openPack();
- assert(replacement&&replacement.hero.id!=='x');
- game=load();
- assert(game.legacyX&&game.unlocked(replacement.hero.id));
- assert.equal(game.packs,0);
- assert.equal(game.openPack(),undefined);
- assert.equal(game.save.wins,1);
+ let v=load();
+ assert(v.legacyX&&!v.started&&!v.unlocked('x'));
+ assert.equal(v.packs,2);
+ assert.equal(v.collectionSize,4);
+ assert.deepEqual(v.records[0],{wins:3,owned:['pan','sample'],crew:['sample']});
+ assert.deepEqual(v.records[2],{wins:0,owned:['steve'],crew:['steve']});
+ assert.deepEqual(v.save,{wins:1,owned:['seer'],crew:['seer']});
+ assert.deepEqual(v.practiceTeams[4],['yang','seer']);
+ if(v.all)v.toggleFree();
+ assert(!v.lit(1)&&!v.lit(3));
+ assert.equal(v.startFaction(4).id,'yang');
+ assert.equal(v.openPack().hero.id==='x',false);
+ v=load();
+ assert.equal(v.packs,1);
+ assert.equal(v.started,true);
+ assert(v.legacyX&&!v.unlocked('x'));
+ assert.equal(v.collectionSize,6);
+ assert.deepEqual(v.records.map(r=>r.wins),[3,0,0,0,1]);
 }
-// A formerly full 19-card save has nobody left to draw. Preserve both
-// remaining allies in order and keep the album complete after a reload.
 {
- const route=4,records=full.routes.map(r=>({wins:7,owned:r.members,crew:[r.captain]}));
- records[route]={wins:7,owned:['seer','x','yang'],crew:['x','yang','seer']};
- const load=storage({version:2,route,records});
+ const old=storage({route:1,records:[{wins:3,crew:['x','sample','pan']},{wins:2,crew:['river','x']},{wins:-1}]})();
+ assert.deepEqual(old.records.map(r=>r.crew),[['pan'],['zoe'],[],[],[]]);
+ assert.equal(old.packs,5);
+ const records=old.routes.map(r=>({wins:7,owned:r.members,crew:[r.captain]}));
+ records[4]={wins:7,owned:['seer','x','yang'],crew:['x','yang','seer']};
+ const load=storage({version:2,route:4,records});
  const v=load();
  assert.equal(v.packs,0);
- assert.equal(v.openPack(),undefined);
  assert.deepEqual(v.pool,[]);
+ assert(v.startFaction(4));
+ assert(v.xReady&&!v.unlocked('x'));
  assert.equal(v.collectionSize,v.rosterSize);
- assert.deepEqual(v.crew,['yang','seer']);
- v.persist();
- assert.deepEqual(load().crew,['yang','seer']);
+ assert.equal(load().collectionSize,18);
+ assert(!v.crew.includes('x'));
+ assert(v.tutorialComplete());
+ assert.equal(v.redeem('x'),undefined);
+ assert.equal(v.choices,1);
 }
 
-// A pending pack, a squad and locked chapters survive free mode, including a
-// reload while the switch is on. Only the separate practice lineup can change.
-const saved=structuredClone(v.records);
-v.target=v.save.wins;
-v.toggleFree();
-assert(VoyageManifest.free(v.get));
-assert.equal(v.limit,6);
-assert.equal(v.finish(),false);
-assert.equal(v.openPack(),undefined);
-assert.deepEqual(v.owned,v.route.members);
-v.crew=['river','leo','river','pan','tony','zoe'];
-assert.deepEqual(v.crew,['river','leo','tony']);
-v.persist();
-v=migrate();
-assert(v.all);
-assert.deepEqual(v.crew,['river','leo','tony']);
-v.target=6;
-v.toggleFree();
-assert.equal(v.target,2);
-v=migrate();
-assert.equal(VoyageManifest.free(v.get),false);
-assert.deepEqual(v.records,saved);
-assert.deepEqual(v.crew,saved[1].crew);
-assert.equal(v.packs,4);
-assert.equal(v.limit,2);
-console.log('Five starting captains, '+recruitCount+' recruits, save migration, free mode and 35 bilingual encounters passed');
-
-// A first clear in Arcade contributes to the very same pool. Switching
-// language or launching again cannot double-count either kind of clear.
+// Only old Arcade first clears convert into packs. Later tutorial victories
+// can grant the chosen card once, independent of subsequent language changes.
 const arcadeData={cleared:'1',campusCleared:'1'};
-const arcade=()=>new VoyageManifest({cast:I18n.cast,get:(key,def)=>arcadeData[key]??def,put:(key,v)=>arcadeData[key]=v});
-const shared=arcade();
-assert.equal(shared.packs,2);
-const draw=shared.openPack().hero;
-assert(arcade().unlocked(draw.id));
-assert.equal(arcade().packs,1);
-arcadeData.cleared='2';
-assert.equal(arcade().packs,2);
-const locked=shared.pool[0];
-shared.toggleFree();
-assert(arcade().unlocked(locked));
-assert.equal(arcade().openPack(),undefined);
-arcade().toggleFree();
-assert.equal(arcade().unlocked(locked),false);
-assert.equal(arcade().packs,2);
+const game=()=>new VoyageManifest({cast:I18n.cast,get:(key,def)=>arcadeData[key]??def,put:(key,v)=>arcadeData[key]=v});
+const profile=game();
+assert.equal(profile.packs,2);
+profile.startFaction(3);
+profile.openPack();
+arcadeData.cleared='6';
+assert.equal(game().packs,1);
+assert.equal(game().choices,0);
+assert(game().tutorialComplete());
+I18n.toggle();
+assert.equal(game().choices,1);
+assert.equal(game().tutorialComplete(),false);
+assert.equal(game().packs,1);
+I18n.toggle();
+console.log('18 starters, 306 random draws, 35 chapters, 10 single-use bosses, credits, X, skins and legacy saves passed');

@@ -325,8 +325,8 @@ window.moveEnglish = {
     "With at least one Star, see your foe's opening move below the HP bar. Mind Flame releases all stored Stars.", orbit);
   tip("J 快速弹壶，伤害和硬直高。K 蓄力泼洒。L 消耗星轨强化去程，回程带回对手。U 酒幕移动 10 秒，进入时打断技能和必杀，离开即解除封锁。",
     "J snaps out fast for heavy damage and hitstun. Charge K for a splash. L spends Stars and pulls foes back on return. U moves for 10s, interrupting and blocking Skills and Supers until foes exit.");
-  tip("L 投掷激光飞刀，命中封锁对手的 L 6 秒，冷却 15 秒。直接命中有 25% 概率召来史蒂夫掷瓶。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。",
-    "L throws a laser knife (15s cooldown). A hit locks the enemy’s L for 6s. Direct hits have a 25% chance to call Steve. U pulls in and launches. J and K spin twin staves for 6s afterward.", blade);
+  tip("L 投掷激光飞刀，命中封锁对手的 L 6 秒，冷却 15 秒。直击必召史蒂夫掷瓶，停留 3 秒。酒瓶命中拉近敌人并眩晕 0.5 秒。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。",
+    "L throws a laser knife (15s cooldown). A hit locks the enemy’s L for 6s. A direct hit always calls Steve for 3s. His bottle pulls the target in and stuns for 0.5s. U pulls in and launches. J and K spin twin staves for 6s afterward.", blade);
   tip("L 钩中拉自己近身，三招命中甩钩一圈。连段打完有 25% 概率召来周姐，命中眩晕 0.5 秒，冷却 8 秒。",
     "Land L to reel yourself in. Every third hook move spins the chain. Finish a combo for a 25% chance to call Zhou. Her punch stuns for 0.5s. Cooldown 8s.", blade);
   tip("先抛烧鸡拦截起跳，再掷出娃娃鱼，命中后禁言 1.5 秒。近身用「穿影」绕后，受击前可弹反。",

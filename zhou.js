@@ -4,7 +4,7 @@
   const {abs, max, min, sin, cos, PI, round, floor} = Math;
   const ink='#080621', white='#fffef3', sun='#ffcd3c', gold='#ff8436', sky='#64eaff';
   const hair=['#0c0920','#181333','#2d2750','#574a77','#a899cc'];
-  const hood=['#100e2b','#211c42','#3c3765','#726da2','#bcbef4'];
+  const hood=['#271448','#4f1b85','#8137c8','#ba70fb','#f3cfff'];
   const jeans=['#10102a','#27244f','#433978','#8271bd','#c2c6ff'];
   const skin=['#723052','#b64b5a','#e78676','#ffbf9f','#ffe9c8'];
   const clamp=t=>max(0,min(1,t));
@@ -161,6 +161,20 @@
     rect(c,skin[0],x+3,y+1);
     c.restore();
   }
+  // The lower half of the coat trails momentum. The split at the belt
+  // leaves room for the front leg to pass over the lining on a stride.
+  function tails(c,x,y,wind){
+    const dx=round(wind),tip=x-18-dx*2,hem=y+21-round(abs(dx)*.8);
+    shape(c,ink,x-11,y-7,x+10,y-3,x+16-dx,y+18,x+3,y+20,x-3,y+12,tip+9,hem+3,tip-8,hem,tip-2,hem-7);
+    shape(c,hood[0],x-10,y-5,x+9,y-2,x+14-dx,y+16,x+4,y+18,x-2,y+8,tip+8,hem,tip-5,hem-1);
+    shape(c,hood[1],x-10,y-6,x+4,y-3,x-1,y+12,tip+7,hem+1,tip-5,hem-1,tip+2,hem-5);
+    shape(c,hood[2],x-10,y-4,x-4,y,x-10,y+11,tip+2,hem-1,tip-2,hem-1);
+    line(c,hood[3],x-10,y+1,tip+3,hem-6);
+    line(c,hood[3],tip-4,hem-2,tip+7,hem-1);
+    line(c,sun,tip-3,hem-3,tip+5,hem-2);
+    line(c,hood[2],x+8,y+1,x+13-dx,y+16,3);
+    line(c,hood[4],x+7,y+2,x+10-dx,y+14);
+  }
   function jacket(c,x,y,a,b,bend){
     const p=(...s)=>shape(c,...s),l=(...s)=>line(c,...s);
     p(ink,x-12,y+4,x-11,y-6,a-12,b-1,a+6,b-5,a+12,b+4,x+10,y-6,x+13,y+4);
@@ -171,6 +185,17 @@
     l(hood[3],x+2,y-4,x+7,y-3);l(hood[3],x-3,y-7,x+6,y-6);
     rect(c,hood[0],x-10,y,21,3);
     rect(c,hood[3],x-8,y,6);rect(c,hood[2],x+1,y,9);
+    // Lapels, braided piping, brass clasps and a broad waist cinch.
+    p(hood[0],a-6,b+1,a+7,b+1,x+7,y-3,x+1,y-2);
+    p(hood[3],a-10,b+1,a-7,b+8,a-3,b+8,x+2,y-5,a-2,b+2);
+    l(hood[4],a-7,b+3,x+1,y-5);
+    p(hood[3],a+8,b+2,a+10,b+8,a+7,b+10,x+4,y-6);
+    l(hood[4],a+9,b+4,x+5,y-7);
+    for(let n=0;n<2;n++){
+      rect(c,gold,x-4,y-8-5*n,2,3);rect(c,sun,x-4,y-8-5*n,2,1);
+    }
+    rect(c,ink,x-11,y-3,22,4);rect(c,hood[1],x-9,y-2,17,2);
+    rect(c,sun,x+1,y-3,6,4);rect(c,ink,x+2,y-2,4,2);rect(c,white,x+1,y-3,4);
     // Hood and loose drawstrings.
     p(ink,a-3,b-6,a-16,b-9,a-20,b-2,a-16,b+7,a-9,b+10,a+5,b);
     p(hood[2],a-4,b-4,a-16,b-7,a-18,b-2,a-15,b+6,a-9,b+7,a+1,b);
@@ -230,6 +255,7 @@
   function body(c,t,drop,reduced){
     const [,x,y,a,b,k,l,u,v,m,n,w,h,e,f,g,j,r,s,i,o,wind,tilt]=pose(drop?dive:sprint,drop?t:t+20);
     leg(c,[x+3,y],[k,l],[u,v],true);
+    tails(c,x,y,wind);
     leg(c,[x-3,y],[m,n],[w,h],false);
     arm(c,[a+5,b],[e,f],[g,j],true);
     jacket(c,x,y,a,b,wind);
@@ -313,6 +339,7 @@
       const art=layer(100,102);
       art.translate(50,101);
       leg(art,[3,-35],[11,-21],[13,-6],true);
+      tails(art,0,-35,round(2*sin(phase*PI/4)));
       leg(art,[-4,-35],[-7,-21],[-12,-6],false);
       arm(art,[x+5,shoulder],[19,-42+bob],[10,-34],true);
       jacket(art,0,-35,x,shoulder,1);
@@ -534,5 +561,30 @@
     whirl(c,t,true,z.hit,reduced);
     c.restore();
   }
-  window.ZhouArt={draw};
+  // The gatekeeper uses the same silhouette as Fei's support, but her
+  // windup, contact and recovery frames are driven by the monster clock.
+  function boss(c,m){
+    const age=m.age||0,up=m.tell>0,flight=m.travel>0,attack=m.swing>0;
+    const running=abs(m.vx||0)>.3;
+    const leap=m.skill==='leap';
+    c.save();c.imageSmoothingEnabled=false;
+    if(!up&&!attack&&!flight&&!running){
+      stand(c,{face:1,impact:0,age},-1,false);
+    }else{
+      const t=up ? -max(2,round(m.tell/(m.wind||30)*6))
+        : flight&&leap ? -max(1,round(m.travel*.7))
+        : flight ? -1 : attack ? (leap||m.skill==='dash'?8:16)-m.swing : -20+floor(age*.7)%12;
+      const hit=attack&&!flight;
+      if(hit)whirl(c,t,false,true,false);
+      c.drawImage(sprite(t,leap,false),-54,-103);
+      if(hit)whirl(c,t,true,true,false);
+      if(up){
+        const v=1-m.tell/(m.wind||30);
+        gleam(c,-14,-34,round(2+v*4));
+        if(v>.63)gleam(c,6,-58,round(2+v*2));
+      }
+    }
+    c.restore();
+  }
+  window.ZhouArt={draw,boss};
 })();

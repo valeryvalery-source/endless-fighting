@@ -54,11 +54,14 @@ for(const side of [0,1]){
         if(!d.freeze)live++;
         const frame=tick();
         assert.equal(action.time,live-Math.floor(live/period));
-        if(action.repeatFrame)assert(!frame.some(e=>['swing','fire','hookLatch','staffCatch'].includes(e.type)));
+        // The guest's throw is independent of Zenith's held animation.
+        if(action.repeatFrame)assert(!frame.some(e=>e.kind!=='bottle'&&['swing','fire','hookLatch','staffCatch'].includes(e.type)));
       }
       assert(!a.action);
       assert.equal(live,timing[i],id+' '+key);
       assert.equal(events('attack').length,1);
+      if(id==='zenith'&&key==='special')
+        assert.deepEqual(events('fire').map(e=>e.kind),['laserKnife','bottle']);
     }
     const test=(gap,hold)=>{
       const {a,play,hits}=match(id,gap,side);
@@ -258,7 +261,7 @@ for(const side of [0,1]){
     const {a,b,play,hits}=match('zenith',95,side);
     const from=a.x;
     play(82,startL);
-    assert.deepEqual(hits().map(e=>[e.kind,e.damage]),[['laserKnife',9]]);
+    assert.deepEqual(hits().map(e=>[e.kind,e.damage]),[['laserKnife',9],['bottle',4]]);
     assert.equal(a.x,from);
     assert(b.lLock>0);
   }

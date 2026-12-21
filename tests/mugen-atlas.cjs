@@ -1,0 +1,55 @@
+// Verify every legal branch, including rails that cross between four and five lanes.
+'use strict';
+const assert=require('node:assert/strict');
+global.window=global;
+require('../mugen/atlas.js');
+const {make,choices}=MugenAtlas;
+const counts=new Set(),types=new Set();
+for(let seed=0;seed<80;seed++)for(const stage of [1,2,3,10,31,777]){
+ const rows=make(seed,stage);
+ assert.deepEqual(rows,make(seed,stage));
+ assert.notDeepEqual(rows,make(seed+1,stage));
+ assert.equal(rows.length,4);
+ if(stage===1){
+   assert.equal(rows[0].length,1);
+   assert.equal(rows[0][0].boss,'zhou');
+   assert.equal(rows[0][0].kind,'battle');
+   assert.equal(rows[0][0].count,5);
+ }
+ const seen=new Set();
+ let prior=[[]];
+ for(const [depth,row] of rows.entries()){
+   if(stage!==1||depth!==0){
+     assert([4,5].includes(row.length));
+     for(const k of ['battle','car','flight','mystery'])assert(row.some(n=>n.kind===k));
+   }
+   const reached=new Set(),paths=[];
+   for(const path of prior){
+     const options=choices(rows,path);
+     if(depth)assert(options.length>=2);
+     for(const n of options){
+       assert(row.includes(n));
+       assert.equal(n.depth,depth);
+       const p=path.concat(n.id);
+       paths.push(p);reached.add(n.id);
+       if(depth===3)assert.deepEqual(choices(rows,p),[]);
+     }
+     assert.deepEqual(choices(rows,path.concat('unknown')),[]);
+   }
+   prior=paths;
+   for(const n of row){
+     assert(!seen.has(n.id));
+     assert(reached.has(n.id));
+     seen.add(n.id);
+     assert(n.theme>=0&&n.theme<=7);
+     assert.equal(n,row[n.lane]);
+     types.add(n.kind);
+     if(['battle','car','flight'].includes(n.kind)){
+       assert(n.count>=5&&n.count<=10);counts.add(n.count);
+     }else assert.equal(n.count,1);
+   }
+ }
+}
+assert.deepEqual([...counts].sort((a,b)=>a-b),[5,6,7,8,9,10]);
+assert.deepEqual([...types].sort(),['battle','car','chest','flight','mystery','shop']);
+console.log('Star chart deterministic generation, fixed Zhou start, reachable nodes and four-crossing paths passed.');

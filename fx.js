@@ -2778,26 +2778,41 @@
   }
 
   function steveGuest(c,z) {
-    const age=z.age,k=age;
+    const age=z.age,depart=z.length-12,standing=age>=30&&age<depart;
+    const k=age>=depart?30+age-depart:age;
     const actor={pose:'special',variant:'shaker',route:'assist',assistBottle:true,
       y:z.y,face:z.face,action:{time:k,def:{length:42}}};
     c.save();c.translate(round(z.x),round(z.y));c.scale(z.face,1);
     c.globalAlpha*=clamp((age+1)/5)*clamp((z.length-age)/8);
+    if(z.crowded)c.globalAlpha*=.38;
     oval(c,0,1,23,3,'#0b082781');
-    if(age<12||age>=30){
+    if(age<12||age>=depart){
       const s=age<12?-1:1;
       for(let i=0;i<5;i++){
         const w=9+(age*6+i*11)%24;
         shard(c,s*8,-63+i*12,s*w,1,2,i%2?aqua:gold);
       }
     }
-    drawFighter(c,'steve','special',age+1500,k/41,actor);
+    if(standing)drawFighter(c,'steve','idle',age+1500,0,{y:z.y,face:z.face});
+    else drawFighter(c,'steve','special',age+1500,k/41,actor);
     if(age<15&&window.shakerTip){
       const p=window.shakerTip(actor,k);
       greenBottle(c,p.cx,p.cy,p.angle);
       c.translate(p.x0,p.y0);c.rotate(p.angle);
       box(c,-4,1,8,5,ink);
       for(let i=0;i<3;i++)box(c,-3+2*i,1-i%2,2,4,i===1?'#fff2c6':'#efa272');
+    }
+    c.restore();
+  }
+  window.drawSteveGuest=steveGuest;
+  function bottleTether(c,from,to){
+    const s=from.bottlePull,dx=to.x-from.x,dy=to.y-from.y;
+    c.save();
+    c.globalAlpha*=min(1,s*.35);
+    for(let j=0;j<2;j++)for(let i=0;i<=36;i++){
+      const u=i/36,arc=sin(u*PI)*(12+5*cos(u*TAU+s*.4))*(j?1:-1);
+      const x=from.x+dx*u,y=from.y-39+dy*u+arc;
+      line(c,x,y,x+dx*.028,y+dy*.028,i%6===s%6?white:j?gold:aqua,2);
     }
     c.restore();
   }
@@ -5610,6 +5625,7 @@
       }
       let shaded=false;
       for(const f of duel.fighters) {
+        if(!front&&f.bottlePull)bottleTether(c,f,duel.fighters[1-f.side]);
         if(f.rapier)orbitRapier(c,f,duel.fighters[1-f.side],front);
         if(f.id==='steve'&&f.action)shakerWake(c,f,front);
         if(f.id==='zenith'&&f.action&&f.route!=='U'&&f.variant!=='plunge')staffSwing(c,f,front);

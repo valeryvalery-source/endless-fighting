@@ -155,17 +155,117 @@ function element(c,id,t=0){
  star(-x,-8,t%42<12?3:1,b);star(x,7,t%54<8?3:1,a);c.restore();
 }
 
+// A small icon alphabet for the pack and merchants, drawn at 2× native pixels.
+function drawItem(c,id,t){
+ const row=MugenLocker.stock[id];
+ if(!row&&id!=='ruler'||id==='ammo'){MugenInk.card(c,id,t);return}
+ const a=row?.color||'#94e4ff',dark='#0b0a24',mid='#45527e',lit='#cde5ff',low='#272542';
+ c.save();c.scale(2,2);c.translate(28,14);
+ const {box:b,line:l,star:s,bevel:v}=brush(c);
+ const plate=(x,y,w,h,col,r=2)=>{
+   v(x-1,y-1,w+2,h+2,dark,r);
+   v(x,y,w,h,col,r);b(x+r,y,w-2*r,1,lit);b(x+r,y+h-2,w-2*r,2,'#05083063');
+ };
+ const bolt=(x,y)=>{b(x-1,y-1,3,3,dark);b(x,y,1,1,white)};
+ const plus=(x,y)=>{b(x-1,y-3,3,7,white);b(x-3,y-1,7,3,white)};
+ if(row?.group==='potions'){
+   const n=Object.values(MugenLocker.stock).filter(x=>x.group==='potions').indexOf(row);
+   const w=[8,6,9,6,8,7,9][n],r=n%3===0?3:n%3===1?2:5;
+   plate(-3,-12,6,4,'#f4974d',1);b(-3,-9,6,5,mid);b(-1,-9,3,4,a);
+   plate(-w,-6,2*w,17,mid,r);
+   v(-w+1,-5,2*w-2,15,a,r);
+   b(-w+2,-4,2*w-4,4,low);b(-2,-7,4,4,low);
+   b(-w+1,0,2*w-2,1,white);b(-w+2,-3,1,7,lit);b(-w+3,-4,2,2,white);
+   b(-4,8,7,1,'#03093048');
+   if(n===0||n===1)plus(0,4);
+   else for(const j of [-1,1])l(0,7,j*3,3,white,2);
+   b(-4,-9,8,1,lit);b(-3,-8,6,1,mid);
+   const y=Math.floor(t/7)%5;
+   b(1,-2-y,1,1,white);b(-1,3-y,2,1,lit);
+ }else if(row?.part){
+   const heavy=id.endsWith('H');
+   const slab=(x,y,w,h)=>{
+     plate(x,y,w,h,heavy?'#965646':mid,1);
+     b(x+1,y+1,w-2,2,a);b(x+1,y+1,1,h-3,lit);
+     if(heavy)b(x+2,y+3,w-4,2,'#f28538');
+   };
+   if(row.part==='head'){
+     plate(-11,-10,21,20,mid,5);slab(-6,-10,13,6);
+     b(-6,-3,17,7,dark);b(-4,-2,13,3,a);b(0,-2,7,1,white);
+     slab(-2,4,10,5);slab(-11,-2,5,7);bolt(-9,1);
+     b(-6,-6,3,2,lit);b(9,4,1,3,a);
+   }else if(row.part==='body'){
+     plate(-9,-10,18,21,mid,2);v(-5,-11,10,5,dark,2);
+     for(const d of [-1,1]){
+       slab(d===1?6:-14,-9,8,9);
+       slab(d===1?1:-8,-4,7,9);bolt(5*d,1);
+     }
+     slab(-6,5,12,5);b(-1,-5,2,7,a);
+   }else for(const d of [-1,1]){
+     c.save();c.translate(7*d,0);
+     if(row.part==='legs'){
+       slab(-4,-11,9,11);slab(-3,1,7,10);slab(-4,-3,9,7);bolt(0,0);
+     }else if(row.part==='arms'){
+       slab(-5,-10,11,8);slab(-4,-2,9,12);
+       b(-1,3,4,4,a);for(let j=-3;j<5;j+=2)b(j,7,1,3,dark);
+     }else{
+       slab(-4,-7,8,14);slab(-4,4,12,6);b(-4,9,12,2,dark);
+       b(-1,0,4,1,lit);b(-1,2,4,1,lit);
+     }
+     c.restore();
+   }
+ }else if(id==='arrow'||id==='dart'||id==='ruler'){
+   const n=id==='arrow'?3:1;
+   for(let j=0;j<n;j++){
+     const dy=(j-(n-1)/2)*4;
+     if(id==='ruler'){
+       for(let p=0;p<5;p++)l(-18,7+p,17,p-9,p===0?white:p===4?dark:lit);
+       for(let p=0;p<13;p++)b(-17+p*2.6,8-p*1.18,1,p%3?1:2,mid);
+     }else{
+       l(-15,6+dy,16,-6+dy,dark,3);l(-15,6+dy,16,-6+dy,lit);
+       for(let k=0;k<5;k++)b(13+k,-7+dy,5-k,5-k,k===4?white:a);
+       l(-13,6+dy,-17,4+dy,a,2);l(-13,6+dy,-15,9+dy,a,2);
+     }
+   }
+ }else if(id==='coil'){
+   plate(-15,-4,30,9,mid);
+   for(let i=-10;i<=10;i+=4){l(i,-9,i-5,8,dark,4);l(i,-8,i-4,7,a,2);b(i,-8,2,3,white)}
+   slabCap();
+   function slabCap(){for(const x of [-17,12])plate(x,-7,5,15,lit,1)}
+ }else if(row.group==='items'){
+   plate(-3,-10,6,6,mid);plate(-8,-6,17,17,a,4);
+   l(-3,-10,6,-10,lit,2);l(6,-9,10,0,lit,2);
+   for(const x of [-3,2])b(x,-5,1,13,low);
+   for(const y of [-2,3])b(-7,y,15,1,low);
+   b(-5,-5,3,2,white);b(-1,-9,2,3,a);
+ }else{
+   if(id==='servo'||id==='brace'){
+     for(let j=-1;j<=1;j+=2){l(-12,j*9,11,-j*9,dark,5);l(-12,j*9,11,-j*9,lit,3)}
+   }
+   if(id==='lens')plate(-16,-4,32,9,mid);
+   if(id==='knot')for(let j=-1;j<=1;j+=2)plate(j*9-6,-7,12,14,a,5);
+   plate(-10,-10,20,20,a,5);plate(-7,-7,14,14,low,4);
+   if(id==='clock'){l(0,-5,0,0,white);l(0,0,4,2,white)}
+   else if(id==='seal'){plus(0,0);b(-1,0,3,6,gold)}
+   else if(id==='lens'){s(0,0,5,a);b(-1,-1,3,3,'#ff5432')}
+   else{for(let i=0;i<5;i++)b(-5+i,-i,11-2*i,i*2+1,a);b(-2,-1,3,2,white)}
+   b(-6,-7,3,2,white);
+ }
+ if(t%100<23)s(12,-8,2,a);
+ c.restore();
+}
+
 const roster=h=>I18n.cast.find(a=>a.id===h.id);
 const btn=(key,text,cls='',props='')=>'<button type="button" data-pack="'+key+'" class="'+cls+'" '+props+'>'+text+'</button>';
 const art=id=>'<canvas data-pk-ink="'+id+'" width="112" height="56"></canvas>';
 const weaponArt=(h,id)=>art(id==='side'?h.id:id);
-const tabs=[['武器','Weapons'],['元素','Elements'],['技能','Skills']];
+const tabs=[['武器','Weapons'],['元素','Elements'],['技能','Skills'],['道具','Items'],['护甲','Armor'],['永恒','Relics']];
 const ammoIcon='<i class="pk-ammo" aria-hidden="true"></i>';
 const tone=ok=>sound.play(ok?'charge':'back');
 class Pack {
  constructor(cab){
    this.cab=cab;this.g=cab.run;this.d=this.g.depot;this.i=this.g.slot;
-   this.tab=0;this.focus='';this.pending='';this.msg='';
+   this.tab=0;this.focus='';this.pending='';this.vacant=-1;this.msg='';
    this.frozen=[...cab.root.children].filter(n=>!n.inert);
    for(const n of this.frozen)n.inert=true;
    const el=this.el=document.createElement('div');
@@ -196,13 +296,17 @@ class Pack {
    const a=roster(h),pct=Math.max(0,Math.ceil(h.hp/h.maxHp*100));
    return btn('hero:'+n,this.cab.io.portrait(a.i)+
      '<span><strong>'+a.name+'</strong><i style="--hp:'+pct+'%"></i>'+
-     '<small><b>HP '+Math.ceil(h.hp)+'/'+h.maxHp+'</b><b>'+ammoIcon+h.ammo+'/'+h.maxAmmo+'</b></small></span>',
+     '<small><b>HP '+Math.ceil(h.hp)+'/'+h.maxHp+'</b><b>'+ammoIcon+MugenGear.read(h).label+'</b></small></span>',
      'pk-member'+(n===this.i?' chosen':''),'aria-pressed="'+(n===this.i)+'"');
  }
  head(p){
    const e=p.elements.find(a=>a.id===p.element);
+   const style=this.g.styles&&window.MugenStyles?.get(this.h);
+   const details=style?btn('style','<kbd>T</kbd>'+pick(...style.name)+
+    '<b>'+(this.h.traits?.size||0)+'/'+style.cards.length+'</b>'+icon('next'),'pk-style',
+    'style="--flow:'+style.color+'" aria-keyshortcuts="T" title="'+pick('查看流派与词条','View build and traits')+'"'):'<p>'+p.perk+'</p>';
    return '<div class="pk-band"><canvas width="88" height="64" data-pk-ink="bag"></canvas>'+
-     '<div><h2>'+pick('战术背包','Field pack')+'<b>'+p.role+'</b></h2><p>'+p.perk+'</p></div>'+
+     '<div><h2>'+pick('战术背包','Field pack')+'<b>'+p.role+'</b></h2>'+details+'</div>'+
      '<aside><span>$ '+this.d.cash+'</span><span><i></i>'+this.d.coins+'</span></aside>'+
      btn('leave','<span>'+pick('返回','Return')+'</span> ×','pk-close','aria-label="'+pick('关闭背包','Close pack')+'"')+'</div>'+
      '<div class="pk-party">'+this.g.heroes.map((h,n)=>this.portrait(h,n)).join('')+'</div>'+
@@ -211,32 +315,88 @@ class Pack {
  }
  item(p,id,n){
    const held=p.current===id,chosen=this.pending===id,slot=n>=0;
+   if(id==='empty'){
+     const marked=this.vacant===n;
+     return btn('vacant:'+n,'<small>0'+(n+1)+'<em>'+pick('武器 ','Weapon ')+(n+1)+'</em></small>'+
+      '<strong>＋</strong><span>'+pick('未装备','Empty')+'</span>',
+      'pk-weapon pk-vacant'+(marked?' picked':''),
+      'data-pk-slot="'+n+'" aria-pressed="'+marked+'"');
+   }
    const title=this.d.weapon(this.i,id).name;
    return btn('item:'+id,
-     (slot?'<small>0'+(n+1)+'<em>'+(held?pick('手持','Held'):id==='knife'?pick('刀','Knife'):id==='side'?pick('副武器','Signature'):pick('主武器','Primary'))+'</em></small>':'')+
+     (slot?'<small>0'+(n+1)+'<em>'+(held?pick('手持','Held'):pick('武器 ','Weapon ')+(n+1))+'</em></small>':'')+
      weaponArt(this.h,id)+'<span>'+title+'</span>',
      'pk-weapon'+(held?' held':'')+(chosen?' picked':''),
      'data-pk-item="'+id+'" data-pk-slot="'+n+'" aria-pressed="'+chosen+'"');
  }
  arms(p){
    const id=this.pending||p.current,w=this.d.weapon(this.i,id);
-   const gun=MugenGear.usesAmmo(this.h,id),held=id===p.current;
+   const held=id===p.current,l=this.g.locker,k=l.kits[this.i],cost=l.price(this.i);
+   const growth=this.g.styles?.growth??1,attack=this.h.load.attack*growth;
+   const pct=Math.round(attack*100),damage=v=>Math.max(1,Math.round(v*attack));
    const mult=w.pellets>1?'×'+w.pellets:'';
-   const values=[[pick('轻击','Light'),w.light+mult],[pick('满蓄','Heavy'),w.heavy+mult],[pick('距离','Reach'),w.range],[pick('次/秒','Hits/s'),w.rate]];
-   const disabled=held||gun&&!this.h.ammo;
+   const values=[[pick('轻击','Light'),damage(w.light)+mult],[pick('满蓄','Heavy'),damage(w.heavy)+mult],[pick('距离','Reach'),w.range],[pick('次/秒','Hits/s'),w.rate]];
+   const disabled=held;
    const title=held?pick('手持中','In hand'):disabled?pick('弹药耗尽','No ammo'):pick('立即手持','Draw now');
    return '<section class="pk-inventory">'+
-     '<div class="pk-instruction"><b>'+pick('切换顺序','Swap order')+'</b><span>'+
-      (this.pending?pick('点目标位置互换，再点原位取消','Tap destination to swap or source to cancel'):pick('拖拽或依次点两件武器','Drag or tap two weapons'))+'</span></div>'+
+     '<div class="pk-instruction"><b>'+pick('武器配装','Loadout')+'</b><span>'+
+      (this.pending?pick('点目标位置互换，再点原位取消','Tap destination to swap or source to cancel'):
+       this.vacant>=0?pick('点选武器装入空位','Tap a weapon to fill this slot'):pick('拖拽或依次点按武器与目标位','Drag or tap a weapon and slot'))+'</span></div>'+
      '<div class="pk-slots">'+p.slots.map((k,j)=>this.item(p,k,j)).join('')+'</div>'+
-     '<div class="pk-instruction"><b>'+pick('备用枪械','Reserve')+' · '+p.reserve.length+'</b><span>'+
+     '<div class="pk-instruction"><b>'+pick('备用武器','Reserve')+' · '+p.reserve.length+'</b><span>'+
      (this.cab.touch?pick('「换武」按顺序切换','Swap follows this order'):pick('F 按顺序切换','F cycles in slot order'))+'</span></div>'+
      '<div class="pk-reserve">'+(p.reserve.length?p.reserve.map(k=>this.item(p,k,-1)).join(''):
-       '<p>'+pick('在商店购入新枪，旧枪会存放在这里。','A new purchase moves your old gun here.')+'</p>')+'</div></section>'+
-     '<section class="pk-detail"><h3>'+w.name+'</h3><p>'+w.description+'</p>'+
+       '<p>'+pick('购入的武器存放在这里，拖入武器栏即可装备。','Purchased weapons appear here. Drag one into a slot.')+'</p>')+'</div></section>'+
+     '<section class="pk-detail"><h3>'+w.name+'　'+(MugenGear.usesAmmo(this.h,id)||id==='side'&&this.h.system==='bow'?MugenGear.read(this.h,id).label:'')+'</h3><p>'+w.description+'</p>'+
      '<div class="pk-stats">'+values.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+     '<div class="pk-rank">'+pick('攻击 ','ATK ')+pct+'% · Lv.'+k.rank+
+     (this.g.styles?'<b>'+pick('含全队 ×','Incl. team ×')+Number(growth.toFixed(2))+'</b>':'')+'</div>'+
+     btn('upgrade',cost==null?pick('强化已满','Max power'):pick('强化伤害 ','Boost ')+Math.round(attack*(.5+.2*(k.rank+1))/(.5+.2*k.rank)*100)+'% · $'+cost,'pk-up',cost==null||cost>this.d.cash?'disabled':'')+
      '<div class="pk-note" role="status">'+this.msg+'</div>'+btn('draw',title,'pk-use',disabled?'disabled':'')+'</section>';
  }
+ supplies(){
+   const i=this.i,l=this.g.locker,k=l.kits[i];
+   const id=this.focus||k.quick.find(Boolean)||Object.keys(k.stacks)[0];
+   const row=id&&l.info(i,id),n=k.quick.indexOf(id);
+   const tile=(id,key,tag)=>btn(key,'<small>'+tag+'</small>'+(id?art(id)+'<b>'+l.info(i,id).name+' ×'+k.stacks[id]+'</b>':'<span>＋</span>'),'pk-tile'+(id&&id===this.focus?' picked':''));
+   const bag=Object.keys(k.stacks).filter(q=>!k.quick.includes(q));
+   const available=n>=0&&l.usable(i,id);
+   const desc=row?(n<0?pick('选一个快捷栏装入。','Choose a quick slot.'):available?'':id==='rescue'?pick('仅可用于倒地队员。','For a fallen hero.'):row.group==='items'?pick('需要战斗中有敌人。','Requires an active enemy.'):pick('当前无需使用。','Not needed right now.')):'';
+   const effects=Object.keys(k.buffs).map(q=>l.info(i,q).name+' '+Math.ceil(k.buffs[q]/60)+'s').join('　');
+   return '<section><div class="pk-instruction"><b>'+pick('快捷道具','Quick items')+'</b><span>'+pick('每位成员可带三种','Three types per member')+'</span></div>'+
+    '<div class="pk-rack">'+k.quick.map((id,j)=>tile(id,id?'inspect:'+id:'empty:'+j,'0'+(j+1))).join('')+'</div>'+
+    '<div class="pk-instruction"><b>'+pick('储物格','Storage')+' · '+bag.length+'</b><span>'+effects+'</span></div>'+
+    (bag.length?'<div class="pk-rack">'+bag.map(id=>tile(id,'inspect:'+id,'')).join('')+'</div>':'<p class="pk-empty">'+pick('购买手雷或药水后，空余道具栏将自动填充。','Purchased grenades and potions fill open slots automatically.')+'</p>')+'</section>'+
+    '<section class="pk-detail">'+(row?'<h3>'+row.name+'</h3><p>'+row.description+'</p>'+
+     '<div class="pk-assign">'+[0,1,2].map(j=>btn('set:'+id+':'+j,(j===n?pick('卸下','Clear'):pick('装入','Slot '))+(j+1))).join('')+'</div>'+
+     '<div class="pk-note" role="status">'+(this.msg||desc)+'</div>'+
+     btn('use:'+n,pick('立即使用','Use now'),'pk-use',available?'':'disabled'):
+     '<p>'+pick('在星图的商店购买道具。','Buy items in the star map shop.')+'</p>')+'</section>';
+ }
+ armor(){
+   const i=this.i,l=this.g.locker,k=l.kits[i],stats=this.h.load;
+   const slots=[...MugenLocker.parts,['equipment','装备','Gear']];
+   const id=this.focus||k.owned[0],row=id&&l.info(i,id);
+   const active=Object.values(k.worn).includes(id);
+   const tile=(id,tag,slot)=>btn(id?'inspect:'+id:'empty:'+slot,'<small>'+tag+'</small>'+(id?art(id)+'<b>'+l.info(i,id).name+'</b>':'<span>＋</span>'),'pk-tile'+(id&&id===this.focus?' picked':''));
+   const spare=k.owned.filter(id=>!Object.values(k.worn).includes(id));
+   const values=[[pick('负重','Load'),stats.weight],[pick('移速','Speed'),stats.speed],[pick('减伤','Armor'),stats.defense],[pick('抗硬直','Poise'),stats.poise]];
+   return '<section><div class="pk-rack">'+slots.map(([s,z,e])=>tile(k.worn[s],pick(z,e),s)).join('')+'</div>'+
+    (spare.length?'<div class="pk-rack pk-spares">'+spare.map(id=>tile(id,pick('备用','Spare'))).join('')+'</div>':'')+'</section>'+
+    '<section class="pk-detail"><h3>'+ (row?row.name:pick('护甲与装备','Armor and gear'))+'</h3><p>'+(row?row.description:pick('护甲越重，防御越高，受击硬直越短。每点负重降低 1.5% 移速。','Heavy armor reduces damage and stagger. Each point of load costs 1.5% speed.'))+'</p>'+
+    '<div class="pk-stats">'+values.map(([m,v],j)=>'<div><small>'+m+'</small><b>'+(j?Math.round(v*100)+'%':v)+'</b></div>').join('')+'</div>'+
+    '<div class="pk-note">'+(this.msg||pick('每个部位可穿戴一件。','One item per slot.'))+'</div>'+
+    (row?btn('wear:'+id,active?pick('卸下','Remove'):pick('穿戴','Equip'),'pk-use'):'')+'</section>';
+ }
+ archive(){
+   const l=this.g.locker;
+   return '<div class="pk-gallery"><h3>'+pick('永恒收藏','Eternal collection')+'　'+l.collection.length+' / '+MugenLocker.relics.length+'</h3>'+
+    '<div class="pk-rack">'+MugenLocker.relics.map(q=>{
+      const got=l.collection.includes(q),row=l.info(this.i,q);
+      return '<article class="pk-tile'+(got?'':' locked')+'">'+art(q)+'<b>'+row.name+'</b><p>'+(got?row.description:pick('未获得','Unclaimed'))+'</p></article>';
+    }).join('')+'</div><p>'+pick('商人和宝箱极少出现永恒物品。收藏保存在本机，下次探险依然可见。','Rare finds from shops and chests. Your collection carries over to future runs on this device.')+'</p></div>';
+ }
+
  elements(p){
    const view=p.elements.find(e=>e.id===(this.focus||p.element))||p.elements[0];
    const active=p.element===view.id,locked=!view.owned;
@@ -251,7 +411,7 @@ class Pack {
    const h=this.h,a=roster(h);
    const learned=Object.keys(h.book).filter(k=>h.book[k]&&MugenDepot.cards[k]?.max===3).map(k=>this.d.info(this.i,k));
    const buttons=[['L',a.skill,(h.cdMax/60).toFixed(1)+'s','skill'],['U',a.ult,Math.floor(h.energy)+'%','ult']];
-   return '<section class="pk-abilities">'+buttons.map(([key,name,num,icon])=>
+   return '<section class="pk-abilities">'+(this.g.styles?'<h3>'+this.data.perk+'</h3>':'')+buttons.map(([key,name,num,icon])=>
      '<article><b>'+key+'</b>'+art(icon)+'<div>'+name+'<small>'+(key==='U'?pick('充能','Energy'):pick('冷却','Cooldown'))+' · '+num+'</small></div></article>').join('')+'</section>'+
      '<section class="pk-book" tabindex="0"><h3>'+pick('成长卡','Training cards')+' · '+learned.length+'</h3>'+
      (learned.length?learned.map(c=>'<div>'+art(c.id)+'<div>'+c.name+' <b>Lv.'+c.current+'</b><p>'+c.now+'</p></div></div>').join(''):
@@ -261,7 +421,7 @@ class Pack {
    const p=this.data;
    this.el.style.setProperty('--class',p.color);
    this.el.innerHTML='<div class="pk-board">'+this.head(p)+'<div class="pk-body pk-pane'+this.tab+'">'+
-     (this.tab===0?this.arms(p):this.tab===1?this.elements(p):this.skills())+'</div></div>';
+     (this.tab===0?this.arms(p):this.tab===1?this.elements(p):this.tab===2?this.skills():this.tab===3?this.supplies():this.tab===4?this.armor():this.archive())+'</div></div>';
    this.inks=[...this.el.querySelectorAll('[data-pk-ink]')].map(a=>[a.getContext('2d'),a.dataset.pkInk]);
    this.paint(this.frame||0);
    if(top)this.el.scrollTop=0;
@@ -273,7 +433,7 @@ class Pack {
      c.clearRect(0,0,c.canvas.width,c.canvas.height);
      if(id==='bag')bag(c,this.h.system,this.data.color,frame);
      else if(id.startsWith('e-'))element(c,id.slice(2),frame);
-     else MugenInk.card(c,id,frame);
+     else drawItem(c,id,frame);
    }
  }
  tick(t){
@@ -281,17 +441,36 @@ class Pack {
    if(this.frame!==f){this.frame=f;this.paint(f)}
  }
  act(key){
-   const [action,id]=key.split(':');
+   const [action,id,n]=key.split(':'),l=this.g.locker;
    sound.unlock();
    if(action==='leave'){sound.play('back');this.cab.closePack();return}
+   if(action==='style'&&this.g.styles){sound.play('select');this.cab.inspectDraft(this.i);return}
    this.msg='';
    if(action==='hero'||action==='tab'){
      if(action==='hero')this.i=Number(id);
      else this.tab=Number(id);
-     this.pending=this.focus='';sound.play('select');
+     this.pending=this.focus='';this.vacant=-1;sound.play('select');
      this.render(key,true);return;
    }
-   if(action==='item'){
+   if(action==='upgrade'){
+     const ok=l.upgrade(this.i);
+     this.msg=ok?pick('强化成功','Upgraded'):pick('无法强化','Cannot upgrade');
+     tone(ok);
+   }else if(action==='inspect'){this.focus=id;sound.play('move')}
+   else if(action==='empty'){
+     if(this.tab===3&&this.focus)tone(l.assign(this.i,this.focus,Number(id)));
+     else{this.msg=pick('先选取道具或装备。','Pick an item first.');sound.play('back')}
+   }
+   else if(action==='set'){tone(l.assign(this.i,id,Number(n)));this.focus=id}
+   else if(action==='use'){
+     const ok=l.use(this.i,Number(id));tone(ok);this.focus='';
+     this.msg=ok?pick('已使用','Used'):pick('无法使用','Unavailable');
+   }else if(action==='wear'){tone(l.wear(this.i,id));this.focus=id}
+   else if(action==='vacant'){
+     if(this.pending){this.swap(this.pending,Number(id));return}
+     this.vacant=this.vacant===Number(id)?-1:Number(id);sound.play('move');
+   }else if(action==='item'){
+     if(this.vacant>=0){this.swap(id,this.vacant);return}
      const idx=this.data.slots.indexOf(id);
      if(this.pending&&id!==this.pending&&idx!==-1){
        this.swap(this.pending,idx);return;
@@ -311,7 +490,7 @@ class Pack {
  }
  swap(id,n){
    const ok=this.d.move(this.i,id,n);
-   this.pending='';
+   this.pending='';this.vacant=-1;
    this.msg=ok?pick('已更新切换顺序','Swap order updated'):pick('无法移动到这里','Invalid slot');
    tone(ok);this.render('item:'+id);
  }
@@ -322,7 +501,9 @@ class Pack {
    if(!b.dataset.pkItem){
      // A completed drag may suppress the next click on mobile. Act on release
      // only over the original control; a native pan sends pointercancel.
-     if(e.pointerType==='touch'&&b.dataset.pack!=='leave'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pack]')===b)
+     // Opening a different panel waits for the native click so the same
+     // finger cannot also press whatever appears underneath on that panel.
+     if(e.pointerType==='touch'&&!['leave','style'].includes(b.dataset.pack)&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pack]')===b)
        this.drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,b};
      return;
    }
@@ -331,7 +512,7 @@ class Pack {
    this.el.setPointerCapture(e.pointerId);
    this.drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,b,id:b.dataset.pkItem};
  }
- hit(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pk-item]')}
+ hit(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pk-slot]')}
  move(e){
    const d=this.drag;
    if(!d||e.pointerId!==d.pointer)return;
@@ -354,7 +535,7 @@ class Pack {
    if(!b||b===d.b)return null;
    const to=Number(b.dataset.pkSlot),from=Number(d.b.dataset.pkSlot);
    if(to>=0)return [d.id,to];
-   if(from>=0&&!['side','knife'].includes(d.id))return [b.dataset.pkItem,from];
+   if(from>=0)return [b.dataset.pkItem,from];
    return null;
  }
  release(e){
@@ -391,7 +572,8 @@ class Pack {
      this.act('leave');return true;
    }
    if(this.drag)return true;
-   if(/^Digit[123]$/.test(code))this.act('hero:'+(Number(code.slice(-1))-1));
+   if(code==='KeyT'&&this.g.styles)this.act('style');
+   else if(/^Digit[123]$/.test(code))this.act('hero:'+(Number(code.slice(-1))-1));
    else if(['Enter','NumpadEnter','Space'].includes(code)){
      if(this.el.contains(document.activeElement))document.activeElement.click();
    }else if(code==='Tab'||code.startsWith('Arrow')){
@@ -408,5 +590,5 @@ class Pack {
    for(const el of this.frozen)el.inert=false;
  }
 }
-window.MugenPack=Object.assign(Pack,{element});
+window.MugenPack=Object.assign(Pack,{element,drawItem});
 })();

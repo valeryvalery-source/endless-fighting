@@ -87,6 +87,86 @@
   };
   let ox,oy;
   function at(x,y) { ox = X+round(x); oy = Y+round(y); }
+  // Mugen gear is painted on the same joint pivots as the underlying
+  // costume. Restore the local origin before drawing the next limb.
+  let worn,costume;
+  // Solid cutwork follows the active shoulder and gets covered by Mugen
+  // pauldrons. The two shapes remain readable at a native 1x scale.
+  function epaulet(x,y) {
+    const ax=ox,ay=oy,{jewel:j,coat:q,ribbon:r}=costume;
+    at(x,y);
+    if(costume.key==='dawn'){
+      poly(ink,-5,4,-11,1,-8,0,-12,-6,-6,-4,-5,-9,-2,-6,2,-7,5,-2,3,3);
+      poly(j[3],-8,1,-5,0,-10,-5,-5,-2,-4,-7,0,-4,3,-5,2,0,-3,3);
+      path(j[6],-8,-4,-5,-2,-4,-6,-1,-3,2,-5);
+      tile(q[1],0,-1,5,4,2);tile(j[4],0,-1,4,3,2);
+      tile(r[2],0,-1,2);tile(r[5],0,-1,1);dot(j[7],-1,-2);
+    } else {
+      poly(ink,4,-5,4,1,-1,5,-8,8,-6,4,-12,6,-8,0,-12,-3,-7,-7,0,-8);
+      poly(q[2],2,-3,3,1,-6,6,-4,2,-10,4,-6,0,-10,-3,-6,-6,0,-7);
+      path(q[5],-10,-3,-6,-6,0,-7,3,-4);
+      path(j[4],-8,3,-4,0,0,0,-5,5);
+      tile(q[0],-1,-2,4,4,2);
+      path(j[5],1,-5,-1,-5,-4,-3,-4,-1,-2,1,1,1,3,-1);
+      path(j[6],-2,-4,-3,-2,-2,0,1,1);
+      dot(j[7],1,-3);dot(j[6],-8,-3);
+    }
+    ox=ax;oy=ay;
+  }
+  const frostKit=ramp('0a1436 182f60 256395 2cdbe2 caffff');
+  const forgeKit=ramp('28122e 622344 ba5834 ffab29 fff5ad');
+  function fitting(slot,x,y,side=1){
+    if(costume&&slot==='arms'&&!worn?.arms)epaulet(x,y);
+    if(!worn?.[slot])return;
+    const ax=ox,ay=oy,heavy=worn[slot].endsWith('H'),q=heavy?forgeKit:frostKit;
+    at(x,y);
+    if(slot==='head'){
+      // Side guard, headset and blue/gold visor rail leave the eyes clear.
+      const s=side;
+      if(heavy){
+        poly(ink,-12*s,-6,-9*s,-10,4*s,-10,8*s,-7,0,-6,-7*s,-5,-7*s,4,-12*s,2);
+        path(q[2],-11*s,-5,-8*s,-9,4*s,-9,6*s,-8);
+        path(q[3],-9*s,-6,-7*s,-8,0,-8);
+      }
+      tile(ink,-9*s,-2,4,5,2);
+      tile(q[1],-9*s,-2,3,4,2);
+      line(q[4],-11*s,-4,-9*s,-5);
+      rect(q[2],-9*s-2,-3,5,4);rect(q[3],-9*s-1,-2,3,2);
+      dot(q[4],-9*s,-2);
+    }else if(slot==='arms'){
+      const r=heavy?8:6;
+      tile(ink,0,0,r,r-2,2);tile(q[1],0,0,r-1,r-3);
+      poly(q[2],1-r,-1,3-r,3-r,r-4,3-r,r-2,-1,0,1);
+      path(q[3],2-r,-1,4-r,3-r,r-4,3-r,r-2,-1);
+      rect(q[4],3-r,4-r,4,1);
+      path(q[3],4-r,1,0,3,r-4,1);
+      if(heavy){path(q[2],-6,4,0,6,6,4);dot(q[4],0,2)}
+    }else if(slot==='body'){
+      const r=heavy?10:8;
+      poly(ink,-r,-6,r,-6,r-2,3,1,7,-r+2,4);
+      poly(q[1],1-r,-5,r-1,-5,r-3,2,1,6,3-r,3);
+      poly(q[2],2-r,-4,0,-3,r-2,-5,r-3,0,2,3,-2,2);
+      path(q[3],2-r,-5,1,-2,r-2,-5);
+      line(q[4],1,-2,4,-3);
+      tile(q[0],2,1,2);rect(q[3],1,0,3,2);dot(q[4],2,0);
+      if(heavy)path(q[3],-6,3,1,5,6,2);
+    }else if(slot==='legs'){
+      tile(ink,0,0,heavy?6:5,5,2);
+      tile(q[1],0,0,heavy?5:4,4,2);
+      tile(q[2],1,-1,3,3);line(q[4],0,-3,2,-3);
+      path(q[3],-3,0,0,2,3,0);
+      if(heavy)rect(q[3],-3,4,7,1);
+    }else{
+      rect(ink,-5,-5,11,6);rect(q[1],-4,-4,9,5);
+      rect(q[2],-4,-4,9,2);rect(q[3],-3,-4,6,1);
+      rect(q[4],-3,-4,2,1);rect(q[3],-4,-2,2,4);
+      if(heavy)path(q[2],-4,2,2,2,5,0);
+    }
+    ox=ax;oy=ay;
+  }
+  function greaves(kx,ky,fx,fy){
+    fitting('legs',kx,ky);fitting('feet',fx,fy);
+  }
   function dot(c,x,y) { base[(y+oy)*W + x+ox] = c; }
   function rect(c,x,y,w,h) {
     x=round(x);y=round(y);
@@ -1135,6 +1215,10 @@
       kx=round((hx+joint+x)/2+(back?2:8)+lift*.64);
       ky=round((hy+y)/2-(back?1:4)-lift*.4);
     }
+    legBase(id,rig,back,hx,hy,kx,ky,fx,fy,kick,joint);
+    if(worn)greaves(kx,ky,fx,fy);
+  }
+  function legBase(id,rig,back,hx,hy,kx,ky,fx,fy,kick,joint) {
     if(rig.escort)return escortLeg(back,hx+joint,hy,kx,ky,fx,fy);
     if(rig.recruit)return recruitLeg(id,rig,back,hx+joint,hy,kx,ky,fx,fy);
     if(id==='sample')return commandLeg(back,hx+joint,hy,kx,ky,fx,fy);
@@ -1334,6 +1418,11 @@
     }
   }
   function face(id,rig,t,wind,hurt) {
+    const x=ox-X,y=oy-Y;
+    faceBase(id,rig,t,wind,hurt);
+    if(worn)fitting('head',x,y-6);
+  }
+  function faceBase(id,rig,t,wind,hurt) {
     if(rig.escort)return escortHead(t,hurt);
     if(rig.recruit)return extraHead(id,t,wind,hurt);
     if(id==='sample') return commander(t,wind,hurt);
@@ -1649,6 +1738,10 @@
   }
 
   function torso(id,rig,hx,hy,cx,cy) {
+    torsoBase(id,rig,hx,hy,cx,cy);
+    if(worn)fitting('body',mix(cx,hx,.4),mix(cy,hy,.4));
+  }
+  function torsoBase(id,rig,hx,hy,cx,cy) {
     if(rig.escort)return escortTorso(hx,hy,cx,cy);
     if(rig.recruit)return extraTorso(id,rig,hx,hy,cx,cy);
     if(id==='sample')return commandUniform(hx,hy,cx,cy);
@@ -1827,6 +1920,10 @@
   }
 
   function armSegment(id,rig,sx,sy,ex,ey,x,y,far,cast,glint) {
+    armSegmentBase(id,rig,sx,sy,ex,ey,x,y,far,cast,glint);
+    if((worn||costume)&&!far)fitting('arms',sx,sy);
+  }
+  function armSegmentBase(id,rig,sx,sy,ex,ey,x,y,far,cast,glint) {
     if(rig.escort)return escortArm(sx,sy,ex,ey,x,y,far,cast);
     if(rig.recruit)return recruitArm(id,rig,sx,sy,ex,ey,x,y,far,cast,glint);
     if(id==='sample')return commandSleeve(sx,sy,ex,ey,x,y,far,cast);
@@ -3851,6 +3948,7 @@
       rect(doll[4],-5,-8,4,3);rect(doll[4],5,-8,3,3);
       line(ink,-5,-7,-2,-6);line(ink,5,-6,7,-7);rect(doll[4],-4,-5,3,1);
     }
+    if(worn)fitting('head',cx,cy-7);
   }
 
   function yangLeg(hx,hy,fx,fy,lift,back) {
@@ -3872,6 +3970,7 @@
     poly(night[k+1],-3,-1,2,-2,4,1,8,2,8,3,-3,3);
     path(gold[k+2],-2,-1,1,-2,4,1);
     line(silk[k+3],5,1,8,2);
+    if(worn)greaves(x,y,fx,fy);
   }
 
   function yangDress(hx,hy,cx,cy,t,wind,lift) {
@@ -3919,6 +4018,7 @@
     }
     poly(m[0],-4,0,4,2,10,-1,9,6,4,4,-3,6);
     tile(rose[2],4,3,1);dot(lemon,4,2);
+    if(worn)fitting('body',mix(cx,hx,.4),mix(cy,hy,.4));
   }
 
   function yangArm(cx,cy,x,y,far,bend=1) {
@@ -3939,6 +4039,7 @@
     glove(silk[far?3:5],0,-3,n-3,-2,n-3,2,0,2);
     glove(silk[far?4:6],0,-3,n-5,-2,n-4,-1,1,-1);
     glove(night[2],n-6,-3,n-3,-3,n-3,3,n-6,3);
+    if((worn||costume)&&!far)fitting('arms',sx,sy);
   }
 
   // Both blades turn about one rivet. The handles are on the extensions
@@ -4645,6 +4746,7 @@
       poly(ink,0,-5,8*side,-6,6*side,-2,3*side,-2);
       line(white,side,-5,7*side,-6);line(coral[3],3*side,-3,6*side,-3);
     }
+    if(worn)fitting('head',x,y-7,side);
   }
   function windScarf(cx,cy,t,wind,dir=1,spin=0) {
     at(cx-7*dir,cy);
@@ -4696,6 +4798,7 @@
     path(alloy[k+2],1*dir,-3,6*dir,0,9*dir,0);
     line(rigging[k+1],-3*dir,3,10*dir,3);
     line(rigging[k+3],5*dir,3,9*dir,3);
+    if(worn)greaves(kneeX,kneeY,fx,fy);
   }
 
   // Open coat panels trail the pelvis, with a deep blue quilted lining.
@@ -4771,6 +4874,7 @@
       line(rigging[3],-4,11,4,11);rect(alloy[1],-2,8,5,6);rect(alloy[3],-1,9,3,3);
       dot(ice,0,10);dot(aqua[3],1,10);
     }
+    if(worn)fitting('body',mix(cx,hx,.4),mix(cy,hy,.4));
   }
 
   function seaArm(sx,sy,x,y,far,open,bend=1,badge=true) {
@@ -4799,6 +4903,7 @@
       line(ink,1,i*2,open?8:4,i*(open?4:2));
       line(sea[k+2],2,i*2-1,open?8:4,i*(open?4:2)-1);
     }
+    if((worn||costume)&&!far)fitting('arms',sx,sy);
   }
 
   // Double-fluked boarding hook. The ferrule, edge glint and the trailing
@@ -5181,6 +5286,7 @@
       p(scarlet[4],-7,-15,-7+3*s,v-1);
     }
     tile(scarlet[1],-7*side,-14,2,2,1);tile(scarlet[3],-7*side,-14,1);dot(scarlet[5],-7*side,-15);
+    if(worn)fitting('head',x,y-6,side);
   }
   const chestnut=ramp('200f1a 41202a 64312c 884333 ae5c3e d28252 ffb674 ffe1af');
   function zenSuit(hx,hy,cx,cy,side,back) {
@@ -5241,6 +5347,7 @@
     for(const s of [-1,1])rect(c[4],7*s,-5,2,5);
     tile(ink,side*2,-2,3,2,1);rect(alloy[4],side*2-2,-4,5,4);
     rect(ink,side*2-1,-3,3,2);line(white,side*2-2,-4,side*2+1,-4);
+    if(worn)fitting('body',mix(cx,hx,.4),mix(cy,hy,.4));
   }
   function zenLeg(far,hx,hy,x,y,lift,dir=1) {
     at(0,0);
@@ -5256,6 +5363,7 @@
     poly(ink,-4*dir,-4,3*dir,-4,5*dir,-1,10*dir,1,10*dir,5,-4*dir,5);
     poly(armour[k+1],-3*dir,-3,3*dir,-3,4*dir,0,9*dir,2,8*dir,3,-3*dir,3);
     line(armour[k+3],2*dir,-2,7*dir,1);line(scarlet[k+2],-2*dir,3,8*dir,3);
+    if(worn)greaves(u,v,x,y);
   }
   function zenArm(far,sx,sy,x,y,side,pole) {
     at(0,0);
@@ -5283,6 +5391,7 @@
     a(ink,3,-5,8,-5,8,5,3,5);
     a(armour[k+1],4,-4,7,-4,7,4,4,4);
     a(alloy[k+3],5,-3,7,-3,7,0,5,0);
+    if((worn||costume)&&!far)fitting('arms',sx,sy);
   }
   function zenHand(x,y,open) {
     at(x,y);
@@ -5664,6 +5773,7 @@
     path(h[4],-3,-15,5,-18,10,-18,14,-15,15,-13+dip);
     path(h[5],2,-17,6,-18,8,-18);
     line(h[1],-1,-15,5,-16);
+    if(worn)fitting('head',x,y-7);
   }
   function silverShaker(x,y,angle,t,part=0) {
     at(0,0);
@@ -5772,6 +5882,7 @@
     }
     rect(canvasVest[2],-14,1,13,5);rect(canvasVest[4],-13,1,11,1);rect(toggles[2],-9,2,2,2);
     line(canvasVest[1],-13,5,-3,5);
+    if(worn)fitting('body',mix(cx,hx,.4),mix(cy,hy,.4));
   }
   function steveArm(far,sx,sy,x,y,pole) {
     at(0,0);
@@ -5808,6 +5919,7 @@
     band(ink,2,-5,7,-5,7,5,2,5);
     band(c[k+1],3,-4,5,-4,5,4,3,4);
     band(piping[k+2],5,-4,6,-4,6,2,5,2);
+    if((worn||costume)&&!far)fitting('arms',sx,sy);
   }
   function stevePalm(x,y,open,far=false,tilt=0) {
     at(x,y);
@@ -5843,6 +5955,7 @@
     poly(canvasVest[k],-4*s,-2,3*s,-3,5*s,0,r*s,1,r*s,3,-4*s,3);
     path(tuxedo[k+3],1*s,-2,5*s,0,(r-1)*s,1);
     line(piping[k],-3*s,3,r*s,3);
+    if(worn)greaves(kx,ky,x,y);
   }
   // Tick, hip, collar, shaker wrist, free palm, tilt, projected length,
   // step and loose fringe. Only the cap and upper cone spring forward.
@@ -6162,23 +6275,28 @@
     const v=cy+round(6+strike*13+draw*6+abs(step)*6);
     unarmed(id,pose,tick,p,f,rig,{hx,hy,cx,cy,bx,by,fx:fx+round(strike*9),fy,x,y,u,v,wind});
 
-    // A two-tone fuller and short swept guard stay readable at 73% scale.
+    // Telescoping laser knife. The solid white beam reaches its hitbox on frame six.
     const angle=block?-1.36:hurt?.85:mix(run?.32:-.42,-.04,strike)+pull*.89-pivot*1.18+draw*.18;
     const c=cos(angle),s=sin(angle),edge=rgba(f.fieldKnife.slice(1));
     at(x,y);
     const a=axis(0,0,c,s);
     a(ink,-10,-3,-5,-3,-5,3,-10,3);
     a(steel[3],-9,-2,-6,-2,-6,1,-9,1);
-    a(ink,4,-8,9,-8,10,-4,26,-4,36,-2,28,3,10,5,9,8,4,8);
-    a(steel[3],8,-3,25,-3,32,-2,27,1,9,4);
-    a(white,9,-3,23,-3,32,-2,28,-1,9,-1);
-    a(edge,9,1,27,0,31,-1,26,2,9,4);
+    const tip=34+round(38*f.charge*(thrust?strike:draw*.45));
+    a(ink,4,-8,9,-8,12,-5,tip-6,-4,tip+2,0,tip-6,4,11,5,9,8,4,8);
+    a(edge,9,-4,tip-6,-3,tip,0,tip-6,3,9,4);
+    a(rgba('54efff'),10,-3,tip-5,-2,tip,0,tip-6,2,10,3);
+    a(white,10,-1,tip-3,-1,tip-1,0,tip-3,1,10,1);
+    for(let i=0;i<3;i++){
+      const v=11+((tick+i*11)%(tip-10));
+      a(edge,v,-5,v+2,-5,v+1,-4,v,-4);
+    }
     a(black[3],5,-7,8,-7,8,7,5,7);
     a(gold[3],6,-6,7,-6,7,6,6,6);
     tile(edge,7,0,2);tile(white,7,0,1);
     if(f.charging||strike>.8){
       const z=round(3+3*f.charge+sin(tick*.8));
-      const tipX=round(33*c+2*s),tipY=round(33*s-2*c);
+      const tipX=round(tip*c),tipY=round(tip*s);
       line(edge,tipX-z,tipY,tipX+z,tipY);
       line(edge,tipX,tipY-z,tipX,tipY+z);
       tile(white,tipX,tipY,1);
@@ -6815,9 +6933,17 @@
     arm(false);
     if(bowPose)energyBow(...bowPose,id==='lily');
   }
+  const materials={
+    suit:[black,sea,armour,canvasVest,night,rigging,officer,mantle,tuxedo,moss],
+    coat:[bodyNavy,bodyArmor,bodyReef,bodySun,chestnut,stormShell,parka,blue,purple,habit],
+    silk:[ivory,pearl,silk,bodyCoat],
+    metal:[steel,chrome,slab,hookSteel,ash],
+    jewel:[laserEdge,gold,aqua,core,bodyBrass,ghost,tonic,piping,amethyst,ferrule,willow,teal,turquoise],
+    ribbon:[pink,red,scarlet,rose,knots,toggles]
+  };
   // Dark one-pixel silhouette is applied after all layers have been composed.
   function expose(fall,rig) {
-    const rim=rig.escort?alloy:rig.glow;
+    const rim=costume?.jewel||(rig.escort?alloy:rig.glow);
     const a=cos(fall*PI*.5), b=sin(fall*PI*.5);
     let floorY=-Infinity;
     pixels.fill(0);
@@ -6827,7 +6953,7 @@
         const edge=!base[i-W]&&!base[i-W+1];
         if(edge&&base[i+W]&&base[i+W*2])pixels[i]=rim[4];
         else if(!base[i-1]&&base[i+1]&&base[i+2]&&base[i-W])pixels[i]=rim[2];
-        else pixels[i]=c;
+        else pixels[i]=costume?.map.get(c)??c;
       }
       else if(base[i-1]||base[i+1]||base[i-W]||base[i+W]) pixels[i]=ink;
       else continue;
@@ -6861,6 +6987,23 @@
     ctx.translate(0,39);
   };
 
+  // Remap the original sword, cloth and face to an emissive blue ramp.
+  // One scanline in five has thinner opacity, so the environment remains
+  // visible without losing the profile of the sword during the blink.
+  const ghostLight=ramp('244485 2a7bbc 45b9f1 72dcff a0faff e2ffff ffffff');
+  function phantomInk(frame){
+    for(let y=0;y<H;y++){
+      const sweep=(y+floor(frame*.6))%76;
+      const a=sweep<3?250:sweep%5===0?153:224;
+      for(let x=0,i=y*W;x<W;x++,i++){
+        const c=pixels[i];
+        if(!c)continue;
+        const value=(c&255)+2*(c>>8&255)+(c>>16&255);
+        const shade=c===ink?base[i]?0:4:sweep<3?5:min(6,value>>7);
+        pixels[i]=(ghostLight[shade]&0xffffff)|(a<<24);
+      }
+    }
+  }
   // A cache per character also allows animated menu previews and match
   // fighters to share the same native pixel renderer without sharing clocks.
   window.drawFighter = function drawFighter(ctx,id,pose='idle',tick=0,progress=0,f={}) {
@@ -6875,7 +7018,10 @@
       surfaces.set(rig,cache);
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
-    const key=[frame,pose,progress,f.variant,f.route,
+    const kit=f.worn;
+    const skinKey=rig.escort||f.phantom?'':window.Skins?.active(id,f.costume);
+    const key=[frame,pose,progress,f.variant,f.route,!!f.phantom,skinKey,
+      kit?.head,kit?.body,kit?.arms,kit?.legs,kit?.feet,
       f.sprinting,f.fieldKnife&&[f.fieldKnife,f.ground,Math.sign(f.vx)],
       f.fieldGun&&[f.fieldGun,f.charging?f.barrelPitch:f.action?.pitch,f.action?.sustained,f.ground,Math.sign(f.vx),f.maxAmmo],
       f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
@@ -6887,8 +7033,13 @@
       f.thrownKind,f.throwPitch,f.thrown>0,f.riverbound,f.stillThreads,f.beast==null?'':f.beast>0].join('/');
     if(cache.key!==key) {
       base.fill(0);
+      worn=kit;
+      costume=skinKey?window.Skins.livery(skinKey,materials):null;
       const prop=drawRig(id,pose,frame,clamp(progress),f,rig);
+      worn=null;
       expose(pose==='ko'?ease(progress/.68):0,rig);
+      costume=null;
+      if(f.phantom)phantomInk(frame);
       cache.paint.putImageData(buffer,0,0);
       if(id==='zenith') {
         cache.paint.clearRect(W,0,144,H);

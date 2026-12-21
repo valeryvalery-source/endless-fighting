@@ -50,10 +50,11 @@
   function make(id) {
     const f=new Duel(id,'pan').fighters[0];
     const hp=Math.round(f.maxHp*2/3);
-    return Object.assign(f,{x:0,y:308,hp,maxHp:hp,ground:true,guard:false,inv:0,age:0,
+    Object.assign(f,{x:0,y:308,hp,maxHp:hp,ground:true,guard:false,inv:0,age:0,
       busy:false,drive:0,cdMax:stats(id).cool,chain:0,chainLeft:0,trail:null,
-      primary:true,knife:false,model:'tb7',ammo:18,maxAmmo:30,swapPending:false,
+      primary:false,knife:false,model:'tb7',ammo:0,maxAmmo:0,swapPending:false,
       buffer:'',bufferLife:0,previous:{},charge:0});
+    return MugenGear.standard(f);
   }
 
   // The store and the actual weapons share one set of base values. Shotgun
@@ -61,7 +62,7 @@
   const guns={
     tb7:    {light:12,heavy:34,range:285,interval:14,pellets:1,speed:15,start:3,muzzle:31,color:'#77ffce',cue:'pistol'},
     nova:   {light:5, heavy:10,range:154,interval:25,pellets:5,speed:11,start:5,muzzle:41,color:'#ffad42',cue:'scatter'},
-    rail:   {light:21,heavy:54,range:416,interval:27,pellets:1,speed:26,start:5,muzzle:41,color:'#71eaff',cue:'rifle'},
+    rail:   {light:9, heavy:54,range:416,interval:7, pellets:1,speed:26,start:2,muzzle:41,color:'#71eaff',cue:'rifle'},
     command:{light:7, heavy:18,range:275,interval:18,pellets:2,speed:16,start:3,muzzle:29,color:'#fe8ad9',cue:'pistol',burstGap:5},
     court:  {light:9, heavy:25,range:315,interval:9, pellets:1,speed:19,start:2,muzzle:39,color:'#ffda62',cue:'rifle'}
   };
@@ -70,6 +71,7 @@
     return {light,heavy,range,interval:h.system==='gun'?Math.round(interval*.84):interval,pellets};
   }
   const knife=Object.freeze({light:8,heavy:29,range:52,interval:12,pellets:1});
+  const ruler=Object.freeze({light:10,heavy:34,range:84,interval:17,pellets:1});
   const edgeColor=h=>h.elementColor||'#76f2ff';
   const jabPower=(id,beast)=>beast?1.5:id==='x'?1.28:id==='steve'?0.91:1;
   const jabCap=(id,finisher)=>id==='x'?23:finisher?21:18;
@@ -86,23 +88,123 @@
     if(!MugenGear.next(h,h!==g.player))return;
     h.chain=h.chainLeft=0;
     if(h!==g.player)return;
-    const en=window.I18n?.en;
-    const text=h.primary?MugenDepot.models[h.model][en?1:0]:
-      h.knife?(en?'KNIFE':'战术短刀'):(en?'SIGNATURE':'专属武器');
+    const en=window.I18n?.en,text=MugenGear.read(h).name;
     g.label(h.x,h.y-72,(empty?(en?'EMPTY · ':'弹尽 · '):'')+text,
       h.primary?guns[h.model].color:h.knife?edgeColor(h):stats(h.id).color);
     g.sfx(MugenGear.usesAmmo(h)?'drawGun':'drawBlade');
   }
 
-  // Only a purely ballistic skill is locked out. A mixed ultimate can
-  // still heal or deliver its non-ballistic finisher on an empty reserve.
-  const requiresAmmo=(h,key)=>key==='L'?h.system==='gun':key==='U'&&h.id==='fei';
+  // R only transfers ammunition on the final frame. Hits, active dodges
+  // and swapping the weapon before then never spend the old or new supply.
+  const requiresAmmo=(h,key)=>key==='L'?(h.system==='gun'||h.system==='bow'):key==='U'&&h.id==='fei';
+  const dry=(h,key)=>requiresAmmo(h,key)&&(h.system==='bow'?!h.armory.arrows:!h.armory.mags[MugenGear.nativeGun(h)]);
   const ammoCost=(h,charged)=>Math.min(h.ammo,charged?2:1);
   function spend(g,h){
-    if(!h.ammo)return false;
-    h.ammo-=ammoCost(h,h.action.key==='K');
-    if(!h.ammo&&MugenGear.usesAmmo(h))swap(g,h);
+    const a=h.action,slot=a.arm||MugenGear.nativeGun(h),store=h.armory.mags;
+    if(!store[slot])return false;
+    const heavy=a.key==='K',wear=slot==='rail'?(heavy?14:4):(heavy?2:1);
+    store[slot]=Math.max(0,store[slot]-wear);
+    MugenGear.sync(h);
+    if(!store[slot]&&h===g.player){
+      const en=window.I18n?.en,coil=slot==='rail';
+      const message=coil?(en?'COIL BURNT':'线圈烧毁'):en?'EMPTY':'弹匣已空';
+      g.label(h.x,h.y-74,message+(MugenGear.canReload(h,slot)?' · R':''),'#ff9466');
+    }
     return true;
+  }
+  function loadWeapon(g,h){
+    const id=MugenGear.current(h),cpu=h!==g.player;
+    if(h.swapPending||h.stun||h.guard||h.dash){
+      if(h.reload){h.reload=0;h.busy=false;g.sfx('reloadCancel')}
+      h.reloadPending=false;
+      return false;
+    }
+    if(!h.reload){
+      if(h.action||h.charging)return false;
+      if(!h.reloadPending&&!cpu)return false;
+      const slots=[id,MugenGear.nativeGun(h),...h.slots];
+      // A dry skill weapon can be reloaded even while holding the blade.
+      const gun=slots.find(k=>k&&MugenGear.canReload(h,k)&&(!cpu||!h.armory.mags[k]));
+      const requested=h.reloadPending;
+      h.reloadPending=false;
+      if(!gun){
+        if(requested&&!cpu){
+          const en=window.I18n?.en;
+          const coil=id==='rail',can=slots.some(k=>MugenGear.usesAmmo(h,k));
+          const text=!can?(en?'NO FIREARM':'没有枪械'):coil?(h.ammo?(en?'COIL OK':'线圈完好'):(en?'NO COILS':'缺少线圈')):
+            h.armory.rounds?(en?'LOADED':'已装填'):(en?'NO RESERVE':'没有备弹');
+          g.label(h.x,h.y-74,text,'#ffcf7e');
+        }
+        return false;
+      }
+      h.reloadID=gun;
+      const frames=gun==='rail'?64:h.system==='gun'?35:45;
+      h.reload=h.reloadLength=Math.round(frames*(1-.12*(h.book?.expand||0)));
+      h.busy=true;h.chain=0;h.buffer='';h.pose='idle';
+      g.sfx('reload');
+      return true;
+    }
+    if(!--h.reload){
+      MugenGear.refill(h,h.reloadID);
+      h.busy=false;g.sfx('drawGun');
+    }
+    return true;
+  }
+
+  // The guest and the projectile have separate timelines. A successful
+  // knife hit guarantees the summons; the impact still follows Steve's arm.
+  function callSteve(g,h,m){
+    const face=m.x<h.x?-1:1;
+    h.steveAssist={age:0,length:180,x:clamp(h.x-44*face,20,g.room.width-20),y:h.y,face,target:m};
+    g.sfx('steveCall');g.label(h.x,h.y-89,'U! C! L!','#78fff4');
+    g.ring(h.x-35*face,h.y-27,'#8bfceb',52);
+  }
+  function guest(g,h){
+    const z=h.steveAssist;
+    if(!z)return;
+    const t=++z.age;
+    if(t>=z.length){h.steveAssist=null;return}
+    if(t===4||t===8)g.sfx('steveBeat');
+    if(t===15)g.sfx('bottle');
+    const m=z.target;
+    if(!m?.hp)return;
+    if(t>=15&&t<=27){
+      const u=(t-15)/12;
+      z.bx=z.x+(m.x-z.x)*u+(1-u)*28*z.face;
+      z.by=z.y-39+(m.y-z.y+12)*u-125*u*(1-u);
+    }
+    if(t===27){
+      g.damage(h,m,8,{pull:true,stun:30,color:'#8ffbff'});
+      m.stun=Math.max(30,m.stun||0);m.freeze=Math.max(30,m.freeze||0);
+      z.to=clamp(h.x+z.face*43,23,g.room.width-23);
+      g.sfx('bottleBreak');
+      g.burst(m.x,m.y-22,'#67fcf1',18);g.burst(m.x,m.y-24,'#ffe69b',13);
+      g.ring(m.x,m.y-25,'#fdffff',52);g.shake=Math.max(g.shake,5);
+    }
+    if(t>=27&&t<39){
+      m.x+=(z.to-m.x)/(39-t);m.vx=0;
+      g.fx('spark',m.x,m.y-24,'#94fcff',9,{vx:-z.face*3,vy:-.8});
+    }
+    if(t===39)z.target=null;
+  }
+  function drawGuest(c,h){
+    const z=h.steveAssist;
+    c.save();
+    c.scale(h.face/.73,1/.73);c.translate(-h.x,-h.y);
+    c.save();c.translate(z.x,z.y);c.scale(.73,.73);
+    if(window.drawSteveGuest)window.drawSteveGuest(c,{...z,x:0,y:0});
+    else{
+      c.scale(z.face,1);
+      drawFighter(c,'steve','idle',z.age,0,{face:z.face,assistBottle:z.age<30,action:{time:z.age}});
+    }
+    c.restore();
+    if(z.age>=15&&z.age<27&&z.bx!=null){
+      c.translate(z.bx,z.by);c.rotate(z.age*.56);
+      rect(c,ink,-4,-9,8,15);rect(c,ink,-2,-13,4,6);
+      rect(c,'#2ec2ac',-3,-8,6,13);rect(c,'#a1fbe8',-1,-11,2,6);
+      rect(c,white,-3,-4,6,5);rect(c,'#ed763e',-2,-12,4,2);rect(c,white,-2,-6,1,9);
+    }
+    c.restore();
   }
 
   // Slight vertical aim assistance lets a ground shot meet a hovering foe. Do
@@ -161,11 +263,12 @@
     const charged=a.key==='K',q=charged?h.charge:0;
     const damage=charged?Math.round(light+(heavy-light)*(.2+.8*q)):light;
     const count=burstGap?1:pellets,ram=arm==='court'&&charged;
+    const sweep=arm==='rail'&&!charged?Math.sin((h.sweepStep=(h.sweepStep||0)+1)*1.25)*.82:0;
     a.lastFire=a.time;
     g.sfx(cue);
     for(let i=0;i<count;i++){
       const spread=(i-(count-1)/2)*(1.55-.65*q);
-      g.shoot(h,x,y,h.face*speed,vy+spread,damage,{
+      g.shoot(h,x,y,h.face*speed,vy+spread+sweep,damage,{
         primary:true,model:arm,color,kind:'bullet',charged,life,
         burn:arm==='command'?60:0,pierce:arm==='rail',r:charged?6:4,
         stun:ram?18:charged?9+Math.round(q*8):arm==='nova'?7:4,
@@ -270,6 +373,10 @@
       g.sfx('shakerRecall');
     }
     if(t!==0)return;
+    if(h.system==='bow'){
+      if(!h.armory.arrows)return;
+      h.armory.arrows--;MugenGear.sync(h);
+    }
     switch(id){
       case 'pan':sweep(g,h,102,44,{stun:17,push:6});g.sfx('laserCut');break;
       case 'x':sweep(g,h,113,49,{stun:22,push:6},'spin');g.sfx('cleave');break;
@@ -383,7 +490,7 @@
         if(n===43){salvo(60,'orb',33,{push:9});g.sfx('steelCrack')}
         break;
       case 'fei':
-        if(line(8,56,6)&&h.ammo){
+        if(line(8,56,6)&&!dry(h,'U')){
           const dir=(n-8)%12?h.face*-1:h.face;
           for(const lane of [-2.1,0,2.1])
             fire(g,h,8,12,8,'bullet',{life:20,pierce:true},lane,dir);
@@ -427,11 +534,23 @@
 
   const poses={J:'light',K:'heavy',L:'special',U:'ultimate'};
   function begin(g,h,key) {
+    const dryGun=MugenGear.usesAmmo(h)&&!h.ammo;
+    if(dryGun&&(key==='J'||key==='K'&&(h.primary||h.id==='sample'))){
+      // Neither empty barrels nor a double-gun loadout can soft-lock a room.
+      // The emergency stock strike is deliberately short and weak.
+      h.action={key,butt:true,arm:h.primary?h.model:null,def:{length:20},length:20,
+        start:8,elapsed:0,time:0};
+      h.busy=true;h.pose='light';h.variant='jab';h.route='J';
+      h.charging=h.chargeWalking=false;
+      if(h===g.player)g.label(h.x,h.y-70,h.model==='rail'&&h.primary?
+        (window.I18n?.en?'R · COIL':'R · 线圈'):(window.I18n?.en?'R · LOAD':'R · 装填'),'#fcad6a');
+      return;
+    }
     if(h.knife&&(key==='J'||key==='K')){
-      const heavy=key==='K',length=heavy?21:knife.interval;
+      const heavy=key==='K',length=h.rulerMode?(heavy?26:ruler.interval):heavy?21:knife.interval;
       const reverse=!heavy&&!!h.chain;
-      h.action={key,knife:true,reverse,def:{length},length,start:heavy?6:3,time:0,elapsed:0};
-      h.pose=poses[key];h.route=key;h.variant=heavy?'lunge':reverse?'fall':'rise';
+      h.action={key,knife:true,ruler:h.rulerMode,reverse,def:{length},length,start:heavy?6:3,time:0,elapsed:0};
+      h.pose=poses[key];h.route=key;h.variant=h.rulerMode?(heavy?'sweep':reverse?'cross':'jab'):heavy?'lunge':reverse?'fall':'rise';
       h.busy=true;h.charging=h.chargeWalking=false;
       h.chain=!heavy&&!reverse?1:0;h.chainLeft=32;
       return;
@@ -478,7 +597,7 @@
     h.progress=h.charge=0;
   }
   function tick(g,h,keys={}) {
-    h.drive=0;
+    h.drive=0;guest(g,h);
     if(h.cd>0)h.cd=Math.max(0,h.cd-1);
     if(h.twinStaff)h.twinStaff--;
     if(h.beast)h.beast--;
@@ -487,26 +606,28 @@
     if(h.bufferLife&&!--h.bufferLife)h.buffer='';
     if(!h.stun&&!h.guard)for(const key of ['u','l','k','j']){
       if(keys[key]&&!h.previous[key]&&(key!=='u'||h.energy>=100)&&(key!=='l'||h.cd<=9)){
-        if(!h.ammo&&requiresAmmo(h,key.toUpperCase())){
-          if(h===g.player)g.label(h.x,h.y-72,window.I18n?.en?'NO AMMO':'弹药耗尽','#ff786a');
+        if(dry(h,key.toUpperCase())){
+          if(h===g.player)g.label(h.x,h.y-72,h.system==='bow'?(window.I18n?.en?'NO ARROWS':'箭已用尽'):(window.I18n?.en?'NO AMMO':'弹药耗尽'),'#ff786a');
           continue;
         }
         h.buffer=key;h.bufferLife=10;break;
       }
     }
+    if(keys.reload&&!h.previous.reload)h.reloadPending=true;
     if(keys.weapon&&!h.previous.weapon)h.swapPending=!h.swapPending;
-    h.previous={j:!!keys.j,k:!!keys.k,l:!!keys.l,u:!!keys.u,weapon:!!keys.weapon};
+    h.previous={reload:!!keys.reload,j:!!keys.j,k:!!keys.k,l:!!keys.l,u:!!keys.u,weapon:!!keys.weapon};
+    if(h.action&&h.action.elapsed>=h.action.length)reset(h);
+    if(loadWeapon(g,h))return;
     if(h.guard||h.stun||h.dash){
       reset(h);
       h.buffer='';
       h.pose=h.stun?'hurt':h.guard?'guard':'walk';
       return;
     }
-    if(h.action&&h.action.elapsed>=h.action.length)reset(h);
     if(!h.action&&!h.charging){
-      if(h.swapPending||!h.ammo&&MugenGear.usesAmmo(h))swap(g,h);
-      const key=(h.buffer==='u'||keys.u)&&h.energy>=100&&(h.ammo||!requiresAmmo(h,'U'))?'U':
-        (h.buffer==='l'||keys.l)&&!h.cd&&(h.ammo||!requiresAmmo(h,'L'))?'L':
+      if(h.swapPending||h!==g.player&&!MugenGear.usable(h))swap(g,h);
+      const key=(h.buffer==='u'||keys.u)&&h.energy>=100&&!dry(h,'U')?'U':
+        (h.buffer==='l'||keys.l)&&!h.cd&&!dry(h,'L')?'L':
         h.buffer==='k'||keys.k?'K':keys.j||h.buffer==='j'?'J':'';
       h.buffer='';
       if(key==='K'&&!h.primary&&!h.knife&&h.twinStaff)begin(g,h,'J');
@@ -532,6 +653,7 @@
     }
     if(!h.action)return;
     const a=h.action;
+    if(!a.elapsed)g.styles?.on(h,'begin',a);
     // Keep every authored contact even when recovery time has been shortened.
     const last=a.elapsed?Math.floor((a.elapsed-1)*a.def.length/a.length):-1;
     a.time=Math.floor(a.elapsed*a.def.length/a.length);
@@ -540,19 +662,30 @@
     // through a target while still swinging forever in the old direction.
     h.busy=a.elapsed<a.length;
     h.progress=a.time/(a.def.length-1);
+    if(a.butt){
+      if(a.time===a.start){sweep(g,h,46,5,{push:3,stun:11},'jab');g.sfx('light')}
+      return;
+    }
     if(a.knife){
       if(a.time===a.start){
         const heavy=a.key==='K',q=h.charge;
+        if(a.ruler){
+          const damage=heavy?Math.round(14+(ruler.heavy-14)*q):ruler.light;
+          sweep(g,h,ruler.range+(heavy?14:0),damage,{color:'#e8d6ff',stun:heavy?23:11,push:heavy?5:1},'cut');
+          g.sfx('blade');return;
+        }
         const damage=heavy?Math.round(12+(knife.heavy-12)*q):knife.light;
-        g.sfx(heavy?'thrust':'blade');
-        sweep(g,h,knife.range+(heavy?Math.round(q*12):0),damage,
+        g.sfx('laserKnife');
+        const extension=heavy?Math.round(q*28):0;
+        if(extension)g.burst(h.x+h.face*(knife.range+extension),h.y-32,'#88ffff',8);
+        sweep(g,h,knife.range+extension,damage,
           {knife:true,color:edgeColor(h),stun:heavy?16:7,push:heavy?3+q*2:.7},h.variant);
       }
       return;
     }
     if(a.arm){
       // A held rifle stays shouldered through the short recovery.
-      a.sustained=a.arm==='court'&&a.key==='J'&&!!keys.j;
+      a.sustained=(a.arm==='court'||a.arm==='rail')&&a.key==='J'&&!!keys.j;
       const gap=guns[a.arm].burstGap;
       const followUp=gap&&a.time===a.start+gap;
       if(a.time<=a.start||followUp){
@@ -572,10 +705,12 @@
   }
 
   function draw(ctx,h,t) {
-    // Keep the weapon on screen through recoil, even after the last
-    // round auto-swaps. L and U render the original fighter's full pose.
+    // The hero retains their own silhouette during L and U. Steve's
+    // independent support sprite can finish its idle even after a tag.
+    if(h.steveAssist)drawGuest(ctx,h);
     const arm=h.hp>0&&(h.action?h.action.arm:h.primary&&h.model);
-    const blade=h.hp>0&&(h.action?h.action.knife:h.knife);
+    const steel=h.hp>0&&(h.action?h.action.ruler:h.rulerMode);
+    const blade=h.hp>0&&!steel&&(h.action?h.action.knife:h.knife);
     const col=arm?guns[arm].color:blade?edgeColor(h):stats(h.id).color;
     ctx.save();
     if(h.sprinting&&h.hp>0&&h.ground&&h.vx&&!h.dash&&!h.stun){
@@ -588,12 +723,16 @@
         ctx.restore();
       }
     }
+    if(h.hp>0&&h.primary&&h.model==='rail'){
+      rect(ctx,ink,-22,2,44,6);rect(ctx,'#152d5c',-20,4,40,2);
+      rect(ctx,h.ammo>25?'#5cf8ff':'#ff7569',-20,4,40*h.ammo/100,2);
+    }
     if(h.hp>0&&h.charging){
       const q=h.charge,w=Math.round(40*q);
       ctx.fillStyle='#090c2c';ctx.fillRect(-22,2,44,7);
       ctx.fillStyle=q===1?'#ffdd5b':col;ctx.fillRect(-20,4,w,3);
       // Cartridge icons quote the actual cost, including the last round.
-      if(arm||!blade&&h.id==='sample')for(let j=0;j<ammoCost(h,true);j++){
+      if(arm&&arm!=='rail'||!blade&&!steel&&h.id==='sample'&&!arm)for(let j=0;j<ammoCost(h,true);j++){
         const x=24+6*j;
         rect(ctx,ink,x,1,6,9);
         rect(ctx,gold,x+1,4,4,5);
@@ -605,8 +744,8 @@
       }
     }
     if(h.hp>0&&h.action?.key==='U')setPiece(ctx,h,t);
-    // Signature weapon lights use the same personal supply as the HUD.
-    const actor=arm?{...h,fieldGun:arm}:blade?{...h,fieldKnife:col}:h.mag?{...h,mag:h.maxAmmo}:h;
+    const actor=arm?{...h,fieldGun:arm}:blade?{...h,fieldKnife:col}:
+      h.rulerMode&&!steel?{...h,rulerMode:false}:h;
     drawFighter(ctx,h.id,h.hp<=0?'ko':h.pose,t,h.hp<=0?1:h.progress,actor);
     const trace=h.trail;
     if(trace&&h.hp>0){
@@ -806,5 +945,5 @@
     if(h.buffer==='k')h.buffer='';
     if(h.charging)reset(h);
   }
-  window.MugenSquad={make,tick,draw,stats,drawShot,arms,signature,knife,cancelCharge,requiresAmmo};
+  window.MugenSquad={make,tick,draw,stats,drawShot,arms,signature,knife,ruler,cancelCharge,requiresAmmo,dry,callSteve,guest};
 })();

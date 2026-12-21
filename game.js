@@ -34,8 +34,20 @@ const swapLabel=f=>tr(f.id==='x'?(f.gunMode?'切剑':'切枪'):(f.rulerMode?'切
 const category=h=>tr(classes[guide(h).system]);
 // Keep the optional campus victory separate from the six-stage campaign save.
 const campusStage=6;
-const get=(key,def)=>{try{return localStorage.getItem('endless.'+key)??def}catch{return def}};
-const put=(key,v)=>{try{localStorage.setItem('endless.'+key,v)}catch{}};
+// Browsers can disable storage for file:// or private tabs. Keep that
+// session playable, including its first recruit, until the tab closes.
+const volatile=new Map();
+const get=(key,def)=>{
+ if(volatile.has(key))return volatile.get(key);
+ try{return localStorage.getItem('endless.'+key)??def}catch{return def}
+};
+const put=(key,v)=>{
+ try{localStorage.setItem('endless.'+key,v);volatile.delete(key)}
+ catch{
+  volatile.set(key,String(v));
+  if(key==='voyage')toast(pick('存储不可用，进度仅保留在本页','Storage unavailable · Session only'));
+ }
+};
 const num=(key,max,def=0)=>Math.max(0,Math.min(max,parseInt(get(key,def),10)||0));
 let campusCleared=get('campusCleared','0')==='1',campusFrom=0;
 let page='home',modal='',versus=false,selected=[Math.max(0,heroes.findIndex(h=>h.id===get('fighter','pan'))),1],active=0,unlocked=num('cleared',6),
@@ -45,7 +57,7 @@ const campusArt=new Image();
 campusArt.src='campus.webp?v=ac2de';
 // Custom matches keep the same stages and scoring with either kind of opponent.
 let cpuOpponent=false;
-let station=null,voyage=null,transmission=null,mugen=null,barrage=null;
+let portal=null,relay=null,station=null,voyage=null,transmission=null,mugen=null,barrage=null;
 const flightRoot=$('#voyage');
 const training=()=>!!station&&!theater;
 const localDuel=()=>versus&&!cpuOpponent;
@@ -89,6 +101,16 @@ updateFullscreen();
 if(!document.fullscreenEnabled)$('[data-action=full]').hidden=true;
 function to(p){
  hideModal();
+ if(portal){portal.leave?.();portal=null}
+ $('#portal').onclick=null;$('#portal').replaceChildren();
+ $('#portal').className='';
+ $('#portal').hidden=p!=='portal';
+ if(p==='home'){
+  const m=fleet();
+  if(!m.started&&!m.all){openPortal('enlist');return}
+  updateAccount(m);
+  relay=null;
+ }
  const wasMugen=page==='mugen';
  if(wasMugen){mugen.leave();mugen=null}
  $('#mugen').hidden=p!=='mugen';
@@ -96,7 +118,7 @@ function to(p){
  flightRoot.hidden=p!=='voyage';
  clearTimeout(speakerTimer);opening.stop();game.dataset.page=page=p;
  $('#home').hidden=p!=='home';$('#battle').hidden=p!=='battle';
- const playing=p==='battle'||p==='mugen'||p==='barrage';
+ const playing=p==='battle'||p==='mugen'||p==='barrage'||p==='portal';
  $('#toolbar').hidden=playing;backBtn.hidden=p==='home'||playing;
  menu.hidden=p==='home'||p==='voyage'||playing;
  if(p!=='battle'&&p!=='barrage')sound.scene('menu');
@@ -112,7 +134,7 @@ function to(p){
 }
 function highlight(i){
  choice=i;
- $$('#modes button,#home .links button').forEach((el,n)=>el.classList.toggle('chosen',i===n));
+ $$('#modes button,#home .links button,#account button').forEach((el,n)=>el.classList.toggle('chosen',i===n));
 }
 const preview=(h,p)=>'<canvas class="demo" data-i="'+h.i+'" data-p="'+p+'" width="182" height="130" aria-label="'+h.name+pick('的技能演示',' move demo')+'"></canvas>';
 const sigil=n=>n<0?'':'<canvas class="seal" data-seal="'+n+'" width="64" height="64" aria-hidden="true"></canvas>';
@@ -144,7 +166,7 @@ const replay=h=>'<button data-action="line'+h.i+'" class="line" title="'+tr('重
 const guideButton=p=>tag('guide'+p,tr('连招表'),'show-guide')+tag('air'+p,tr('搓招'),'air-link');
 function portraitCard(h){
  return '<article class="hero-info" style="--accent:'+h.color+'"><div class="portrait">'+portrait(h.i)+
- '<small>' +pick(h.en,tr(h.faction).toUpperCase())+'</small></div>'+nameplate(h)+replay(h)+'</article>';
+ '<small>' +(h.id==='x'?'BOSS':pick(h.en,tr(h.faction).toUpperCase()))+'</small></div>'+nameplate(h)+replay(h)+'</article>';
 }
 function playerCard(h,p){
  return '<article class="hero-info fighter-card '+(p?'right ':'')+(active===p?'current':'')+'" style="--accent:'+h.color+'">'+
@@ -167,9 +189,9 @@ function abilityNotes(h,details=false){
   'J hooks. Hold K to smash. L reels in. Three hits spin the chain. Finish a combo for a 25% chance to call Zhou. U spins with a shotgun.'
  )+(details?pick(' 周姐一拳造成 3 点伤害，眩晕 0.5 秒，冷却 8 秒。落地停留 3 秒，在场时双方都不能再召唤。霰弹可格挡或弹反。',' Zhou punches once for 3 damage and a 0.5s stun. Cooldown 8s. She stays 3s. Neither side can call her while she’s here. Block or parry the pellets.'):'');
  if(h.id==='zenith')return pick(
-  'J 舞棍，K 蓄力突刺。L 飞刀命中封锁对手 L 6 秒，冷却 15 秒。25% 概率召来史蒂夫。U 拉近挑飞，双棍 6 秒。',
-  'J twirls. Hold K to thrust. L throws a knife (15s cooldown). Hits lock L for 6s and can call Steve (25%). U grants twin staves for 6s.'
- )+(details?pick(' 飞刀和酒瓶均可格挡或弹反。酒瓶造成 4 点伤害，援护冷却 8 秒。双棍状态下 J 和 K 都能转身舞棍。',' Block or parry either throw. Steve’s bottle deals 4 damage. Assist cooldown 8s. J and K both spin the twin staves.'):'');
+  'J 舞棍，K 蓄力突刺。L 飞刀命中封锁对手 L 6 秒，冷却 15 秒。直击必召史蒂夫。U 拉近挑飞，双棍 6 秒。',
+  'J twirls. Hold K to thrust. L throws a knife (15s cooldown). Hits lock L for 6s and always call Steve. U grants twin staves for 6s.'
+ )+(details?pick(' 飞刀和酒瓶均可格挡或弹反。酒瓶命中造成 4 点伤害，拉近敌人并眩晕 0.5 秒。史蒂夫停留 3 秒。双棍状态下 J 和 K 都能转身舞棍。',' Block or parry either throw. Steve stays for 3s. His bottle deals 4 damage, pulls the target in and stuns for 0.5s. J and K both spin the twin staves.'):'');
  if(h.id==='yang'){
   const rate=Math.round(YangRapier.blockChance*100);
   const text=pick('双剪第二击束缚 1 秒。必杀召出十把刺剑，收招后飞剑护身 10 秒，随机追击，有 '+rate+'% 概率挡下攻击。',
@@ -219,17 +241,39 @@ function demo(t){
  }
 }
 const fleet=()=>new VoyageManifest({cast:heroes,get,put});
-function recruitsFor(h){
- const route=faction(h);
- action('voyage');
- voyage.action('course'+route);
- voyage.choose('packs');
+function updateAccount(m){
+ Skins.sync(m);
+ const free=$('#account [data-action=free]');
+ free.innerHTML=icon(m.all?'tick':'lock')+pick(m.all?'返回正式':'全解锁',m.all?'Career':'Unlock all');
+ free.setAttribute('aria-pressed',m.all);
+ $('#account [data-action=ship]').innerHTML=icon('ship')+pick('进入飞船','Board ship');
+ const shop=$('#account [data-action=shop]');
+ shop.innerHTML='<b>✦ '+m.credits.toLocaleString('en-US')+'</b>'+pick('商城','Shop')+(m.packs+m.choices?'<em>+'+(m.packs+m.choices)+'</em>':'');
+ shop.title=pick('星际信用点 · 卡包与皮肤','Interstellar credits · Packs and skins');
+}
+function rewardCredits(amount){
+ const earned=fleet().earn(amount);
+ if(earned)toast(Tutorial.credits(earned));
+}
+function openPortal(kind){
+ to('portal');station=null;voyage=null;
+ const options={root:$('#portal'),cast:heroes,get,put,portrait,toast,
+  onExit:h=>{if(h?.id)selected[0]=h.i;to('home');highlight(0)},
+  onLanguage:()=>{I18n.toggle();heroes=I18n.cast;({stages,factionNotes}=campaignText());labels=controlLabels();setSound();updateFullscreen();openPortal('enlist')}};
+ if(kind==='enlist')portal=new Enlist(options);
+ else if(kind==='versus'){
+  portal=new RelayLobby({...options,profile:fleet(),existing:relay,
+   start:teams=>{
+    relay=teams;cpuOpponent=teams.cpu;selected=teams.leads;
+    stage=2;to('stages');
+   }});
+ }else portal=new Hangar({...options,shop:kind==='choice'?'choice':kind==='shop'});
 }
 function roster(){
  const book=page==='archive',duo=versus&&!book,h=heroes[selected[0]];
  const current=heroes[selected[duo?active:0]],index=faction(current);
- const record=duo||station?null:fleet();
- const restricted=record&&!VoyageManifest.canDeploy(h.id);
+ const record=fleet();
+ const restricted=h.id==='x'&&!record.unlocked(h.id);
  const pending=record&&!record.unlocked(h.id);
  menu.innerHTML='<div class="screen choose" style="--fc:'+(Factions.colors[index]||current.color)+'"><header class="roster-head"><h2>'+(book?tr('英雄图鉴'):station?tr('修炼空间站'):tr('选择英雄'))+'</h2>'+seals(index)+'</header><div class="select-layout '+(duo?'duo':'solo')+'">'+
  (duo?playerCard(h,0):portraitCard(h))+'<div class="pick-center">'+
@@ -239,11 +283,11 @@ function roster(){
  '<div class="grid" style="--columns:'+2*rosterCols+'">'+heroes.map(({i,name,id,color})=>{
   const first=selected[0]===i,second=duo&&selected[1]===i;
   const locked=!book&&record&&!record.unlocked(id);
-  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+(locked?' recruit-locked':'')+'" aria-label="'+name+(locked?(!VoyageManifest.canDeploy(id)?pick(' 仅限对战和修炼',' Versus and training only'):pick(' 未招募',' Locked')):'')+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+';--slot:'+rosterSlots[i].column+'">'+portrait(i)+
+  return '<button data-action="hero'+i+'" class="slot '+(first?'p1 ':'')+(second?'p2':'')+(locked?' recruit-locked':'')+'" aria-label="'+name+(locked?(id==='x'?pick(' 需完成全部远征并购买',' Finish all expeditions and buy X'):pick(' 未招募',' Locked')):'')+'" title="'+name+' · '+category(heroes[i])+'" style="--accent:'+color+';--slot:'+rosterSlots[i].column+'">'+portrait(i)+
   (locked?'<b>'+icon('lock')+'</b>':first&&!book?'<b>1P</b>':'')+(second?'<b class="second">'+sideName(1)+'</b>':'')+'</button>';
  }).join('')+'</div><div class="weapon-key">'+Object.entries(classes).map(([id,label])=>tag('arm'+id,tr(label),guide(heroes[selected[duo?active:0]]).system===id?'active':'')).join('')+'</div></div>'+
  (duo?playerCard(heroes[selected[1]],1):soloDetail(h,book))+
- '</div><div class="foot">'+(restricted?tag('trainOnly',pick('X 仅限对战和修炼 · 进入修炼','X · Versus or training only · Train'),'primary'):pending?tag('recruit',icon('lock')+pick(' 招募卡包',' Recruit'),'primary'):book?tag('playHero',tr('使用该英雄闯关'),'primary'):tag('pick',(station?tr('进入木桩修炼'):duo?tr('选择场地'):tr('选择关卡'))+' '+icon('next'),'primary'))+'</div></div>';
+ '</div><div class="foot">'+(restricted?tag('shop',pick('BOSS · X 解锁条件','BOSS · Unlock X'),'primary'):pending?tag('recruit',icon('lock')+pick(' 招募卡包',' Recruit'),'primary'):book?tag('playHero',tr('开始教学'),'primary'):tag('pick',(station?tr('进入木桩修炼'):duo?tr('选择场地'):tr('选择课程'))+' '+icon('next'),'primary'))+'</div></div>';
  const now=performance.now();
  demos=$$('.demo').map(canvas=>{
   const hero=heroes[+canvas.dataset.i],p=+canvas.dataset.p;
@@ -387,16 +431,19 @@ const flightAfter=stage=>[0,2,4].includes(stage);
 const grazeRecord=stage=>'arcade.graze.'+stage;
 function arcadeFlight(advance){
  const h=heroes[selected[0]],leg=stage;
+ let earned=0;
  to('barrage');
  sound.scene('battle',h.id);
  barrage=new MugenBarrage(game,{
   level:leg+1,faction:faction(h),theme:leg,reduce:reduceMotion,
   onResult(stars,graze){
+   if(stars)earned=fleet().earn(200);
    if(stars && !VoyageManifest.free(get) && graze>num(grazeRecord(leg),99999))
     put(grazeRecord(leg),graze);
   },
+  reward:()=>Tutorial.credits(earned),
   onFinish(){
-   // Arcade already saved the stage victory. A retreat also continues the route.
+   // The lesson victory is already saved, even if the pilot retreats.
    barrage=null;
    if(advance)stage=leg+1;
    to('stages');
@@ -404,25 +451,26 @@ function arcadeFlight(advance){
  });
 }
 function stageMenu(){
- const campus=stage===campusStage;
  const best=num(grazeRecord(stage),99999);
  const flight=versus?'':tag('barrage',icon('ship')+'<span>'+pick('躲弹幕','Bullet dodge')+
   (best?'<small>'+pick('擦弹纪录 ','Best graze ')+best+'</small>':'')+'</span>','arcade-flight');
- const story=versus?'':campaignMatch(heroes[selected[0]],stage,heroes).story;
- menu.innerHTML='<div class="screen routes"><h2>'+(versus?tr('选择场地'):tr('关卡模式'))+'</h2>'+
+ const m=versus?null:fleet();
+ const prize=versus?'':m.all?Tutorial.credits(0):m.choices?pick('可在商城领取指定英雄','Choose your hero in the shop'):m.tutorialDone?pick('已领取指定英雄卡包','Choice pack earned'):pick('完成六课可获指定英雄卡包','Clear six lessons for a hero of your choice');
+ menu.innerHTML='<div class="screen routes"><h2>'+(versus?tr('选择场地'):tr('教学模式')+' <span class="lesson-count">'+digits(unlocked)+' / 06</span>')+'</h2>'+
  '<div class="stage-grid">'+stages.map(([name],i)=>{
  const locked=!stageAvailable(i),special=i===campusStage;
  const done=!versus&&(special?campusCleared:i<unlocked);
  return '<button class="stage '+(special?'campus ':'')+(i===stage?'active':'')+'" data-action="stage'+i+'" aria-pressed="'+(i===stage)+'" '+(locked?'disabled':'')+'>'+
  '<div class="landscape" style="--col:'+i%2+';--row:'+Math.floor(i/2)+'"><canvas width="640" height="360" aria-hidden="true"></canvas></div>'+
- '<b>'+(special&&!versus?tr('支线'):digits(i+1))+'</b><div class="caption">'+name+(locked?icon('lock'):done?icon('tick'):'')+'</div></button>';
+ '<b>'+(special&&!versus?pick('选修','Extra'):digits(i+1))+'</b><div class="caption">'+(versus?name:Tutorial.title(i))+(locked?icon('lock'):done?icon('tick'):'')+'</div></button>';
  }).join('')+'</div><div class="details">'+(versus?
- '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　'+sideName(1)+'</span><p>'+(cpuOpponent?tr('挑战电脑'):tr('同机对战')) +pick('　·　三局两胜',' · Best of three')+'</p>':
- '<strong>'+(campus?tr('支线对手'):stage===5?tr('最终对手'):tr('对手'))+'　'+heroName(opponent(stage))+'</strong><p>'+story+'</p>')+
- '</div><div class="foot">'+flight+tag('start',pick('开始战斗 ','Fight ')+icon('next'),'primary')+'</div></div>';
+ '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　'+sideName(1)+'</span><p>'+(cpuOpponent?tr('挑战电脑'):tr('同机对战')) +pick('　·　3 对 3 轮换',' · 3v3 relay')+'</p>':
+ '<strong>'+stages[stage][0]+' · '+(stage===5&&heroes[opponent(stage)].id==='x'?pick('防卫机器人','Pod Sentry'):heroName(opponent(stage)))+'</strong>'+
+ '<p>'+Tutorial.brief(stage,heroes[selected[0]])+'</p><small class="lesson-prize">'+prize+'</small>')+
+ '</div><div class="foot">'+flight+tag('start',(versus?pick('开始战斗 ','Fight '):pick('开始练习 ','Practice '))+icon('next'),'primary')+'</div></div>';
  $$('.landscape canvas').forEach((canvas,i)=>{
   const wall=Bumpers.data[i],button=canvas.closest('button');
-  button.title=stages[i][0]+' · '+pick(wall[0]+'（'+wall[2]+'）',wall[1]+' ('+wall[3]+')');
+  button.title=(versus?'':Tutorial.title(i)+' · ')+stages[i][0]+' · '+pick(wall[0]+'（'+wall[2]+'）',wall[1]+' ('+wall[3]+')');
   button.setAttribute('aria-label',button.title);
   BattleFX.drawElements(canvas.getContext('2d'),i,Duel.stageElements(i,true));
  });
@@ -463,6 +511,10 @@ function hideModal(){
 }
 function openDojo(p,ruler=page==='battle'&&duel.fighters[p].rulerMode){
  const h=page==='battle'?team[p]:heroes[selected[p]];
+ if(page!=='battle'&&!fleet().unlocked(h.id)){
+  toast(h.id==='x'?pick('完成五条远征航线后在商城解锁 X','Complete all five routes to purchase X'):pick('先招募英雄或开启全解锁体验','Recruit this hero or try Unlock All'));
+  return;
+ }
  clearTimeout(speakerTimer);opening.stop();clearInputs();lab=null;
  const opts={h,p,ruler,hints:hints[p],keys:keys[p],pad:makePad(p,h),tag,kb,stageArt,reduceMotion};
  showModal('dojo',Dojo.template(opts));
@@ -473,6 +525,12 @@ function help(){
   ['移动','跳跃 / 追击','下 / 防御','轻击','蓄力重击','技能','必杀','武器动作','切换武器','弓手瞄准','抓 / 拿 / 抛','浮台下落'],
   ['Move','Jump / Chase','Down / Guard','Light','Charge Heavy','Skill','Super','Weapon','Swap weapon','Bow aim','Grab / Throw','Drop through']);
  const notes=[
+  pick(
+   "<strong>星际信用点</strong>　远征胜利 +400，首领战 +800。教学每课 +400，终课 +600。自由对战整队胜利 +350，木桩修炼每次入场首次完成指定连招 +100。开启全解锁体验将暂停正式奖励。",
+   "<strong>Credits</strong> Expedition wins grant 400 or 800 for a boss. Lessons pay 400, the final pays 600. A team victory earns 350. Complete a pinned combo once per training visit for 100. Unlock All pauses career rewards."),
+  pick(
+   "<strong>远征</strong>　招募阵营第一位英雄后点亮该航线。第 4、7 站各首胜送一包。完成五条航线后可在商城购买 X。六课教学送一包自选英雄卡。卡包不会抽到 X。",
+   "<strong>Expedition</strong> Recruit a faction member to open its route. First wins at stops 4 and 7 award packs. Clear all five routes to buy X. Finish six lessons for a fighter of your choice. No pack includes X."),
   pick(
    "<strong>连续弹反</strong>　第一次用刀剑、巨剪、钢尺、登船钩或长棍，受击前按 Q 或 5。成功后对手眩晕 0.5 秒，投掷物沿原路返回。从第二次起，所有人都能在回弹物抵达前按 Q 或 5 再弹回，即使还在弹反眩晕中。每次增加初速的 25% 和基础伤害的 20%，至少多 1 点伤害。",
    "<strong>Volley</strong> Press Q or 5 with a blade, shears, ruler, hook or staff just before impact. A parry stuns for 0.5s. Returning objects retrace their path. Any fighter can parry one back, even during parry stun. Each return adds 25% of base speed and 20% of base damage, at least 1 HP."),
@@ -555,8 +613,8 @@ function help(){
    "里奥按 L 或 3 连射，K 或 2 出头槌。射中后 1.5 秒内松开至少半蓄的地面头槌，命中时在敌人脚下埋雷。踩雷后若生命仍高于里奥，触发「长谈」，禁攻 2 秒。",
    "Leo fires a burst with L or 3. After a hit, release K or 2 at half charge or more within 1.5s. A grounded headbutt plants a mine. Victims still above his HP cannot attack for 2s."),
   pick(
-   "对战选角时按 V 切换电脑和 2P，用方向键选择对手。电脑对战不影响闯关进度。",
-   "On the Versus select screen, press V to switch between CPU and 2P. Use the arrows to choose a rival. CPU matches leave Arcade progress unchanged."),
+   "自由对战可选单人挑战电脑或同机双人。双方各出三人，按大厅排位依次上场。胜者保留生命和能量，击败对手全队即可获胜。",
+   "Versus is a 3-on-3 relay against the CPU or a local friend. Winners keep their HP and meter. Defeat the entire opposing team."),
   pick(
    "修炼空间站不限时，必杀能量常满。R 复位，F 切换远近，G 切换木桩防御，C 选择连招。复位保留最佳成绩和累计伤害，暂停可清空记录或换英雄。",
    "Training has no time limit and unlimited Supers. R resets, F changes distance, G toggles guard, and C selects a combo. Reset keeps your records and damage total. Pause to clear stats or switch fighters."),
@@ -603,7 +661,7 @@ function back(){
  else if(modal==='result')to(voyage?'voyage':'stages');
  else if(page==='voyage'&&voyage.editing)voyage.action('cancel');
  else if(page==='battle')pause();
- else if(page==='stages')to('roster');
+ else if(page==='stages')versus?action('lobby'):to('roster');
  else if(page!=='home')to('home');
 }
 function action(a){
@@ -624,7 +682,7 @@ function action(a){
    I18n.toggle();
    heroes=I18n.cast;
    ({stages,factionNotes}=campaignText());
-   labels=controlLabels();
+   labels=controlLabels();updateAccount(fleet());
    setSound();updateFullscreen();
    opening.stop();featureHero(lead);sound.play('select');
    return;
@@ -680,11 +738,21 @@ function action(a){
  sound.play(['close','home','back'].includes(a)?'back':'select');
  switch(a){
  case 'readBio':case 'bioPrev':case 'bioNext':readBio(a==='readBio'?0:a==='bioNext'?1:-1);break;
+ case 'free':{
+  const m=fleet();m.toggleFree();to('home');
+  toast(m.all?pick('体验中 · 进度与信用点暂停，X 需单独解锁','Practice · Progress paused, X sold separately'):pick('已返回正式档案','Career restored'));
+  break;
+ }
+ case 'shop':case 'ship':case 'choice':openPortal(a);break;
+ case 'lobby':case 'versus':
+  station=null;voyage=null;versus=true;active=0;
+  if(a==='versus')relay=null;
+  openPortal('versus');break;
  case 'mugen':
   station=null;versus=false;
   to('mugen');
   mugen=new MugenCabinet($('#mugen'),{get,put,portrait,reduce:reduceMotion,toast,
-    exit:()=>to('home'),muted:()=>muted,toggle:()=>action('sound'),full:()=>action('full')});
+    credits:rewardCredits,exit:()=>to('home'),muted:()=>muted,toggle:()=>action('sound'),full:()=>action('full')});
   break;
  case 'voyage':
   station=null;versus=false;cpuOpponent=false;active=0;
@@ -694,23 +762,19 @@ function action(a){
  case 'chart':to('voyage');break;
  case 'sail':voyage.advance();to('voyage');break;
  case 'collect':voyage.advance();to('voyage');voyage.choose('packs');break;
- case 'story':case 'versus':case 'station':
+ case 'story':case 'station':{
   station=a==='station'?{}:null;
-  versus=a==='versus';cpuOpponent=false;active=0;
-  if(versus&&selected[1]===selected[0])selected[1]=(selected[0]+1)%heroes.length;
-  if(a==='story'){
-   const progress=fleet(),h=heroes[selected[0]];
-   if(!progress.unlocked(h.id))selected[0]=progress.hero(progress.routes[faction(h)].captain).i;
-  }
-  stage=versus?2:Math.min(5,unlocked);to('roster');break;
- case 'archive':active=0;to('archive');break;
- case 'trainOnly':versus=false;active=0;station={};startMatch();break;
- case 'recruit':recruitsFor(heroes[selected[0]]);break;
+  versus=false;cpuOpponent=false;active=0;
+  const progress=fleet();
+  if(!progress.unlocked(heroes[selected[0]].id))selected[0]=heroes.find(h=>progress.unlocked(h.id)).i;
+  stage=Math.min(5,unlocked);to('roster');break;
+ }
+ case 'archive':versus=false;active=0;to('archive');break;
+ case 'recruit':openPortal('shop');break;
  case 'playHero':case 'pick':
+  if(!fleet().unlocked(heroes[selected[0]].id)){action('shop');break}
   if(station){startMatch();break}
   if(a==='playHero'){versus=false;active=0;stage=Math.min(5,unlocked)}
-  if(!versus&&!VoyageManifest.canDeploy(heroes[selected[0]].id)){action('trainOnly');break}
-  if(!versus&&!fleet().unlocked(heroes[selected[0]].id)){recruitsFor(heroes[selected[0]]);break}
   to('stages');break;
  case 'pinCombo':
   station.link=lab.link;station.route=Math.max(0,lab.idx);station.ruler=!lab.link&&lab.ruler;lab=null;station.fromField=false;
@@ -730,7 +794,7 @@ function action(a){
  case 'skip':skipIntro();break;
  case 'pause':pause();break;
  case 'resume':resume();break;
- case 'roster':active=0;to('roster');break;
+ case 'roster':active=0;versus?action('lobby'):to('roster');break;
  case 'home':to('home');break;
  case 'stages':to('stages');break;
  case 'barrage':arcadeFlight(false);break;
@@ -742,7 +806,7 @@ document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-action]');
  if(btn&&!btn.disabled)action(btn.dataset.action);
 });
-$$('#modes button,#home .links button').forEach((el,i)=>{
+$$('#modes button,#home .links button,#account button').forEach((el,i)=>{
  const update=()=>{if(choice!==i){sound.play('move');highlight(i)}};
  el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')update()});
  el.addEventListener('focus',update);
@@ -775,6 +839,7 @@ function input(p){
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
  const code=gameCode(e.code),isEnter=['Enter','NumpadEnter','Space'].includes(code);
+ if(portal){if(!e.repeat&&portal.key(code))e.preventDefault();return}
  if(barrage||mugen){if((barrage||mugen).key(e))e.preventDefault();return}
  if(e.repeat){if(code.startsWith('Arrow')||isEnter)e.preventDefault();return}
  if(code==='Tab')return;
@@ -850,7 +915,7 @@ document.addEventListener('keydown',e=>{
  if(dir>=0&&dir<4){
    e.preventDefault();
    if(page==='home'){
-    const buttons=$$('#modes button,#home .links button');
+    const buttons=$$('#modes button,#home .links button,#account button');
     const num=(choice+([0,2].includes(dir)?-1:1)+buttons.length)%buttons.length;
     highlight(num);buttons[num].focus();sound.play('move');
    }else if(page==='roster'||page==='archive'){
@@ -861,7 +926,7 @@ document.addEventListener('keydown',e=>{
    }
  }else if(isEnter){
   e.preventDefault();
-  if(page==='home')$$('#modes button,#home .links button')[choice].click();
+  if(page==='home')$$('#modes button,#home .links button,#account button')[choice].click();
   else action(page==='roster'?'pick':page==='archive'?'playHero':'start');
  }
 });
@@ -1055,9 +1120,13 @@ function leaveTheater(){
  to(returnPage);
 }
 function startMatch(relayHP=0){
- if(!station&&!versus&&!VoyageManifest.canDeploy(voyage?voyage.active:heroes[selected[0]].id)){
-  toast(pick('X 仅限对战和修炼。','X is only available in Versus and Training.'));
-  to(voyage?'voyage':'roster');return;
+ if(voyage&&(!voyage.lit(voyage.routeIndex)||!voyage.owned.includes(voyage.active)||!VoyageManifest.canDeploy(voyage.active))){
+  to('voyage');return;
+ }
+ if(!versus&&!voyage&&!fleet().unlocked(heroes[selected[0]].id)){action('shop');return}
+ if(versus){
+  if(!relay){action('versus');return}
+  relay.reset();selected=relay.leads;
  }
  score=[0,0];round=1;
  if(voyage){
@@ -1074,6 +1143,9 @@ function startMatch(relayHP=0){
   }
  }
  to('battle');sound.play('start');
+ setTeamInputs();beginRound(relayHP);
+}
+function setTeamInputs(){
  touch.className=localDuel()?'two':'one';
  touch.innerHTML=team.slice(0,localDuel()?2:1).map((h,p)=>makePad(p,h,!station)).join('');
  $('#keys').innerHTML=hints.slice(0,localDuel()?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
@@ -1081,7 +1153,6 @@ function startMatch(relayHP=0){
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
  (hasSwap(team[p])?kb(row[9])+' <span data-swap="'+p+'">'+swapLabel(team[p])+'</span>':'')+(guide(team[p]).system==='bow'?kb(row[10])+pick(' 瞄准',' Aim'):'')+
  kb(row[11])+' <span data-interact="'+p+'">'+tr('抓/拿')+'</span></div>').join('');
- beginRound(relayHP);
 }
 // Keep records for this visit to the station, independent of campaign saves.
 function resetPost(fresh){
@@ -1124,6 +1195,9 @@ function pinRoute(){
 }
 function updateStation(){
  const [user,post]=duel.fighters;
+ if(clock<station.completed&&!station.bounty){
+  station.bounty=true;rewardCredits(100);
+ }
  for(const [key,el] of station.stats)setText(el,String(duel.stats[key]));
  const status=post.grabbed?tr('被抓住'):post.silence?pick('感化 ','Pacified ')+remaining(post.silence):controlLabel(post,true)||
    (post.block?tr('格挡'):post.y<303?tr('浮空'):post.stun?tr('受击'):duel.blocking?tr('防御中'):tr('木桩'));
@@ -1176,12 +1250,18 @@ function beginRound(relayHP=0){
    duel.blocking=station.guard;
    fx=new BattleFX([team[0].color,'#ffb951']);
  }else{
-   const aiLevel=voyage?Math.min(6,1+voyage.target):theater||localDuel()?0:versus||stage===campusStage?4:stage+1;
+   const aiLevel=voyage?Math.min(6,1+voyage.target+(voyage.isBoss()?1:0)):theater||localDuel()?0:versus||stage===campusStage?4:stage+1;
    duel=new Duel(team[0].id,team[1].id,aiLevel,theater?-1:stage);
    if(team[1].escort)duel.fighters[1].escort=true;
    if(team[1].riverbound)Object.assign(duel.fighters[1],{riverbound:true,stillThreads:reduceMotion});
    if(!theater)duel.enablePlatforms();
+   if(versus&&relay&&!theater)relay.restore(duel.fighters);
    if(voyage){
+    if(voyage.isBoss()){
+     const enemy=duel.fighters[1];
+     enemy.hp=enemy.maxHp=Math.ceil(enemy.maxHp*(voyage.boss?1.35:1.2));
+     enemy.energy=25;
+    }
     if(relayHP)duel.fighters[1].hp=relayHP;
     else if(voyage.bonus)duel.fighters[0].energy+=15;
    }
@@ -1189,14 +1269,14 @@ function beginRound(relayHP=0){
    duel.fighters[1].mirror=team[0]===team[1];
  }
  clock=0;timeLeft=60*60;phase='intro';delay=(round===1&&!reduceMotion&&!voyage&&!team[1]?.escort?118+faceOff:118);shake=flash=zoom=panOffset=0;takes=[];
- callout=[0,0];shout=['',''];trail=[1,1];
+ callout=[0,0];shout=['',''];trail=duel.fighters.map(f=>f.hp/f.maxHp);
  last=performance.now();acc=0;
  impacts=[];cameraScale=1;
  sound.scene('battle',team[theater?.p||0].id,theater?null:team[1]?.id);
  $('#hud').innerHTML=team.map((h,p)=>'<div class="status side'+p+'">'+(h.escort?'<canvas width="64" height="64" class="face v-unit"></canvas>':portrait(h.i))+
  '<div class="meters"><div class="name"><b>'+sideName(p)+'</b> '+h.name+
  (guide(h).power||['yang','fei','zenith'].includes(h.id)?'<span class="power-name"></span>':'')+
- (versus?'<span class="wins">'+[0,1].map(n=>'<s class="'+(score[p]>n?'lit':'')+'"></s>').join('')+'</span>':'')+'</div>'+
+ (versus&&relay&&!theater?relay.badges(p,portrait):voyage&&p&&voyage.isBoss()?'<span class="relay-boss">BOSS</span>':'')+'</div>'+
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
  '<div class="combo"></div><div class="move"></div></div>').join('')+
@@ -1216,6 +1296,7 @@ function beginRound(relayHP=0){
    return ['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve','.power-name','.paint-meter'].map(s=>el.querySelector(s));
  });
  announce.className='';
+ if(!practice&&!voyage&&!versus&&!theater)Tutorial.begin(duel,stage,$('#hud .location'));
  if(practice){
    phase='play';delay=0;announce.replaceChildren();
    station.stats=$$('.post-stats [data-stat]').map(el=>[el.dataset.stat,el]);
@@ -1237,7 +1318,7 @@ function showRound(){
  showcases=[];delete announce.dataset.speaker;
  announce.className='intro-text';
  const relay=voyage?.pilot>0;
- announce.innerHTML='<b>'+(relay?pick('接力出战','TAG IN'):['ROUND ONE','ROUND TWO','FINAL ROUND'][round-1])+'</b>';
+ announce.innerHTML='<b>'+(relay?pick('接力出战','TAG IN'):(versus&&round>1?(round===5?'FINAL ROUND':'ROUND '+round):'ROUND ONE'))+'</b>';
  opening.stop();
  if(relay)opening.speak(team[0].id,muted);else sound.play('round');
 }
@@ -1429,6 +1510,7 @@ function simulate(){
   if(f.rapier&&elapsed>=40&&elapsed<520&&(elapsed-40)%112<8)pads[1-theater.p].heavy=true;
  }
  const events=duel.step(...pads);
+ if(!station&&!voyage&&!versus&&!theater)Tutorial.tick(duel,pads[0],events);
  if(!reduceMotion&&!training()&&!theater){
    const [left,right]=duel.fighters;
    panOffset+=((320-(left.x+right.x)/2)*.108-panOffset)*.072;
@@ -1457,6 +1539,7 @@ function finishVoyage(){
   return;
  }
  const pack=win&&voyage.finish();
+ voyage.earned=win?voyage.earn(voyage.isBoss()?800:400):0;
  sound.play(win?'win':'lose');
  if(win)talk('after',()=>expeditionResult(true,pack));
  else expeditionResult(false,false);
@@ -1470,34 +1553,40 @@ function expeditionResult(win,pack){
  const onward=win&&!completed?tag('sail',pick('继续航行 ','Set course ')+icon('next'),pack?'':'primary'):'';
  const prize=pack?tag('collect',pick('首通奖励 · 开卡包','First clear · Open pack'),'primary'):
   voyage.all?'<small>'+pick('全解锁体验中 · 不写入进度','All access · Progress paused')+'</small>':'';
- showModal('result','<h2>'+title+'</h2>'+portrait(team[0].i,'medal')+'<p>'+report+'</p>'+prize+onward+
+ showModal('result','<h2>'+title+'</h2>'+portrait(team[0].i,'medal')+'<p>'+report+(voyage.earned?'<br><span class="win-credits">'+Tutorial.credits(voyage.earned)+'</span>':'')+'</p>'+prize+onward+
   tag('chart',pick('返回星图','Star chart'),completed&&!pack?'primary':'')+
   tag('restart',win?tr('再战一场'):tr('再试一次'),!win?'primary':'')+tag('home',tr('返回主菜单')));
  if(!win)overlay.querySelector('[data-action=restart]').focus({preventScroll:true});
 }
 function finishRound(){
  if(voyage){finishVoyage();return}
- if(versus&&Math.max(...score)<2){if(duel.winner!==-1)round++;beginRound();return}
+ if(versus&&relay.advance(duel.winner,duel.fighters)){
+  if(duel.winner>=0)round++;
+  team=relay.current.map(i=>heroes[i]);setTeamInputs();beginRound();return;
+ }
  const win=duel.winner===0, draw=duel.winner===-1, clear=!versus&&win&&stage===5;
  const campus=!versus&&stage===campusStage;
  const star=team[versus?duel.winner:0];
- const previous=!versus&&win?fleet().packs:0;
- if(campus&&win&&!VoyageManifest.free(get)){
-   campusCleared=true;put('campusCleared','1');
- }else if(!versus&&win&&!VoyageManifest.free(get)){
-   unlocked=Math.max(unlocked,stage+1);put('cleared',unlocked);
+ const m=fleet();
+ const rewarded=win||(!draw&&localDuel());
+ const earned=rewarded?m.earn(versus?350:clear?600:400):0;
+ if(win&&!versus&&!m.all){
+  if(campus){campusCleared=true;put('campusCleared','1')}
+  else if(stage===unlocked){unlocked++;put('cleared',unlocked)}
  }
- sound.play(localDuel()||win?'win':'lose');
- const title=versus?sideName(duel.winner)+pick(' 获胜',' wins'):clear?tr('挑战通关'):draw?tr('平局'):campus&&win?tr('支线完成'):win?tr('关卡胜利'):tr('挑战失败');
- let message=versus?team[0].name+'　'+score.join(' : ')+'　'+team[1].name:
-  clear?pick('救生舱的外锁卡住了。潘正要动手切割，佐伊叫他等等。她在舱门上敲了两下。几秒后，里面回了一声。','The lock has jammed. Zoe stops Pan before he cuts it open. She knocks twice. After a long pause, a single knock comes from inside.'):campus&&win?pick('同一支箭，两台计时器的读数相差两秒。杰西卡把实验记录发给了斯佳丽。','One arrow. Two readings, exactly two seconds apart. Jessica sends the results to Scarlett.'):
-  win?(VoyageManifest.free(get)?pick('下一关　','Next  '):pick('已解锁　','Unlocked  '))+stages[stage+1][0]:stages[stage][0]+'　·　'+team[1].name;
- const award=!versus&&win&&fleet().packs>previous;
- const next=flightAfter(stage)?pick('穿越弹幕 ','Dodge barrage '):pick('下一关 ','Next stage ');
- showModal('result','<h2>'+title+'</h2>'+portrait(star.i,'medal')+'<p>'+message+'</p>'+
- (award?tag('recruit',pick('首通奖励 · 开卡包','First clear · Open pack')):'')+
- (versus||campus||clear||!win?tag('restart',!versus&&!win?tr('再试一次'):tr('再战一场'),'primary'):tag('next',next+icon('next'),'primary'))+
- tag('stages',versus?tr('更换场地'):tr('选择关卡'))+tag('roster',tr('重选英雄'))+tag('home',tr('返回主菜单')));
+ const award=clear&&unlocked===6&&m.tutorialComplete();
+ sound.play(rewarded?'win':'lose');
+ const title=versus?sideName(duel.winner)+pick(' 获胜',' wins'):clear?pick('教学完成','Course complete'):draw?tr('平局'):
+  win?campus?pick('选修完成','Extra complete'):pick('练习通过','Lesson clear'):tr('挑战失败');
+ const message=versus?team[0].name+'　'+score.join(' : ')+'　'+team[1].name:
+  !win?Tutorial.brief(stage,team[0]):clear?pick('六课全部完成','All six lessons complete'):
+  campus?pick('场地互动 · 大学城','Arena tricks · University City'):pick('下一课　','Up next  ')+Tutorial.title(stage+1);
+ const next=flightAfter(stage)?pick('穿越弹幕 ','Dodge barrage '):pick('下一课 ','Next lesson ');
+ showModal('result','<h2>'+title+'</h2>'+portrait(star.i,'medal')+'<p>'+message+
+ (rewarded?'<br><span class="win-credits">'+Tutorial.credits(earned)+'</span>':'')+'</p>'+
+ (award?tag('choice',pick('首通指定卡包 · 选择英雄','Choice pack · Pick a hero'),'primary'):'')+
+ (versus||campus||clear||!win?tag('restart',!versus&&!win?tr('再试一次'):tr('再战一场'),award?'':'primary'):tag('next',next+icon('next'),'primary'))+
+ tag('stages',versus?tr('更换场地'):tr('选择课程'))+(versus?tag('lobby',pick('重新编队','Edit teams')):tag('roster',tr('重选英雄')))+tag('home',tr('返回主菜单')));
 }
 function mindRead(foe){
  if(foe.drawing)return pick('读心 · 拉弓','Read · Draw');
@@ -1779,6 +1868,7 @@ function frame(t){
  if(modal==='dojo'&&dojo){dojo.frame(t,input,taps);}
  if(modal==='faction')drawSeals(t);
  if(page==='home'&&!modal)homeFrame(t);
+ portal?.frame?.(reduceMotion?0:t);
  (barrage||mugen)?.tick(t,Math.max(0,t-last));
  if(page==='voyage'&&!modal)voyage.tick(t,Math.max(0,t-last));
  if((page==='roster'||page==='archive')&&!modal)demo(t);
@@ -1791,5 +1881,6 @@ function frame(t){
  }
  last=t;
 }
+to('home');highlight(0);
 requestAnimationFrame(frame);
 })();

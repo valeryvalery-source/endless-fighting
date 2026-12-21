@@ -11,6 +11,7 @@ const clip=(x,a,b)=>Math.min(b,Math.max(a,x)),{round,floor,sin,cos,abs}=Math;
 const two=n=>String(n).padStart(2,'0');
 const hero=id=>I18n.cast.find(a=>a.id===id);
 function face(c,id,x,y,r){
+ if(id==='steve'&&window.SteveFace){c.drawImage(window.SteveFace,x,y,r,r);return}
  const i=hero(id).tile,a=faces[id]||atlas;
  if(a.naturalWidth){
    const w=a.naturalWidth/(a===atlas?4:1);
@@ -45,7 +46,7 @@ function pointer(c,x,y,color){
 // Canvas HUD for keyboard play, native touch-size cards on mobile.
 function squad(c,h,i,selected){
  const x=8+112*i,on=h.hp>0,low=h.hp<h.maxHp*.26;
- const hp=low?red:mint,en=h.energy>=100?gold:'#a2afff',ammo=h.ammo===0?red:h.ammo<=h.maxAmmo*.25?gold:cyan;
+ const hp=low?red:mint,en=h.energy>=100?gold:'#a2afff',ammo=!h.maxAmmo?lilac:h.ammo===0?red:h.ammo<=h.maxAmmo*.25?gold:cyan;
  plate(c,x,5,109,40,selected?'#173559fa':'#0d102df5',selected?cyan:'#474d81');
  if(selected)rect(c,cyan,x+4,5,101,1);
  face(c,h.id,x+1,7,32);
@@ -63,7 +64,7 @@ function squad(c,h,i,selected){
    rect(c,ammo,x+35+5*j,32,1,1);
    rect(c,ammo,x+34+5*j,40,3,1);
  }
- text(c,h.ammo+'/'+h.maxAmmo,x+45,37,11,ammo,'left',33);
+ text(c,MugenGear.read(h).label.split(' ')[0],x+45,37,11,ammo,'left',33);
  bar(c,x+80,33,24,3,h.hp/h.maxHp,hp);
  bar(c,x+80,38,24,3,h.energy/100,en);
 }
@@ -105,14 +106,14 @@ function vitals(el,h){
    weapon=el.closest('.mg-compact').querySelector('.mg-armory b');
    fields.set(el,{row,weapon});
  }
- const values=[Math.ceil(h.hp)+'/'+h.maxHp,floor(h.energy)+'%',h.ammo+'/'+h.maxAmmo];
+ const values=[Math.ceil(h.hp)+'/'+h.maxHp,floor(h.energy)+'%',MugenGear.read(h).label.split(' ')[0]];
  for(let i=0;i<row.length;i++)if(row[i].textContent!==values[i]){
    row[i].textContent=values[i];
    row[i].ariaLabel=(I18n.en?['Health ','Energy ','Ammo ']:['生命 ','能量 ','弹药 '])[i]+values[i];
  }
  row[0].classList.toggle('low',h.hp<h.maxHp*.26);
  row[1].classList.toggle('full',h.energy>=100);
- row[2].classList.toggle('low',h.ammo<=h.maxAmmo*.25);
+ row[2].classList.toggle('low',!!h.maxAmmo&&h.ammo<=h.maxAmmo*.25);
  if(el.dataset.affinity!==h.elementName){
    el.dataset.affinity=h.elementName;
    el.style.setProperty('--affinity',h.elementColor);
@@ -135,15 +136,16 @@ function weapon(c,p,active,touch){
  }
  plate(c,7,325,56,31,'#1c2040',accent);
  c.drawImage(weaponIcons.get(id),7,325,56,28);
- const name=p.primary?pick(...MugenDepot.models[p.model]):p.knife?pick('战术短刀','Combat knife'):active.weapon;
- text(c,p.primary?pick('枪','GUN'):p.knife?pick('刀','CUT'):pick('副','ALT'),69,333,11,accent,'left',28);
- text(c,name,I18n.en?101:87,333,12,white,'left',I18n.en?103:117);
- const col=p.ammo===0?red:p.ammo<=p.maxAmmo*.25?gold:cyan;
- if(MugenGear.usesAmmo(p)){
-   bar(c,69,347,80,6,p.ammo/p.maxAmmo,col);
-   for(let i=1;i<10;i++)rect(c,ink,68+i*8,347,1,6);
- }else text(c,pick('枪械弹药','Gun ammo'),69,349,11,lilac,'left',79);
- text(c,p.ammo+'/'+p.maxAmmo,204,349,13,col,'right',51);
+ const w=MugenGear.read(p);
+ text(c,'0'+w.slot,69,333,11,accent,'left',21);
+ text(c,w.name,87,333,12,white,'left',117);
+ const col=!w.max?mint:w.ammo===0?red:w.ammo<=w.max*.25?gold:cyan;
+ if(w.max||w.loading){
+   bar(c,69,347,57,6,w.loading?w.progress:w.ammo/w.max,w.loading?gold:col);
+   if(!w.loading&&!w.coil)for(let i=1;i<w.max&&i<18;i++)rect(c,ink,69+i*57/w.max,347,1,6);
+ }else text(c,pick('近战 / 异能','MELEE / PSI'),69,349,10,lilac,'left',83);
+ const ammo=w.loading?pick('换弹中','RELOAD'):w.label;
+ text(c,ammo,204,349,12,col,'right',74);
  rect(c,'#494577',211,327,1,27);
  if(p.sprinting){
    text(c,pick('疾跑','RUN'),242,333,12,mint,'center',50);
@@ -158,12 +160,30 @@ function weapon(c,p,active,touch){
    text(c,pick('换人','Tag'),233,349,11,white,'left',38);
  }
 }
+// Fixed-width slots keep a fast-changing class gauge from shifting the
+// objective. The compact layout uses the clear top edge of the playfield.
+function styleGauge(c,g,h,compact){
+ const style=g.styles&&window.MugenStyles?.get(h);
+ if(!style||!h.style)return false;
+ const col=style.color,value=style.hud?.(g,h)||'';
+ const y=compact?4:48;
+ plate(c,8,y,compact?301:132,compact?26:28,'#080925f2');
+ rect(c,col,9,y+4,2,compact?18:20);
+ text(c,pick(...style.name),17,y+(compact?13:7),compact?17:11,col,'left',compact?113:83);
+ text(c,value,compact?300:17,y+(compact?13:20),compact?18:12,white,compact?'right':'left',compact?119:116);
+ const n=h.traits?.size||0;
+ for(let j=0;j<style.cards.length;j++){
+   const x=compact?137+j*8:104+j*6;
+   rect(c,j<n?col:'#444967',x,y+(compact?10:5),compact?6:4,compact?7:5);
+ }
+ return true;
+}
 function panel(c,g,touch,compact){
  const {room:r,player:p}=g,active=hero(p.id);
  if(!compact){
    g.heroes.forEach((h,i)=>squad(c,h,i,g.slot===i));
    plate(c,344,5,138,40,'#0a0a26f5','#575197');
-   text(c,pick(g.rank+'阶 '+two(g.level)+'关','T'+g.rank+'  ST.'+two(g.level)),349,14,11,gold,'left',57);
+   text(c,pick(g.level+'阶 '+(g.path.length+1)+'/4','S'+g.level+'  '+(g.path.length+1)+'/4'),349,14,11,gold,'left',57);
    text(c,pick(...R.places[r.theme]),476,14,11,white,'right',66);
    for(let i=0;i<r.count;i++){
      const w=floor(86/r.count),x=350+i*w;
@@ -179,6 +199,7 @@ function panel(c,g,touch,compact){
    text(c,g.chain+' HIT',630,65,19,gold,'right',89);
    bar(c,558,79,70,2,g.comboTime/96,gold);
  }
+ const meter=styleGauge(c,g,p,compact);
  const b=g.mobs.find(m=>m.boss);
  if(b){
    plate(c,145,48,348,28,'#080925d9');
@@ -193,8 +214,9 @@ function panel(c,g,touch,compact){
     count?pick('清除敌人','Enemies')+' × '+count:pick('增援接近','Incoming');
    if(r.waves.length>1&&!g.open)objective+='   '+g.wave+'/'+r.waves.length;
    if(target&&abs(target.x-p.x)>52)objective=target.x<p.x?'◀  '+objective:objective+'  ▶';
-   plate(c,9,48,Math.min(266,21+objective.length*(I18n.en?7:11)),21,'#0a0a26da');
-   text(c,objective,18,58,11,g.open?mint:white,'left',245);
+   const left=meter?145:9;
+   plate(c,left,48,Math.min(266,21+objective.length*(I18n.en?7:11)),21,'#0a0a26da');
+   text(c,objective,left+9,58,11,g.open?mint:white,'left',245);
  }
  if(!compact&&p.elementName){
    plate(c,497,48,42,27,'#0a0a26dc');
@@ -222,10 +244,10 @@ function panel(c,g,touch,compact){
    ['U',active.ult,p.energy/100,gold,floor(p.energy)+'%']
  ].entries()){
    const x=282+111*i;
-   if(!p.ammo&&MugenSquad.requiresAmmo(p,key)){
+   if(MugenSquad.dry(p,key)){
      text(c,key,x,334,14,red,'left');
      text(c,name,x+15,334,11,lilac,'left',85);
-     text(c,pick('弹药耗尽','NO AMMO'),x,349,10,red,'left',97);
+     text(c,p.system==='bow'?pick('箭已用尽','NO ARROWS'):pick('换弹 R','RELOAD R'),x,349,10,red,'left',97);
      continue;
    }
    text(c,key,x,334,14,v>=1?col:lilac,'left');
@@ -269,11 +291,11 @@ function drawField(c,g,touch,reduce,compact=false){
  if(g.state==='transit'){
    const u=g.travel/126;
    MugenTransit.draw(c,r.gate,reduce?.6:u,g.heroes.filter(h=>h.hp>0).map(h=>h.id),r,t+g.travel);
-   const next=R.make(g.level+Number(r.boss),r.boss?0:r.index+1);
+   const next=R.make(g.level,r.boss?0:r.index+1,g.node);
    rect(c,ink,0,0,640,31);rect(c,ink,0,327,640,33);
    text(c,pick(...MugenTransit.names[r.gate]),13,16,15,gold,'left');
-   text(c,pick(...R.places[r.theme])+'   ▸   '+pick(...R.places[next.theme]),625,16,13,white,'right');
-   text(c,'+'+g.roomPoints+'  '+(r.boss?pick('关卡通过','STAGE CLEAR'):pick('区域通过','ROOM CLEAR')),14,343,13,mint,'left');
+   text(c,pick(...R.places[r.theme])+'   ▸   '+(r.boss?pick('航线星图','STAR CHART'):pick(...R.places[next.theme])),625,16,13,white,'right');
+   text(c,'+'+g.roomPoints+'  '+(r.boss?pick('航线通过','ROUTE CLEAR'):pick('场景通过','SCENE CLEAR')),14,343,13,mint,'left');
    text(c,touch?pick('轻触跳过','Tap to skip'):pick('空格 跳过','Space  Skip'),623,343,12,white,'right');
    if(!reduce)rect(c,'#05071b',0,0,640,round(360*Math.max(0,1-u*16,(u-.94)*17)));
    c.restore();return;
@@ -285,10 +307,7 @@ function drawField(c,g,touch,reduce,compact=false){
  for(const o of g.objects){
    if(o.x<cam-95||o.x>cam+735||o.active&&['barrel','coin','cell','med','ammo'].includes(o.kind))continue;
    c.save();c.translate(round(o.x),o.y);
-   if(o.kind==='ammo'){
-     MugenInk.box(c,reduce?0:t);
-     if(g.player.ammo<=g.player.maxAmmo*.25)pointer(c,0,reduce?-32:-32+sin(t*.13)*2,cyan);
-   }else MugenDevices.draw(c,o,t);
+   MugenDevices.draw(c,o,t);
    if(o.kind==='beacon'&&!o.active){
      rect(c,'#66faff46',-69,-6,138,6);
      bar(c,-32,-64,64,5,o.pulse,mint);
@@ -343,12 +362,19 @@ function drawField(c,g,touch,reduce,compact=false){
    if(!h.hp)c.globalAlpha=.53;
    c.scale(h.face*.73,.73);
    MugenSquad.draw(c,h,t);c.restore();
+   if(h.hp&&h.poison){
+     for(let j=0;j<4;j++)rect(c,'#aaff50',x-12+j*8,y-6-((reduce?8:t+j*9)%32),2,3);
+   }
+   if(h.hp&&h.dizzy&&h.stun){
+     for(let j=0;j<3;j++)text(c,'★',x+16*Math.cos(t*.095+j*2.1),y-68+5*sin(t*.095+j*2.1),12,gold);
+   }
+   if(h.hp&&h.reload)bar(c,x-17,y-64,34,3,MugenGear.read(h).progress,cyan);
    if(!h.hp){
      c.save();c.translate(x,y);MugenDevices.draw(c,{kind:'altar',pulse:h.rescue/75},t);c.restore();
    }else if(a){
      if(h.ground&&y<308){
        rect(c,'#090e29d9',x-12,y+5,24,13);
-       text(c,touch?'▼':'C ▼',x,y+11,10,cyan,'center',23);
+       text(c,touch?'▼':'S ▼',x,y+11,10,cyan,'center',23);
      }
      pointer(c,x,y-80,cyan);text(c,'1P',x,y-87,10,cyan);
    }

@@ -34,10 +34,35 @@ const patterns=[
   ['beam leap pull fan','fan beam dash drop beam'],
   ['nova beam drop pull','summon nova sniper drop fan beam']
 ].map(pair=>pair.map(seq=>seq.split(' ')));
+// A visitor keeps the attack vocabulary and warning colours of the sector,
+// but aims and strings those moves together according to their own weapon.
+const rivals={
+ zhou:['leap shield dash bite', 'pull bite leap dash nova'],
+ x:['dash beam leap pull', 'drop dash beam dash bomb'],
+ pan:['dash bite gun','beam dash shield fan'],
+ zoe:['pull nova fan','nova pull drop beam'],
+ river:['shield dash leap','pull shield leap gun'],
+ sample:['gun drop dash','drop fan shield gun'],
+ jessie:['sniper bite fan','fan sniper dash drop'],
+ lee:['dash bite shield','pull leap bomb shield'],
+ nikolaos:['shell bite gun','shell shield gun drop'],
+ scarlett7:['drop fan beam','pull drop nova lob'],
+ yang:['leap dash bite','dash drop shield dash'],
+ leo:['gun shield shell','gun dash shell shield'],
+ tony:['lob nova dash','lob leap pull nova'],
+ seer:['pull fan nova','nova beam pull drop'],
+ leoni:['lob dash shell','pull lob leap bomb'],
+ lily:['fan bite sniper','dash sniper fan lob'],
+ james:['leap shield bomb','leap dash bomb shield'],
+ fei:['pull dash bite','pull fan nova dash'],
+ zenith:['shield sniper leap','pull shield bomb leap'],
+ steve:['fan pull lob','pull fan lob nova']
+};
+for(const k of Object.keys(rivals))rivals[k]=rivals[k].map(a=>a.split(' '));
 const closeCombat=style=>['bite','shield','dash','bomb','nova','pull'].includes(style);
 function choose(g,m) {
   if(m.boss){
-    const sequence=patterns[m.type-32][+m.enraged];
+    const sequence=(rivals[m.rival]||patterns[m.type-32])[+m.enraged];
     return sequence[m.cycle%sequence.length];
   }
   // Two beasts of the same family have different follow-up patterns.
@@ -169,7 +194,7 @@ function prepare(g,m,h,skill){
   if(m.boss || skill==='sniper')g.sfx('chargeStart');
 }
 function connect(g,m,h,damage,push=3,stun=10){
-  g.hurt(h,damage+(m.boss?2:0),m.mx,{push,stun});
+  return g.hurt(h,damage+(m.boss?2:0),m.mx,{push,stun,attacker:m});
 }
 function spread(g,m,n,angle,spacing,speed,power,r=5){
   for(let i=0;i<n;i++){
@@ -196,11 +221,13 @@ function fire(g,m){
     case 'bite':case 'shield':
       for(const h of g.heroes)if(h.hp>0 && abs(h.x-tx)<=m.radius+9 && abs(h.y-30-ty)<41)
         connect(g,m,h,skill==='shield'?8:5,skill==='shield'?7:3);
-      g.sfx('throw');g.burst(tx,ty,m.color,7);
+      g.sfx(m.rival==='zhou'?'zhouHit':'throw');g.burst(tx,ty,m.color,7);
       break;
     case 'leap': case 'dash':
       m.travel=m.travelTime=skill==='leap'?25:14;
-      g.sfx(skill==='leap'?'jump':'blink');break;
+      if(m.rival==='zhou')g.sfx(skill==='leap'?'zhouDrop':'zhouRun');
+      else g.sfx(skill==='leap'?'jump':'blink');
+      break;
     case 'gun':
       spread(g,m,boss?3:1,direction,.09,4.2*speed,5,4);g.sfx('rifle');break;
     case 'fan':
@@ -265,7 +292,14 @@ function travel(g,m){
   m.x=mix(m.fromX,m.tx,u);
   if(leap){
     m.y=mix(m.fromY,m.ty,u)-74*4*u*(1-u);
-    if(!m.travel){shock(g,m,m.x,m.y-18,m.radius,8);g.sfx('smash')}
+    if(!m.travel){
+      shock(g,m,m.x,m.y-18,m.radius,8);
+      g.sfx(m.rival==='zhou'?'zhouHit':'smash');
+      if(m.rival==='zhou'&&m.enraged){
+        // A leaping ground punch throws a low shockwave out in both directions.
+        for(const dir of [-1,1])g.enemyShot(m,m.x,m.y-8,dir*3.1,0,4,{r:7,color:m.color,life:82});
+      }
+    }
   }else{
     for(let i=0;i<g.heroes.length;i++){
       const h=g.heroes[i];
@@ -274,6 +308,7 @@ function travel(g,m){
         connect(g,m,h,m.type===20?6:8,5);
       }
     }
+    if(m.rival==='x'&&m.travel%3===0)g.ring(m.x,m.y-37,m.color,24);
   }
   m.swing=m.travel?15:8;
 }
@@ -282,6 +317,11 @@ function tick(g,m){
   if(m.wait===undefined){
     m.wait=3+Math.floor(g.rand()*10);m.jumpWait=m.rest=m.travel=m.brood=m.cycle=0;
     m.shield=0;m.enraged=false;
+    if(m.rival){
+      m.wait=33;
+      g.ring(m.x,head(m),m.color,72);
+      g.sfx(m.rival==='zhou'?'zhouRun':'blink');
+    }
   }
   if(m.freeze)return;
   if(m.shield>0)m.shield--;
@@ -289,6 +329,9 @@ function tick(g,m){
     m.enraged=true;m.cycle=0;m.wait=6;
     m.tell=m.swing=m.travel=0;m.shield=28;
     g.ring(m.x,head(m),hot,90);g.burst(m.x,head(m),danger,25);g.sfx('pulse');
+    if(m.rival==='zhou'){
+      g.label(m.x,m.y-102,'HAHA!',hot);g.sfx('zhouLaugh');
+    }
   }
   if(m.swing>0)m.swing--;
   if(m.stun && !m.boss){

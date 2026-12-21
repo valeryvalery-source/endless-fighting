@@ -60,6 +60,7 @@ function buy(d,k,i=0,shop='sam'){
  assert.deepEqual(g.heroes.map(h=>h.model),['tb7','rail','nova']);
  assert.equal(d.stats(2,true).pellets,5);
  assert(d.stats(2,true).interval<d.stats(0,true,'nova').interval);
+ assert(d.give(2,'tb7'));
  assert(d.equip(2,'tb7')&&d.equip(2,'nova'));
  buy(d,'rail',2);
  assert.equal(d.stats(2,true).range,416);
@@ -92,29 +93,29 @@ function buy(d,k,i=0,shop='sam'){
  const g=new MugenRun(ids,old),d=g.depot;
  assert.equal(g.score,920);
  assert.equal(g.perks[0],1);
- assert(g.heroes.every(h=>h.primary&&h.ammo===18));
+ assert(g.heroes.every(h=>MugenGear.current(h)==='side'));
+ assert.deepEqual(g.heroes.map(h=>h.ammo),[8,9,8]);
  assert.deepEqual(g.heroes.map(h=>h.model),['tb7','rail','court']);
  let saved;
  g.events.save=s=>saved=copy(s);
  const target=g.mobs[0],start=d.cash;
  g.damage(g.player,target,1e4);
  assert.equal(d.cash,start+6);assert.equal(d.coins,0);
- g.player.hp=8;g.player.ammo=4;
+ g.player.hp=8;
  buy(d,'expand');
- assert.equal(g.player.maxAmmo,38);
+ assert.equal(g.player.maxAmmo,8);
  assert(d.supplies(0,'med')&&d.supplies(0,'ammo'));
- assert.deepEqual([g.player.hp,g.player.ammo],[44,27]);
+ assert.deepEqual([g.player.hp,g.player.ammo,g.player.armory.rounds],[44,8,35]);
  assert(!d.supplies(1,'med'),'full health');
  assert.deepEqual([saved.score,saved.kills],[920,0]);
  const replay=new MugenRun(ids,saved);
- assert.deepEqual([replay.player.hp,replay.player.ammo],[56,38]);
- assert(!replay.depot.supplies(0,'ammo'),'full magazine');
+ assert.deepEqual([replay.player.hp,replay.player.ammo,replay.player.armory.rounds],[56,8,35]);
  replay.damage(replay.player,replay.mobs[0],1e4);
  assert.equal(replay.depot.cash,d.cash,'same enemy cannot pay twice on reload');
  replay.open=true;replay.depart();replay.arrive();
  assert(replay.depot.cash>d.cash);
  assert.equal(replay.depot.paid.size,0);
- assert.equal(replay.player.maxAmmo,38);
+ assert.equal(replay.player.maxAmmo,8);
 }
 {
  // Arcade attempts belong to the team and level, including failed games.
@@ -126,7 +127,7 @@ function buy(d,k,i=0,shop='sam'){
  assert.equal(d.cash,start);
  assert(!d.start(2,0));
  assert(d.start(2,1)&&d.finish(3));
- assert.equal(d.cash,start+240);assert.equal(d.coins,1);
+ assert.equal(d.cash,start+600);assert.equal(d.coins,3);
  assert(!d.finish(3)&&!d.buy(2,1)&&!d.take('unknown'));
  const replay=new MugenRun(ids,copy(g.entry)),r=replay.depot;
  assert.deepEqual(r.gift,d.gift);
@@ -135,24 +136,19 @@ function buy(d,k,i=0,shop='sam'){
  assert(options.some(k=>r.info(2,k).tier>=2));
  assert(r.take(options[0])&&!r.take(options[0]));
  assert.equal(replay.heroes[2].book[options[0]],1);
- assert.equal(r.cash,start+240);assert.equal(r.coins,1);
+ assert.equal(r.cash,start+600);assert.equal(r.coins,3);
  assert(!r.start(2,1)&&!r.start(0,0));
  assert.equal(replay.stop,'arcade');
  assert(replay.leaveStop());
  for(let i=0;i<MugenRoute.make(1,0).count;i++){
-  if(replay.stop==='barrage')assert(replay.land(0,0));
-  if(replay.stop==='fork'){
-   assert(replay.routeTo(replay.roads()[0]));
-   assert(replay.leaveStop());
-  }
   replay.open=true;replay.depart();replay.arrive();
   if(replay.level===1)assert(!r.start(0,0));
  }
  assert.equal(replay.state,'upgrade');
  replay.choose(replay.choices[0]);
- assert(replay.routeTo('arcade'));
+ assert.equal(replay.level,2);
  assert(r.start(0,0)&&r.finish(1));
- assert.equal(r.gift.credit,80);assert.equal(r.coins,1);
+ assert.equal(r.gift.credit,200);assert.equal(r.coins,4);
 }
 {
  // An interrupted attempt spends the ticket. In deep runs the card pool
@@ -164,7 +160,7 @@ function buy(d,k,i=0,shop='sam'){
  const h=resumed.player;
  for(const c of Object.values(MugenDepot.cards))if(c.max)h.book[c.id]=c.max;
  r.bind(h,0);
- h.ammo=h.maxAmmo;
+ h.armory.rounds=999;
  r.open();
  assert.deepEqual(r.stock[0].map(o=>o.id).sort(),['ammo','med']);
  assert(r.start(0,1)&&r.finish(2));
@@ -194,16 +190,14 @@ function buy(d,k,i=0,shop='sam'){
  const g=game(),d=g.depot;
  assert.deepEqual([d.cash,d.coins],[360,0]);
  assert.equal(new Set(ids.map((_,i)=>d.pack(i).role)).size,3);
- assert.deepEqual(d.pack(0).reserve,['command']);
- assert.deepEqual(d.pack(1).reserve,['tb7']);
- assert.deepEqual(d.pack(2).reserve,['tb7']);
+ assert.deepEqual(d.pack(0).reserve,['knife']);
+ assert.deepEqual(d.pack(1).reserve,[]);
+ assert.deepEqual(d.pack(2).reserve,['knife']);
  assert(!d.move(0,'rail',2)&&!d.move(0,'side',3)&&!d.draw(0,'nova'));
- assert(d.move(0,'knife',0)&&d.move(0,'command',1));
- assert.deepEqual(d.pack(0).slots,['knife','command','side']);
- assert.equal(d.pack(0).current,'command');
- assert(d.draw(0,'knife'));
+ assert(d.give(0,'command')&&d.move(0,'knife',0)&&d.move(0,'command',1));
+ assert.deepEqual(d.pack(0).slots,['knife','command','empty']);
  assert.equal(d.pack(0).current,'knife');
- assert.deepEqual(d.pack(1).slots,['rail','side','knife'],'other kits stay independent');
+ assert.deepEqual(d.pack(1).slots,['side','knife','empty'],'other kits stay independent');
  const reloaded=new MugenRun(ids,copy(g.entry));
  assert.deepEqual(reloaded.depot.pack(0),d.pack(0));
  assert(reloaded.player.knife&&!reloaded.player.primary);
@@ -211,9 +205,10 @@ function buy(d,k,i=0,shop='sam'){
  assert(d.draw(0,'side')&&d.draw(0,'tb7'));
  assert.equal(g.player.ammo,ammo,'no refill from switching weapons');
  assert.deepEqual(d.pack(0).slots,['knife','tb7','side']);
- g.player.ammo=0;
- assert(d.draw(0,'knife')&&!d.draw(0,'command'));
- assert.equal(d.pack(0).current,'knife');
+ assert(d.draw(0,'knife')&&d.draw(0,'command'));
+ assert.equal(d.pack(0).current,'command');
+ assert.equal(g.player.ammo,6);
+ assert.equal(g.player.armory.mags.tb7,8);
 }
 {
  const g=game(),d=g.depot;
@@ -278,7 +273,7 @@ function buy(d,k,i=0,shop='sam'){
  assert.equal(new MugenRun(ids,copy(resumed.entry)).depot.cash,260);
  const win=game().depot;
  assert(win.start(1,2)&&win.finish(3));
- assert.deepEqual([win.cash,win.coins,win.gift.i,win.gift.stars],[600,1,1,3]);
+ assert.deepEqual([win.cash,win.coins,win.gift.i,win.gift.stars],[960,3,1,3]);
  assert(win.take(win.gift.options[0]));
  assert(!win.start(0,2));
 }
@@ -303,8 +298,9 @@ function attack(g,key){
 {
  const {g,h,m,add}=training('pan',['gun','burn','pierce','blade','ice']);
  const rear=add(96);
+ assert(g.depot.draw(0,'tb7'));
  attack(g,'j');
- assert.equal(h.ammo,17);
+ assert.equal(h.ammo,7);
  assert.equal(1000-m.hp,g.depot.stats(0,true).light);
  assert.equal(m.hp,rear.hp,'penetration');
  assert.equal(m.burn,60);
@@ -324,11 +320,11 @@ function attack(g,key){
  for(const target of [m,other])assert.equal(1000-target.hp,Math.round(44*1.2)+12,'one echo per cast');
  const hp=h.hp;
  h.inv=0;g.hurt(h,10,m.x);
- assert.equal(h.hp,hp-9);
+ assert.equal(h.hp,hp-11);
  h.inv=0;g.hurt(h,10,m.x);
- assert.equal(h.hp,hp-21);
+ assert.equal(h.hp,hp-27);
  h.stun=0;h.energy=100;g.move(h,{u:true});
- assert.equal(h.hp,hp-16);
+ assert.equal(h.hp,hp-22);
  const before=m.hp;
  for(let t=0;t<90;t++){MugenSquad.tick(g,h);g.missiles()}
  assert.equal(before-m.hp,6*Math.round(8*1.15)+Math.round(55*1.15));
@@ -346,10 +342,11 @@ function attack(g,key){
  assert.equal(rear.hp,994);
  assert.equal(g.depot.cash,before+8);
  const tag=()=>{g.tagCD=0;g.swap(1);g.tagCD=0;g.swap(0)};
+ h.armory.mags.tb7=4;
  tag();tag();
- assert.equal(h.ammo,20);
+ assert.equal(h.ammo,6);
  g.t+=360;tag();
- assert.equal(h.ammo,22);
+ assert.equal(h.ammo,8);assert.equal(h.armory.rounds,8);
 }
 for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
  const {g,h,m}=training(id,['blade']);
@@ -360,6 +357,7 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
 {
  const {g,h,m,add}=training('pan',['panCut','yangRapier','jessieBolt']);
  const next=add(96);
+ assert(g.depot.draw(0,'tb7'));
  attack(g,'j');
  assert(h.cutReady);
  h.primary=false;
@@ -383,15 +381,13 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
 }
 {
  const g=game(),p=g.player;
- const box=g.objects.find(o=>o.kind==='ammo');
- p.x=box.x;p.y=box.y;p.ammo=0;p.primary=false;
- g.device(box,{});
- assert.deepEqual(g.heroes.map(h=>h.ammo),[10,27,23]);
- assert(!p.primary);
- g.device(box,{});
- assert.equal(p.ammo,10);
+ assert(!g.objects.some(o=>o.kind==='ammo'),'battle floors never supply ammunition');
+ assert(g.depot.draw(0,'tb7'));
+ assert.equal(p.ammo,8);
+ assert(g.depot.supplies(0,'ammo'));
+ assert.equal(p.armory.rounds,27);
  MugenSquad.tick(g,p,{weapon:true});
- assert(p.knife&&!p.primary);
+ assert(!p.knife&&!p.primary);
  MugenSquad.tick(g,p,{});
  MugenSquad.tick(g,p,{weapon:true});
  assert(p.primary&&!p.knife);
@@ -400,7 +396,7 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
  MugenSquad.cancelCharge(p);
  for(let t=0;t<17;t++)MugenSquad.tick(g,p,{});
  assert(!p.charging&&!p.busy);
- assert.equal(p.ammo,10);
+ assert.equal(p.ammo,8);
 }
 {
  const g=game(),d=g.depot,h=g.player;
@@ -417,15 +413,14 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
  award(55,1,()=>g.device(token,{}));
  award(0,0,()=>g.device({...token,active:false},{}));
  g.open=true;g.depart();g.arrive();
- assert.equal(g.stop,'fork');
- assert(!g.routeTo('mystery'));
- assert(g.routeTo('risk'));
+ assert.equal(g.stop,'');
+ g.risk=1;g.checkpoint();
  const resumed=new MugenRun(ids,copy(g.entry));
  assert.equal(resumed.risk,1);
  const before=resumed.depot.cash,gold=resumed.depot.coins;
  resumed.open=true;resumed.depart();resumed.arrive();
  assert.equal(resumed.risk,0);
- assert.equal(resumed.depot.cash,before+32+240);
+ assert.equal(resumed.depot.cash,before+72+240);
  assert.equal(resumed.depot.coins,gold+2);
 }
 for(const id of ['fire','ice','void','toxin','volt']){
@@ -470,6 +465,7 @@ for(const id of ['fire','ice','void','toxin','volt']){
 }
 {
  const {g,h,m}=training('lee',[]);
+ assert(g.depot.give(0,'nova')&&g.depot.draw(0,'nova'));
  assert.equal(h.model,'nova');
  attack(g,'j');
  assert.equal(h.elementHits,1,'all five pellets advance the core by one');

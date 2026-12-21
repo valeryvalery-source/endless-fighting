@@ -6,21 +6,32 @@ atlas.src='portraits.webp';
 const portraits={fei:new Image(),zenith:new Image(),steve:new Image()};
 portraits.fei.src='fei.webp?v=deck2';
 portraits.zenith.src='zenith.webp?v=leather1';
-// Keep the original master. The roster, HUD and super all display the
-// same lower-resolution sprite with nearest-neighbor scaling.
+// The roster, Mugen HUD and cut-in use the same 48-pixel arcade portrait.
+// Select from fixed cap, skin, silver, cyan and orange colour ramps so
+// enlarging the tile preserves solid clusters instead of a smooth gradient.
 portraits.steve.onload=function(){
  const tile=document.createElement('canvas');
- tile.width=tile.height=96;
+ tile.width=tile.height=48;
  const ctx=tile.getContext('2d');
  ctx.imageSmoothingEnabled=true;
+ ctx.imageSmoothingQuality='high';
  ctx.drawImage(this,0,0,tile.width,tile.height);
  const data=ctx.getImageData(0,0,tile.width,tile.height),rgba=data.data;
+ const colors=('0b081a 17142e 2c294a 4b486e 746f99 a5a5ce dbddff fff8eb '+
+  '38152c 733039 9f463d b95444 dc7450 f79761 ffb77e ffd4a2 fff0d3 '+
+  '0b4b69 0baab9 15f0ed afffff ff811e ffcd51').split(' ').map(hex=>
+    [0,2,4].map(n=>parseInt(hex.slice(n,n+2),16)));
  for(let i=0;i<rgba.length;i+=4){
-   rgba[i+3]=rgba[i+3]>=128?255:0;
-   for(let j=i;j<i+3;j++)rgba[j]=Math.round(rgba[j]/12)*12;
+   if(rgba[i+3]<128){rgba[i+3]=0;continue}
+   let best=Infinity,tone;
+   for(const rgb of colors){
+     const d=(rgb[0]-rgba[i])**2+1.35*(rgb[1]-rgba[i+1])**2+(rgb[2]-rgba[i+2])**2;
+     if(d<best){best=d;tone=rgb}
+   }
+   rgba.set(tone,i);rgba[i+3]=255;
  }
  ctx.putImageData(data,0,0);
- portraits.steve=tile;
+ portraits.steve=window.SteveFace=tile;
  document.documentElement.style.setProperty('--steve-portrait','url("'+tile.toDataURL()+'")');
 };
 portraits.steve.src='steve.webp?v=ucl1';

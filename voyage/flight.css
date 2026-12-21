@@ -34,7 +34,11 @@
 .v-chapters button{height:1.95em;width:2.32em;background:#111737c9;color:#c1d5fb;border-bottom:2px solid #6d8ac6;font-size:.85em}
 .v-chapters button:disabled{color:#8189ac;border-color:#3a4164}
 .v-chapters .v-won{color:#67ebd6;border-color:#67ebd6}
+.v-chapters button.v-boss:not(.v-won){color:#ffbf95;border-color:#e67567}
+.v-chapters button.v-boss:disabled{color:#d0a8a2;border-color:#98515e}
+.v-chapters .v-boss:before{content:'';display:inline-block;width:.72em;height:.64em;background:currentColor;clip-path:polygon(0 8%,30% 39%,50% 0,70% 39%,100% 8%,90% 100%,10% 100%);margin-right:.08em}
 .v-chapters [aria-pressed=true]{background:#ffda67;color:#1e1731;border-color:#fc8e3e}
+.v-chapters button.v-boss[aria-pressed=true]{background:#ff9a70;color:#1e1731;border-color:#e75850}
 .v-bottom{bottom:max(3.3dvh,env(safe-area-inset-bottom))}
 .v-tip{font-size:.87em;margin:0 .45em .64em;line-height:1.25;color:#d1dafa}
 .v-tip span:last-child{color:#86f8ff}
@@ -44,6 +48,7 @@
 .v-scene{width:18%;max-width:12em;box-shadow:0 0 0 2px #060922;flex-shrink:0}
 .v-report{flex:1;line-height:1.25;min-width:0}
 .v-report small{color:var(--tint);font-size:.89em;line-height:1.2}
+.v-report.v-boss small{color:#ffb47f}
 .v-report strong{color:#fff3d5;font-size:1.54em;margin:.08em 0 .12em}
 .v-report div{font-size:.94em;color:#c9cbe7}
 .v-go,.v-edit-actions button{color:#1f1632;background:linear-gradient(#fff4a1 0 9%,#ffdd62 9% 48%,#ffc43b 48% 92%,#ec883a 92%);padding:.76em 1em;min-width:8.1em;font-size:1.14em;clip-path:var(--cut);box-shadow:inset 0 0 0 2px #ffed9f;text-shadow:none}
@@ -58,9 +63,12 @@
 .v-routes{margin-top:.75em;display:grid;gap:.4em}
 .v-routes button{gap:1em;background:#1c2045;border:2px solid #39406b;text-align:left;padding:.2em .8em;line-height:1.2}
 .v-routes canvas{width:5.25em}
-.v-routes em{margin-left:auto;font-style:normal;color:#b7c7ed}
+.v-routes em{margin-left:auto;font-style:normal;color:#b7c7ed;white-space:nowrap}
 .v-routes small{display:block;color:#a2b8eb;margin-top:.3em}
 .v-routes .current{background:#252b56;border-color:var(--tint);color:var(--tint)}
+.v-routes button:disabled{background:#141935;border-color:#30385a;color:#adb4d5}
+.v-routes button:disabled canvas{filter:grayscale(1) brightness(.63)}
+.v-routes button:disabled em{display:flex;align-items:center;gap:.25em;color:#b0add4;font-size:.9em}
 .v-roster{display:grid;grid-template-columns:repeat(8,1fr);gap:.25em;margin:.75em 0}
 .v-roster button{background:#181b3b;position:relative;border:2px solid #404976}
 .v-roster [aria-pressed=true]{background:#303062;border-color:var(--tint)}

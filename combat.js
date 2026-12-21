@@ -548,7 +548,7 @@
   window.FightGuide.leo.tip='L 最多连射 8 发。换弹硬直 0.4 秒。射中后接半蓄 K 头槌埋雷。踩雷后生命值仍高于里奥的对手禁攻 2 秒。';
   window.FightGuide.tony.tip='积蓄星轨可追加电针。「生命回路」回复5点生命，必杀「心室风暴」回复9点。';
   window.FightGuide.seer.tip='持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。';
-  window.FightGuide.zenith.tip='L 投掷激光飞刀，命中封锁对手的 L 6 秒，冷却 15 秒。直接命中有 25% 概率召来史蒂夫掷瓶。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。';
+  window.FightGuide.zenith.tip='L 投掷激光飞刀，命中封锁对手的 L 6 秒，冷却 15 秒。直击必召史蒂夫掷瓶，停留 3 秒。酒瓶命中拉近敌人并眩晕 0.5 秒。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。';
   window.FightGuide.fei.tip='L 钩中拉自己近身，三招命中甩钩一圈。连段打完有 25% 概率召来周姐，命中眩晕 0.5 秒，冷却 8 秒。';
   window.FightGuide.leoni.tip='先抛烧鸡拦截起跳，再掷出娃娃鱼，命中后禁言 1.5 秒。近身用「穿影」绕后，受击前可弹反。';
   for(const guide of Object.values(window.FightGuide)) {
@@ -676,7 +676,7 @@
       hauled:false,haulFrame:0,
       bar:null, barLocked:false,
       twinStaff:0, hookMarks:0, hookSpin:0, hookWindow:0, zhou:null, zhouCD:0,
-      steveAssist:null, steveCD:0,
+      steveAssist:null, steveCD:0, bottlePull:0,
       beast:0, beastHeld:false, endBeast:false, beastPause:0, linkTime:0,
       rapier:0, rapierNext:0, rapierStrike:0, rapierBlock:0, rapierCD:0,
       clock:0, dirs:[], lastDir:5, pending:null, pursuit:'', juggle:'', juggleLock:0
@@ -2429,6 +2429,12 @@
       } else if (f.stun) {
         f.pose=f.daze?'daze':'hurt';
         f.progress=1-f.stun/f.stunMax;
+        // Pull over twelve simulation ticks, stopping outside body contact.
+        // A new blow takes control of the victim's momentum immediately.
+        if(f.bottlePull){
+          const dx=other.x-f.x;
+          f.x+=sign(dx)*Math.max(0,Math.abs(dx)-48)/f.bottlePull--;
+        }
       } else if (f.block) {
         f.pose='guard';
       } else if (reloadLocked(f)) {
@@ -2777,17 +2783,18 @@
     }
 
     callSteve(f,face) {
-      if(f.steveCD || !roll(.25))return;
+      if(f.steveCD)return;
       const mark=clamp(f.x-72*face,22,618);
-      f.steveAssist={name:'assist',age:0,length:42,face,mark,x:mark-56*face,y:f.y};
-      f.steveCD=480;
+      f.steveAssist={name:'assist',age:0,length:180,face,mark,x:mark-56*face,y:f.y};
+      f.steveCD=f.steveAssist.length;
       this.emit('steveCall',f,mark,f.y,{face});
     }
 
     bartender(f,target) {
       const guest=f.steveAssist,k=++guest.age;
       if(k>=guest.length) {f.steveAssist=null;return}
-      guest.x=guest.mark-56*guest.face*Math.max(0,(12-k)/12,(k-30)/12);
+      guest.x=guest.mark-56*guest.face*Math.max(0,(12-k)/12,(k-guest.length+12)/12);
+      guest.crowded=k>23&&this.fighters.some(h=>Math.abs(h.x-guest.x)<42&&Math.abs(h.y-guest.y)<65);
       if(k===4||k===8)this.emit('steveBeat',f,guest.x,guest.y,{index:k/4});
       if(k===15) {
         // Pick the arc once at release. At long knife ranges a flat throw
@@ -2796,7 +2803,7 @@
         const speed=Math.max(missiles.bottle.speed,range/31);
         const ticks=range/speed;
         const vy=Math.min(-3.6,30/ticks-missiles.bottle.gravity*ticks/2);
-        this.fire(f,target,shot(k,'bottle',4,{speed,vy,stun:0,push:0,lift:0}),guest);
+        this.fire(f,target,shot(k,'bottle',4,{speed,vy,stun:30,push:0,lift:0}),guest);
       }
     }
 
@@ -3266,6 +3273,7 @@
 
     stagger(f,stun,vx,vy=0,dazed=false) {
       this.cancelReload(f);
+      f.bottlePull=0;
       f.frozen=0;
       if(f.bar?.age<0)f.bar=null;
       if(f.action?.haul && !f.action.haul.done)this.releaseHaul(this.fighters[1-f.side]);
@@ -3368,7 +3376,8 @@
       const round=p?.kind==='bullet'||p?.kind==='shell';
       const ordinaryShot=round && p.effect!=='scatter' && move!=='ultimate';
       const basic=route==='K'||route==='JJJ'||branches[f.id].has(route);
-      const noStagger=p?.kind==='splash' || p?.kind==='bottle' || ordinaryShot || p?.kind==='particle' ||
+      const bottle=p?.kind==='bottle'&&!p.reflected;
+      const noStagger=p?.kind==='splash' || (p?.kind==='bottle'&&!bottle) || ordinaryShot || p?.kind==='particle' ||
         (!p && basic && !rulerMode && def?.variant!=='snap' && (f.system==='gun'||f.system==='orbit'));
       // Scale the accumulated damage, so rounding cannot favor rapid fire.
       const baseScale=detached || rulerMode || source?.def.gunMode || (f.system==='gun' && (route==='K'||route==='L')) ? 1 :
@@ -3435,7 +3444,7 @@
       // An incidental thrust must not shorten a combo's hitstun, remove
       // a daze or overwrite the momentum of a knockback in progress.
       const zhou=p?.kind==='zhou';
-      const assist=p?.autonomous && !zhou && t.stun;
+      const assist=p?.autonomous && !zhou && !bottle && t.stun;
       const react=!noStagger && !armor && !throughGuard && !assist;
       let status;
       if(coating&&!blocked&&dealt>0&&t.hp>dealt) {
@@ -3467,7 +3476,12 @@
           const close=!p && !f.gunMode && (f.system==='blade'||f.system==='fist');
           if (t.system==='gun'||t.gunMode) stun+=4;
           if (close) stun+=3;
-          if(physicalDrop && !t.parryDaze && t.hp>dealt) {
+          if(bottle && !t.parryDaze && t.hp>dealt){
+            dazed=true;
+            stun=Math.max(30,t.daze);
+            t.dazeWindow=t.dazeHits=0;
+            t.dazeCD=150;
+          } else if(physicalDrop && !t.parryDaze && t.hp>dealt) {
             dazed=true;
             stun=90;
             t.dazeWindow=t.dazeHits=0;
@@ -3529,6 +3543,7 @@
             this.stagger(t,stun,0);
             t.frozen=stun;
           } else this.stagger(t,stun,face*push,-lift,dazed);
+          if(bottle&&dazed)t.bottlePull=12;
           if(p?.reflected&&t.parryDaze)t.starterLock=0;
           if(p?.kind==='fighter') {
             t.thrown=stun;
@@ -3656,7 +3671,7 @@
       for (const f of this.fighters) {
         f.hauled=false;
         f.twinStaff=f.hookSpin=f.hookMarks=f.hookWindow=f.zhouCD=0;
-        f.steveCD=0;
+        f.steveCD=f.bottlePull=0;
         f.gunHits=0;
         f.supports.length=0;
         f.steveAssist=f.zhou=f.bar=null;
