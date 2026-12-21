@@ -6127,7 +6127,71 @@
     [33,5,-30,15,-50,-5,-35,36,-40,0,11,.7],
     [39,0,-35,8,-56,-11,-35,25,-49,0,2,.3]
   ];
-  function unarmed(id,pose,tick,p,f,rig) {
+  // Mugen replaces only the hand targets. Keep each fighter's costume,
+  // reach, walk cycle and both feet in the same pixel layer as the weapon.
+  function fieldGunner(id,pose,tick,p,f,rig) {
+    const {stride=14,hips=38}=rig,shot=f.action;
+    const model=f.fieldGun,command=model==='command',court=model==='court';
+    const long=model!=='tb7'&&!command,rail=model==='rail';
+    const age=shot?shot.time-(shot.lastFire??shot.start):-1;
+    const aim=f.charging||shot?.sustained?1:shot?ease(1+age/shot.start)*(1-ease((p-.63)/.37)):0;
+    const kick=age<0?0:ease(age/2)*(1-ease((age-2)/5))*(1+f.charge*.47);
+    const walk=f.ground&&abs(f.vx)>.15,air=!f.ground,guard=pose==='guard',hurt=pose==='hurt';
+    const phase=f.chargeWalking?f.chargeStep:tick*PI*2/(rig.pace||22)*Math.sign(f.vx*f.face);
+    const step=walk?sin(phase):0,bob=sin(tick*PI*2/(rig.breath||72));
+    const hx=round(-3*kick),hy=round(-hips+bob+abs(step)*3+(guard?7:air?4:0));
+    const cx=hx+round((rig.lean||1)*.5+aim*4-kick*3+(hurt?-8:walk?5:guard?3:0));
+    const cy=hy-(id==='james'?26:22)+(guard?4:0);
+    const bx=walk?round(-stride*step):air?-18:-stride,fx=walk?-bx:air?9:stride-3;
+    const by=-5-(air?8:walk?round(9*max(0,-cos(phase))):0);
+    const fy=-5-(air?17:walk?round(9*max(0,cos(phase))):0);
+    const pitch=f.charging?f.barrelPitch:shot?.pitch;
+    const angle=guard?-1.18:hurt?.85:mix(.27+.04*bob,pitch||0,aim)-kick*(long?.16:.27);
+    const x=cx+round((long?10:14)+aim*5-kick*4+(guard?8:0));
+    const y=cy+round((guard?5:17)-aim*7-kick*2+sin(angle)*9);
+    const u=x+round((long?17:7)*cos(angle)),v=y+round(6+(long?17:7)*sin(angle));
+    unarmed(id,pose,tick,p,f,rig,{hx,hy,cx,cy,bx,by,fx,fy,x,y,u,v,wind:walk?.74:.1});
+
+    const glow=command?lavender:court?gold:rail?aqua:long?flame:willow;
+    const end=command?16:court?33:rail?44:long?37:23;
+    const firing=age>=0&&age<3;
+    at(x,y);
+    const a=axis(0,0,cos(angle),sin(angle));
+    if(command||court)firearm(command?'sample':'leo',x,y,angle,tick,firing,f.ammo,f.maxAmmo,0);
+    else if(!long)firearm('nikolaos',x,y,angle,tick,false,f.ammo,f.maxAmmo,0);
+    else {
+      a(ink,-12,-8,end,-6,end,4,21,4,19,7,8,7,6,11,0,11,0,3,-13,-1);
+      a(steel[2],-11,-7,16,-7,20,-4,11,4,-11,-2);
+      a(steel[4],-11,-7,16,-7,21,-5,-11,-5);
+      a(black[1],-3,-4,17,-4,13,2,0,2);
+      a(glow[3],0,-3,14,-3,12,0,1,0);
+      a(steel[3],16,-5,end-1,-5,end-1,2,16,2);
+      a(glow[4],16,-3,end,-3,end,-1,16,-1);
+      if(rail) {
+        a(ink,0,-12,16,-12,16,-7,0,-7);
+        a(steel[3],1,-11,12,-11,12,-9,1,-9);
+        a(glow[4],12,-11,15,-11,15,-8,12,-8);
+        for(let j=18;j<39;j+=6)a(blue[1],j,-6,j+3,-6,j+3,3,j,3);
+      } else {
+        a(ink,13,0,29,0,29,6,13,6);
+        for(let j=14;j<28;j+=3)a(gold[2],j,1,j+2,1,j+2,5,j,5);
+        a(steel[4],30,-6,36,-6,36,-5,30,-5);
+      }
+    }
+    if(f.charging||firing&&!command&&!court) {
+      if(command)at(x+5*sin(angle),y-5*cos(angle));
+      const r=f.charging?3+round((4+2*sin(tick))*f.charge):round((12+f.charge*5)*(1-age*.26));
+      a(glow[3],end,-2,end+3,-r,end+6,-3,end+2*r,0,end+5,3,end+7,r,end,2);
+      a(white,end,-2,end+r,0,end,2);
+    }
+    if(age>=0&&age<10){
+      const i=6-age*3,j=round(-9-5*age+.59*age*age);
+      span(gold[3],i,j,i+round(5*cos(age)),j+round(5*sin(age)),2);
+      rect(lemon,i,j,2,2);
+    }
+  }
+
+  function unarmed(id,pose,tick,p,f,rig,grip) {
     const yang=id==='yang',ape=id==='james';
     const {hips=39,stride=12,width=7,lean=1}=rig;
     const t=tick*PI*2/(rig.breath||76), bob=sin(t);
@@ -6136,7 +6200,9 @@
     let hx=0,hy=-hips,cx=lean,cy=-hips-(ape?26:22);
     let bx=-stride,by=-5,fx=stride-4,fy=-5;
     let x,y,u,v,wind=.08,open=false,prop;
-    if(id==='leoni'&&pose==='special') {
+    if(grip) {
+      ({hx,hy,cx,cy,bx,by,fx,fy,x,y,u,v,wind}=grip);
+    } else if(id==='leoni'&&pose==='special') {
       const k=f.action?.time??round(43*p);
       const frame=keyPose(rig,44,tossKeys,k);
       [,hx,hy,cx,cy,x,y,u,v,,,wind]=frame;
@@ -6274,6 +6340,7 @@
   function drawRig(id,pose,tick,p,f,rig) {
     // Keep the phase local to this fighter, even in a mirror match.
     if(f.chargeWalking)rig={...rig,chargeWalking:true,chargeStep:f.chargeStep};
+    if(f.fieldGun)return fieldGunner(id,pose,tick,p,f,rig);
     if(f.haulFrame)return unarmed(id,'grabbed',tick,p,f,rig);
     if(pose==='grab'||pose==='carry'||pose==='grabbed'||pose==='throw'||
        (pose==='hurt'&&f.thrown>0)||(id==='leoni'&&pose==='special'&&f.route==='L'&&f.variant==='toss'))
@@ -6755,7 +6822,9 @@
       surfaces.set(rig,cache);
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
-    const key=[frame,pose,progress,f.variant,f.route,f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
+    const key=[frame,pose,progress,f.variant,f.route,
+      f.fieldGun&&[f.fieldGun,f.charging?f.barrelPitch:f.action?.pitch,f.action?.sustained,f.ground,Math.sign(f.vx),f.maxAmmo],
+      f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
       f.chargeWalking?f.chargeStep:'',f.action?.def?.tier,f.action?.def?.laser,
       f.action?.landedAt,f.action?.def?.hits?.[0]?.start,
       // Linked bow strikes can have the same timing but a longer reach or draw.

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 global.window=global;
 require('../combat.js');
-for(const file of ['route','bestiary','squad','predators','run'])require('../mugen/'+file+'.js');
+for(const file of ['route','bestiary','squad','predators','supply','run'])require('../mugen/'+file+'.js');
 const ids=['pan','jessie','sample'];
 const game=()=>new MugenRun(ids);
 const basic=game().record;

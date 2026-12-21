@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 global.window=global;
 require('../roster.js');
 require('../combat.js');
-for(const name of ['route','bestiary','predators','squad','run'])require('../mugen/'+name+'.js');
+for(const name of ['route','bestiary','predators','squad','supply','run'])require('../mugen/'+name+'.js');
 
 assert.equal(endlessCast.length,19);
 for(const {id,faction} of endlessCast) {
@@ -14,7 +14,7 @@ for(const {id,faction} of endlessCast) {
   for(const dx of [0,50])for(const dy of [-35,0,35])for(const key of ['j','k','l','u']){
     const where=[id,key,dx,dy].join(' ');
     const g=new MugenRun(party),h=g.player;
-    h.x=250;h.y=228;h.energy=100;
+    h.x=250;h.y=228;h.energy=100;h.primary=false;
     g.mobs=[];g.objects=[];
     const m=g.spawn(0,h.x+dx,h.y+dy);
     m.hp=m.maxHp=10000;m.awake=true;
@@ -55,13 +55,14 @@ for(const {id,faction} of endlessCast) {
 }
 
 // One party per faction clears the real opening patrol. The player only
-// supplies inputs for the leader. Both other heroes must enter combat.
+// supplies inputs for the leader. Close to mid-range before opening fire so
+// both companions can engage even when the leader starts with a pistol.
 for(const ids of [['pan','jessie','sample'],['leo','river','zoe'],['lily','nikolaos','steve'],
                    ['x','seer','yang'],['leoni','fei','james']]){
   const g=new MugenRun(ids),active=new Set();
   for(let t=0;t<2300&&!g.open&&g.state==='run';t++){
     const h=g.player,m=g.nearest(h),dx=m?m.x-h.x:Infinity;
-    g.step({dir:Math.abs(dx)>44?Math.sign(dx):0,j:!!m,l:Math.abs(dx)<111,u:Math.abs(dx)<177,
+    g.step({dir:Math.abs(dx)>44?Math.sign(dx):0,j:Math.abs(dx)<125,l:Math.abs(dx)<111,u:Math.abs(dx)<177,
       jump:!!m&&m.y<h.y-50&&t%60===0});
     for(const f of g.heroes)if(f.action)active.add(f.id);
   }

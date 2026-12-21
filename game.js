@@ -926,12 +926,15 @@ function pressTouch(id,btn){
  pointers.set(id,key);releaseKey(old);taps.add(key);btn.classList.add('down');
 }
 document.addEventListener('pointerdown',e=>{
- const btn=e.target.closest('button[data-code]');
- if(!btn||modal&&modal!=='dojo')return;
+ const btn=e.target.closest('.pad button[data-code]');
+ if(!btn||e.button!==0||modal&&modal!=='dojo')return;
+ // Mobile browsers can redirect a tap in a gap to the nearest button.
+ e.preventDefault();
+ if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('button')!==btn)return;
  const p=keys[0].includes(btn.dataset.code)?0:1;
  const fighter=controlledFighter(p),draw=fighter.system==='bow'&&btn.classList.contains('t6');
  if(draw)releaseAngles.delete(p);
- sound.unlock();e.preventDefault();btn.setPointerCapture(e.pointerId);pressTouch(e.pointerId,btn);
+ sound.unlock();btn.setPointerCapture(e.pointerId);pressTouch(e.pointerId,btn);
  if(draw||btn.classList.contains('t10')){
   // Keep downward adjustments within the space below the player's thumb.
   const range=Math.max(70,Math.min(125,btn.offsetWidth*1.9));
@@ -955,20 +958,30 @@ document.addEventListener('pointermove',e=>{
  if(!old)return;
  const row=keys[0].includes(old)?keys[0]:keys[1];
  if(row.indexOf(old)>3)return;
- const btn=document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-code]');
- if(btn&&row.slice(0,4).includes(btn.dataset.code)&&btn.closest('.pad')===e.target.closest('.pad'))pressTouch(e.pointerId,btn);
+ const btn=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pad button[data-code]');
+ if(!btn||btn.dataset.code===old||!row.slice(0,4).includes(btn.dataset.code)||btn.closest('.pad')!==e.target.closest('.pad'))return;
+ // Rolling horizontally between the arrows often grazes Jump or Guard.
+ // Require a deliberate slide into the middle of either key.
+ if(btn.matches('.t2,.t3')){
+  const r=btn.getBoundingClientRect();
+  if(Math.abs(e.clientY-r.top-r.height/2)>r.height*.3)return;
+ }
+ pressTouch(e.pointerId,btn);
 });
 function touchUp(e){
  const drag=aimDrags.get(e.pointerId);
  aimDrags.delete(e.pointerId);
  const key=pointers.get(e.pointerId);
- if(key){pointers.delete(e.pointerId);releaseKey(key)}
+ if(!key)return;
+ pointers.delete(e.pointerId);releaseKey(key);
+ if(held.has(key)||[...pointers.values()].includes(key))return;
+ const cancelled=e.type!=='pointerup';
+ if(cancelled)taps.delete(key);
  const p=drag?.draw?drag.p:keys.findIndex(row=>row[5]===key);
- if(p<0||held.has(key)||[...pointers.values()].includes(key))return;
+ if(p<0)return;
  const fighter=controlledFighter(p);
- if(e.type==='pointercancel'||e.type==='lostpointercapture'){
+ if(cancelled){
   // A system gesture can take the pointer without a deliberate release.
-  taps.delete(key);
   if(drag?.draw)releaseAngles.delete(p);
   const route=drag?.draw?'L':'K';
   fighter.queue=fighter.queue.filter(q=>q.letter!==route);
@@ -982,7 +995,9 @@ function touchUp(e){
  }
 }
 for(const name of ['lostpointercapture','pointerup','pointercancel'])document.addEventListener(name,touchUp);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.pad'))e.preventDefault()});
+for(const name of ['contextmenu','selectstart','dragstart'])document.addEventListener(name,e=>{
+ if(e.target.closest?.('#battle,.panel.dojo,#voyage,.d-scene'))e.preventDefault();
+});
 
 let duel,fx,team,score,round,phase,delay,timeLeft,shake,flash,callout,shout,trail,huds,acc=0,last=0;
 const announce=$('#announce');

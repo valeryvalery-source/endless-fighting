@@ -15,7 +15,11 @@
  position:absolute;inset:0;isolation:isolate;display:grid;place-items:center;overflow:hidden;
  background:#070719;--ice:#6bf4ff;--mgc:#9b90ff;--navy:#0c0c28;
  font-size:min(1.6vw,2.68dvh);color:#fffcf1;line-height:1.22;touch-action:none;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
 }
+#mugen :is(button,button *,img,canvas){user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#mugen input{user-select:text;-webkit-user-select:text}
+#mugen :is(.mg-trio,.mg-pad,.mg-slots,.mg-stage,.mg-armory,.mg-view) button{touch-action:none}
 #mugen button{display:flex;align-items:center;justify-content:center;gap:.45em;font-weight:400}
 #mugen b,#mugen strong{font-weight:400}
 #mugen em{font-style:normal}
@@ -62,14 +66,21 @@
 .mg-pilot{font-size:.92em}
 .mg-pilot span{margin-left:auto}
 .mg-pilot input{border:1px solid #555589;border-bottom:2px solid var(--ice);font:inherit;letter-spacing:.18em;background:#090820;color:#fffada;outline:none;text-transform:uppercase;width:5.7em;padding:.27em .55em;user-select:text}
+.mg-pilot button{min-width:7.8em;padding:.32em .5em;color:var(--ice);background:#101137;border:1px solid #555589;border-bottom:2px solid var(--ice)}
 .mg-pilot input:focus{outline:2px solid var(--gold)}
-.mg-launch button{flex:1;min-height:2.4em;font-size:1.1em}
+.mg-launch button{flex:1;min-width:0;min-height:3.15em;font-size:1em;padding:.3em .34em;align-self:stretch}
+#mugen .mg-outfit{color:var(--ice);border-color:#4ae6fb;background:linear-gradient(#326e96 0 8%,#1a4268 8% 49%,#123254 49%);box-shadow:0 .2em #0c193e}
+#mugen .mg-launch .mg-outfit{flex-direction:column;gap:.22em}
+.mg-outfit small{font-size:.73em;color:#d2dfff}
+html[lang=en] .mg-launch button{font-size:.9em}
 #mugen button.gold{background:linear-gradient(#ffed84 0 10%,#ffd951 10% 47%,#ffc832 47%);border-color:#ffed9f;color:#26132a;box-shadow:0 .19em #cd662d}
 #mugen button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(hover:hover){#mugen button:not([data-key]):hover{border-color:#fff;filter:brightness(1.21)}}
 #mugen button:active{transform:translateY(1px)}
 .mg-shade{display:grid;place-items:center;position:absolute;inset:0;background:#04051bc9;z-index:3;touch-action:pan-y}
-.mg-sheet{display:grid;gap:1.12em;padding:1.65em 2em 1.9em;max-height:94dvh;overflow:auto;overscroll-behavior:contain;width:min(92vw,42em);border:2px solid #807fbd;border-top:.23em solid var(--ice);background:linear-gradient(160deg,#202057,#0c0b26 62%);box-shadow:0 .35em #08061d;text-align:center}
+.mg-sheet{display:grid;gap:1.12em;padding:1.65em 2em 1.9em;max-height:94dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;width:min(92vw,42em);border:2px solid #807fbd;border-top:.23em solid var(--ice);background:linear-gradient(160deg,#202057,#0c0b26 62%);box-shadow:0 .35em #08061d;text-align:center}
+.mg-sheet:has(.mg-tips){grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.mg-tips{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:.5em}
 .mg-sheet h2{font-size:1.69em;letter-spacing:.06em;font-weight:400;color:var(--gold)}
 .mg-sheet p{line-height:1.56;font-size:.98em;color:#dddffb}
 .mg-sheet footer{justify-content:center;flex-wrap:wrap}
@@ -91,14 +102,17 @@
 .mg-scores time{color:var(--ice)}
 .mg-view{position:relative;width:min(100vw,177.7778dvh);aspect-ratio:16/9}
 .mg-view canvas{display:block;width:100%;height:100%}
-.mg-slots{display:flex;position:absolute;inset:0 auto auto 1%;width:43%;height:12.5%}
+.mg-slots{display:flex;position:absolute;left:1.40625%;top:2.222%;width:42.344%;height:9.444%;gap:.738%}
 .mg-slots button{flex:1}
+.mg-shop-zone{position:absolute;left:78.59375%;top:2.222%;width:13.59375%;height:9.444%;background:transparent}
+#mugen.ride :is(.mg-shop-zone,.mg-pause){display:none}
+.mg-slots button.pressed,.mg-trio button.pressed,.mg-shop-zone:active{box-shadow:inset 0 0 0 2px var(--gold);background:#ffda4826}
 .mg-pause{position:absolute;top:2.2%;right:1.48%;height:9.5%;aspect-ratio:1;border:2px solid #777fb6;background:#0a0b25e0}
 .mg-pause svg{width:55%;height:55%}
 .mg-pad{display:none}
-.touch .mg-pad{display:block;position:absolute;inset:0;pointer-events:none;--k:min(6.3vw,13.1dvh);--g:calc(var(--k) * 1.09)}
+.touch .mg-pad{display:block;position:absolute;inset:0;pointer-events:none;--k:var(--key-size);--g:calc(var(--k) * 1.09)}
 .touch .mg-pad button{width:var(--k);height:var(--k);position:absolute;pointer-events:auto;touch-action:none;user-select:none;background:#131234e8;color:#f0eaff;border:2px solid #989cd6;border-radius:17%;font-size:calc(.315 * var(--k));bottom:calc(var(--r) * var(--g) + 1.2dvh)}
-.mg-pad [data-key=left],.mg-pad [data-key=right],.mg-pad [data-key=jump],.mg-pad [data-key=guard],.mg-pad [data-key=dash]{left:calc(1vw + var(--x)*var(--g))}
+.mg-pad [data-key=left],.mg-pad [data-key=right],.mg-pad [data-key=jump],.mg-pad [data-key=guard],.mg-pad [data-key=dash],.mg-pad [data-key=weapon]{left:calc(1vw + var(--x)*var(--g))}
 .mg-pad [data-key=j],.mg-pad [data-key=k],.mg-pad [data-key=l],.mg-pad [data-key=u],.mg-pad [data-key=tag],.mg-pad [data-key=use]{right:calc(1vw + var(--x)*var(--g))}
 .mg-pad [data-key=left],.mg-pad [data-key=j]{--r:0;--x:1}
 .mg-pad [data-key=right],.mg-pad [data-key=k]{--r:0;--x:0}
@@ -107,11 +121,12 @@
 .mg-pad [data-key=jump],.mg-pad [data-key=l]{--r:1;--x:1}
 .mg-pad [data-key=guard],.mg-pad [data-key=u]{--r:1;--x:0}
 .mg-pad [data-key=dash],.mg-pad [data-key=use]{--r:2;--x:0}
-.mg-pad [data-key=tag]{--r:2;--x:1}
+.mg-pad [data-key=tag],.mg-pad [data-key=weapon]{--r:2;--x:1}
+.touch .mg-pad [data-key=weapon]{border-color:#78ecb6;color:#94ffca;background:#15344c}
+html[lang=en] .touch .mg-pad :is([data-key=weapon],[data-key=dash],[data-key=guard]){font-size:calc(.26 * var(--k))}
 .mg-pad [data-key=u]{color:var(--gold)!important;border-color:var(--gold)!important}
 .mg-pad [data-key=j],.mg-pad [data-key=k]{border-radius:50%!important;color:var(--ice)!important}
 .mg-pad button.pressed{background:#4b6ebe!important;border-color:white!important;transform:scale(.94)}
-.touch .mg-view{width:min(69vw,177.7778dvh)}
 .touch.ride .mg-pad,.ride .mg-slots{display:none}
 html[lang=en] .mg-leader b{font-size:1.05em}
 html[lang=en] .mg-factions span{font-size:.69em}
@@ -138,23 +153,34 @@ html[lang=en] .mg-line span{font-size:.67em}
  .mg-scores .face{width:1.8em}
  .mg-scores li{grid-template-columns:1.55em 3.3em 1fr 1fr 1fr 1fr;gap:.25em}
  .touch .mg-view{width:100vw;align-self:end;margin-bottom:min(40dvh,62vw)}
- .touch .mg-pad{--k:min(14.4vw,11.6dvh);bottom:max(3.6dvh,env(safe-area-inset-bottom))}
+ .touch .mg-pad{--k:min(14.4vw,11dvh);bottom:max(2dvh,env(safe-area-inset-bottom))}
 }
-@media(aspect-ratio<=11/10) and (min-aspect-ratio:3/4){
- .touch .mg-view{width:min(100vw,103dvh);margin-bottom:38dvh}
+@media(3/4 < aspect-ratio <= 11/10){
+ .touch:not(.ride) .mg-view{width:min(100vw,98dvh);margin-bottom:41dvh}
+ .touch.ride .mg-view{margin:0;align-self:center}
 }
-@media(max-height:480px) and (orientation:landscape){
+@media(max-height:480px) and (aspect-ratio>11/10){
+ #mugen.mg-hangar{font-size:min(1.7vw,2.95dvh)}
+ .mg-wrap{width:min(91vw,164dvh);gap:.82em}
  .mg-wrap header button{font-size:1.22em}
  .mg-sheet{font-size:1.24em}
  .mg-team{gap:.55em}
  .mg-pilot input{font-size:1.12em}
+ .mg-launch .mg-outfit small{font-size:.84em}
 }
 
 .mg-compact{display:none}
 #mugen .mg-compact button[data-m=pause]{
  width:2.55em;height:2.35em;border:2px solid #666298;background:#181342;
 }
-.mg-stage,.mg-objective,.mg-trio{display:flex;justify-content:space-between;align-items:center;gap:.6em}
+.mg-stage,.mg-objective,.mg-trio,.mg-armory{display:flex;justify-content:space-between;align-items:center;gap:.6em}
+.mg-armory{font-size:1.08em;min-width:0;white-space:nowrap;background:#101331;padding-left:.5em}
+.mg-armory b{color:var(--ice);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mg-armory span{margin-left:auto}
+.mg-armory span.low{color:#ff8577}
+.mg-shop-compact{padding:0 .58em;height:2.5em;min-height:30px;border:2px solid #f3bf64;color:var(--gold);background:#40213e}
+.mg-shop-compact em{color:white}
+.mg-shop-compact em:before{content:'';display:inline-block;background:var(--gold);width:.7em;height:.76em;vertical-align:-.02em;border:2px solid #ff9f24;box-shadow:inset .12em .12em #fff5ac;margin-right:.28em}
 .mg-stage b{font-size:1.25em;color:var(--gold)}
 .mg-stage span{margin-left:auto;color:var(--ice)}
 .mg-trio button{width:32%;min-width:0;flex-direction:column;gap:.28em!important;border:1px solid #393d6b;background:linear-gradient(#0b102a,#1b1b42);padding:.3em .3em .45em;position:relative}
@@ -170,48 +196,51 @@ html[lang=en] .mg-line span{font-size:.67em}
 .mg-trio meter+meter::-moz-meter-bar{background:var(--gold)}
 .mg-objective{color:var(--ice);font-size:1.14em;background:#161538;padding:.56em}
 .mg-objective b{color:var(--gold)}
+/* Reserve the bottom rows in normal flow. In a short viewport only
+   the canvas shrinks, keeping both thumbs clear of the fight. */
+.mg-reads{display:none}
 @media(aspect-ratio<=3/4){
  #mugen.touch{background:radial-gradient(ellipse at top,#262059,transparent 56%),#0a0820}
- #mugen.touch:not(.ride){display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:1.3dvh;padding-top:max(1.65dvh,env(safe-area-inset-top))}
- .touch:not(.ride) .mg-view{align-self:center;margin-bottom:0;width:min(100vw,111dvh)}
- #mugen.touch:not(.ride) .mg-pause,.touch:not(.ride) .mg-slots{display:none}
- .touch:not(.ride) .mg-compact{display:grid;gap:1.2dvh;margin-inline:3.4vw}
- .touch:not(.ride) .mg-pad{bottom:max(3dvh,env(safe-area-inset-bottom));--k:min(15vw,11dvh)}
- .mg-trio .face{width:min(19vw,10dvh)}
+ #mugen.touch:not(.ride){
+   display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+   gap:.96dvh;padding-top:max(1.25dvh,env(safe-area-inset-top));
+ }
+ .touch:not(.ride) .mg-view{align-self:center;margin:0;width:100vw;min-height:0;flex:0 1 auto;height:56.25vw}
+ .touch:not(.ride) .mg-view canvas{object-fit:contain}
+ #mugen.touch:not(.ride) :is(.mg-pause,.mg-slots,.mg-shop-zone){display:none}
+ .touch:not(.ride) .mg-compact{flex:none;display:grid;gap:.77dvh;margin-inline:3.4vw;grid-template-columns:minmax(0,1fr)}
+ .touch:not(.ride) .mg-pad{
+   position:relative;flex:none;--k:min(17.5vw,10.7dvh);
+   height:calc(2 * var(--g) + var(--k) + 1.2dvh);
+   margin:0 2vw max(1.3dvh,env(safe-area-inset-bottom));inset:auto;
+ }
+ .mg-trio .face{width:min(18vw,8.6dvh)}
+ .mg-objective{padding:.34em .52em}
  html[lang=en] .mg-trio span{font-size:.81em}
- html[lang=en] .mg-objective{font-size:1em}
+ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  .touch.ride .mg-view{margin:0;align-self:center}
-}
-@media(1/2 < aspect-ratio <= 3/4){
- .mg-trio .face{width:6.4dvh}
- .touch:not(.ride) .mg-pad{--k: min(14vw,9.65dvh);bottom:1.62dvh}
-}
-@media(2/3 < aspect-ratio <= 3/4){
- .mg-trio .face{width:5.2dvh}
- .touch:not(.ride) .mg-pad{--k:8.16dvh}
- .mg-objective{padding:.25em}
- #mugen.touch:not(.ride),.touch:not(.ride) .mg-compact{gap:.55dvh}
-}
-@media(aspect-ratio>11/10){
- .touch.ride .mg-view{width:min(100vw,177.7778dvh)}
-}
-.mg-reads{display:none}
-@media(aspect-ratio<=.61){
- #mugen.touch:not(.ride){justify-content:center;padding-bottom:min(53vw,37dvh)}
- .touch:not(.ride) .mg-reads{display:flex;justify-content:space-evenly;font-size:3.05vw;gap:.4em;align-items:center;height:3.42em;color:var(--ice);background:#101336}
+ .touch:not(.ride) .mg-reads{flex:none;display:flex;justify-content:space-evenly;font-size:min(3.05vw,1.62dvh);gap:.4em;align-items:center;height:2.95em;color:var(--ice);background:#101336}
  .mg-reads b{padding:.23em .32em;border:1px solid;margin-right:.55em}
  .mg-reads div+div{color:var(--gold)}
  html[lang=en] .mg-reads div{font-size:.83em}
 }
-@media(.54 < aspect-ratio <= .61){
- .touch:not(.ride) .mg-reads{height:2.42em}
- #mugen.touch:not(.ride){padding-bottom:min(51vw,32dvh)}
+@media(1/2 < aspect-ratio <= 3/4){
+ .mg-trio .face{width:6.4dvh}
+ .touch:not(.ride) .mg-pad{--k:min(16vw,9.65dvh)}
+ #mugen.touch:not(.ride),.touch:not(.ride) .mg-compact{gap:.58dvh}
+ .touch:not(.ride) .mg-reads{height:2.48em}
 }
 @media(.61 < aspect-ratio <= 3/4){
- #mugen.touch:not(.ride){justify-content:center;padding-bottom:30dvh}
+ .mg-trio .face{width:5.2dvh}
+ .touch:not(.ride) .mg-pad{--k:8.02dvh}
+ .mg-objective{padding:.25em}
+ #mugen.touch:not(.ride),.touch:not(.ride) .mg-compact{gap:.42dvh}
 }
-@media(.6667 < aspect-ratio <= 3/4){
- #mugen.touch:not(.ride){padding-bottom:26dvh}
+@media(aspect-ratio>11/10){
+ #mugen.touch{--edge:max(1vw,env(safe-area-inset-left),env(safe-area-inset-right));--key-size:min(6.9vw,13.6dvh)}
+ .touch .mg-pad{left:calc(var(--edge) - 1vw);right:calc(var(--edge) - 1vw);bottom:env(safe-area-inset-bottom)}
+ .touch .mg-view{width:min(69vw,177.7778dvh,calc(99vw - 2 * var(--edge) - 4.18 * var(--key-size)))}
+ .touch.ride .mg-view{width:min(100vw,177.7778dvh)}
 }
 @media(aspect-ratio<=11/10){
  .mg-poster canvas.mg-city{object-position:center 38%}

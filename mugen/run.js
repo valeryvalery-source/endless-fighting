@@ -11,6 +11,7 @@ class Run {
  constructor(ids,save,events={}){
    this.events=events;
    this.ids=[...ids];
+   this.depot=new MugenDepot(this,save?.depot);
    this.perks=save?.perks.slice()||R.traits.map(()=>0);
    this.t=0;this.freeze=0;this.shake=0;this.lastSound={};
    this.slot=save?.slot??0;
@@ -18,7 +19,7 @@ class Run {
    this.score=save?.score||0;this.kills=save?.kills||0;
    this.rooms=save?.rooms||0;this.bestCombo=save?.combo||0;
    this.elapsed=save?.elapsed||0;this.state='run';
-   this.enter(save?.party);
+   this.enter(save?.party,true);
    if(save?.upgrade)this.reward();
  }
  static compare(a,b){
@@ -29,12 +30,20 @@ class Run {
    return {cleared:this.level-1,rooms:this.rooms,index:this.index,score:this.score,kills:this.kills,
     combo:this.bestCombo,elapsed:this.elapsed,ids:this.ids.slice()};
  }
- party(){return this.heroes.map(({hp,energy,cd})=>({hp,energy,cd}))}
+ party(){return this.heroes.map(({hp,energy,cd,primary,ammo})=>({hp,energy,cd,primary,ammo}))}
  snapshot(){
-   return {...this.record,slot:this.slot,level:this.level,party:this.party(),perks:this.perks.slice(),upgrade:this.state==='upgrade'};
+   return {...this.record,slot:this.slot,level:this.level,party:this.party(),perks:this.perks.slice(),depot:this.depot.snapshot(),upgrade:this.state==='upgrade'};
  }
- checkpoint(){this.events.save?.(this.snapshot())}
- enter(party){
+ checkpoint(){this.entry=this.snapshot();this.events.save?.(this.entry)}
+ // Purchases are permanent within a run but never checkpoint mid-fight
+ // kills or score. The room receipt set prevents double-paying on reload.
+ bankKit(){
+   this.entry.depot=this.depot.snapshot();
+   this.events.save?.(this.entry);
+ }
+ enter(party,restoring=false){
+   if(!restoring)this.depot.paid.clear();
+   this.serial=0;
    const room=this.room=R.make(this.level,this.index);
    this.rank=room.rank;
    this.heat=Math.min(1,(this.level-1)/22);
@@ -46,15 +55,21 @@ class Run {
    this.heroes=this.ids.map((id,i)=>{
      const h=MugenSquad.make(id),s=party?.[i];
      h.maxHp+=this.perks[3]*20;
-     return Object.assign(h,{x:i===this.slot?160:i===(this.slot+1)%3?95:43,
+     return this.depot.bind(Object.assign(h,{x:i===this.slot?160:i===(this.slot+1)%3?95:43,
        hp:s?clamp(s.hp,0,h.maxHp):h.maxHp,energy:s?s.energy:40,cd:s?s.cd:0,
        jumpCount:0,bufferJump:0,dash:0,dashCD:0,drop:0,coyote:0,pad:0,rescue:0,blink:0,
-       inv:30,guardAge:0,stun:0,drift:0,prev:{},wasGround:true});
+       inv:30,guardAge:0,stun:0,drift:0,prev:{},wasGround:true,
+       ammo:s?.ammo??18,primary:s?.primary??true}),i);
    });
    this.objects=room.objects;
+   const stash=room.platforms.filter(p=>!this.objects.some(o=>o.y===p.y&&o.x>=p.x&&o.x<=p.x+p.w));
+   const shelf=stash.find(p=>p.y>195)||stash[0];
+   const x=shelf?shelf.x+shelf.w/2:room.exit-92;
+   this.objects.push({kind:'ammo',x,y:shelf?.y??308,active:false});
    this.charges=[];
    if(room.shift)this.notice(pick(...R.shifts[room.shift]),room.shift<=2?red:mint);
    this.waveIn();
+   this.entry=this.snapshot();
  }
  waveIn(){
    for(const a of this.room.waves[this.wave++])this.spawn(a.type,a.x,a.y,a.elite);
@@ -67,7 +82,7 @@ class Run {
    const def=MugenBeasts.list[type],boss=type>=32;
    const scale=1+Math.min(.82,(this.level-1)*.052)+Math.sqrt(this.rank-1)*.38+Math.max(0,this.rank-2)*.23;
    const hp=Math.round(def.hp*scale*(boss?(this.room.major?665:448):elite?95:36));
-   const m={...def,type,boss,x,y,elite,face:-1,hp,maxHp:hp,vx:0,vy:0,age:0,freeze:0,
+   const m={...def,serial:++this.serial,type,boss,x,y,elite,face:-1,hp,maxHp:hp,vx:0,vy:0,age:0,freeze:0,
      tell:0,swing:0,flash:0,stun:0,burn:0,awake:this.wave>1,shield:0};
    this.mobs.push(m);
    if(this.t>0)this.ring(m.x,m.y-24,red,40);
@@ -116,6 +131,9 @@ class Run {
    this.player.guard=false;this.slot=i;
    this.tagCD=forced?0:42;
    if(!forced&&this.room.shift===4)h.cd=0;
+   if(!forced&&h.book.relay&&!(h.reloadAt>this.t)){
+     h.ammo=Math.min(h.maxAmmo,h.ammo+2*h.book.relay);h.reloadAt=this.t+360;
+   }
    h.inv=Math.max(h.inv,20);
    h.stun=h.dash=0;h.prev={};
    this.ring(h.x,h.y-28,cyan,56);this.sfx('switch');this.sfx('blink');
@@ -130,7 +148,9 @@ class Run {
    const blocked=h.guard&&(sourceX-h.x)*h.face>=-5;
    const counter=blocked&&h.guardAge<=10;
    const mult=1+this.heat*.5+(this.rank-1)*.19;
-   const loss=blocked?0:Math.max(1,Math.round(damage*mult*(h===this.player?1:.64)));
+   const shield=!blocked&&h.book.shield&&!h.protectedOnce?h.book.shield:0;
+   if(shield){h.protectedOnce=true;this.ring(h.x,h.y-26,cyan,44)}
+   const loss=blocked?0:Math.max(1,Math.round(damage*mult*(h===this.player?1:.64)*(1-.3*shield)));
    h.hp=Math.max(0,h.hp-loss);
    h.inv=blocked?8:27;
    if(blocked){
@@ -163,7 +183,7 @@ class Run {
    if(m.hp<=0)return;
    const cpu=h!==this.player;
    const guard=m.shield>0&&(h.x-m.x)*m.face>0;
-   const n=Math.max(1,Math.round(base*(guard?.35:1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
+   const n=Math.max(1,Math.round(base*(opt.boost||1)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
    const direction=sgn(m.x-h.x);
    m.hp=Math.max(0,m.hp-n);m.flash=5;m.awake=true;
    if(!m.boss&&!guard&&!opt.dot){
@@ -199,6 +219,10 @@ class Run {
    this.burst(m.x,y,opt.color||gold,opt.dot?2:7);
    if(!m.hp){
      this.kills++;
+     this.depot.credit('k'+m.serial,(m.boss?42:m.elite?12:4)+2*(h.book.luck||0));
+     if(opt.channel==='blade'&&h.book.blood)this.heal(h,3*h.book.blood);
+     if(m.serial%4===2&&!m.boss)
+       this.objects.push({kind:'ammo',x:m.x,y:this.ground(m.x,m.y),active:false});
      if(this.room.shift===2&&!m.boss&&this.kills%2===0)
        this.charges.push({x:m.x,y:m.y-18,r:62,life:49,max:49});
      const points=(m.boss?1500:m.elite?360:100)+10*Math.min(20,this.chain);
@@ -209,8 +233,10 @@ class Run {
      if(m.boss)this.freeze=12;
      if(this.rand()<.18||m.elite)this.objects.push({kind:m.elite?'med':'cell',x:m.x,y:this.ground(m.x,m.y)});
    }
+   if(opt.channel)MugenDepot.hit(this,h,m,opt);
  }
  strike(h,x,y,w,height,damage,opt={}){
+   opt=MugenDepot.stamp(h,opt);
    let hits=0;
    for(const m of this.mobs){
      const r=m.boss?42:25;
@@ -227,9 +253,10 @@ class Run {
    o.active=true;
    this.sfx('detonate');this.shake=6;
    this.burst(o.x,o.y-19,'#ff933b',21);this.ring(o.x,o.y-19,gold,110);
-   this.strike(h,o.x,o.y-21,217,136,32,{push:6,stun:27,burn:90,color:'#ff8334'});
+   this.strike(h,o.x,o.y-21,217,136,32,{push:6,stun:27,burn:90,environment:true,color:'#ff8334'});
  }
  shoot(h,x,y,vx,vy,damage,opt={}){
+   opt=MugenDepot.stamp(h,opt);
    this.shots.push({h,x,y,vx,vy,damage,kind:opt.kind,life:opt.life??85,r:opt.r??5,color:opt.color||cyan,opt,touched:new Set()});
  }
  enemyShot(m,x,y,vx,vy,damage,opt={}){
@@ -264,7 +291,7 @@ class Run {
    this.shots=this.shots.filter(p=>p.life>0);
  }
  follow(h,i){
-   const p=this.player,s=MugenSquad.stats(h.id),m=this.nearest(h);
+   const p=this.player,s=h.primary?MugenSquad.arms(h):MugenSquad.stats(h.id),m=this.nearest(h);
    const slot=(i-this.slot+3)%3;
    // Rejoin via a short warp only if separated by almost an entire viewport.
    if(Math.abs(p.x-h.x)>474){
@@ -283,8 +310,12 @@ class Run {
      if(!h.busy)h.face=sgn(dx);
      const line=Math.abs(m.y-h.y)<(s.range>105?95:66);
      const d=Math.abs(dx);
+     // A companion conserves ammunition in close quarters and draws
+     // their pistol again at range. Weapon choice remains manual for 1P.
+     const far=d>140&&h.ammo>0,melee=d<54&&MugenSquad.stats(h.id).range<110;
+     if(!h.busy&&!h.charging&&!h.swapPending&&((far&&!h.primary)||(melee&&h.primary)))k.weapon=true;
      k.u=h.energy>=100&&d<152&&(m.boss||m.elite||this.mobs.length>=3);
-     k.l=d<(s.range>110?208:105)&&line&&h.cd<=0;
+     k.l=d<(MugenSquad.stats(h.id).range>110?208:105)&&line&&h.cd<=0;
      k.j=d<s.range+9&&line;
      k.guard=!!m.tell&&m.tell<7&&d<62&&((h.age%5)+i)%3===0&&!h.busy;
      k.face=sgn(dx);
@@ -318,11 +349,17 @@ class Run {
      if(tap('dash')&&!h.dashCD&&!h.busy){
        h.dash=11;h.dashCD=Math.round(44*.82**this.perks[4]);h.inv=15;h.guard=false;
        this.sfx('blink');
+       if(h.book.shock){
+         this.ring(h.x,h.y-33,cyan,90);
+         this.strike(h,h.x,h.y-33,180,96,h.book.shock*8,{color:cyan,environment:true});
+       }
      }
    }
    h.vx=(h.stun||h.guard?0:h.dash?h.face*9.2:
     dir*(mine?3.45:dist(h,this.player)>160?4.5:3.4)*(h.charging?.6:h.busy?.35:1));
+   const action=h.action;
    MugenSquad.tick(this,h,h.dash?{}:k);
+   if(h.action!==action&&h.action?.key==='U'&&h.book.ult)this.heal(h,h.book.ult*5);
    if(h.dash)this.burst(h.x-12*h.face,h.y-23,cyan,2);
    h.x=clamp(h.x+h.vx+h.drift+(h.drive||0)*h.face,18,this.room.width-18);
    h.drift*=.71;
@@ -350,6 +387,7 @@ class Run {
     case 'switch':case 'chest':
      if(interact(o.kind==='switch'?'接通电闸':'开箱',o.kind==='switch'?'Power on':'Open')){
        o.active=true;this.score+=o.key?300:500;
+       this.depot.credit('cache'+o.x,o.kind==='chest'?18:10);
        if(o.kind==='chest'){
          for(const a of this.heroes)if(a.hp){this.gain(a,24);this.heal(a,12)}
          this.label(o.x,o.y-36,o.key?'+300':'+500');
@@ -363,11 +401,21 @@ class Run {
        if(o.pulse>=1){o.active=true;this.score+=400;this.ring(o.x,o.y-25,cyan,91);this.sfx('charge')}
      }
      break;
+    case 'ammo':
+     if(close&&!o.active&&this.heroes.some(a=>a.hp&&a.ammo<a.maxAmmo)){
+       o.active=true;
+       for(const a of this.heroes)if(a.hp){
+         const amount=Math.min(a.maxAmmo-a.ammo,a===h?10:5);
+         if(amount){a.ammo+=amount;this.label(a.x,a.y-67,'+'+amount,cyan)}
+       }
+       this.burst(o.x,o.y-14,gold);this.sfx('reload');
+     }
+     break;
     case 'coin':case 'med':case 'cell':
      if(close&&!o.active){
        if(o.kind==='med'&&this.heroes.every(a=>!a.hp||a.hp>=a.maxHp))break;
        o.active=true;
-       if(o.kind==='coin'){this.score+=750;this.label(o.x,o.y-45,'+750');this.sfx('charge')}
+       if(o.kind==='coin'){this.depot.credit('token'+o.x,22);this.score+=750;this.label(o.x,o.y-45,'+750');this.sfx('charge')}
        else if(o.kind==='cell'){this.gain(h,24);this.sfx('heal');this.label(o.x,o.y-45,'U +24',cyan)}
        else {for(const a of this.heroes)this.heal(a,22);this.sfx('heal')}
        this.burst(o.x,o.y-16,cyan);
@@ -456,6 +504,7 @@ class Run {
    this.state='transit';this.travel=0;this.skipTrip=false;
    this.roomPoints=500+(this.roomHits?0:300)+Math.max(0,300-Math.floor(this.t/6))+(this.room.boss?2500:0);
    this.score+=this.roomPoints;this.rooms++;
+   this.depot.credit('clear',this.room.boss?38:12);
    this.sfx('launch');
  }
  arrive(){

@@ -5,7 +5,7 @@ const R=MugenRoute,{pick,t}=I18n;
 const codes={
  KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'jump',ArrowUp:'jump',
  KeyS:'guard',ArrowDown:'guard',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',
- KeyQ:'dash',KeyE:'tag',KeyH:'use',Digit1:'one',Digit2:'two',Digit3:'three',Space:'skip'
+ KeyQ:'dash',KeyE:'tag',KeyH:'use',KeyF:'weapon',Digit1:'one',Digit2:'two',Digit3:'three',Space:'skip'
 };
 const pad=n=>String(n).padStart(2,'0'),safeName=n=>String(n||'P1').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)||'P1';
 const btn=(key,text,cls='')=>'<button type="button" data-m="'+key+'" class="'+cls+'">'+text+'</button>';
@@ -40,34 +40,64 @@ function logo(c){
 }
 class Cabinet {
  constructor(root,io){
-   this.root=root;this.io=io;this.run=null;
+   this.root=root;this.io=io;this.run=null;this.market=null;
    this.keys=new Set();this.taps=new Set();this.points=new Map();
+   this.portraits=new Map();this.arrows=new Set();
    this.touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
    this.name=safeName(io.get('mugen.pilot','P1'));this.faction=0;this.slot=0;
    this.ids=['pan','jessie','sample'];
    this.ac=new AbortController();
    const on=(node,name,handler)=>node.addEventListener(name,handler,{signal:this.ac.signal});
+   on(root,'contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
+   on(root,'selectstart',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
+   on(root,'dragstart',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
    on(root,'click',e=>{
+     if(this.mode==='shop')return;
      const b=e.target.closest('[data-m]');
      if(!b||b.disabled)return;
+     if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-m]')!==b)return;
      sound.unlock();this.action(b.dataset.m);
    });
+   // Browsers can redirect a touch in the gap between buttons to a nearby
+   // label. Test the actual fingertip and capture each thumb independently.
+   const hit=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]');
    on(root,'pointerdown',e=>{
-     if(this.mode!=='game')return;
-     const key=e.target.closest('[data-key]')?.dataset.key;
-     if(!key&&this.run.state!=='transit')return;
+     if(this.mode!=='game'||e.button!==0)return;
+     const b=e.target.closest('[data-key]'),ride=this.run.state==='transit';
+     if(!ride&&!b)return;
      e.preventDefault();sound.unlock();
+     if(!ride&&e.pointerType==='touch'&&hit(e)!==b)return;
      this.root.setPointerCapture(e.pointerId);
-     this.point(e.pointerId,this.run.state==='transit'?'skip':key);
+     const k=ride?'skip':b.dataset.key;
+     if(!ride&&b.closest('.mg-slots,.mg-trio')){
+       this.portraits.set(e.pointerId,{b,x:e.clientX,y:e.clientY});
+       b.classList.add('pressed');
+       return;
+     }
+     if(k==='left'||k==='right')this.arrows.add(e.pointerId);
+     this.point(e.pointerId,k);
    });
-   on(root,'pointermove',e=>{
-     const old=this.points.get(e.pointerId);
-     if(!old||!['left','right'].includes(old))return;
-     const dir=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]')?.dataset.key;
-     if((dir==='left'||dir==='right')&&dir!==old)this.point(e.pointerId,dir);
-   });
-   for(const name of ['pointerup','pointercancel','lostpointercapture'])on(root,name,e=>this.point(e.pointerId,null));
+   const gesture=e=>{
+     const id=e.pointerId,end=e.type!=='pointermove';
+     const portrait=this.portraits.get(id);
+     if(portrait){
+       const {b,x,y}=portrait;
+       const valid=hit(e)===b&&Math.hypot(e.clientX-x,e.clientY-y)<16;
+       if(!end&&valid)return;
+       this.portraits.delete(id);b.classList.remove('pressed');
+       if(valid&&e.type==='pointerup')this.taps.add(b.dataset.key);
+       return;
+     }
+     if(end){
+       this.arrows.delete(id);this.point(id,null,e.type!=='pointerup');
+     }else if(this.arrows.has(id)){
+       const dir=hit(e)?.dataset.key;
+       this.point(id,dir==='left'||dir==='right'?dir:null,true);
+     }
+   };
+   for(const event of ['pointermove','pointerup','pointercancel','lostpointercapture'])on(root,event,gesture);
    on(document,'visibilitychange',()=>{if(document.hidden)this.blur()});
+   on(window,'orientationchange',()=>this.clear());
    this.hangar();
  }
  read(key,fallback){
@@ -84,10 +114,11 @@ class Cabinet {
    return Array.isArray(a)?a.filter(valid).sort(MugenRun.compare).slice(0,10):[];
  }
  clear(){
-   this.keys.clear();this.points.clear();this.taps.clear();
+   if(this.run&&this.held('k'))MugenSquad.cancelCharge(this.run.player);
+   this.keys.clear();this.points.clear();this.taps.clear();this.portraits.clear();this.arrows.clear();
    this.root.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'));
  }
- leave(){this.clear();this.ac.abort();this.root.replaceChildren()}
+ leave(){this.market?.destroy();this.market=null;this.clear();this.ac.abort();this.root.replaceChildren()}
  soundBtn(){return icon(this.io.muted()?'mute':'sound')}
  hangar(){
    this.mode='hangar';this.clear();this.run=null;this.acc=0;
@@ -115,8 +146,10 @@ class Cabinet {
        <div class="mg-line">${this.ids.map((id,i)=>btn('s'+i,'<em>'+(i===0?'1P':'CPU')+'</em>'+io.portrait(cast(id).i)+'<span>'+cast(id).name+'</span>',this.slot===i?'on':'')).join('')}</div>
        <div class="mg-pool">${teamIDs(this.faction).map(id=>btn('h'+id,io.portrait(cast(id).i)+(this.ids.includes(id)?'<em>'+(this.ids.indexOf(id)+1)+'</em>':''),this.ids[this.slot]===id?'on':'')).join('')}
         <p>${pick('先选位置<br>再点头像替换','Pick slot,<br>then hero')}</p></div>
-       <div class="mg-pilot">${pick('街机署名','Initials')}<input id="mg-call" aria-label="${pick('街机署名','Initials')}" maxlength="4" autocomplete="off" spellcheck="false" value="${this.name}"> <span>${pick('本机记分','Local scores')}</span></div>
-       <div class="mg-launch">${s?btn('resumeSave',pick('继续','Resume')+' · '+s.level+'–'+(s.index+1),'gold'):''}
+       <div class="mg-pilot">${pick('街机署名','Initials')}<input id="mg-call" aria-label="${pick('街机署名','Initials')}" maxlength="4" autocomplete="off" spellcheck="false" value="${this.name}" ${this.touch?'hidden':''}>${this.touch?btn('initials',this.name+' · '+pick('修改','Edit')):''} <span>${pick('本机记分','Local scores')}</span></div>
+       <div class="mg-launch">
+       ${btn('outfit','<strong>'+pick('整备商店','Gear shop')+'</strong><small>'+(s?pick('继续存档','Load save'):pick('开启新挑战','Start run'))+'</small>','mg-outfit')}
+       ${s?btn('resumeSave',pick('继续','Resume')+' · '+s.level+'–'+(s.index+1),'gold'):''}
        ${btn('start',(s?pick('新挑战','New run'):pick('开始挑战','Start run'))+icon('next'),s?'':'gold')}</div>
      </section>
     </div>
@@ -126,7 +159,11 @@ class Cabinet {
    const input=root.querySelector('input');
    input.oninput=()=>{this.name=safeName(input.value);this.io.put('mugen.pilot',this.name)};
    input.onfocus=()=>input.select();
-   input.onblur=()=>{input.value=this.name};
+   input.onblur=()=>{
+     input.value=this.name;
+     const lock=this.root.querySelector('[data-m=initials]');
+     if(lock){lock.textContent=this.name+' · '+pick('修改','Edit');lock.hidden=false;input.hidden=true}
+   };
    this.city=root.querySelector('.mg-city').getContext('2d');
    const sky=root.querySelector('.mg-dusk').getContext('2d');
    this.preview={...R.make(1,0),seed:93811,platforms:[]};
@@ -160,8 +197,9 @@ class Cabinet {
    }
    this.hangar();
  }
- start(save){
+ start(save,outfit=false){
    this.clear();
+   this.pendingShop=outfit;
    this.ids=save?save.ids.slice():this.ids;
    this.faction=Factions.names.indexOf(cast(this.ids[0]).faction);
    this.runner=save?safeName(save.name):this.name;
@@ -176,30 +214,47 @@ class Cabinet {
    this.root.innerHTML=`<div class="mg-compact">
      <div class="mg-stage"><b></b><span></span>${btn('pause',icon('pause'))}</div>
      <div class="mg-trio">${this.ids.map((id,i)=>'<button data-key="'+['one','two','three'][i]+'">'+this.io.portrait(cast(id).i)+'<span>'+cast(id).name+'</span><meter min="0" max="100"></meter><meter min="0" max="100"></meter></button>').join('')}</div>
+     <div class="mg-armory"><b></b><span></span>${btn('shop',pick('商店','Shop')+' <em></em>','mg-shop-compact')}</div>
      <div class="mg-objective"><span></span><b></b></div>
     </div><div class="mg-view">
      <canvas width="640" height="360" aria-label="MUGEN"></canvas>
      <div class="mg-slots">${this.ids.map((id,i)=>'<button data-key="'+['one','two','three'][i]+'" aria-label="'+cast(id).name+'"></button>').join('')}</div>
+     <button type="button" data-m="shop" class="mg-shop-zone" aria-label="${pick('整备商店','Gear shop')}" aria-keyshortcuts="B"></button>
      ${btn('pause',icon('pause'),'mg-pause')}
     </div>
     <div class="mg-reads"></div>
     <div class="mg-pad">${[
      ['left','◀'],['right','▶'],['jump','▲'],['guard',pick('防','Guard')],['dash',pick('闪','Dash')],
-     ['use',pick('互动','Use')],['tag',pick('换人','Tag')],['j',pick('轻','J')],['k',pick('重','K')],['l',pick('技','L')],['u',pick('必','U')]
+     ['weapon',pick('换枪','Swap')],['use',pick('互动','Use')],['tag',pick('换人','Tag')],['j',pick('轻','J')],['k',pick('重','K')],['l',pick('技','L')],['u',pick('必','U')]
     ].map(([k,n])=>'<button data-key="'+k+'">'+n+'</button>').join('')}</div>`;
    this.c=this.root.querySelector('canvas').getContext('2d');
    this.readout=this.root.querySelector('.mg-reads');
    this.compact=this.touch&&matchMedia('(max-aspect-ratio: 3/4)');
    this.gauge=[...this.root.querySelectorAll('.mg-trio button')];
-   this.readouts=['.mg-stage b','.mg-stage span','.mg-objective span','.mg-objective b'].map(q=>this.root.querySelector(q));
+   this.readouts=['.mg-stage b','.mg-stage span','.mg-objective span','.mg-objective b',
+     '.mg-armory b','.mg-armory span','.mg-armory em'].map(q=>this.root.querySelector(q));
    this.resume();
    if(this.run.state==='upgrade')this.upgrade();
  }
  resume(){
    this.clear();this.mode='game';this.acc=0;this.root.classList.toggle('ride',this.run.state==='transit');
    this.root.querySelector('.mg-shade')?.remove();
+   this.freezeControls(false);
+   if(this.run.state==='run'&&(this.pendingShop||this.run.depot.gift)){
+     this.paint();this.shop();return;
+   }
    sound.scene('battle',this.run.player.id);
    this.paint();
+ }
+ freezeControls(block){
+   for(const el of this.root.querySelectorAll('.mg-wrap,.mg-view,.mg-pad,.mg-compact'))el.inert=block;
+ }
+ shop(){
+   if(this.run?.state!=='run'||!['game','pause'].includes(this.mode))return;
+   this.pendingShop=false;
+   this.clear();this.root.querySelector('.mg-shade')?.remove();
+   this.mode='shop';this.freezeControls(true);sound.scene('pause');
+   this.market=new MugenMarket(this);
  }
  paint(){
    const g=this.run,small=this.compact?.matches&&g.state!=='transit';
@@ -209,10 +264,13 @@ class Cabinet {
    const info=g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
      o&&!o.active?pick(...R.tasks[r.task])+(o.kind==='beacon'?' '+Math.round(o.pulse*100)+'%':''):
      g.mobs.length?pick('清除敌人 × ','Enemies × ')+g.mobs.length:pick('等待增援','Incoming');
+   const a=cast(g.player.id),p=g.player;
    const lines=[levelText(g.level),pick(...R.places[r.theme])+'　'+(1+r.index)+'/'+r.count,
-    g.prompt?.text||info,'★ '+g.score];
+    g.prompt?.text||info,'★ '+g.score,
+    p.primary?pick('主 · ','Main · ')+pick(...MugenDepot.models[p.model]):pick('副 · ','Alt · ')+a.weapon,
+    pick('弹药 ','Ammo ')+p.ammo+'/'+p.maxAmmo,String(g.depot.coins)];
    this.readouts.forEach((el,i)=>{if(el.textContent!==lines[i])el.textContent=lines[i]});
-   const a=cast(g.player.id);
+   this.readouts[5].classList.toggle('low',p.ammo<=p.maxAmmo*.25);
    const stamp=[g.slot,Math.ceil(g.player.cd/60),Math.floor(g.player.energy)].join('.');
    if(this.readout.dataset.value!==stamp){
      this.readout.dataset.value=stamp;
@@ -226,7 +284,7 @@ class Cabinet {
    });
  }
  sheet(mode,title,body,buttons){
-   this.clear();this.mode=mode;
+   this.clear();this.mode=mode;this.freezeControls(true);
    this.root.querySelector('.mg-shade')?.remove();
    this.root.insertAdjacentHTML('beforeend','<div class="mg-shade"><div class="mg-sheet" role="dialog" aria-modal="true">'+
     '<h2>'+title+'</h2>'+body+'<footer>'+buttons+'</footer></div></div>');
@@ -268,13 +326,16 @@ class Cabinet {
    this.sheet('pause',levelText(this.run.level),this.stats()+
     (this.run.room.shift?'<p>'+pick(...R.shifts[this.run.room.shift])+'</p>':'')+
     '<p>'+pick('离开后从当前区域入口继续。结算将结束本次挑战。','Leaving saves this room’s entrance. Banking ends this run.')+'</p>',
-    btn('unpause',pick('继续','Resume'),'gold')+btn('rules',pick('玩法','Guide'))+
+    btn('unpause',pick('继续','Resume'),'gold')+btn('shop',pick('整备商店','Gear shop'),'mg-outfit')+btn('rules',pick('玩法','Guide'))+
     btn('mute',this.soundBtn())+btn('dock',pick('保存并返回','Save & exit'))+btn('bank',pick('结算','Bank score')));
  }
  rules(){
    const tips=[
     [pick('闯关','Goal'),pick('清空敌人，按指引开闸、开箱或站在信标旁。走进绿色出口。每 10 关升一阶。','Clear enemies. Activate switches, open caches or stand by a beacon. Walk through the green exit. Tier up every 10 stages.')],
     [pick('跳跃','Jump'),pick('AD 移动，W 二段跳。防御时跳跃可下穿平台。踩跳板到高处找宝箱和数据卡。','AD move. W double jumps. Jump while guarding to drop through. Bounce to high caches and data cards.')],
+    [pick('换枪','Swap'),pick('全员以 TB-7 手枪出战，靠近弹药箱补给。F 切换主枪和角色专属副武器，弹尽自动切副武器。','Everyone starts with a TB-7 pistol. Walk over ammo boxes to refill. F swaps to your signature weapon. Empty guns switch automatically.')],
+    [pick('商店','Shop'),pick('按 B 或点金币，暂停战斗并随机进货。选队员购买枪械、强化主副武器或学习技能，持续到本轮结束。','Press B or tap your coins to pause and roll new stock. Buy guns, upgrade either weapon or learn skills for a specific hero this run.')],
+    [pick('游戏厅','Arcade'),pick('商店里的翻牌和飞船挑战每关各玩一次。获得 1 星就能选技能卡，星越多金币越多。','Play the card and flight challenges in the shop once each per stage. One star earns a skill pick. More stars pay more coins.')],
     [pick('出招','Strikes'),pick('按住 J 连击，K 蓄力松开，L 技能，U 必杀。Q 闪避，S 防御，精准防御可弹反。','Hold J to chain hits. Hold and release K. L skill, U super, Q dodge. Tap S to parry or hold to guard.')],
     [pick('配合','Team'),pick('E 轮换，1–3 或点头像指定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','E cycles heroes. Tap a portrait or use 1–3. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
     [pick('战绩','Scores'),pick('通关数优先，再比区域数、得分和用时。连击中换人命中加 100，三人接力再加 400。暂停可提前结算。','Stages first, then rooms, score and time. Land a tag combo for 100, all three for another 400. Pause to bank a score.')]
@@ -288,6 +349,11 @@ class Cabinet {
     (rows.length?'<ol class="mg-scores">'+grid+'</ol>':'<p>'+pick('完成挑战或在暂停菜单结算，留下你的第一个纪录。','Finish a run or bank it from Pause to post your first score.')+'</p>'),btn('close',pick('返回','Back'),'gold'));
  }
  action(key){
+   if(key==='initials'){
+     const input=this.root.querySelector('#mg-call');
+     this.root.querySelector('[data-m=initials]').hidden=true;
+     input.hidden=false;input.focus();return;
+   }
    if(key==='mute'){
      this.io.toggle();
      for(const b of this.root.querySelectorAll('[data-m="mute"]'))b.innerHTML=this.soundBtn();
@@ -300,6 +366,8 @@ class Cabinet {
       btn('close',pick('取消','Cancel'))+btn('again',pick('新挑战','New run'),'gold'));return;
    }
    if(['start','again'].includes(key)){this.start();return}
+   if(key==='outfit'&&this.mode==='hangar'){this.start(this.save,true);return}
+   if(key==='shop'){this.shop();return}
    if(key==='resumeSave'){this.start(this.save);return}
    if(key==='exit'){this.io.exit();return}
    if(key==='dock'){this.hangar();return}
@@ -319,30 +387,52 @@ class Cabinet {
    if(key.startsWith('buff')){this.run.choose(+key.slice(4));this.resume();return}
    if(this.mode==='hangar'&&/^[fsh]/.test(key))this.arrange(key);
  }
- point(id,key){
+ held(key){
+   for(const code of this.keys)if(codes[code]===key)return true;
+   for(const k of this.points.values())if(k===key)return true;
+   return false;
+ }
+ pressed(key){
+   this.root.querySelector('.mg-pad [data-key="'+key+'"]')?.classList.toggle('pressed',this.held(key));
+ }
+ point(id,key,cancel=false){
    const old=this.points.get(id);
+   if((old||null)===key)return;
    this.points.delete(id);
-   if(old&&![...this.points.values()].includes(old))this.root.querySelector('[data-key="'+old+'"]')?.classList.remove('pressed');
+   if(old){
+     this.pressed(old);
+     if(cancel&&!this.held(old)){
+       this.taps.delete(old);
+       if(old==='k')MugenSquad.cancelCharge(this.run.player);
+     }
+   }
    if(!key)return;
    this.points.set(id,key);this.taps.add(key);
-   this.root.querySelector('[data-key="'+key+'"]')?.classList.add('pressed');
+   this.pressed(key);
  }
  sample(){
    const a={};
-   for(const set of [this.keys,this.points.values(),this.taps])for(const k of set)a[k]=true;
+   for(const code of this.keys)a[codes[code]]=true;
+   for(const set of [this.points.values(),this.taps])for(const k of set)a[k]=true;
    a.dir=Number(!!a.right)-Number(!!a.left);
    a.tag=this.taps.has('tag');
+   a.weapon=this.taps.has('weapon');
    for(const [i,v] of ['one','two','three'].entries())if(this.taps.has(v))a.slot=i;
    this.taps.clear();return a;
  }
  key(e){
    const code=e.code;
+   if(this.mode==='shop')return this.market.key(e);
    if(e.target?.tagName==='INPUT'){
      if(['Enter','Escape'].includes(code)){e.target.blur();return true}
      return false;
    }
    if(code==='Tab')return false;
    if(!e.repeat)sound.unlock();
+   if(code==='KeyB'&&(this.mode==='pause'||this.mode==='game')){
+     if(!e.repeat)this.shop();
+     return true;
+   }
    if(code==='Escape'||code==='KeyP'){
      if(!e.repeat){
        if(this.mode==='game')this.pause();
@@ -369,12 +459,19 @@ class Cabinet {
      return false;
    }
    const k=codes[code];
-   if(k&&!e.repeat){this.keys.add(k);this.taps.add(k)}
+   if(k&&!e.repeat){this.keys.add(code);this.taps.add(k);this.pressed(k)}
    return !!k;
  }
- up(code){this.keys.delete(codes[code])}
- blur(){this.clear();if(this.mode==='game')this.pause()}
+ up(code){
+   if(this.mode==='shop'){this.market.up(code);return}
+   if(this.keys.delete(code))this.pressed(codes[code]);
+ }
+ blur(){
+   if(this.mode==='shop'){this.market.blur();return}
+   this.clear();if(this.mode==='game')this.pause();
+ }
  tick(t,ms){
+   if(this.mode==='shop'){this.market.tick(t,ms);return}
    if(this.mode==='hangar'){
      const step=this.io.reduce?0:Math.floor(t/53);
      if(step!==this.last){this.last=step;this.poster(step*3)}
@@ -385,7 +482,8 @@ class Cabinet {
    this.acc+=Math.min(100,ms);
    while(this.acc>=1000/60&&this.mode==='game'){
      const last=g.state;
-     g.step(this.sample());
+     // Keep short taps made during hit stop for the first playable frame.
+     g.step(g.state==='run'&&g.freeze?{}:this.sample());
      this.acc-=1000/60;
      if(g.state==='upgrade'){this.upgrade();break}
      if(last!==g.state){

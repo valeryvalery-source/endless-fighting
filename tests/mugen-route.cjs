@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 global.window=global;
 require('../combat.js');
-for(const file of ['route','bestiary','transit','squad','run'])require('../mugen/'+file+'.js');
+for(const file of ['route','bestiary','transit','squad','supply','run'])require('../mugen/'+file+'.js');
 const {make,traits,deal,places,tasks}=MugenRoute;
 const {list}=MugenBeasts;
 const {names}=MugenTransit;

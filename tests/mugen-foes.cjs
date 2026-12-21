@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 global.window=global;
 require('../combat.js');
-for(const file of ['route','bestiary','squad','predators','run'])require('../mugen/'+file+'.js');
+for(const file of ['route','bestiary','squad','predators','supply','run'])require('../mugen/'+file+'.js');
 const {list}=MugenBeasts;
 const styles=new Set(),guardians=new Set(),openingPatterns=new Set();
 const actor=style=>list.findIndex(spec=>spec.style===style);
