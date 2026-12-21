@@ -1,0 +1,59 @@
+/* Shared by the solo stage path, Mugen travel and the arcade cartridge. */
+.air-corridor{
+ position:absolute;inset:0;z-index:300;display:grid;place-items:center;isolation:isolate;
+ color:#fff;overflow:hidden;font-family:Pixel,"Microsoft YaHei",sans-serif;font-weight:400;
+ font-size:clamp(12px,min(1.94vw,3.52dvh),28px);touch-action:none;user-select:none;
+ -webkit-touch-callout:none;overscroll-behavior:none;line-height:1.25;
+ background:repeating-linear-gradient(0deg,#100e2b 0 3px,#0c0b23 3px 5px);
+}
+.air-board{position:relative;width:min(80vw,132dvh);background:#0e1030;box-shadow:0 0 0 .14em #3b4c7e,0 0 0 .32em #06061b,0 0 6em #33267d}
+.air-map{position:relative}
+.air-map canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+.air-track{height:.17em;background:#243258}
+.air-track div{height:100%;background:#60fdff;box-shadow:0 -.1em .32em #4beeff}
+.air-board header{display:flex;align-items:center;gap:.56em;height:3em;padding-left:.65em;border-bottom:.12em solid #5865a2}
+.air-board b{color:#6ffbff;letter-spacing:.12em;flex:1;font-size:1.23em}
+.air-board strong{font-weight:400;letter-spacing:.06em;font-size:1.16em;white-space:pre}
+.air-board header span{color:#ffda60;text-align:right;flex:1}
+#game .air-corridor button{touch-action:none;color:#fff;font-size:1em;min-height:2.65em;min-width:3.25em;background:#242b59;border:.12em solid #636da8;letter-spacing:.025em;padding:.3em .44em;line-height:1.2}
+#game .air-corridor button:active{background:#454577}
+#game .air-board header button{height:100%;min-width:3em;border:none;border-left:.1em solid #5865a2}
+.air-board footer{position:absolute;right:-.76em;transform:translateX(100%);bottom:0;display:flex;flex-direction:column;gap:.7em;width:4.9em;text-align:center}
+.air-board footer span{color:#bfcbef}
+.air-board footer small{display:block;color:#b1c5ed;font-size:.78em}
+#game .air-board footer button{display:flex;flex-flow:column;justify-content:center;align-items:center;gap:.15em;border-bottom-width:.26em;border-color:#6482ba;min-height:4em}
+#game .air-board [data-air=dash]{color:#9cfeff;border-color:#5becff;background:linear-gradient(to right,#135175 var(--boost),#191634 var(--boost))}
+#game .air-board .cooling{color:#8f96bd;border-color:#52648c}
+.air-shade{position:absolute;inset:0;background:#0608225c;display:grid;place-items:center;overflow:auto}
+.air-shade section{
+ width:min(92%,23em);text-align:center;padding:1.12em 1.15em 1.3em;
+ box-shadow:0 .32em #05041d,0 0 0 .15em #090521,inset 0 0 0 .115em #4c5c97;
+ background:linear-gradient(130deg,#242859f7,#0c0b29fb 82%);border-block:.29em solid #6feaf9;position:relative;
+}
+.air-shade section:before,.air-shade section:after{content:"";position:absolute;width:23%;height:.29em;top:-.29em;left:0;background:repeating-linear-gradient(-45deg,#ffc34b 0 .34em,#2c163c .34em .53em)}
+.air-shade section:after{top:auto;left:auto;bottom:-.29em;right:0}
+.air-shade small{color:#85faff;letter-spacing:.16em}
+.air-shade h2{margin:.2em 0 .38em;font-size:2.12em;font-weight:400;color:#fff3b0;letter-spacing:.04em;line-height:1.1;text-shadow:.05em .08em #b64c42,.1em .15em #291033}
+.air-shade p{font-size:1em;line-height:1.45}
+.air-shade section div{color:#8fecff;font-size:.88em;margin:.72em auto 1.14em}
+.air-shade nav{display:flex;justify-content:center;gap:1.06em}
+#game .air-shade button{padding:.5em 1em}
+#game .air-shade [data-air=go]{min-width:7.4em;background:#ffce48;color:#281534;border-color:#fff1a3;box-shadow:0 .22em #bd4c27}
+@media(max-aspect-ratio:18/10){
+ .air-board{width:min(76vw,123dvh);margin-right:9vw}
+}
+.air-tall.air-corridor{font-size:clamp(12px,min(4vw,2.86dvh),28px)}
+.air-tall .air-board{width:min(98vw,61dvh);margin:0}
+.air-tall .air-board header{gap:.32em}
+.air-tall .air-board b{letter-spacing:0;font-size:1em}
+.air-tall .air-board strong{font-size:1em;letter-spacing:0}
+.air-tall .air-board header span{font-size:.86em}
+.air-tall .air-board footer{position:static;transform:none;width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:.55em;padding:.6em}
+@media(max-aspect-ratio:1/1) and (max-height:650px){
+ .air-tall.air-corridor{font-size:clamp(11px,2.48dvh,15px)}
+}
+@media(min-aspect-ratio:1/1) and (max-height:430px){
+ .air-corridor{font-size:clamp(11px,3.32dvh,14px)}
+ .air-board{width:min(73vw,129dvh)}
+ .air-board footer{right:-.65em}
+}

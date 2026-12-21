@@ -109,6 +109,7 @@ html[lang=en] .mg-launch button{font-size:.9em}
 .mg-slots button.pressed,.mg-trio button.pressed,.mg-pack-zone:active{box-shadow:inset 0 0 0 2px var(--gold);background:#ffda4826}
 .mg-pause{position:absolute;top:1.3889%;right:1.25%;height:11.1111%;aspect-ratio:1;border:2px solid #777fb6;background:#0a0b25e0}
 .mg-pause svg{width:55%;height:55%}
+.mg-empty{color:#ff866f}
 .mg-pad{display:none}
 /* Each key owns its entire hit box. Moving a thumb through the gutters
    cannot fire an action, and the stage never has to sit under the pad. */
@@ -124,11 +125,12 @@ html[lang=en] .mg-launch button{font-size:.9em}
  box-shadow:0 .1em #040418,inset 0 .06em #ffffff27;
  text-shadow:0 .08em #090a26;
 }
-.mg-pad :is([data-key=left],[data-key=right],[data-key=jump],[data-key=guard],[data-key=dash],[data-key=weapon]){left:calc(var(--x) * var(--g))}
+.mg-pad :is([data-key=left],[data-key=right],[data-key=jump],[data-key=drop],[data-key=guard],[data-key=dash],[data-key=weapon]){left:calc(var(--x) * var(--g))}
 .mg-pad :is([data-key=j],[data-key=k],[data-key=l],[data-key=u],[data-key=tag],[data-key=use]){right:calc(var(--x) * var(--g))}
 .mg-pad [data-key=right],.mg-pad [data-key=j]{--r:0;--x:1}
 .mg-pad [data-key=left],.mg-pad [data-key=k]{--r:0;--x:0}
 .mg-pad [data-key=jump],.mg-pad [data-key=l]{--r:1;--x:1}
+.mg-pad [data-key=drop]{--r:1;--x:2;--rim:#92c5ff;--cap:#bce5ff;--face:#1a2851}
 .mg-pad [data-key=guard],.mg-pad [data-key=u]{--r:1;--x:0}
 .mg-pad [data-key=dash],.mg-pad [data-key=use]{--r:2;--x:0}
 .mg-pad [data-key=tag],.mg-pad [data-key=weapon]{--r:2;--x:1}
@@ -258,12 +260,12 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  .touch:not(.ride) .mg-view{align-self:center;margin:0;width:100vw;min-height:0;flex:0 1 auto;height:56.25vw}
  .touch:not(.ride) .mg-view canvas{object-fit:contain}
  .touch:not(.ride) .mg-pad{
-   position:relative;flex:none;--k:min(18.3vw,10.7dvh);margin:0 4vw max(2.6dvh,env(safe-area-inset-bottom));inset:auto;
+   position:relative;flex:none;--k:min(16.55vw,10.7dvh);margin:0 4vw max(2.6dvh,env(safe-area-inset-bottom));inset:auto;
  }
  .mg-poster canvas.mg-city{object-position:center 38%}
 }
 @media(1/2 < aspect-ratio <= 11/10){
- .touch:not(.ride) .mg-pad{--k:min(17vw,9.65dvh)}
+ .touch:not(.ride) .mg-pad{--k:min(16.55vw,9.65dvh)}
  #mugen.touch:not(.ride),.touch:not(.ride) .mg-compact{gap:.55dvh}
  .touch:not(.ride) .mg-reads{height:2.42em}
 }
@@ -309,7 +311,11 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  .mg-armory span{margin:0}
  .mg-armory button{height:100%;padding:0 .42em;min-height:max(2.3em,29px)}
  html[lang=en] :is(.mg-objective,.mg-armory){font-size:.84em}
- .touch .mg-pad{bottom:var(--bottom)}
+ /* Keep both vertical directions on the left rail, clear of the playfield. */
+ .touch .mg-pad{bottom:var(--bottom);height:calc(3 * var(--g) + var(--k))}
+ .touch .mg-pad [data-key=drop]{--x:1}
+ .touch .mg-pad [data-key=jump]{--r:2}
+ .touch .mg-pad [data-key=weapon]{--r:3;--x:0;width:calc(var(--g) + var(--k));border-radius:10% / 21%}
  .touch:not(.ride) .mg-view{
    flex:0 1 auto;width:var(--scene-width);min-height:0;aspect-ratio:16/9;
    margin-block:calc(0px - min(4vw,7.6dvh)) calc(0px - min(3.9vw,7.2dvh));

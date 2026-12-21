@@ -7,6 +7,18 @@ for(const s of ['route','bestiary','predators','squad','supply','run'])require('
 const ids=['pan','jessie','sample'];
 const restart=g=>new MugenRun(ids,JSON.parse(JSON.stringify(g.entry)));
 const game=()=>new MugenRun(ids);
+// Holding drop crosses just the current floor, even on stacked platforms.
+for(const input of [{drop:true},{guard:true,jump:true}]){
+ const g=game(),p=g.player;
+ g.mobs=[];g.objects=[];g.room.platforms=[{x:80,w:96,y:174},{x:80,w:96,y:240}];
+ Object.assign(p,{x:123,y:174,vy:0,ground:true});
+ g.step(input);assert(p.y>174&&!p.ground);
+ for(let i=0;i<24;i++)g.step(input);
+ assert.equal(p.y,240);assert(p.ground);
+ g.step({});g.step({drop:true});
+ for(let i=0;i<25;i++)g.step({});
+ assert.equal(p.y,308);g.step({drop:true});assert(p.ground);
+}
 function exit(g){
  g.open=true;g.depart();
  for(let i=0;i<18;i++)g.step({skip:true});
@@ -57,13 +69,22 @@ function exit(g){
 {
  const g=game();
  exit(g);assert(g.routeTo('arcade'));
- for(let k=0;k<3;k++){
+ for(let k=0;k<4;k++){
    assert(g.depot.start(0,k));
    assert(!g.leaveStop());assert(g.depot.finish(2));
    assert(!g.leaveStop());assert(g.depot.take(g.depot.gift.options[0]));
  }
  assert(g.leaveStop());
- exit(g);exit(g);
+ exit(g);
+ assert.equal(g.stop,'barrage');
+ assert.equal(restart(g).stop,'barrage');
+ const score=g.score, rounds=g.heroes.map(h=>h.ammo);
+ assert(g.land(2,7));
+ assert(!g.land(3,30));
+ assert.equal(g.score,score+235);
+ assert.deepEqual(g.heroes.map(h=>h.ammo),rounds.map((r,i)=>Math.min(g.heroes[i].maxAmmo,r+4)));
+ assert(!restart(g).stop);
+ exit(g);
  assert(!g.roads().includes('arcade'));
  assert(g.roads().includes('safe'));
  g.player.hp=18;g.player.ammo=0;

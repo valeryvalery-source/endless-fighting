@@ -74,7 +74,8 @@
 .mk-stats i{font-size:.72em;font-style:normal;margin-left:.1em}
 .mk-stats .plus{color:#8aff87}
 .mk-stats .minus{color:#ff898c}
-.mk-games{display:grid;grid-template-columns:repeat(3,1fr);gap:.82em}
+.mk-t4{--hi:#79ffcf;--gem:#16535a}
+.mk-games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.82em}
 .mk-games article{display:flex;flex-direction:column;align-items:center;gap:.82em;text-align:center;padding:1em;background:radial-gradient(ellipse at top,var(--gem),#131436 68%);border-top-color:var(--hi)}
 .mk-games canvas{width:10em;max-width:100%}
 .mk-games button{width:100%;margin-top:auto}
@@ -178,6 +179,10 @@
 .mk-mystery .mk-board{border-color:#c398fc;background:#170e32}
 .mk-mystery .mk-line{background:#291951}
 .mk-mystery .mk-detail{background:linear-gradient(140deg,#34214d,#1b1339)}
+@media(min-aspect-ratio:6/5) and (min-height:511px){
+ .mk-games article{gap:.6em;padding:.8em}
+ .mk-arcade .mk-head{height:8.6em}
+}
 .mk-arcade .mk-board{border-color:#8b8af0;background:#0e1031}
 .mk-brief em{margin-left:auto;color:var(--gold);font-size:.93em}
 .mk-games article h3{color:var(--hi)}

@@ -4,7 +4,7 @@
 const R=MugenRoute,{pick,t}=I18n;
 const codes={
  KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'jump',ArrowUp:'jump',
- KeyS:'guard',ArrowDown:'guard',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',
+ KeyS:'guard',ArrowDown:'guard',KeyC:'drop',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',
  KeyQ:'dash',KeyE:'tag',KeyH:'use',KeyF:'weapon',Digit1:'one',Digit2:'two',Digit3:'three',Space:'skip'
 };
 const pad=n=>String(n).padStart(2,'0'),safeName=n=>String(n||'P1').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)||'P1';
@@ -224,9 +224,9 @@ class Cabinet {
     </div>
     <div class="mg-reads"></div>
     <div class="mg-pad">${[
-     ['left','◀'],['right','▶'],['jump','▲'],['guard',pick('防','Guard')],['dash',pick('闪','Dash')],
+     ['left','◀'],['right','▶'],['jump','▲',pick('跳跃','Jump')],['drop','▼',pick('下落','Drop through platform')],['guard',pick('防','Guard')],['dash',pick('闪','Dash')],
      ['weapon',pick('换武','Swap')],['use',pick('互动','Use')],['tag',pick('换人','Tag')],['j',pick('轻','J')],['k',pick('重','K')],['l',pick('技','L')],['u',pick('必','U')]
-    ].map(([k,n])=>'<button data-key="'+k+'">'+n+'</button>').join('')}</div>`;
+    ].map(([k,n,label=n])=>'<button data-key="'+k+'" aria-label="'+label+'">'+n+'</button>').join('')}</div>`;
    this.c=this.root.querySelector('canvas').getContext('2d');
    this.readout=this.root.querySelector('.mg-reads');
    this.compact=this.touch&&matchMedia('all');
@@ -271,6 +271,16 @@ class Cabinet {
  stopover(){
    const g=this.run,d=g.depot;
    this.clear();this.freezeControls(true);sound.scene('pause');
+   if(g.stop==='barrage'){
+     this.mode='barrage';sound.scene('battle',g.player.id);
+     this.panel=new MugenBarrage(this.root,{
+       level:g.level,theme:g.room.theme,faction:this.faction,seed:g.room.seed,reduce:this.io.reduce,
+       reward:(s,n)=>pick('全队弹药 +','Crew ammo +')+(s*2)+'　+'+(100*s+5*n)+pick(' 分',' pts'),
+       onResult:(s,n)=>g.land(s,n),
+       onFinish:()=>{this.panel=null;this.resume()}
+     });
+     return;
+   }
    if(g.stop!=='fork'){
      this.mode='market';this.panel=new MugenMarket(this);return;
    }
@@ -279,7 +289,7 @@ class Cabinet {
      sam:[pick('山姆叔叔商城','Uncle Sam Mall'),pick('用现金购买枪械、卡牌和弹药。','Spend cash on guns, cards and ammo.'),pick('现金交易','CASH STORE')],
      mystery:[pick('神秘商人','Mystery trader'),pick('用金币换取元素核心与稀有卡。','Trade gold for elemental cores and rare cards.'),pick('金币交易','GOLD STORE')],
      arcade:[pick('解密游戏厅','Puzzle arcade'),pick('挑战赢卡。解密失败损失现金或生命。','Win cards. Fail the cipher and lose cash or HP.'),pick('限时挑战','CHALLENGE')],
-     safe:[pick('医疗站','Clinic'),pick('整队恢复 32 点生命，所有主枪补 10 发。','Heal 32 HP and load 10 rounds for each ally.'),pick('恢复补给','RECOVER')],
+     safe:[pick('医疗站','Clinic'),pick('整队恢复 32 点生命，每人补 10 发。','Heal 32 HP and load 10 rounds for each ally.'),pick('恢复补给','RECOVER')],
      risk:[pick('悬赏险路','Bounty run'),pick('下区敌人更凶猛，清场得 $240 和 2 金币。','Harder next room. Clear it for $240 and 2 gold.'),pick('高风险','HIGH RISK')]
    };
    const options=g.roads().map(id=>{
@@ -313,11 +323,13 @@ class Cabinet {
     p.primary?pick('主 · ','Main · ')+pick(...MugenDepot.models[p.model]):p.knife?pick('刀 · 战术短刀','Combat knife'):pick('副 · ','Alt · ')+a.weapon,
     '$'+short(g.depot.cash),String(short(g.depot.coins))];
    this.readouts.forEach((el,i)=>{if(el.textContent!==lines[i])el.textContent=lines[i]});
-   const stamp=[g.slot,Math.ceil(g.player.cd/60),Math.floor(g.player.energy)].join('.');
+   const stamp=[g.slot,Math.ceil(p.cd/60),Math.floor(p.energy),!p.ammo].join('.');
    if(this.readout.dataset.value!==stamp){
      this.readout.dataset.value=stamp;
-     this.readout.innerHTML='<div><b>L</b>'+a.skill+'　'+(g.player.cd?Math.ceil(g.player.cd/60)+'s':pick('就绪','OK'))+'</div>'+
-      '<div><b>U</b>'+a.ult+'　'+Math.floor(g.player.energy)+'%</div>';
+     const status=(key,value)=>!p.ammo&&MugenSquad.requiresAmmo(p,key)?
+       '<span class="mg-empty">'+pick('无弹','Empty')+'</span>':value;
+     this.readout.innerHTML='<div><b>L</b>'+a.skill+'　'+status('L',p.cd?Math.ceil(p.cd/60)+'s':pick('就绪','OK'))+'</div>'+
+      '<div><b>U</b>'+a.ult+'　'+status('U',Math.floor(p.energy)+'%')+'</div>';
    }
    this.gauge.forEach((el,i)=>{
      const h=g.heroes[i],values=el.querySelectorAll('meter');
@@ -375,9 +387,11 @@ class Cabinet {
  rules(){
    const tips=[
     [pick('闯关','Goal'),pick('清空敌人，按指引开闸、开箱或站在信标旁。走进绿色出口。每 10 关升一阶。','Clear enemies. Activate switches, open caches or stand by a beacon. Walk through the green exit. Tier up every 10 stages.')],
-    [pick('跳跃','Jump'),pick('AD 移动，W 二段跳。防御时跳跃可下穿平台。踩跳板到高处找宝箱和数据卡。','AD move. W double jumps. Jump while guarding to drop through. Bounce to high caches and data cards.')],
+    [pick('跳跃','Jump'),pick('AD 移动，W 二段跳。按 C 或点 ▼ 直接下穿平台，也可防御时跳跃。踩跳板到高处找宝箱和数据卡。','AD move. W double jumps. Press C or tap ▼ to drop through a platform. Guard + jump also works. Bounce to high caches and cards.')],
+    [pick('突围','Flight'),pick('第二区后驾驶飞船。拖动或用方向键移动，Shift 慢行，J 闪避。保护白点 24 秒，每颗星给全队补 2 发。','After room 2, drag or use arrows to fly. Shift slows, J dodges. Protect the core for 24s. Each star restores 2 rounds per ally.')],
+    [pick('弹药','Ammo'),pick('每人单独携弹。主枪、副枪和枪械技能消耗同一份弹药。弹尽换刀或使用非枪械招式，拾取蓝色弹药箱补充。','Each hero has a finite supply for all guns and gun skills. Use blades or non-gun moves until you find a blue ammo crate.')],
     [pick('疾跑','Sprint'),pick('同向连按两次并按住即可疾跑。手持主枪移动较慢，赶路可以切刀。','Double-tap a direction and hold to sprint. Stow the heavy gun to run faster.')],
-    [pick('背包','Pack'),pick('B 打开背包，拖动或依次点两个格子换位。F 按顺序换武，弹尽跳过主枪。每命中三招触发元素。','B opens your pack. Drag or tap two slots. F cycles usable weapons. Every third hit triggers your element.')],
+    [pick('背包','Pack'),pick('B 打开背包，拖动或依次点两个格子换位。F 按顺序换武，弹尽跳过枪械。每命中三招触发元素。','B opens your pack. Drag or tap two slots. F cycles usable weapons. Every third hit triggers your element.')],
     [pick('选路','Roads'),pick('过区遇到岔路，用现金逛山姆叔叔商城，金币找神秘商人。首领、数据卡、悬赏险路和三星挑战掉落金币。','At junctions, spend cash at the mall or gold with the trader. Bosses, data cards, bounties and 3-star games give gold.')],
     [pick('街机','Arcade'),pick('每台每关一次。赢得卡牌和现金，密钥回路失败扣 100 现金，不足则清空现金并全队扣 10 生命。','Play each cabinet once per stage. Win cash and cards. Cipher failure costs $100, or all remaining cash plus 10 HP if short.')],
     [pick('出招','Strikes'),pick('按住 J 连击，K 蓄力松开，L 技能，U 必杀。Q 闪避，S 防御，精准防御可弹反。','Hold J to chain hits. Hold and release K. L skill, U super, Q dodge. Tap S to parry or hold to guard.')],

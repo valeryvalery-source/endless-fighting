@@ -220,7 +220,7 @@ class Pack {
  }
  arms(p){
    const id=this.pending||p.current,w=this.d.weapon(this.i,id);
-   const gun=id!=='knife'&&id!=='side',held=id===p.current;
+   const gun=MugenGear.usesAmmo(this.h,id),held=id===p.current;
    const mult=w.pellets>1?'×'+w.pellets:'';
    const values=[[pick('轻击','Light'),w.light+mult],[pick('满蓄','Heavy'),w.heavy+mult],[pick('距离','Reach'),w.range],[pick('次/秒','Hits/s'),w.rate]];
    const disabled=held||gun&&!this.h.ammo;

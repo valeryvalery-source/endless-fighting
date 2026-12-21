@@ -669,7 +669,7 @@
       aimUp:false, aimDown:false,
       parry:0, parryCD:0, parryDaze:0, parried:false, riposte:0, flurry:0, flurryTimer:0,
       returnTap:false, returnWindow:0, rallied:false,
-      held:{}, previous:{}, queue:[], jumpTap:0, guardTap:0, parryTap:0, slipCD:0,
+      held:{}, previous:{}, queue:[], jumpTap:0, guardTap:0, dropTap:false, parryTap:0, slipCD:0,
       gunMode:false, gunHits:0, supports:[], rulerMode:false, paint:0, switchTap:0, switchCD:0,
       interactTap:null, grabCD:0, grabTime:0, carry:null, grabbed:false,
       throwTime:0, thrown:0, throwPitch:0, thrownKind:'',
@@ -1701,6 +1701,9 @@
           pitch:keys.jump?-1:keys.guard||keys.down?1:0};
       }
       f.previous.interact=!!keys.interact;
+      // Keep a tap through hitstop, but never fall automatically on landing.
+      if(f.platform && keys.drop && !f.previous.drop)f.dropTap=true;
+      f.previous.drop=!!keys.drop;
       if(f.carry||f.grabbed||f.hauled||(f.action?.haul&&!f.action.haul.done)||
           f.throwTime||f.grabTime||f.interactTap) {
         // During a lift, directional inputs steer the throw only. Don't
@@ -2391,6 +2394,8 @@
     }
 
     control(f,other) {
+      const drop=f.dropTap;
+      f.dropTap=false;
       this.timers(f);
       if(f.hauled&&!other.action?.haul)this.releaseHaul(f);
       if(f.hauled) {
@@ -2453,7 +2458,7 @@
       } else {
         f.face=sign(other.x-f.x);
         f.progress=0;
-        if(f.platform && !f.bind && held.guard && f.jumpTap) {
+        if(f.platform && !f.bind && (drop || held.guard && f.jumpTap)) {
           this.cancelCharge(f);
           f.guardTap=f.jumpTap=0;
           f.platform=null;

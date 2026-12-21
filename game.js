@@ -45,7 +45,7 @@ const campusArt=new Image();
 campusArt.src='campus.webp?v=ac2de';
 // Custom matches keep the same stages and scoring with either kind of opponent.
 let cpuOpponent=false;
-let station=null,voyage=null,transmission=null,mugen=null;
+let station=null,voyage=null,transmission=null,mugen=null,barrage=null;
 const flightRoot=$('#voyage');
 const training=()=>!!station&&!theater;
 const localDuel=()=>versus&&!cpuOpponent;
@@ -59,11 +59,11 @@ const portrait=(i,cls='')=>{
 };
 const heroName=i=>heroes[i].name;
 const backBtn=$('.back');
-const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE','KeyI','KeyH'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit0','Digit7']];
-const names=['left','right','jump','guard','light','heavy','special','ultimate','parry','switchWeapon','aim','interact'];
-const controlLabels=()=>['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器','上下拖动瞄准','抓人或拿箱'].map(tr);
+const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyU','KeyQ','KeyE','KeyI','KeyH','KeyC'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit0','Digit7','Digit8']];
+const names=['left','right','jump','guard','light','heavy','special','ultimate','parry','switchWeapon','aim','interact','drop'];
+const controlLabels=()=>['左移','右移','跳跃','防御','轻击','重击','技能','必杀','武器动作','切换武器','上下拖动瞄准','抓人或拿箱'].map(tr).concat(pick('从浮台下落','Drop through platform'));
 let labels=controlLabels();
-const hints=[['A','D','W','S','J','K','L','U','Q','E','I','H'],['←','→','↑','↓','1','2','3','4','5','6','0','7']];
+const hints=[['A','D','W','S','J','K','L','U','Q','E','I','H','C'],['←','→','↑','↓','1','2','3','4','5','6','0','7','8']];
 function weaponAction(h){
  return h.gunMode?tr('换弹'):h.rulerMode?tr('弹反'):({blade:tr('弹反'),fist:tr('闪步'),gun:tr('换弹'),bow:tr('收弓'),orbit:tr('异能')})[guide(h).system]||'';
 }
@@ -96,9 +96,10 @@ function to(p){
  flightRoot.hidden=p!=='voyage';
  clearTimeout(speakerTimer);opening.stop();game.dataset.page=page=p;
  $('#home').hidden=p!=='home';$('#battle').hidden=p!=='battle';
- $('#toolbar').hidden=p==='battle'||p==='mugen';backBtn.hidden=p==='home'||p==='battle'||p==='mugen';
- menu.hidden=p==='home'||p==='battle'||p==='voyage'||p==='mugen';
- if(p!=='battle')sound.scene('menu');
+ const playing=p==='battle'||p==='mugen'||p==='barrage';
+ $('#toolbar').hidden=playing;backBtn.hidden=p==='home'||playing;
+ menu.hidden=p==='home'||p==='voyage'||playing;
+ if(p!=='battle'&&p!=='barrage')sound.scene('menu');
  if(p==='home'){
   highlight(wasMugen?1:voyage?0:station?4:versus?3:2);
   station=null;voyage=null;featureHero(selected[0]);
@@ -382,8 +383,31 @@ function moveStage(dir){
  });
  chooseStage(route[(route.indexOf(stage)+(dir%2?1:-1)+route.length)%route.length]);
 }
+const flightAfter=stage=>[0,2,4].includes(stage);
+const grazeRecord=stage=>'arcade.graze.'+stage;
+function arcadeFlight(advance){
+ const h=heroes[selected[0]],leg=stage;
+ to('barrage');
+ sound.scene('battle',h.id);
+ barrage=new MugenBarrage(game,{
+  level:leg+1,faction:faction(h),theme:leg,reduce:reduceMotion,
+  onResult(stars,graze){
+   if(stars && !VoyageManifest.free(get) && graze>num(grazeRecord(leg),99999))
+    put(grazeRecord(leg),graze);
+  },
+  onFinish(){
+   // Arcade already saved the stage victory. A retreat also continues the route.
+   barrage=null;
+   if(advance)stage=leg+1;
+   to('stages');
+  }
+ });
+}
 function stageMenu(){
  const campus=stage===campusStage;
+ const best=num(grazeRecord(stage),99999);
+ const flight=versus?'':tag('barrage',icon('ship')+'<span>'+pick('躲弹幕','Bullet dodge')+
+  (best?'<small>'+pick('擦弹纪录 ','Best graze ')+best+'</small>':'')+'</span>','arcade-flight');
  const story=versus?'':campaignMatch(heroes[selected[0]],stage,heroes).story;
  menu.innerHTML='<div class="screen routes"><h2>'+(versus?tr('选择场地'):tr('关卡模式'))+'</h2>'+
  '<div class="stage-grid">'+stages.map(([name],i)=>{
@@ -395,7 +419,7 @@ function stageMenu(){
  }).join('')+'</div><div class="details">'+(versus?
  '<span class="cyan">1P　'+heroName(selected[0])+'</span><strong> VS </strong><span class="pink">'+heroName(selected[1])+'　'+sideName(1)+'</span><p>'+(cpuOpponent?tr('挑战电脑'):tr('同机对战')) +pick('　·　三局两胜',' · Best of three')+'</p>':
  '<strong>'+(campus?tr('支线对手'):stage===5?tr('最终对手'):tr('对手'))+'　'+heroName(opponent(stage))+'</strong><p>'+story+'</p>')+
- '</div><div class="foot">'+tag('start',pick('开始战斗 ','Fight ')+icon('next'),'primary')+'</div></div>';
+ '</div><div class="foot">'+flight+tag('start',pick('开始战斗 ','Fight ')+icon('next'),'primary')+'</div></div>';
  $$('.landscape canvas').forEach((canvas,i)=>{
   const wall=Bumpers.data[i],button=canvas.closest('button');
   button.title=stages[i][0]+' · '+pick(wall[0]+'（'+wall[2]+'）',wall[1]+' ('+wall[3]+')');
@@ -446,8 +470,8 @@ function openDojo(p,ruler=page==='battle'&&duel.fighters[p].rulerMode){
 }
 function help(){
  const controls=pick(
-  ['移动','跳跃 / 追击','下 / 防御','轻击','蓄力重击','技能','必杀','武器动作','切换武器','弓手瞄准','抓 / 拿 / 抛'],
-  ['Move','Jump / Chase','Down / Guard','Light','Charge Heavy','Skill','Super','Weapon','Swap weapon','Bow aim','Grab / Throw']);
+  ['移动','跳跃 / 追击','下 / 防御','轻击','蓄力重击','技能','必杀','武器动作','切换武器','弓手瞄准','抓 / 拿 / 抛','浮台下落'],
+  ['Move','Jump / Chase','Down / Guard','Light','Charge Heavy','Skill','Super','Weapon','Swap weapon','Bow aim','Grab / Throw','Drop through']);
  const notes=[
   pick(
    "<strong>连续弹反</strong>　第一次用刀剑、巨剪、钢尺、登船钩或长棍，受击前按 Q 或 5。成功后对手眩晕 0.5 秒，投掷物沿原路返回。从第二次起，所有人都能在回弹物抵达前按 Q 或 5 再弹回，即使还在弹反眩晕中。每次增加初速的 25% 和基础伤害的 20%，至少多 1 点伤害。",
@@ -522,8 +546,8 @@ function help(){
    "<strong>场地</strong>　站上地面弹跳板后起跳可跳得更高。弹跳板与移动浮台均不会反射弓箭。",
    "<strong>Arenas</strong> Jump from a spring pad for extra height. Arrows pass through moving platforms and spring pads."),
   pick(
-   "跳上移动浮台可搭乘，按住防御再跳可下穿。站在浮台或弹跳板上连按两次轻击，释放冲击波并回复 20 点能量。每块板独立冷却 4 秒。",
-   "Ride a moving platform, or hold Guard and jump to drop through. Double-tap Light on a platform or spring pad to trigger a pulse and gain 20 meter. Each pad has its own 4s cooldown."),
+   "在移动浮台上按 C（2P 按 8）或点触屏 ↓ 直接下落。也可以按住防御再跳。站在浮台或弹跳板上连按两次轻击，释放冲击波并回复 20 点能量。每块板独立冷却 4 秒。",
+   "On a moving platform, press C (2P uses 8) or tap ↓ on the touch pad to drop through. Guard + Jump still works. Double-tap Light on a platform or spring pad to trigger a pulse and gain 20 meter. Each pad has its own 4s cooldown."),
   pick(
    "枪手受击硬直更久。刀剑、巨剪和拳脚短时间内近战命中三次可击晕对手。拳术重击另有 25% 几率击晕，必杀最后一击为 50%。",
    "Gunners take longer to recover from hits. Three quick melee strikes with blades, shears or fists can stun. Fists also have a 25% stun chance on Heavy and 50% on a Super finisher."),
@@ -709,7 +733,8 @@ function action(a){
  case 'roster':active=0;to('roster');break;
  case 'home':to('home');break;
  case 'stages':to('stages');break;
- case 'next':stage++;to('stages');break;
+ case 'barrage':arcadeFlight(false);break;
+ case 'next':if(flightAfter(stage))arcadeFlight(true);else{stage++;to('stages')}break;
  case 'start':case 'restart':startMatch();break;
  }
 }
@@ -730,7 +755,7 @@ function clearInputs(){
  held.clear();taps.clear();pointers.clear();aimDrags.clear();releaseAngles.clear();
  $$('.pad button.down').forEach(b=>b.classList.remove('down'));
 }
-function gameCode(code){return code.replace(/^Numpad([0-7])$/,'Digit$1')}
+function gameCode(code){return code.replace(/^Numpad([0-8])$/,'Digit$1')}
 const controlledFighter=p=>(modal==='dojo'?dojo.d:duel).fighters[p];
 function input(p){
  const data={};
@@ -750,7 +775,7 @@ function input(p){
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
  const code=gameCode(e.code),isEnter=['Enter','NumpadEnter','Space'].includes(code);
- if(page==='mugen'){if(mugen.key(e))e.preventDefault();return}
+ if(barrage||mugen){if((barrage||mugen).key(e))e.preventDefault();return}
  if(e.repeat){if(code.startsWith('Arrow')||isEnter)e.preventDefault();return}
  if(code==='Tab')return;
  if(code===keys[0][6]||code===keys[1][6])releaseAngles.delete(code===keys[0][6]?0:1);
@@ -841,20 +866,22 @@ document.addEventListener('keydown',e=>{
  }
 });
 document.addEventListener('keyup',e=>{
- mugen?.up(e.code);
+ (barrage||mugen)?.up(e.code);
  held.delete(gameCode(e.code));
  voyage?.inputs.delete(e.code);
 });
-window.addEventListener('blur',()=>{clearInputs();mugen?.blur();pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();pause()}});
+window.addEventListener('blur',()=>{clearInputs();(barrage||mugen)?.blur();pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();barrage?.blur();pause()}});
 const touch=$('#touch');
-function makePad(p,h=team[p]){
+function makePad(p,h,platforms=false){
  const role=weaponAction(h),bow=guide(h).system==='bow',extra=role?[8]:[];
  if(hasSwap(h))extra.push(9);
  if(bow)extra.push(10);
  const heavy=h.id==='nikolaos'?tr('膝'):h.id==='leo'?pick('槌','Heavy'):tr('重');
- const texts=['←','→',tr('跳'),tr('防'),tr('轻'),heavy,bow?tr('拉弓'):tr('技'),tr('必'),role,swapLabel(h),tr('瞄准'),tr('抓')];
- return '<div class="pad pad'+p+(bow?' archer':'')+'">'+[0,1,2,3,4,5,6,7,...extra,11].map(i=>{
+ const texts=['←','→',tr('跳'),tr('防'),tr('轻'),heavy,bow?tr('拉弓'):tr('技'),tr('必'),role,swapLabel(h),tr('瞄准'),tr('抓'),'↓'];
+ extra.push(11);
+ if(platforms)extra.push(12);
+ return '<div class="pad pad'+p+(bow?' archer':'')+'">'+[0,1,2,3,4,5,6,7,...extra].map(i=>{
    const label=i===8?role:i===6&&bow?tr('按住拉弓，上下滑动瞄准，松开发箭'):
     i===5&&h.id==='leo'?pick('按住蓄力，松手头槌','Hold to charge, release to headbutt'):
     i===5?tr('按住蓄力，松手重击'):labels[i];
@@ -1047,7 +1074,8 @@ function startMatch(relayHP=0){
   }
  }
  to('battle');sound.play('start');
- touch.className=localDuel()?'two':'one';touch.innerHTML=makePad(0)+(localDuel()?makePad(1):'');
+ touch.className=localDuel()?'two':'one';
+ touch.innerHTML=team.slice(0,localDuel()?2:1).map((h,p)=>makePad(p,h,!station)).join('');
  $('#keys').innerHTML=hints.slice(0,localDuel()?2:1).map((row,p)=>'<div><b>'+(p+1)+'P</b>'+
  kb(row[0])+kb(row[1])+pick(' 移动 ',' Move ')+row.slice(2,8).map((v,i)=>kb(v)+' '+(i===3&&team[p].id==='nikolaos'?tr('膝巨'):labels[i+2])).join(' ')+
  (weaponAction(team[p])?kb(row[8])+' <span data-q="'+p+'">'+weaponAction(team[p])+'</span>':'')+
@@ -1465,9 +1493,10 @@ function finishRound(){
   clear?pick('救生舱的外锁卡住了。潘正要动手切割，佐伊叫他等等。她在舱门上敲了两下。几秒后，里面回了一声。','The lock has jammed. Zoe stops Pan before he cuts it open. She knocks twice. After a long pause, a single knock comes from inside.'):campus&&win?pick('同一支箭，两台计时器的读数相差两秒。杰西卡把实验记录发给了斯佳丽。','One arrow. Two readings, exactly two seconds apart. Jessica sends the results to Scarlett.'):
   win?(VoyageManifest.free(get)?pick('下一关　','Next  '):pick('已解锁　','Unlocked  '))+stages[stage+1][0]:stages[stage][0]+'　·　'+team[1].name;
  const award=!versus&&win&&fleet().packs>previous;
+ const next=flightAfter(stage)?pick('穿越弹幕 ','Dodge barrage '):pick('下一关 ','Next stage ');
  showModal('result','<h2>'+title+'</h2>'+portrait(star.i,'medal')+'<p>'+message+'</p>'+
  (award?tag('recruit',pick('首通奖励 · 开卡包','First clear · Open pack')):'')+
- (versus||campus||clear||!win?tag('restart',!versus&&!win?tr('再试一次'):tr('再战一场'),'primary'):tag('next',pick('下一关 ','Next stage ')+icon('next'),'primary'))+
+ (versus||campus||clear||!win?tag('restart',!versus&&!win?tr('再试一次'):tr('再战一场'),'primary'):tag('next',next+icon('next'),'primary'))+
  tag('stages',versus?tr('更换场地'):tr('选择关卡'))+tag('roster',tr('重选英雄'))+tag('home',tr('返回主菜单')));
 }
 function mindRead(foe){
@@ -1500,9 +1529,12 @@ function grabHint(f,p) {
 }
 function padHint(f,p){
  if(!f.pad||p&&!localDuel())return '';
- if(f.pad.cd)return pick('冲击波 ','Pulse ')+remaining(f.pad.cd);
- const light=matchMedia('(pointer:coarse)').matches?tr('轻'):hints[p][4];
- return f.padTimer?pick('再按 '+light+' 发动冲击波','Tap '+light+' for Pulse'):light+' + '+light+pick(' 释放冲击波',' · Pulse');
+ const mobile=matchMedia('(pointer:coarse),(max-aspect-ratio:11/10)').matches;
+ const drop=f.platform?(mobile?'↓':hints[p][12])+pick(' 下落　',' Drop · '):'';
+ if(f.pad.cd)return drop+pick('冲击波 ','Pulse ')+remaining(f.pad.cd);
+ const light=mobile?tr('轻'):hints[p][4];
+ if(f.padTimer)return pick('再按 '+light+' 发动冲击波','Tap '+light+' for Pulse');
+ return drop+light+pick('×2 冲击波','×2 Pulse');
 }
 function rapierStatus(f){
  const label=f.rapierBlock?pick('格挡','Block'):f.rapierStrike?pick('追击','Strike'):pick('飞剑','Rapier');
@@ -1603,6 +1635,7 @@ function updateHUD(){
   const linkHint=link?pick(...link.name)+' '+remaining(f.linkTime):'';
   setText(move,f.carry?grab:warning|| (f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:'')||linkHint||tr(f.chainName)||padHint(f,p)||grab));
   if(!cpu)$('#touch .pad'+p+' .t3')?.classList.toggle('volley',!!tech);
+  if(!cpu)$('#touch .pad'+p+' .t12')?.classList.toggle('available',!!f.platform&&!f.bind);
   if(!cpu)updateWeaponPad(duel,p);
   if(f.mechanic){
    const role=f.system==='fist'?(f.slipCD?pick('闪步 ','Dodge ')+(f.slipCD/60).toFixed(1)+'s':tr('闪步就绪')):'';
@@ -1746,7 +1779,7 @@ function frame(t){
  if(modal==='dojo'&&dojo){dojo.frame(t,input,taps);}
  if(modal==='faction')drawSeals(t);
  if(page==='home'&&!modal)homeFrame(t);
- if(page==='mugen')mugen.tick(t,Math.max(0,t-last));
+ (barrage||mugen)?.tick(t,Math.max(0,t-last));
  if(page==='voyage'&&!modal)voyage.tick(t,Math.max(0,t-last));
  if((page==='roster'||page==='archive')&&!modal)demo(t);
  if(page==='battle'&&!modal){

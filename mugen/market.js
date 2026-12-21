@@ -98,13 +98,14 @@ class Market {
    const games=[
     ['luck',pick('星纹翻牌','Star Pairs'),pick('记住星纹，六次机会配成三对。','Match three pairs in six turns.')],
     ['arcade',pick('星轨捕手','Star Catcher'),pick('飞船躲地雷，15 秒内收集金卡。','Dodge mines and catch cards in 15s.')],
-    ['cipher',pick('密钥回路','Cipher Circuit'),pick('限时接通电路。失败或中断扣 $100，不足则扣光并全队 −10 HP。','Link the circuit in time. Fail or quit: lose $100, or all cash and 10 HP each if short.')]
+    ['cipher',pick('密钥回路','Cipher Circuit'),pick('限时接通电路。失败或中断扣 $100，不足则扣光并全队 −10 HP。','Link the circuit in time. Fail or quit: lose $100, or all cash and 10 HP each if short.')],
+    ['salvo',pick('星港突围','Starport Run'),pick('俯视飞行，穿过三波弹幕。剩余护盾越多，星级越高。','Fly through three waves. Keep shields for more stars.')]
    ];
    const receipt=d.receipt;
    const note=receipt?pick('解密失败 · −$','Cipher failed · −$')+receipt.penalty+(receipt.hp?' · −10 HP':''):this.msg;
-   return '<section class="mk-games">'+[2,0,1].map(j=>{
+   return '<section class="mk-games">'+[3,2,0,1].map(j=>{
      const [id,name,tip]=games[j],spent=d.used[j]===this.g.level;
-     return '<article class="mk-t'+[2,1,3][j]+'">'+art(id)+'<h3>'+name+'</h3><p>'+tip+'</p>'+
+     return '<article class="mk-t'+[2,1,3,4][j]+'">'+art(id)+'<h3>'+name+'</h3><p>'+tip+'</p>'+
        btn('play'+j,spent?pick('下关再来','Next stage'):pick('开始游戏','Play'),'mk-pay',spent)+'</article>';
    }).join('')+'<p>'+(note?'<b role="status">'+note+'</b>　':'')+
    pick('每台每关一次。每星 +$80，三星再得 1 金币。至少一星可为','One try each per stage. $80 per star, +1 gold at three stars. Win a card for ')+
@@ -163,8 +164,8 @@ class Market {
      const ticket=d.start(this.i,n);
      if(!ticket)return;
      this.el.replaceChildren();this.el.scrollTop=0;
-     const Cart=n===2?MugenCipher:MugenArcade;
-     this.arcade=new Cart(this.el,{...ticket,level:this.g.level,reduce:this.cab.io.reduce,
+     const Cart=n===3?MugenBarrage:n===2?MugenCipher:MugenArcade;
+     this.arcade=new Cart(this.el,{...ticket,level:this.g.level,faction:this.cab.faction,theme:this.g.room.theme,reduce:this.cab.io.reduce,
        // Commit when the result appears. Reloading on a win must not turn
        // that win into a failed attempt before the claim button unlocks.
        onResult:stars=>d.finish(stars),onFinish:stars=>{
@@ -196,7 +197,10 @@ class Market {
      ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
      if(id==='stall')MugenInk.stall(ctx,t,this.station);
      else if(id.startsWith('core-'))MugenPack.element(ctx,id.slice(5),t);
-     else MugenInk.card(ctx,id,t);
+     else if(id==='salvo'){
+       ctx.save();ctx.translate(56,26);ctx.scale(1.85,1.85);
+       MugenSquadron.pilot(ctx,this.cab.faction,t,0);ctx.restore();
+     }else MugenInk.card(ctx,id,t);
    }
  }
  tick(t,ms){

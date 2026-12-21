@@ -53,15 +53,20 @@ const elements={
  void:['#ca90ff','虚空','Void','每 3 招吸取 4 点生命并拉近目标。','Every third hit pulls the target and drains 4 HP.']
 };
 const current=h=>h.primary?h.model:h.knife?'knife':'side';
+const usesAmmo=(h,id=current(h))=>id==='side'?h.system==='gun':!!models[id];
 function wield(h,id){
- if(!['knife','side'].includes(id)&&(!models[id]||!h.ammo))return false;
+ if(!['knife','side'].includes(id)&&!models[id])return false;
+ if(!h.ammo&&usesAmmo(h,id))return false;
  h.primary=!!models[id];h.knife=id==='knife';
  if(h.primary)h.model=id;
  h.swapPending=false;
  return true;
 }
 function next(h,cpu=false){
- if(cpu)return wield(h,h.primary||!h.ammo?'side':h.model);
+ if(cpu){
+   if(!h.ammo)return wield(h,usesAmmo(h,'side')?'knife':'side');
+   return wield(h,h.primary?'side':h.model);
+ }
  const order=h.slots||[h.model,'side','knife'],pos=order.indexOf(current(h));
  for(let n=1;n<order.length;n++){
    const id=order[(Math.max(pos,0)+n)%order.length];
@@ -69,7 +74,7 @@ function next(h,cpu=false){
  }
  return false;
 }
-window.MugenGear={current,next,classes,elements};
+window.MugenGear={current,usesAmmo,next,classes,elements};
 for(const [id,[color,zh,en,desc,english]] of Object.entries(elements)){
  const k='core-'+id;
  cards[k]={id:k,core:id,type:'element',cost:2,tier:3,max:1,zh:zh+'核心',en:en+' core',effect:()=>[desc,english]};
@@ -106,7 +111,7 @@ class Depot {
    this.receipt=data.receipt||null;
    this.seed=data.seed||Math.floor(Math.random()*0x7ffffffe)+1;
    this.visit=data.visit||0;
-   this.used=data.used||[0,0];
+   this.used=data.used||[0,0,0,0];
    this.gift=data.gift||null;
    this.paid=new Set(data.paid||[]);
    this.stock=data.stock||[];this.ticket=data.ticket||null;
@@ -125,7 +130,7 @@ class Depot {
    h.maxAmmo=(h.system==='gun'?40:30)+8*(h.book.expand||0);
    h.ammo=clamp(h.ammo??18,0,h.maxAmmo);
    h.primary=!!(h.ammo&&h.primary!==false);
-   h.knife=!h.primary&&!!h.knife;
+   h.knife=!h.primary&&(!!h.knife||!h.ammo&&usesAmmo(h,'side'));
    h.cdMax=Math.round(MugenSquad.stats(h.id).cool*(h.system==='orbit'?.85:1)*(1-.12*(h.book.focus||0)));
    h.cd=Math.min(h.cd,h.cdMax);
    return h;
@@ -229,7 +234,9 @@ class Depot {
        name:pick('战术短刀','Combat knife'),description:pick('贴身快斩，无需弹药。','Fast close cuts. No ammo required.')};
    }
    if(id==='side')return {...this.stats(i,false),name:hero?.weapon||h.id,
-     description:pick('英雄专属，保留原有招式。','Your hero’s signature attacks.')};
+     description:usesAmmo(h,id)?
+       pick('与主枪共用弹药，弹尽自动切刀。','Shares main ammo. Switches to knife when empty.'):
+       pick('英雄专属，保留原有招式。','Your hero’s signature attacks.')};
    return {...this.stats(i,true,id),name:pick(...models[id]),
      description:cards[id]?pick(...cards[id].effect(1)):pick('可靠的制式手枪。','Reliable service pistol.')};
  }
@@ -264,7 +271,7 @@ class Depot {
  equip(i,k){return !this.gift&&!this.ticket&&!!models[k]&&this.draw(i,k)}
 
  start(i,kind){
-   if(this.ticket||this.gift||!this.kits[i]||![0,1,2].includes(kind)||this.used[kind]===this.g.level)return null;
+   if(this.ticket||this.gift||!this.kits[i]||![0,1,2,3].includes(kind)||this.used[kind]===this.g.level)return null;
    this.receipt=null;this.used[kind]=this.g.level;
    this.ticket={kind,i,seed:(this.seed+this.g.level*13217+kind*97531)>>>0};
    this.g.bankKit();return this.ticket;

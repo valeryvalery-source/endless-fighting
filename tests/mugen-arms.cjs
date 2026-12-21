@@ -6,6 +6,8 @@ require('../combat.js');
 for(const name of ['route','bestiary','predators','squad','supply','run'])require('../mugen/'+name+'.js');
 const {make,tick,arms,signature}=MugenSquad;
 const models=['tb7','nova','rail','command','court'];
+const skillCost={leo:8,nikolaos:3,sample:3};
+const superCost={leo:7,nikolaos:3,pan:6,fei:9};
 function game(id='pan'){
   const {faction}=endlessCast.find(c=>c.id===id);
   const peers=endlessCast.filter(c=>c.id!==id&&c.faction===faction);
@@ -40,16 +42,19 @@ for(const {id} of endlessCast){
       assert.equal(h.action,null);
     }
   }
-  // L and U on the primary use the full hero animation without spending ammunition.
-  const ammo=h.ammo;
+  // L and U on the primary use the full hero animation. Only firearm
+  // volleys consume rounds, including when initiated with a knife in hand.
+  h.ammo=18;
   h.cdMax=123;h.energy=100;
   tick(g,h,{l:true});
   assert.equal(h.action.key,'L');assert.equal(h.cd,123);
   advance(g,h,{},140);
+  assert.equal(h.ammo,18-(skillCost[id]||0),id+' L');
   tick(g,h,{u:true});
   assert.equal(h.action.key,'U');assert.equal(h.energy,0);
   advance(g,h,{},140);
-  assert(h.primary&&h.ammo===ammo);
+  assert(h.primary);
+  assert.equal(h.ammo,18-(skillCost[id]||0)-(superCost[id]||0),id+' U');
 
   // Compare signature figures against the real, unmodified opening volley.
   const hero=make(id),spec=signature(hero);
@@ -65,7 +70,7 @@ for(const {id} of endlessCast){
   advance(g,hero,{},100);
   assert.equal(total,spec.heavy,id+' heavy');
   assert.equal(hits,spec.heavyHits,id+' heavy hits');
-  assert.equal(hero.ammo,18);
+  assert.equal(hero.ammo,hero.system==='gun'?(id==='sample'?15:17):18,id+' signature');
 }
 
 // Every muzzle should still touch a target already inside it, including an
@@ -197,7 +202,8 @@ for(const {id} of endlessCast){
   advance(g,h,{},140);
   tick(g,h,{u:true});assert.equal(h.action.key,'U');
   advance(g,h,{},140);
-  assert(h.knife&&h.ammo===18);
+  assert(h.knife);
+  assert.equal(h.ammo,18-(skillCost[id]||0)-(superCost[id]||0),id+' knife skills');
   tick(g,h,{weapon:true});assert.equal(MugenGear.current(h),'side');
   tick(g,h);tick(g,h,{weapon:true});assert(h.primary);
   h.ammo=1;

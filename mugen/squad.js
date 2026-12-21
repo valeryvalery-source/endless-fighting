@@ -81,7 +81,7 @@
       lightHits,heavyHits,range:stats(id).range,interval:Math.min(clip(id,'J',1).length,jabCap(id)),pellets:1};
   }
   function swap(g,h) {
-    const empty=h.primary&&!h.ammo;
+    const empty=!h.ammo&&MugenGear.usesAmmo(h);
     h.swapPending=false;
     if(!MugenGear.next(h,h!==g.player))return;
     h.chain=h.chainLeft=0;
@@ -91,7 +91,18 @@
       h.knife?(en?'KNIFE':'战术短刀'):(en?'SIGNATURE':'专属武器');
     g.label(h.x,h.y-72,(empty?(en?'EMPTY · ':'弹尽 · '):'')+text,
       h.primary?guns[h.model].color:h.knife?edgeColor(h):stats(h.id).color);
-    g.sfx(h.primary?'drawGun':'drawBlade');
+    g.sfx(MugenGear.usesAmmo(h)?'drawGun':'drawBlade');
+  }
+
+  // Only a purely ballistic skill is locked out. A mixed ultimate can
+  // still heal or deliver its non-ballistic finisher on an empty reserve.
+  const requiresAmmo=(h,key)=>key==='L'?h.system==='gun':key==='U'&&h.id==='fei';
+  const ammoCost=(h,charged)=>Math.min(h.ammo,charged?2:1);
+  function spend(g,h){
+    if(!h.ammo)return false;
+    h.ammo-=ammoCost(h,h.action.key==='K');
+    if(!h.ammo&&MugenGear.usesAmmo(h))swap(g,h);
+    return true;
   }
 
   // Slight vertical aim assistance lets a ground shot meet a hovering foe. Do
@@ -107,6 +118,12 @@
     return best;
   }
   function fire(g,h,damage,speed,r,kind,options={},spread=0,dir=h.face) {
+    // Pellets fired together (Fei) share a shell. Timed volleys (Leo)
+    // charge each muzzle flash, so they can run out partway through.
+    if(kind==='bullet'&&h.action.lastFire!==h.action.time){
+      if(!spend(g,h))return false;
+      h.action.lastFire=h.action.time;
+    }
     const {range,color}=stats(h.id),life=options.life||Math.ceil(range/speed);
     const m=target(g,h,dir,speed*life+36);
     // The first collision check follows a full tick of travel. Start the
@@ -119,6 +136,7 @@
       vy=clamp(dy/dt,-speed*.72,speed*.72)-(options.gravity||0)*dt/2;
     }
     g.shoot(h,x,y,dir*speed,vy+spread,damage,{life,color,kind,r,super:h.route==='U',stun:6,push:1,...options});
+    return true;
   }
 
   function trajectory(g,h,model) {
@@ -132,8 +150,12 @@
     const vy=m?clamp((m.y-(m.boss?39:25)-y)/Math.max(1,(dx-offset)/speed),-speed*.72,speed*.72):0;
     return {x,y,vy,pitch:Math.atan2(vy,speed),life:Math.ceil((range-offset)/speed)+1};
   }
-  const ammoCost=(h,charged)=>Math.min(h.ammo,charged?2:1);
   function shootArm(g,h,a,aim) {
+    // A two-stage Command burst is a single trigger pull. Pay on the
+    // first flash, even if it is the last round and an auto-swap follows.
+    if(a.time===a.start){
+      if(!spend(g,h))return;
+    }else if(a.lastFire==null)return;
     const {arm}=a,{speed,color,cue,pellets,burstGap,muzzle,light,heavy}=guns[arm];
     const {x,y,vy,life}=aim;
     const charged=a.key==='K',q=charged?h.charge:0;
@@ -151,12 +173,6 @@
       });
     }
     g.burst(h.x+h.face*muzzle,h.y-34+muzzle*vy/speed,color,charged?8:4);
-    // A burst shares a single ammo cost, paid on its first muzzle flash.
-    // Even the last remaining round can power a full charged burst.
-    if(a.time===a.start){
-      h.ammo-=ammoCost(h,charged);
-      if(!h.ammo)swap(g,h);
-    }
   }
 
   function sweep(g,h,reach,damage,opt={},shape='cut') {
@@ -240,10 +256,10 @@
       g.label(h.x,h.y-70,'BLINK',color);
     }
     if(id==='leo'&&t>=0&&t<=14&&!(t%2)){
-      fire(g,h,6,14,4,'bullet',{life:25,pierce:t===14});if(!(t%4))g.sfx('rifle');
+      if(fire(g,h,6,14,4,'bullet',{life:25,pierce:t===14})&&!(t%4))g.sfx('rifle');
     }
     if((id==='sample'||id==='nikolaos')&&t>=0&&t<=10&&!(t%5)){
-      fire(g,h,15,12,7,'bullet',{life:27,pierce:true},(t-5)*.11);g.sfx('fire');
+      if(fire(g,h,15,12,7,'bullet',{life:27,pierce:true},(t-5)*.11))g.sfx('fire');
     }
     if(id==='fei'&&t===12){sweep(g,h,91,29,{stun:21},'spin');g.sfx('hookSpin')}
     if(id==='yang'&&t===8){sweep(g,h,84,27,{stun:22,push:6});g.sfx('snip')}
@@ -313,8 +329,8 @@
           g.sfx('heal');
         }
         if(medic?line(22,34,6):doc?line(12,30,6):pan?line(10,30,4):line(12,36,4)){
-          salvo(medic?13:doc?12:8,doc?'orb':'bullet',6,{stun:10});
-          if(n%8<4)g.sfx(doc?'needle':'rifle');
+          if(salvo(medic?13:doc?12:8,doc?'orb':'bullet',6,{stun:10})&&n%8<4)
+            g.sfx(doc?'needle':'rifle');
         }
         if(n===(medic?49:doc||pan?44:48)){
           salvo(medic?45:55,pan?'arrow':'orb',27,{push:6,stun:28});
@@ -367,7 +383,7 @@
         if(n===43){salvo(60,'orb',33,{push:9});g.sfx('steelCrack')}
         break;
       case 'fei':
-        if(line(8,56,6)){
+        if(line(8,56,6)&&h.ammo){
           const dir=(n-8)%12?h.face*-1:h.face;
           for(const lane of [-2.1,0,2.1])
             fire(g,h,8,12,8,'bullet',{life:20,pierce:true},lane,dir);
@@ -471,6 +487,10 @@
     if(h.bufferLife&&!--h.bufferLife)h.buffer='';
     if(!h.stun&&!h.guard)for(const key of ['u','l','k','j']){
       if(keys[key]&&!h.previous[key]&&(key!=='u'||h.energy>=100)&&(key!=='l'||h.cd<=9)){
+        if(!h.ammo&&requiresAmmo(h,key.toUpperCase())){
+          if(h===g.player)g.label(h.x,h.y-72,window.I18n?.en?'NO AMMO':'弹药耗尽','#ff786a');
+          continue;
+        }
         h.buffer=key;h.bufferLife=10;break;
       }
     }
@@ -484,9 +504,10 @@
     }
     if(h.action&&h.action.elapsed>=h.action.length)reset(h);
     if(!h.action&&!h.charging){
-      if(h.swapPending||(h.primary&&!h.ammo))swap(g,h);
-      const key=(h.buffer==='u'||keys.u)&&h.energy>=100?'U':
-        (h.buffer==='l'||keys.l)&&!h.cd?'L':h.buffer==='k'||keys.k?'K':keys.j||h.buffer==='j'?'J':'';
+      if(h.swapPending||!h.ammo&&MugenGear.usesAmmo(h))swap(g,h);
+      const key=(h.buffer==='u'||keys.u)&&h.energy>=100&&(h.ammo||!requiresAmmo(h,'U'))?'U':
+        (h.buffer==='l'||keys.l)&&!h.cd&&(h.ammo||!requiresAmmo(h,'L'))?'L':
+        h.buffer==='k'||keys.k?'K':keys.j||h.buffer==='j'?'J':'';
       h.buffer='';
       if(key==='K'&&!h.primary&&!h.knife&&h.twinStaff)begin(g,h,'J');
       else if(key==='K'){
@@ -572,7 +593,7 @@
       ctx.fillStyle='#090c2c';ctx.fillRect(-22,2,44,7);
       ctx.fillStyle=q===1?'#ffdd5b':col;ctx.fillRect(-20,4,w,3);
       // Cartridge icons quote the actual cost, including the last round.
-      if(arm)for(let j=0;j<ammoCost(h,true);j++){
+      if(arm||!blade&&h.id==='sample')for(let j=0;j<ammoCost(h,true);j++){
         const x=24+6*j;
         rect(ctx,ink,x,1,6,9);
         rect(ctx,gold,x+1,4,4,5);
@@ -584,8 +605,8 @@
       }
     }
     if(h.hp>0&&h.action?.key==='U')setPiece(ctx,h,t);
-    // The native signature guns have no magazine limit in this mode.
-    const actor=arm?{...h,fieldGun:arm}:blade?{...h,fieldKnife:col}:h.mag?{...h,ammo:h.mag}:h;
+    // Signature weapon lights use the same personal supply as the HUD.
+    const actor=arm?{...h,fieldGun:arm}:blade?{...h,fieldKnife:col}:h.mag?{...h,mag:h.maxAmmo}:h;
     drawFighter(ctx,h.id,h.hp<=0?'ko':h.pose,t,h.hp<=0?1:h.progress,actor);
     const trace=h.trail;
     if(trace&&h.hp>0){
@@ -785,5 +806,5 @@
     if(h.buffer==='k')h.buffer='';
     if(h.charging)reset(h);
   }
-  window.MugenSquad={make,tick,draw,stats,drawShot,arms,signature,knife,cancelCharge};
+  window.MugenSquad={make,tick,draw,stats,drawShot,arms,signature,knife,cancelCharge,requiresAmmo};
 })();

@@ -319,7 +319,7 @@ class Run {
      // A companion conserves ammunition in close quarters and draws
      // their pistol again at range. Weapon choice remains manual for 1P.
      const far=d>140&&h.ammo>0,melee=d<54&&MugenSquad.stats(h.id).range<110;
-     if(!h.busy&&!h.charging&&!h.swapPending&&((far&&!h.primary)||(melee&&h.primary)||(h.knife&&d>66)))k.weapon=true;
+     if(!h.busy&&!h.charging&&!h.swapPending&&((far&&!h.primary)||(melee&&h.primary)||(h.knife&&d>66&&(h.ammo||h.system!=='gun'))))k.weapon=true;
      k.u=h.energy>=100&&d<152&&(m.boss||m.elite||this.mobs.length>=3);
      k.l=d<(MugenSquad.stats(h.id).range>110?208:105)&&line&&h.cd<=0;
      k.j=d<s.range+9&&line;
@@ -538,13 +538,25 @@ class Run {
    this.risk=0;
    this.enter(party);
    // An early stop, a mid-stage fork and a final opportunity before the boss.
-   this.stop=boss||[1,3,5].includes(this.index)?'fork':'';
+   this.stop=boss||[1,3,5].includes(this.index)?'fork':this.index===2?'barrage':'';
    if(boss)this.reward();
    this.checkpoint();
  }
+ // Settle the crossing on the result frame. A reload then starts at the
+ // next airlock without granting a second attempt or duplicating supplies.
+ land(stars,graze){
+   if(this.stop!=='barrage')return false;
+   this.stop='';
+   if(stars){
+     for(const h of this.heroes)h.ammo=Math.min(h.maxAmmo,h.ammo+stars*2);
+     this.score+=stars*100+graze*5;
+   }
+   this.checkpoint();
+   return true;
+ }
  roads(){
    if(this.stop!=='fork')return [];
-   const gamesLeft=[0,1,2].some(k=>this.depot.used[k]!==this.level);
+   const gamesLeft=[0,1,2,3].some(k=>this.depot.used[k]!==this.level);
    if(this.index===1)return ['sam',gamesLeft?'arcade':'safe','risk'];
    if(this.index===3)return ['mystery','safe',gamesLeft?'arcade':'sam'];
    if(this.index===5)return ['sam','risk',this.depot.coins?'mystery':'safe'];

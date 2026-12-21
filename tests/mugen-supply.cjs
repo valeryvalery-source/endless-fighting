@@ -140,6 +140,7 @@ function buy(d,k,i=0,shop='sam'){
  assert.equal(replay.stop,'arcade');
  assert(replay.leaveStop());
  for(let i=0;i<MugenRoute.make(1,0).count;i++){
+  if(replay.stop==='barrage')assert(replay.land(0,0));
   if(replay.stop==='fork'){
    assert(replay.routeTo(replay.roads()[0]));
    assert(replay.leaveStop());

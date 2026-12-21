@@ -139,11 +139,10 @@ function weapon(c,p,active,touch){
  text(c,p.primary?pick('枪','GUN'):p.knife?pick('刀','CUT'):pick('副','ALT'),69,333,11,accent,'left',28);
  text(c,name,I18n.en?101:87,333,12,white,'left',I18n.en?103:117);
  const col=p.ammo===0?red:p.ammo<=p.maxAmmo*.25?gold:cyan;
- // When the sidearm is in hand, label the remaining rounds as primary ammo.
- if(p.primary){
+ if(MugenGear.usesAmmo(p)){
    bar(c,69,347,80,6,p.ammo/p.maxAmmo,col);
    for(let i=1;i<10;i++)rect(c,ink,68+i*8,347,1,6);
- }else text(c,pick('主武器弹药','Main ammo'),69,349,11,lilac,'left',79);
+ }else text(c,pick('枪械弹药','Gun ammo'),69,349,11,lilac,'left',79);
  text(c,p.ammo+'/'+p.maxAmmo,204,349,13,col,'right',51);
  rect(c,'#494577',211,327,1,27);
  if(p.sprinting){
@@ -223,6 +222,12 @@ function panel(c,g,touch,compact){
    ['U',active.ult,p.energy/100,gold,floor(p.energy)+'%']
  ].entries()){
    const x=282+111*i;
+   if(!p.ammo&&MugenSquad.requiresAmmo(p,key)){
+     text(c,key,x,334,14,red,'left');
+     text(c,name,x+15,334,11,lilac,'left',85);
+     text(c,pick('弹药耗尽','NO AMMO'),x,349,10,red,'left',97);
+     continue;
+   }
    text(c,key,x,334,14,v>=1?col:lilac,'left');
    text(c,name,x+15,334,11,v>=1?white:lilac,'left',85);
    bar(c,x,347,stamp?72:97,4,v,col);
@@ -341,6 +346,10 @@ function drawField(c,g,touch,reduce,compact=false){
    if(!h.hp){
      c.save();c.translate(x,y);MugenDevices.draw(c,{kind:'altar',pulse:h.rescue/75},t);c.restore();
    }else if(a){
+     if(h.ground&&y<308){
+       rect(c,'#090e29d9',x-12,y+5,24,13);
+       text(c,touch?'▼':'C ▼',x,y+11,10,cyan,'center',23);
+     }
      pointer(c,x,y-80,cyan);text(c,'1P',x,y-87,10,cyan);
    }
  }
