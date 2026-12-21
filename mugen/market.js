@@ -6,9 +6,9 @@ const {pick}=I18n,{models}=MugenDepot;
 const cast=h=>I18n.cast.find(c=>c.id===h.id);
 const label={
  main:['主武器','Primary'],side:['副武器','Signature'],skill:['技能 L','Skill L'],
- ult:['必杀 U','Super U'],tech:['战术','Tactic'],item:['补给','Supply']
+ ult:['必杀 U','Super U'],element:['元素','Element'],tech:['战术','Tactic'],item:['补给','Supply']
 };
-const tabs=[['随机商店','Shop'],['装备与技能','Loadout'],['游戏厅','Arcade']];
+const price=c=>c.currency==='coins'?money(c.price):'$'+c.price;
 const money=n=>'<i class="mk-coin"></i>'+n;
 const art=id=>'<canvas width="112" height="56" data-ink="'+id+'"></canvas>';
 const btn=(id,text,cls='',disabled=false)=>'<button type="button" data-shop="'+id+'" class="'+cls+'"'+(disabled?' disabled':'')+'>'+text+'</button>';
@@ -19,12 +19,12 @@ class Market {
  constructor(cab){
    this.cab=cab;this.g=cab.run;this.d=this.g.depot;
    this.i=this.d.gift?.i??this.g.slot;
-   this.tab=0;this.sel=0;this.msg='';
-   this.d.open();
+   this.sel=0;this.msg='';this.station=this.g.stop;
+   this.title=this.station==='sam'?pick('山姆叔叔商城','Uncle Sam Mall'):this.station==='mystery'?pick('神秘商人','Mystery Trader'):pick('解密游戏厅','Puzzle Arcade');
    const el=this.el=document.createElement('div');
-   el.className='mk-shell'+(cab.io.reduce?' still':'');
+   el.className='mk-shell mk-'+this.station+(cab.io.reduce?' still':'');
    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-   el.setAttribute('aria-label',pick('星港补给站','Starport Supply'));
+   el.setAttribute('aria-label',this.title);
    for(const node of cab.root.children)node.inert=true;
    cab.root.append(el);
    el.addEventListener('click',e=>{
@@ -60,7 +60,7 @@ class Market {
  offer({id,sold},j){
    const c=this.d.info(this.i,id),gift=this.d.gift;
    if(sold)c.level=c.current;
-   const cost=sold?pick('已购','Sold'):gift?pick('任选','Free'):money(c.price);
+   const cost=sold?pick('已购','Sold'):gift?pick('任选','Free'):price(c);
    return btn('pick'+j,
     '<em>'+pick(...label[c.type])+'</em>'+art(id)+'<b>'+c.name+'</b>'+
     '<span><small>'+(c.max===3?rank(c):c.max?'◆':'')+'</small><strong>'+cost+'</strong></span>',
@@ -72,16 +72,16 @@ class Market {
    const gun=!!models[id],main=c.type==='main',side=c.type==='side',gift=this.d.gift;
    const context=main?modelName(this.h.model):side?a.weapon:c.type==='skill'?'L · '+a.skill:c.type==='ult'?'U · '+a.ult:a.name;
    const title=gun&&!sold?modelName(this.h.model)+' → '+c.name:context;
-   const reason=sold?pick('本次已购','Sold'):c.capped?pick('已满','Full'):this.d.coins<c.price?pick('金币不足','Not enough coins'):'';
+   const reason=sold?pick('本次已购','Sold'):c.capped?pick('已满','Full'):this.d[c.currency]<c.price?(c.currency==='coins'?pick('金币不足','Need gold'):pick('现金不足','Need cash')):'';
    const upgrade=!sold&&!c.capped&&['blade','gun'].includes(id);
    const text=gift?pick('领取','Claim'):reason||(c.max===3?(c.current?pick('升级','Upgrade'):pick('学习','Learn')):pick('购买','Buy'));
    return '<section class="mk-detail mk-t'+c.tier+'">'+
     '<div class="mk-kicker">'+title+'</div><h3>'+c.name+' '+(c.max===3?meter(c.level,3):'')+'</h3>'+
-    '<p>'+(gift&&c.capped?pick('已满，换取 20 金币。','Full. Redeem for 20 coins.'):c.description)+
+    '<p>'+(gift&&c.capped?pick('已满，换取 $50。','Full. Redeem for $50.'):c.description)+
     (gun&&!sold?pick(' 装备并补 12 发。',' Equip and load 12 rounds.'):'')+'</p>'+
     (main||side?this.statline(main,gun?id:null,upgrade):!sold&&c.current&&c.now?'<small>'+pick('当前 · ','Now · ')+c.now+'</small>':'')+
     '<div class="mk-feedback" aria-live="polite">'+this.msg+'</div>'+
-    btn('buy',text+(!gift&&!sold&&!c.capped?money(c.price):''),'mk-pay',!!(!gift&&reason))+'</section>';
+    btn('buy',text+(!gift&&!sold&&!c.capped?price(c):''),'mk-pay',!!(!gift&&reason))+'</section>';
  }
  shelf(){
    const gift=this.d.gift,list=this.list;
@@ -90,63 +90,54 @@ class Market {
    '<div class="mk-grid">'+list.slice(0,gift?3:-2).map((o,j)=>this.offer(o,j)).join('')+'</div>'+
    (gift?'':'<div class="mk-refill">'+list.slice(-2).map(({id},j)=>{
       const k=list.length-2+j,c=this.d.info(this.i,id);
-      return btn('pick'+k,art(id)+'<b>'+(j?'HP +36':pick('弹药 +15','Ammo +15'))+'</b>'+money(c.price),this.sel===k?'marked':'');
+      return btn('pick'+k,art(id)+'<b>'+(j?'HP +36':pick('弹药 +15','Ammo +15'))+'</b>'+price(c),this.sel===k?'marked':'');
    }).join('')+'</div>')+'</div>'+this.detail()+'</div>';
  }
- loadout(){
-   const h=this.h,a=cast(h),d=this.d,i=this.i;
-   const weapons=[h.model,h.id].map((k,j)=>
-     '<article><div class="mk-weapon">'+art(k)+'<div><span>'+pick(...(j?label.side:label.main))+
-     (j===Number(!h.primary)?pick(' · 手持',' · In hand'):'')+'</span><h3>'+(j?a.weapon:modelName(k))+'</h3></div></div>'+
-     this.statline(!j)+'</article>').join('');
-   const skills=[['L',a.skill,'skill',(h.cdMax/60).toFixed(1)+'s'],['U',a.ult,'ult',Math.floor(h.energy)+'%']].map(([key,name,k,v])=>
-     '<div><em>'+key+'</em>'+name+' '+meter(h.book[k]||0,3)+'<b>'+v+'</b></div>').join('');
-   const learned=Object.keys(h.book).filter(k=>h.book[k]&&!models[k]).map(k=>d.info(i,k));
-   return '<div class="mk-load"><section><div class="mk-arms">'+weapons+'</div>'+
-     '<div class="mk-rack">'+Object.keys(models).filter(k=>k==='tb7'||h.book[k]).map(k=>btn('arm-'+k,modelName(k),h.model===k?'marked':'')).join('')+'</div>'+
-     '<div class="mk-skills">'+skills+'</div><small>'+pick('F 切换主副武器。主枪轻击耗 1 发，重击耗 2 发，最后 1 发也能蓄力。伤害显示单发 × 弹数。','F to swap. J costs 1, K costs 2 or the last round. Damage per shot × count.')+'</small></section>'+
-     '<section class="mk-learn"><h3>'+pick('已学卡牌','Learned')+' · '+learned.length+'</h3>'+
-     (learned.length?learned.map(c=>'<div>'+art(c.id)+'<div>'+c.name+' <b>Lv.'+c.current+'</b><p>'+c.now+'</p></div></div>').join(''):
-     '<p>'+pick('去商店学习技能，或在游戏厅赢取免费卡牌。同一卡牌可升到 3 级。','Buy skills or win cards in the arcade. Learn a card up to three times.')+'</p>')+
-     '</section></div>';
- }
  games(){
-   return '<section class="mk-games">'+[
-    ['luck',pick('星纹翻牌','Star Pairs'),pick('六次机会，找出三对相同的星纹。','Match three pairs in six turns.')],
-    ['arcade',pick('星轨捕手','Star Catcher'),pick('驾驶飞船躲开地雷，15 秒内接住星星。','Dodge mines and collect stars for 15 seconds.')]
-   ].map(([id,name,tip],j)=>{
-     const spent=this.d.used[j]===this.g.level;
-     return '<article class="mk-t'+(j+2)+'">'+art(id)+'<h3>'+name+'</h3><p>'+tip+'</p>'+
+   const d=this.d;
+   const games=[
+    ['luck',pick('星纹翻牌','Star Pairs'),pick('记住星纹，六次机会配成三对。','Match three pairs in six turns.')],
+    ['arcade',pick('星轨捕手','Star Catcher'),pick('飞船躲地雷，15 秒内收集金卡。','Dodge mines and catch cards in 15s.')],
+    ['cipher',pick('密钥回路','Cipher Circuit'),pick('限时接通电路。失败或中断扣 $100，不足则扣光并全队 −10 HP。','Link the circuit in time. Fail or quit: lose $100, or all cash and 10 HP each if short.')]
+   ];
+   const receipt=d.receipt;
+   const note=receipt?pick('解密失败 · −$','Cipher failed · −$')+receipt.penalty+(receipt.hp?' · −10 HP':''):this.msg;
+   return '<section class="mk-games">'+[2,0,1].map(j=>{
+     const [id,name,tip]=games[j],spent=d.used[j]===this.g.level;
+     return '<article class="mk-t'+[2,1,3][j]+'">'+art(id)+'<h3>'+name+'</h3><p>'+tip+'</p>'+
        btn('play'+j,spent?pick('下关再来','Next stage'):pick('开始游戏','Play'),'mk-pay',spent)+'</article>';
-   }).join('')+'<p>'+pick('每关各玩一次。每颗星奖励 20 金币，至少一星可为','Once per game per stage. Earn 20 coins per star and win a card for ')+
-   '<b> '+cast(this.h).name+' </b>'+pick('选择一张卡牌。','with one star or more.')+'</p></section>';
+   }).join('')+'<p>'+(note?'<b role="status">'+note+'</b>　':'')+
+   pick('每台每关一次。每星 +$80，三星再得 1 金币。至少一星可为','One try each per stage. $80 per star, +1 gold at three stars. Win a card for ')+
+   '<b> '+cast(this.h).name+' </b>'+pick('选一张卡。','with one star or more.')+'</p></section>';
  }
  render(fresh=false,focus=''){
-   const {d,el}=this,gift=d.gift;
-   const title=gift?pick('奖励卡包','Prize pack'):pick('星港补给站','Starport Supply');
-   const sign=gift?'★'.repeat(gift.stars)+'　+'+gift.credit:pick('第 '+this.g.level+' 关','STAGE '+this.g.level);
+   const {d,el}=this,gift=d.gift,hall=this.station==='arcade';
+   const title=gift?pick('奖励卡包','Prize pack'):this.title;
+   const sign=gift?'★'.repeat(gift.stars)+'　+$'+gift.credit+(gift.stars===3?' +1 ◆':''):pick('第 '+this.g.level+' 关','STAGE '+this.g.level);
    el.innerHTML='<div class="mk-board'+(fresh?' dealt':'')+'">'+
     '<div class="mk-head"><canvas width="500" height="112" data-ink="stall"></canvas>'+
-    '<div><small>MUGEN　/　'+sign+'</small><h2>'+title+'</h2><b>'+money(d.coins)+'</b></div>'+
-     (gift?'':btn('leave','<span>'+pick('返回战场','Return')+'</span> ×','mk-leave'))+'</div>'+
-    (gift?'':'<div class="mk-line"><nav>'+tabs.map((t,n)=>btn('tab'+n,pick(...t),n===this.tab?'here':'')).join('')+'</nav>'+
+    '<div><small>MUGEN　/　'+sign+'</small><h2>'+title+'</h2><b><span>$'+d.cash+'</span>'+money(d.coins)+'</b></div>'+
+     (gift?'':btn('leave','<span>'+pick('出发','Deploy')+'</span> →','mk-leave'))+'</div>'+
+    (gift?'':'<div class="mk-line"><nav>'+btn('bag',pick('装备背包','Backpack'))+
+     (hall?'':btn('roll',pick('换一批','Refresh')+' ↻'))+'</nav>'+
      '<div class="mk-heroes">'+this.g.heroes.map((h,n)=>btn('hero'+n,this.cab.io.portrait(cast(h).i)+
      '<span>'+cast(h).name+'</span>',n===this.i?'here':'')).join('')+'</div></div>')+
     '<div class="mk-body">'+(gift?'':('<div class="mk-brief"><b>'+cast(this.h).name+'</b><span>HP '+Math.ceil(this.h.hp)+'/'+this.h.maxHp+'</span><span>'+modelName(this.h.model)+' '+this.h.ammo+'/'+this.h.maxAmmo+'</span>'+
-      (this.tab===0?btn('roll',pick('换一批','Refresh')+' ↻'):'')+'</div>'))+
-    (gift||!this.tab?this.shelf():this.tab===1?this.loadout():this.games())+'</div></div>';
-   el.querySelector('.mk-leave')?.setAttribute('aria-label',pick('返回战场','Return to combat'));
+      '<em>'+(hall?pick('选领奖人','Pick recipient'):this.station==='sam'?pick('现金交易','Cash shop'):pick('核心收金币','Gold for cores'))+'</em></div>'))+
+    (gift||!hall?this.shelf():this.games())+'</div></div>';
+   el.querySelector('.mk-leave')?.setAttribute('aria-label',pick('出发','Deploy'));
    this.ink=[...el.querySelectorAll('canvas[data-ink]')].map(c=>[c.getContext('2d'),c.dataset.ink]);
    this.last=-1;this.draw(this.frame||0);
    if(fresh)el.scrollTop=0;
    (el.querySelector('[data-shop="'+focus+'"]:enabled')||el.querySelector('.marked,.mk-games button:enabled')||el.querySelector('button'))?.focus({preventScroll:true});
  }
+
  action(key){
    sound.unlock();
    const d=this.d,n=Number(key.slice(-1)),gift=d.gift;
    this.msg='';
    if(key==='leave'&&!gift){
-     sound.play('back');this.destroy();this.cab.market=null;this.cab.resume();return;
+     sound.play('back');this.cab.closeMarket();return;
    }
    if(key.startsWith('pick')){
      this.sel=Number(key.slice(4));this.render(false,key);sound.play('move');
@@ -157,20 +148,27 @@ class Market {
      const ok=gift?d.take(id):this.sel>=d.stock[this.i].length?d.supplies(this.i,id):d.buy(this.i,this.sel);
      if(!ok)return;
      this.msg='✓ '+c.name+(c.max===3?' Lv.'+c.level:'');
-     if(gift){this.tab=0;this.sel=0}
+     if(gift)this.sel=0;
      sound.play('charge');this.render(!!gift,'pick'+this.sel);return;
    }
    if(gift)return;
-   if(key.startsWith('tab'))this.tab=n;
+   if(key==='bag'){
+     this.el.hidden=true;this.cab.merchant=this;
+     const bag=this.cab.panel=new MugenPack(this.cab);
+     bag.i=this.i;bag.render();return;
+   }
    else if(key.startsWith('hero'))this.i=n;
-   else if(key.startsWith('arm-'))d.equip(this.i,key.slice(4));
-   else if(key==='roll')d.open();
+   else if(key==='roll')d.open(this.station);
    else if(key.startsWith('play')){
      const ticket=d.start(this.i,n);
      if(!ticket)return;
-     this.el.replaceChildren();
-     this.arcade=new MugenArcade(this.el,{...ticket,reduce:this.cab.io.reduce,onFinish:stars=>{
-       this.arcade=null;d.finish(stars);this.sel=0;
+     this.el.replaceChildren();this.el.scrollTop=0;
+     const Cart=n===2?MugenCipher:MugenArcade;
+     this.arcade=new Cart(this.el,{...ticket,level:this.g.level,reduce:this.cab.io.reduce,
+       // Commit when the result appears. Reloading on a win must not turn
+       // that win into a failed attempt before the claim button unlocks.
+       onResult:stars=>d.finish(stars),onFinish:stars=>{
+       this.arcade=null;if(d.ticket)d.finish(stars);this.sel=0;
        this.render(true);
      }});
      return;
@@ -196,7 +194,8 @@ class Market {
  draw(t){
    for(const [ctx,id] of this.ink){
      ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
-     if(id==='stall')MugenInk.stall(ctx,t);
+     if(id==='stall')MugenInk.stall(ctx,t,this.station);
+     else if(id.startsWith('core-'))MugenPack.element(ctx,id.slice(5),t);
      else MugenInk.card(ctx,id,t);
    }
  }

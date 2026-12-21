@@ -8,6 +8,11 @@ const foot=308, danger='#ff533f', hot='#ffd357', white='#fff8cf';
 const screen=(g,x)=>x>=g.cam+8 && x<=g.cam+632;
 const head=m=>m.y-(m.boss?42:23);
 const edge=(g,m,x)=>bound(x,m.boss?40:16,g.room.width-(m.boss?40:16));
+// Risk routes raise pressure immediately, including at the late-game heat cap.
+// Most of the extra tempo comes from pursuit and recovery, not shorter tells.
+const pressure=g=>bound(g.heat,0,1)+(g.risk ? .18 : 0);
+const lockTime=m=>max(18,round(m.wind*.42));
+const lobLanes=[0],bossLanes=[-58,0,58];
 
 // Trigger distance, telegraph, recovery. Distances don't increase with rank:
 // a successful sidestep on floor one still works a hundred floors later.
@@ -48,9 +53,15 @@ function choose(g,m) {
 function victim(g,m) {
   let target,score=Infinity;
   for(const h of g.heroes)if(h.hp>0){
-    const cost=abs(h.x-m.x)+abs(h.y-m.y)*.68+(h===g.player?0:26)+(screen(g,h.x)?0:400);
+    // Stay on a moving target through small crossovers. Given two equally
+    // close fighters, prefer the one not blocking or blinking through a hit.
+    const guarded=h.guard&&(m.x-h.x)*h.face>=0;
+    const cover=h.inv>8||h.dash?38:guarded?30:0;
+    const cost=abs(h.x-m.x)+abs(h.y-m.y)*.78+(h===g.player?0:20)+(screen(g,h.x)?0:400)
+      +(m.prey===h?-14:0)+cover;
     if(cost<score){score=cost;target=h}
   }
+  m.prey=target;
   return target;
 }
 function patient(g,m){
@@ -74,12 +85,15 @@ function walk(g,m,h,skill){
   const d=h.x-m.x, range=abs(d), gap=m.y-h.y, off=!screen(g,m.x);
   const melee=closeCombat(skill), leap=skill==='leap',lane=melee || skill==='beam';
   const reach=moves[skill][0]+(m.boss?20:0);
-  const pace=m.speed*(m.boss?1.75:1.52)*(1+.36*g.heat);
+  const heat=pressure(g);
+  // Commit on approach. Slow down in weapon range so a hound cannot just
+  // follow a fighter through a dodge while biting.
+  const pace=m.speed*(m.boss?2.1:1.8)*(1+.43*heat)*(range>reach?1.16:1);
   const want=melee?min(40,reach*.64):leap?69:reach*.59;
   // Never kite offscreen. Ranged enemies backpedal briefly after shooting.
   const climbing=lane && abs(gap)>40;
   let dir=range>(climbing?4:want)?1:0;
-  if(!climbing && !melee && !leap && range<78 && m.wait>16 && m.x>g.cam+72 && m.x<g.cam+568)dir=-.65;
+  if(!climbing && !melee && !leap && range<106 && m.wait>10 && m.x>g.cam+72 && m.x<g.cam+568)dir=-.76;
   if(range>1)m.face=d>0?1:-1;
   m.vx=off?Math.sign(g.player.x-m.x)*max(3.65,pace):dir*m.face*pace;
   if(m.rest>0 && !off)m.vx=0;
@@ -88,12 +102,12 @@ function walk(g,m,h,skill){
     // Air units dip into the height of a standing fighter's strike.
     const hover=skill==='beam' || melee?11:26;
     const dest=bound(h.y-hover+7*sin((m.age+m.type*23)*.071),85,foot-3);
-    m.vy=bound((dest-m.y)*.12,-3.6,3.6);
+    m.vy=bound((dest-m.y)*.15,-4.2,4.2);
     m.y+=m.vy;
   }else{
     if(m.vy===0 && range<190 && m.y===g.ground(m.x,m.y)){
       if(gap>52 && h.vy>=0 && !m.jumpWait) {
-        m.vy=-Math.sqrt(.92*(min(204,gap)+20));m.jumpWait=52;
+        m.vy=-Math.sqrt(.92*(min(204,gap)+20));m.jumpWait=42;
       }else if(gap< -38 && m.y<foot)m.y+=2;
     }
     fall(g,m);
@@ -109,13 +123,21 @@ function prepare(g,m,h,skill){
   if(skill==='heal' && !patient(g,m))skill='gun';
   if(skill==='summon' && (m.brood>=3 || g.mobs.filter(b=>b.hp>0).length>=8))skill='fan';
   m.skill=skill;m.aimFace=m.face;m.cycle++;
-  m.wind=m.tell=round(moves[skill][1]*(1-.16*g.heat)*(m.enraged?.91:1));
+  m.wind=m.tell=max(17,round(moves[skill][1]*(.96-.12*pressure(g))*(m.enraged?.93:1)));
   m.vx=m.vy=0;m.hitMask=0;
   m.fromX=m.x;m.fromY=m.y;
   m.mx=m.x;m.my=head(m);
   m.tx=h.x;m.ty=h.y-30;
   m.radius=(m.boss?22:0)+({bomb:84,nova:99,leap:46,drop:23,bite:31,shield:43}[skill]||0);
   switch(skill){
+    // Lead movement only at the start of a windup. The warning and strike
+    // use the same point; stopping or turning can still bait a miss.
+    case 'gun': case 'fan': case 'shell': {
+      const lead=min(38,abs(h.x-m.x)*.5);
+      m.tx=edge(g,m,h.x+bound(h.vx*(8+5*pressure(g)),-lead,lead));
+      m.ty=bound(m.ty+bound(h.vy*5,-23,23),65,foot-24);
+      break;
+    }
     case 'dash':
       m.tx=edge(g,m,m.x+m.face*bound(abs(h.x-m.x)+54,86,m.boss?295:213));
       m.ty=m.my;
@@ -136,7 +158,8 @@ function prepare(g,m,h,skill){
       m.tx=m.x+m.face*(skill==='pull'?(m.boss?226:194):430);m.ty=m.my;
       break;
     case 'lob':
-      m.ty=g.ground(h.x,h.y-1)-20;
+      m.tx=edge(g,m,h.x+bound(h.vx*(16+8*pressure(g)),-72,72));
+      m.ty=g.ground(m.tx,h.y-1)-20;
       break;
     case 'summon':
       m.tx=edge(g,m,m.x+m.face*65);
@@ -162,10 +185,13 @@ function shock(g,m,x,y,r,damage) {
 }
 function fire(g,m){
   const {mx:x,my:y,tx,ty,boss,skill}=m;
-  const direction=Math.atan2(ty-y,tx-x),speed=1+.22*g.heat;
+  const heat=pressure(g);
+  const direction=Math.atan2(ty-y,tx-x),speed=1.12+.26*heat;
   const wait=moves[skill][2];
-  m.wait=round((boss?min(wait,40):wait)*(1-.25*g.heat)*(m.enraged?.7:1))+Math.floor(g.rand()*9);
-  m.rest=boss?7:12;m.swing=16;m.shield=0;
+  // The last few recovery frames are an actual punish window, even against
+  // enraged guardians. A new attack never covers the previous hit animation.
+  m.wait=max(17,round((boss?min(wait,40):wait)*(.73-.24*heat)*(m.enraged?.78:1)))+Math.floor(g.rand()*5);
+  m.rest=boss?5:8;m.swing=16;m.shield=0;
   switch(skill){
     case 'bite':case 'shield':
       for(const h of g.heroes)if(h.hp>0 && abs(h.x-tx)<=m.radius+9 && abs(h.y-30-ty)<41)
@@ -186,7 +212,7 @@ function fire(g,m){
     case 'lob': {
       // The indicator and projectile use the same discrete gravity step.
       const frames=42, gravity=.28;
-      for(const offset of boss?[-58,0,58]:[0])
+      for(const offset of boss?bossLanes:lobLanes)
         g.enemyShot(m,x,y,(tx+offset-x)/frames,(ty-y)/frames-gravity*(frames-1)/2,7,
           {gravity,r:8,life:frames+7,color:m.color});
       g.sfx('throw');break;
@@ -254,7 +280,7 @@ function travel(g,m){
 function tick(g,m){
   if(m.hp<=0)return;
   if(m.wait===undefined){
-    m.wait=6+Math.floor(g.rand()*15);m.jumpWait=m.rest=m.travel=m.brood=m.cycle=0;
+    m.wait=3+Math.floor(g.rand()*10);m.jumpWait=m.rest=m.travel=m.brood=m.cycle=0;
     m.shield=0;m.enraged=false;
   }
   if(m.freeze)return;
@@ -266,7 +292,7 @@ function tick(g,m){
   }
   if(m.swing>0)m.swing--;
   if(m.stun && !m.boss){
-    if(m.tell || m.travel)m.wait=18;
+    if(m.tell || m.travel)m.wait=10;
     m.tell=m.swing=m.travel=m.shield=0;
     m.x=edge(g,m,m.x+m.vx);m.vx*=.78;
     if(!m.fly)fall(g,m);
@@ -274,11 +300,12 @@ function tick(g,m){
   }
   if(m.travel){travel(g,m);return}
   if(m.tell){
-    if(m.skill==='sniper' && m.tell>round(m.wind*.42)){
+    const lock=lockTime(m);
+    if(m.skill==='sniper' && m.tell>lock){
       const h=victim(g,m);
       if(h){m.tx=h.x;m.ty=h.y-30}
     }
-    if(m.skill==='sniper' && m.tell===round(m.wind*.42)){
+    if(m.skill==='sniper' && m.tell===lock){
       const dx=m.tx-m.mx,dy=m.ty-m.my,factor=520/(hypot(dx,dy)||1);
       m.tx=m.mx+dx*factor;m.ty=m.my+dy*factor;
     }
@@ -375,7 +402,7 @@ function draw(c,g,m,front){
       }
       if(front && ready){
         line(x,y,tx,ty,tint,1,m.tell<9?0:8);
-        if(vertical && m.tell>m.wind*.42)reticle(tx,ty,14-8*u);
+        if(vertical && m.tell>lockTime(m))reticle(tx,ty,14-8*u);
         if(skill==='dash'||skill==='pull'){
           const dir=skill==='dash'?m.face:-m.face;
           for(let i=17+(skill==='dash'?tick%32:31-tick%32);i<abs(tx-x);i+=32){
@@ -430,8 +457,10 @@ function draw(c,g,m,front){
           rect(mix(x,tx,k),mix(y,ty,k)-4*k*(1-k)*stride,2,2,tint);
         }
         const w=skill==='leap'?r:13;
-        reticle(tx,ty-14,w*.45);
-        rect(tx-w,ty-2,w*2,2,tint);
+        for(const offset of skill==='lob'&&m.boss?bossLanes:lobLanes){
+          reticle(tx+offset,skill==='leap'?ty-14:ty,w*.45);
+          rect(tx+offset-w,ty-2,w*2,2,tint);
+        }
       }
       break;
     case 'heal': {
@@ -450,7 +479,8 @@ function draw(c,g,m,front){
       break;
     default:
       if(front && ready){
-        const a=Math.atan2(ty-y,tx-x),span=skill==='fan'?.245*(m.enraged?3:m.boss?2:1):0;
+        const a=Math.atan2(ty-y,tx-x),span=skill==='fan'?.245*(m.enraged?3:m.boss?2:1):
+          m.boss?(skill==='shell'?.32:.09):0;
         for(const angle of span?[a-span,a,a+span]:[a])
           line(x,y,x+cos(angle)*(35+45*u),y+sin(angle)*(35+45*u),tint,1,8);
         circle(x,y,4+8*u,hot,tick*.08);

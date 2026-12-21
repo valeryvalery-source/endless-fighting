@@ -1,0 +1,95 @@
+.jn-shell{
+ position:absolute;inset:0;z-index:24;display:flex;overflow:auto;touch-action:pan-y;
+ font-size:min(1.73vw,2.79dvh);line-height:1.28;
+ padding:max(2dvh,env(safe-area-inset-top)) max(1.9vw,env(safe-area-inset-right)) max(2dvh,env(safe-area-inset-bottom)) max(1.9vw,env(safe-area-inset-left));
+ background:radial-gradient(ellipse at center,#282358,#090a21 74%);color:#fffdf1;
+}
+.jn-board{
+ width:min(100%,54em);margin:auto;background:#111031;
+ border:.14em solid #656bb2;box-shadow:inset 0 0 0 .18em #171944,0 0 0 .24em #050617,0 .4em 0 .22em #06051b
+}
+.jn-bar,.jn-board footer{display:flex;align-items:center;gap:1em;padding:.63em 1em}
+.jn-bar{border-bottom:.12em solid #6162a0;background:linear-gradient(100deg,#272757,#141533)}
+.jn-bar h2{font-size:1.46em;color:#ffe780;letter-spacing:.05em;text-shadow:0 .09em #be593b;font-weight:normal}
+.jn-bar h2::before{margin:0 .54em 0 0}
+.jn-bar h2::after{display:none}
+.jn-bar span{color:var(--ice);font-size:.92em;margin-right:auto}
+.jn-bar b{display:flex;align-items:center;gap:.38em;color:#84ffbf;font-size:1.12em}
+.jn-bar b+b{color:var(--gold)}
+.jn-bar i{
+ width:.77em;height:.9em;border-block:.12em solid #ffe679;
+ background:linear-gradient(90deg,#da762b 0 18%,#fff494 18% 35%,#fea922 35% 62%,#ffde5e 62% 83%,#df8121 83%);
+ clip-path:polygon(22% 0,78% 0,78% 15%,100% 15%,100% 85%,78% 85%,78% 100%,22% 100%,22% 85%,0 85%,0 15%,22% 15%)
+}
+.jn-map{cursor:pointer;display:block;width:100%;border-bottom:.15em solid #484d80}
+.jn-choices{display:grid;grid-template-columns:repeat(var(--jn-n),1fr);gap:.66em;padding:.66em .74em 0}
+#mugen .jn-choices button{
+ display:flex;flex-direction:column;gap:.43em;align-items:stretch;justify-content:flex-start;
+ font-size:1em;line-height:1.16;text-align:left;position:relative;min-width:0;overflow-wrap:anywhere;
+ border:.12em solid #464a7d;box-shadow:0 .18em #070717,inset 0 .13em #272b5e;
+ padding:.64em .75em .72em;background:linear-gradient(#21214a,#161734);
+}
+.jn-choices canvas{display:none}
+.jn-tag{display:flex;gap:.55em;align-items:center;color:var(--jn-tone);font-size:.82em}
+.jn-tag b{background:var(--jn-tone);color:#10122d;padding:.1em .28em}
+.jn-choices strong{font-size:1.18em}
+.jn-desc{font-size:.94em;color:#c0c5ed;line-height:1.35}
+#mugen .jn-choices button[aria-pressed=true]{
+ border-color:var(--gold);background:linear-gradient(128deg,#492f4b,#28254a);
+ box-shadow:inset 0 0 0 .08em #b67a2b,0 .16em #733336
+}
+.jn-choices button[aria-pressed=true] strong{color:#fff399}
+.jn-choices button[aria-pressed=true] .jn-desc{color:#f5edff}
+.jn-choices button[aria-pressed=true]::after{
+ content:"";position:absolute;right:.72em;top:.9em;width:.95em;height:.54em;
+ background:var(--gold);clip-path:polygon(0 0,100% 0,50% 100%)
+}
+.jn-board footer{justify-content:flex-end;gap:1em;padding:.72em .8em .8em}
+.jn-board footer span{color:#adb3dc;font-size:.86em;margin-right:auto}
+#mugen .jn-go{
+ min-height:2.56em;min-width:12.5em;padding:.48em 1.2em;
+ font-size:1.08em;letter-spacing:.02em;
+ background:linear-gradient(#fff893 10%,#ffdf54 10% 48%,#ffbd34 48%);
+ color:#241134;border:.1em solid #ffe087;box-shadow:0 .18em #b24728
+}
+#mugen .jn-board button:focus-visible{outline:.1em solid #fff;outline-offset:.09em}
+.jn-shell:not(.jn-still) .jn-choices button[aria-pressed=true]::after{animation:jn-bob .54s steps(3) infinite alternate}
+@keyframes jn-bob{to{transform:translateY(.28em)}}
+@media(pointer:coarse){
+ .jn-board footer span{display:none}
+ #mugen .jn-go{flex:1;min-height:3em}
+}
+@media(aspect-ratio<1/1){
+ .jn-shell{font-size:min(3.88vw,1.94dvh);padding-inline:2.4vw}
+ .jn-board{width:min(100%,36em)}
+ .jn-bar{gap:.84em;padding:.74em}
+ .jn-bar h2{font-size:1.31em;letter-spacing:.01em}
+ .jn-bar h2::before{display:none}
+ .jn-bar span{font-size:.93em}
+ .jn-bar b{font-size:1.02em}
+ .jn-choices{grid-template-columns:1fr}
+ #mugen .jn-choices button{
+   display:grid;grid-template-columns:5.52em 1fr;grid-template-rows:auto auto 1fr;
+   gap:.3em .75em;align-items:center;padding:.66em .71em
+ }
+ .jn-choices canvas{display:block;width:100%;grid-row:1/4;align-self:center}
+ .jn-tag,.jn-choices strong,.jn-desc{grid-column:2}
+ .jn-choices strong{font-size:1.14em}
+ .jn-tag{font-size:.84em}
+ .jn-desc{font-size:.92em;line-height:1.3}
+ .jn-board footer span{display:none}
+ #mugen .jn-go{flex:1;min-height:3em}
+ html[lang=en] .jn-bar{gap:.59em}
+ html[lang=en] .jn-bar h2{font-size:1.12em}
+ html[lang=en] .jn-choices strong{font-size:1.04em}
+}
+@media(max-height:475px) and (orientation:landscape){
+ .jn-shell{padding-block:max(1.5dvh,env(safe-area-inset-top)) max(1.5dvh,env(safe-area-inset-bottom));font-size:min(1.8vw,2.87dvh)}
+ .jn-board{width:min(100%,52em)}
+ .jn-choices{padding-top:.56em}
+ #mugen .jn-choices button{padding:.5em .7em .52em;gap:.32em}
+ .jn-desc{font-size:1em;line-height:1.26}
+ .jn-bar{padding:.56em .86em}
+ #mugen .jn-go{min-height:3.18em}
+ .jn-board footer{padding:.49em .76em .65em}
+}

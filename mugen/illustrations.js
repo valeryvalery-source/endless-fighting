@@ -308,7 +308,7 @@ function figure({c,r,p,slab,oval,line,arc,star},blink,twitch,glint,tap,drift){
  p(fire,-28,63,-30,71,-21,76,-9,70,12,74,22,65,16,62);
  line(coral,-24,74,-8,69,2);line(coral,29,64,9,74);
  c.save();c.translate(0,drift);
- // Ears and face. Both goggle lenses sit above the eyes.
+ // Ears and face. The hat sits between two independently posed ears.
 
  for(const d of both){
    c.save();c.scale(d,1);
@@ -354,22 +354,25 @@ function figure({c,r,p,slab,oval,line,arc,star},blink,twitch,glint,tap,drift){
    line(peach,19*d,53,45*d,49);line(peach,17*d,55,40*d,59);
    r(brick,14*d-4,53,2);r(brick,11*d-4,55,2);
  }
- // Brass goggles and a side-mounted communicator.
- line(ink,-38,27,37,28,10);line(steel,-37,24,37,25,3);
- r(gold,-6,21,12,6);r(dusk,-4,24,8,2);
- for(const d of both){
-   c.save();c.translate(d*16-2,23);
-   oval(ink,0,0,16,14);oval(gold,0,-1,14,12);oval(brick,0,1,14,11);
-   oval(sun,0,-2,13,11);oval(ink,0,0,12,10);oval('073251',0,0,10,9);
-   oval('0d6491',1,-2,9,6);oval(teal,-2,-3,7,5);
-   arc(ice,0,-1,9,8,.54,.96,2);
-   p('67faff',-7,3,-2,-7,4,-7,-3,5,-5,6);
-   line(snow,-6,1,-2,-6,2);line(ice,1,3,5,-4,2);
-   arc('582971',0,1,8,7,.04,.43,2);
-   r(snow,5,3,2,2);r(sun,11,-6,2,3);
-   if(d===glint)star(snow,-5,-7);
-   c.restore();
+ // Red and ivory stove-pipe hat. The blue band carries three metal stars.
+ p(ink,-27,2,25,2,21,25,32,23,32,31,20,35,-22,35,-35,30,-35,24,-22,25);
+ p(wine,-25,4,23,4,20,25,-22,25);
+ for(let i=0;i<7;i++){
+   const x=-24+i*6.5;
+   p(i%2?snow:fire,x,4,x+7,4,x+7-i*.65,17,x+3-i*.65,17);
  }
+ r('66203648',12,4,10,13);r(peach,-24,4,44,2);r(snow,-17,4,19);
+ line(snow,-24,4,-22,18);line(ice,22,4,20,17);
+ slab(ink,-23,16,45,14);r('183169',-22,18,42,10);r('2458ac',-18,18,29,9);
+ r(gold,-22,16,43,2);r(sun,-19,16,32);
+ for(let i=-1;i<=1;i++){
+   const x=i*13-1;
+   p(i?snow:sun,x,18,x+1,21,x+5,21,x+2,23,x+3,27,x,25,x-3,27,x-2,23,x-5,21,x-1,21);
+ }
+ p('162448',-33,26,-20,28,17,28,30,25,30,28,20,33,-21,33,-33,29);
+ line(silver,-33,26,-20,29,2);line(mint,16,29,30,26,2);r('5480dc',-20,29,37,2);
+ r(snow,-16,29,21);r(gold,-23,32,41);
+ if(glint)star(sun,glint*14-1,21,4);
  slab(ink,33,22,12,24,3);r(steel,35,25,8,18);r(ice,40,25,2,13);
  line(ink,42,41,36,59,3);line(ink,36,59,20,63,3);
  slab(ink,12,59,12,7);r(rim,15,60,6);r(ice,16,62,5,2);
@@ -385,15 +388,8 @@ function figure({c,r,p,slab,oval,line,arc,star},blink,twitch,glint,tap,drift){
    c.restore();
  }
 }
-let counter;
-function stall(c,t=0){
- c.save();c.imageSmoothingEnabled=false;
- if(!counter){
-   counter=document.createElement('canvas');counter.width=500;counter.height=112;
-   market(paint(counter.getContext('2d')));
- }
- c.drawImage(counter,0,0);
- const q=paint(c),{r,line,glow,star,slab}=q;
+function sam(q,t){
+ const {c,r,line,glow,star,slab}=q;
  for(let i=0;i<27;i++){
    const y=(i*29+t*2)%86,x=(i*131+260-floor(y/3))%244;
    line('75bde32a',x,y,x-1,y+3);
@@ -415,6 +411,251 @@ function stall(c,t=0){
  for(let i=0;i<3;i++)r(floor(t*.05)%3===i?sun:brick,438+5*i,94,3);
  glow('fca44033',301,89,29);glow('3dfaea22',449,89,23);
  if(t%99<14)star(sun,283,83,3);
+}
+
+// Hidden dealer. A violet shrine with the planets visible through its arches.
+function shrine({r,p,oval,line,star,arc,glow}){
+ r('0b071e',0,0,500,112);
+ for(let i=0;i<8;i++)r(['191038','201244','301753','4a2670','713893','90488e','ac5076','532851'][i],0,i*12,500,12);
+ glow('f441bdac',355,53,119);
+ for(let i=0;i<105;i++)r(i%4?'b393e0':'ffdbac',i*143%500,i*137%67);
+ oval('ce99ee',286,28,23);oval('493770',278,22,23);
+ arc(lilac,280,22,24,24,.03,.23);
+ for(let i=0;i<32;i++){
+   const x=i*17,h=63+17*sin(i*5.33);
+   p('281839',x-24,95,x,h,x+12,h+9,x+20,h+7,x+36,95);
+ }
+ for(const x of [16,127,232,457]){
+   const col=x===457?30:16;
+   r('100d27',x,0,col,100);r(dusk,x+4,0,col-7,87);
+   for(let i=0;i<4;i++)r('160f35',x-4,14+i*23,col+7,4);
+   p('130924',x-26,0,x+col+27,0,x+col,18,x,18);
+   line('512758',x-22,1,x,17,2);line('512758',x+col+21,1,x+col,17,2);
+   r(steel,x+3,20,2,52);
+ }
+ for(let i=0;i<26;i++)r('090724'+(i<16?'db':(215-18*(i-16)).toString(16)),i*10,0,10,112);
+ for(const [x,y] of [[269,14],[301,27],[428,19],[449,37]]){
+   line(brick,x,0,x,y);r(sun,x,y-2,1,3);
+   p(gold,x,y-1,x+4,y+5,x,y+11,x-4,y+5);p(snow,x,y+1,x+2,y+5,x,y+9,x-2,y+5);
+   glow('ff8f5a9e',x,y+5,12);
+ }
+ // A mechanical halo of gilded rings.
+ for(const radius of [44,47,53]){
+   arc(brick,357,56,radius,radius,.42,1.08,3);
+   arc(sun,357,56,radius,radius,.42,1.08);
+ }
+ for(let i=0;i<15;i++){
+   const angle=PI*(1+i/14),x=357+50*cos(angle),y=56+50*sin(angle);
+   if(i%2)star(sun,x,y,4);
+   else oval(brick,x,y,3);
+ }
+ r(navy,205,90,295,22);r(ink,209,98,291,14);
+ r('784387',237,92,263,2);r('cd708d',257,92,243);
+ for(let i=0;i<25;i++){
+   const x=239+11*i;
+   line(plum,x,102,x+6,108);line(plum,x+6,108,x+11,102);
+   r(i%3?brick:gold,x+4,102,3);
+ }
+}
+function cloak({p,line,r,arc,oval,star}){
+ // Stern, star-dusted cowl. Black folds under the gold lining.
+ p(ink,-67,99,-59,76,-40,67,-28,49,-36,46,-28,26,-17,12,5,5,18,9,29,22,38,48,32,55,39,66,55,73,64,95,65,99);
+ p('291450',-62,97,-54,77,-32,65,-23,48,-32,45,-26,27,-13,13,5,7,15,11,28,25,35,47,31,54,33,64,54,75,61,97);
+ p('513189',-31,46,-24,26,-12,15,5,7,13,11,18,17,4,14,-10,22,-20,42,-17,53);
+ p('412267',7,10,15,11,27,24,35,48,26,56,24,38);
+ line(violet,-30,45,-22,26,2);line(lilac,-22,26,-13,15,2);line(lilac,-12,15,4,8,2);
+ line('b957a1',15,13,25,23,2);line(pink,26,25,34,46);
+ p(ink,-26,43,-19,28,1,16,23,30,30,50,17,67,0,76,-21,62);
+ p('160f30',-19,47,1,30,24,46,17,59,0,68,-16,60);
+ line(gold,-27,45,-17,28,2);line(sun,-17,28,0,18,2);
+ line(gold,1,18,22,30,2);line(brick,23,31,31,51,2);
+ for(let i=0;i<17;i++){
+   const side=i%2?1:-1;
+   r(i%4?'8666b9':'f5e2f5',side*(14+i*3%10),16+(i*7%10),2,1);
+ }
+ oval(ink,1,20,6);p(gold,1,11,7,20,1,28,-5,20);
+ p(teal,1,14,5,20,1,25,-3,20);p(mint,1,14,4,20,0,21);
+ // High collar and overlapping shoulders.
+ for(const d of both){
+   p('130f34',d*27,44,d*40,57,d*28,72,d*53,83,d*57,97,d*14,98,0,76);
+   p('543484',d*24,58,d*39,55,d*21,77,d*38,70,d*20,96,d*7,96,d*4,75);
+   p('351868',d*19,73,d*52,74,d*61,97,d*28,97,d*42,85,d*19,84);
+   line(brick,d*29,49,d*6,76,3);line(sun,d*30,49,d*6,76);
+   line('895399',d*37,55,d*18,77,2);line(violet,d*49,75,d*35,92,2);
+   line(gold,d*35,70,d*19,97,2);line(sun,d*35,70,d*30,79,2);
+   for(let i=0;i<4;i++)r(i%2?gold:sun,d*(29+i*4),85+(i%2)*3,2,2);
+ }
+ arc(brick,0,51,28,17,.06,.44,2);arc(gold,0,51,28,17,.1,.4);
+ p(ink,0,64,11,76,0,91,-11,76);p(gold,0,65,9,76,0,88,-9,76);
+ p(violet,0,68,6,76,0,84,-6,76);p(lilac,0,69,5,76,-5,76);star(snow,0,74,3);
+}
+function mystery({c,r,oval,p,arc,glow,star,line},t){
+ const drift=round(sin(.04*t)*1.5);
+ c.save();c.translate(357,drift);
+ sprite(c,'cloak',cloak,-70,0,140,100);
+ // Blinking beneath the hood.
+ if(t%161<152){
+   for(const d of both){
+     glow('42fff963',d*10,43,13);
+     p(teal,d*4,41,d*16,37,d*13,46,d*7,46);
+     line(ice,d*5,42,d*14,39,3);line(mint,d*7,44,d*12,42,2);
+     r(snow,d*9-1,40,2,4);
+   }
+ }
+ c.restore();
+ // The floating shard turns in a pool of light above an open palm.
+ const y=53+round(4*sin(t*.065)),x=299;
+ glow('8546ffee',x,y,40);glow('38e7ff99',x,y,24);
+ arc(lilac,x,77,19,4);arc(ice,x,77,12,2);
+ for(let i=0;i<7;i++){
+   const a=(i*9+t*.05);
+   r(snow,x+round(16*cos(a)),77-(i*6+floor(t*.3))%30,1,2);
+ }
+ p(ink,x,y-21,x+14,y-1,x,y+18,x-14,y-1);
+ p(teal,x,y-19,x+12,y-1,x,y+16,x-12,y-1);
+ p(ice,x,y-19,x+1,y,x-12,y-1);p(mint,x,y-19,x-5,y-1,x,y+16,x+3,y-1);
+ line(snow,x-11,y-2,x,y-18,2);line(mint,x+11,y,x,y+15,2);
+ arc(sun,x,y+1,22,5,.01,.47);
+ star(snow,x+22*cos(t*.05),y+5*sin(t*.05),3);
+ p(ink,284,74,294,81,309,82,319,74,319,88,307,94,292,91,284,85);
+ for(let i=0;i<3;i++)line(lilac,284+i*5,76+i*3,296+i*4,90,3);
+ line(gold,316,81,306,90,3);line(sun,292,91,305,94,2);
+ // Luminous elixirs and wax candles along the counter.
+ for(const [xx,yy,s] of [[271,88,rose],[408,90,ice],[455,89,pink]]){
+   oval(ink,xx,yy,10,10);r(ink,xx-5,yy-16,10,15);r(steel,xx-3,yy-14,6,9);
+   oval(dusk,xx,yy,8);oval(s,xx,yy+3,7,5);r(silver,xx-4,yy-3,2,6);
+   r(brick,xx-4,yy-17,8,4);r(gold,xx-4,yy-17,8);glow(s+'52',xx,yy,18);
+ }
+ for(const [xx,yy] of [[249,81],[427,62],[438,75],[471,68]]){
+   r(ink,xx-5,yy,10,98-yy);r(coral,xx-4,yy,8,96-yy);r(peach,xx-3,yy,5,96-yy);
+   r(sun,xx-4,yy,8,4);r(snow,xx,yy+2,2,8);r(ink,xx,yy-4,1,4);
+   const tip=xx+round(2*sin(.2*t+xx));
+   glow('ff913b99',xx,yy-6,22);oval(gold,xx,yy-6,3,5);
+   p(gold,tip,yy-17,xx+4,yy-5,xx-3,yy-5);oval(snow,xx,yy-5,1,3);
+ }
+ if(t%90<15)star(sun,357,74+drift,5);
+}
+// A bank of coin-operated cabinets. The side marquees and the mini CRTs
+// animate independently, while the perspective floor stays still.
+const cabinets=[
+ {x:286,y:19,w:60,col:ice,shade:pool},
+ {x:429,y:19,w:60,col:pink,shade:plum},
+ {x:357,y:4,w:76,col:sun,shade:brick}
+];
+function hall({r,line,p,slab,star,oval,glow}){
+ r('120d2e',0,0,500,112);
+ for(let i=0;i<35;i++){
+   const x=i*15;r('20164a',x,0,12,95);
+   for(let j=0;j<12;j++)r((j+i)%3?'392357':'29184b',x+2,j*8+3,8,2);
+ }
+ for(let i=0;i<4;i++)line(i%2?violet:pink,0,i*10+20,500,i*10+20,2);
+ for(let i=0;i<24;i++){
+   const x=i*22;
+   p(i%2?night:plum,x,0,x+18,0,x+10,15);line(lilac,x,0,x+10,15);
+   r(sun,x+8,3,3,4);
+ }
+ for(let i=0;i<6;i++){
+   const x=i*42+9;
+   r(ink,x,35,41,58);r(i%2?teal:rose,x+3,39,35,7);r(snow,x+13,42,20);
+   slab(dusk,x+4,49,32,24);r(violet,x+3,76,36,4);
+ }
+ r(navy,0,93,500,19);
+ for(let i=0;i<=3;i++)r('533984',0,94+i*i*2,500);
+ for(let i=-14;i<=8;i++)line('694996',360+16*i,93,360+33*i,112);
+ for(let i=0;i<26;i++)r('080724'+(i<16?'e3':(225-19*(i-16)).toString(16)),i*10,0,10,112);
+ for(const {x,y,w,col,shade} of cabinets){
+   const a=x-w/2,b=x+w/2;
+   glow(col+'77',x,y+6,50);
+   oval(ink,x,101,w/2+5,5);
+   p(ink,a,y+3,a+4,y,b-3,y,b,y+3,b,74,b+3,84,b+3,91,b,91,b,102,a,102,a,91,a-3,91,a-3,84,a,74);
+   p(shade,a+2,y+4,a+5,y+2,b-4,y+2,b-2,y+4,b-2,76,b+1,83,b+1,89,b-3,89,b-3,100,a+3,100,a+3,89,a-1,89,a-1,83,a+2,76);
+   for(const d of both){
+     const e=x+d*(w/2-3);
+     r(col,e,y+5,2,65-y);line(col,e,65,e+d*2,82,2);r(snow,e,y+5,1,6);
+     r(ink,e-d*4-1,y+22,4,50-y);r(steel,e-d*4,y+26,2,35-y);
+     line(col,e-2*d,92,e-6*d,98,2);
+   }
+   slab(ink,a+4,y+2,w-8,17);slab(col,a+6,y+4,w-12,13);
+   r(shade,a+7,y+7,w-14,8);r(snow,a+9,y+4,w-20);
+   if(shade===brick){
+     // PLAY, in four 5x7 block letters.
+     const letters=[[30,17,17,30,16,16,16],[16,16,16,16,16,16,31],[14,17,17,31,17,17,17],[17,17,10,4,4,4,4]];
+     for(let j=0;j<4;j++)letters[j].forEach((row,k)=>{
+       for(let i=0;i<5;i++)if(row&(16>>i))r(snow,x-22+j*12+i*2,y+7+k,2,1);
+     });
+     for(const d of both)star(snow,x+d*27,y+10,3);
+   }else{
+     for(let i=-2;i<=2;i++){
+       const xx=x+i*8;
+       p(col,xx-3,y+7,xx+1,y+7,xx+4,y+11,xx+1,y+14,xx-3,y+14,xx,y+11);
+     }
+   }
+   slab(ink,a+5,y+20,w-10,53-y,3);slab(steel,a+7,y+22,w-14,48-y,3);
+   slab(navy,a+8,y+23,w-16,47-y,3);slab(ink,a+9,y+24,w-18,44-y,3);
+   line(col,a+13,y+22,b-12,y+22);r(steel,a+12,70,w-24);
+   p(ink,a+4,73,b-3,73,b,85,a,85);p(dusk,a+6,74,b-4,74,b-1,83,a+1,83);
+   r(col,a+1,85,w-2,2);r(snow,a+3,85,13);
+   for(let j=0;j<3;j++){
+     oval(ink,x+2+j*7,79,4,3);oval(j===1?col:fire,x+2+j*7,78,3,2);r(snow,x+1+j*7,77,3);
+   }
+   oval(ink,x-12,80,6,2);line(steel,x-13,78,x-16,71,4);line(silver,x-14,78,x-17,71);
+   oval(ink,x-16,70,5);oval(fire,x-16,69,4);r(peach,x-18,67,3,2);
+   r(ink,x-11,89,22,11);r(rim,x-9,90,8,8);r(dusk,x-6,91,2,6);
+   r(wine,x+2,92,6,6);r(gold,x+3,93,4,4);
+ }
+}
+function arcade({r,p,star,glow,oval},t){
+ const beat=floor(t/12);
+ for(const {x,y,w,col} of cabinets){
+   for(let j=0;j<7;j++)r((j+beat)%3?col:snow,x-20+j*6,y+15,3,2);
+   r(beat%3?coral:sun,x+3,93,4,4);
+   glow(col+'44',x,75,w*.55);
+ }
+ // Left CRT • paddle game.
+ const bounce=(f,span)=>span-abs(f%(span*2)-span);
+ const ball=36+bounce(t*.56,24);
+ for(let y=45;y<67;y+=4)r(steel,286,y,1,2);
+ r(ice,269,46+bounce(t*.53,12),2,8);r(rose,301,47+bounce(t*.39,11),2,8);
+ r(sun,273+bounce(t*.63,25),ball+10,3,3);
+ // Right CRT • three lanes of falling gems.
+ for(let j=0;j<8;j++){
+   const y=46+(floor(t*.3)+j*9)%16,x=412+(j*9)%32;
+   const s=[pink,green,gold,ice][j%4];
+   r(s,x,y,5,4);r(snow,x,y,4);
+ }
+ r(mint,412+bounce(floor(t*.5),24),63,10,2);
+ // Middle CRT • a tiny starfighter dodges wave after wave of meteors.
+ glow('3c5af393',357,46,27);
+ for(let i=0;i<21;i++)r(i%3?rim:lilac,332+i*17%51,30+floor(t*.74+i*9)%35);
+ const x=357+round(14*sin(t*.09));
+ for(let j=0;j<4;j++){
+   const n=338+j*13,yy=33+(floor(t*.32)+j*17)%16;
+   oval(brick,n,yy,4);oval(coral,n,yy-1,3);r(sun,n-2,yy-3,3);r(fire,n,yy,2,2);
+ }
+ for(let i=0;i<2;i++)r(ice,x-1,51-floor(t*1.15+i*12)%20,2,4);
+ p(ice,x,51,x+8,64,x,61,x-8,64);p(snow,x,51,x+3,62,x-3,62);
+ r(fire,x-1,61,3,3+beat%2);r(teal,x-1,56,3,3);
+ for(let j=0;j<3;j++)r('3e187744',331,34+12*j,53);
+ if(t%114<12)star(sun,334,13,4);
+ if((t+43)%117<14)star(ice,262,26,4);
+}
+
+const scenery=new Map();
+function sprite(c,key,draw,x=0,y=0,w=500,h=112){
+ if(!scenery.has(key)){
+   const image=document.createElement('canvas');
+   image.width=w;image.height=h;
+   const ctx=image.getContext('2d');ctx.translate(-x,-y);
+   draw(paint(ctx));scenery.set(key,image);
+ }
+ c.drawImage(scenery.get(key),x,y);
+}
+function stall(c,t=0,kind='sam'){
+ c.save();c.imageSmoothingEnabled=false;
+ const q=paint(c);
+ if(kind==='mystery'){sprite(c,kind,shrine);mystery(q,t)}
+ else if(kind==='arcade'){sprite(c,kind,hall);arcade(q,t)}
+ else{sprite(c,'sam',market);sam(q,t)}
  c.restore();
 }
 
@@ -445,6 +686,36 @@ function symbol(q,id){
    }
  };
  switch(id){
+ case 'knife':
+   // Serrated spine, matte grip, bronze rivets and a tapered point.
+   p(ink,39,25,70,9,101,6,82,24,49,41);
+   p(steel,42,27,70,11,96,8,79,23,49,38);
+   p(silver,42,26,70,11,96,8,75,18,49,34);
+   p(snow,48,35,75,19,96,8,80,22,49,39);
+   line(rim,55,24,76,13,2);
+   for(let i=0;i<5;i++)line(ink,44+i*4,23-i*2,46+i*4,25-i*2,2);
+   p(ink,10,40,41,24,49,37,21,54,12,50);
+   p(dusk,12,41,39,27,45,36,21,52,15,49);
+   line(rim,13,42,39,28,2);line(steel,19,49,44,35,2);
+   for(let i=0;i<4;i++)line(ink,19+i*5,39-i*2.5,23+i*5,46-i*2.5,3);
+   line(ink,35,20,52,45,7);line(gold,35,20,52,45,4);line(sun,34,20,46,38);
+   line(coral,12,42,18,51,3);oval(sun,18,44,2);oval(gold,37,34,2);
+   star(mint,76,23,4);break;
+ case 'cipher':
+   pair(()=>{
+     for(const [x,y] of [[23,6],[10,26],[24,48]]){
+       const yy=y===6?22:y===48?39:30;
+       line(pool,x,y,29,y,7);line(pool,29,y,29,yy,7);line(pool,29,yy,48,yy,7);
+       line(ice,x,y,29,y,3);line(ice,29,y,29,yy,3);line(ice,29,yy,48,yy,3);
+       oval(ink,x,y,6);oval(ice,x,y,4);oval(navy,x,y,2);r(snow,x-1,y-3,3);
+     }
+   });
+   arc(ink,56,17,12,11,.5,1,10);arc(silver,56,17,12,11,.5,1,6);arc(snow,56,17,13,11,.5,.84,2);
+   slab(ink,35,17,42,33,4);slab(brick,37,19,38,29,3);slab(gold,37,19,37,25,3);
+   r(sun,39,20,33,4);r(snow,41,19,21);r(coral,71,24,3,18);
+   oval(wine,56,29,7);oval(ink,56,30,6);p(ink,54,30,58,30,61,41,51,41);
+   for(const x of [40,69])r(peach,x,40,2,2);
+   star(snow,68,20,5);break;
  case 'ammo':
    for(let i=0;i<5;i++)roundCase(q,30+11*i,5+abs(i-2)*2);
    slab(ink,23,26,66,23);slab(pool,25,28,62,18);
@@ -716,13 +987,13 @@ function symbol(q,id){
 }
 
 const glyphs=new Map();
-const inks={ammo:gold,med:green,expand:green,pierce:coral,burn:fire,ice,chain:sun,echo:ice,
+const inks={knife:silver,cipher:ice,ammo:gold,med:green,expand:green,pierce:coral,burn:fire,ice,chain:sun,echo:ice,
  fury:coral,blood:rose,focus:gold,relay:green,ult:pink,gun:gold,blade:ice,skill:lilac,
  luck:sun,arcade:rose,shield:ice,shock:gold,nova:coral,rail:ice,tb7:gold,
  command:pink,court:sun,panCut:green,jessieBolt:ice,yangRapier:lilac};
 function card(c,id,t=0){
  c.save();c.imageSmoothingEnabled=false;
- const {glow,star}=paint(c);
+ const {r,glow,star}=paint(c);
  if(!glyphs.has(id)){
    const sprite=document.createElement('canvas');
    sprite.width=112;sprite.height=56;
@@ -734,6 +1005,18 @@ function card(c,id,t=0){
  const col=inks[id]||ice;
  glow(col+'36',56,28,28);
  c.drawImage(glyphs.get(id),0,0);
+ if(id==='cipher'){
+   const phase=floor(t*.7)%40;
+   if(phase<24){
+     for(const d of both)r(snow,54+d*(42-phase),25,4,3);
+   }else if(phase<33){
+     glow('40fdffba',56,31,13);star(mint,56,30,4);
+   }
+ }
+ if(id==='knife'&&t%100<34){
+   const x=56+t%100;
+   star(mint,x,round(31-(x-56)*.55),3);
+ }
  if(t%88<12)star(col,96,12,3);
  if((t+46)%88<12)star(col,13,40,3);
  c.restore();

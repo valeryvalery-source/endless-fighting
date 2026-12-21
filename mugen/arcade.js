@@ -248,8 +248,8 @@ function token(c,x,y,good,t){
 const button=(name,text)=>'<button type="button" data-arc="'+name+'">'+text+'</button>';
 const stars=n=>[0,1,2].map(i=>'<span class="'+(i<n?'arc-lit':'')+'">★</span>').join('');
 class Arcade {
- constructor(root,{kind,seed=1,reduce=false,onFinish}){
-   this.root=root;this.flight=kind===1;this.finish=onFinish;this.reduce=reduce;
+ constructor(root,{kind,seed=1,reduce=false,onFinish,onResult}){
+   this.root=root;this.flight=kind===1;this.finish=onFinish;this.result=onResult;this.reduce=reduce;
    this.ac=new AbortController();this.bg=background(this.flight);
    const r=rng(seed);this.time=this.frame=this.acc=this.score=this.turns=this.lock=0;
    this.keys=new Set();this.effects=[];this.cursor=0;this.first=-1;this.pointer=null;
@@ -352,9 +352,9 @@ class Arcade {
       pick('记住牌面，再点两张相同的卡。6 次机会，每配成一对得 1 星。','Memorize the cards, then flip pairs. Six tries. Each match earns one star.');
    const payout=this.flight?pick('15 秒内收集 3 / 6 / 9 张得 1 / 2 / 3 星。','15 seconds. Catch 3 / 6 / 9 for 1 / 2 / 3 stars.'):
       pick('点牌或按 1–6 翻牌。','Tap cards or press 1–6.');
-   const prize=pick('满 1 星可自选技能卡，每星另赚 20 金币。','One star unlocks a skill pick. +20 coins per star.');
+   const prize=pick('每星 +$80，三星另得 1 金币。至少一星选一张卡。','Pick a card from 1 star. $80 per star. +1 gold for 3 stars.');
    this.find('how').textContent=exit?pick('放弃后无法领取本次奖励。','Leaving forfeits this reward.'):done?
-      this.stars?pick('获得 '+this.stars+' 星，奖励 '+this.stars*20+' 金币。选一张技能卡带回小队。',this.stars+' ★ · +'+this.stars*20+' coins. Pick a skill for your squad.'):
+      this.stars?pick('获得 '+this.stars+' 星，奖励 $'+this.stars*80+'。选一张技能卡带回小队。',this.stars+' ★ · +$'+this.stars*80+'. Pick a skill for your squad.'):
         pick('未获得星星。本次没有技能卡。','No stars this round. No skill card earned.'):
       instruction;
    this.find('pay').textContent=exit||done?'':payout+(play?'':' '+prize);
@@ -366,6 +366,7 @@ class Arcade {
    this.hud();
    if(exit)this.confirmAt=this.time+14;
    if(mode==='done'){
+     this.result?.(this.stars);
      sound.play(this.stars?'win':'lose');
      this.claimAt=this.time+13;
      if(this.stars)for(let i=0;i<3;i++)this.explode(62+100*i,124,gold);

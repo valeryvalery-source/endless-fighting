@@ -19,7 +19,11 @@ class Run {
    this.score=save?.score||0;this.kills=save?.kills||0;
    this.rooms=save?.rooms||0;this.bestCombo=save?.combo||0;
    this.elapsed=save?.elapsed||0;this.state='run';
+   this.risk=save?.risk===1?1:0;
+   this.stop=save?.stop||'';
    this.enter(save?.party,true);
+   if(this.depot.ticket)this.depot.finish(0);
+   if(this.depot.gift||this.depot.receipt)this.stop='arcade';
    if(save?.upgrade)this.reward();
  }
  static compare(a,b){
@@ -30,9 +34,9 @@ class Run {
    return {cleared:this.level-1,rooms:this.rooms,index:this.index,score:this.score,kills:this.kills,
     combo:this.bestCombo,elapsed:this.elapsed,ids:this.ids.slice()};
  }
- party(){return this.heroes.map(({hp,energy,cd,primary,ammo})=>({hp,energy,cd,primary,ammo}))}
+ party(){return this.heroes.map(({hp,energy,cd,primary,ammo,knife})=>({hp,energy,cd,primary,ammo,knife}))}
  snapshot(){
-   return {...this.record,slot:this.slot,level:this.level,party:this.party(),perks:this.perks.slice(),depot:this.depot.snapshot(),upgrade:this.state==='upgrade'};
+   return {...this.record,slot:this.slot,level:this.level,party:this.party(),perks:this.perks.slice(),depot:this.depot.snapshot(),stop:this.stop,risk:this.risk,upgrade:this.state==='upgrade'};
  }
  checkpoint(){this.entry=this.snapshot();this.events.save?.(this.entry)}
  // Purchases are permanent within a run but never checkpoint mid-fight
@@ -46,7 +50,7 @@ class Run {
    this.serial=0;
    const room=this.room=R.make(this.level,this.index);
    this.rank=room.rank;
-   this.heat=Math.min(1,(this.level-1)/22);
+   this.heat=Math.min(1,(this.level-1)/12+this.index*.012);
    this.rand=R.random(room.seed+2813);
    this.t=0;this.freeze=this.shake=this.cam=this.wave=this.nextWave=this.tagCD=this.door=0;
    this.chain=this.comboTime=this.roomHits=this.roomPoints=this.relay=0;
@@ -59,7 +63,7 @@ class Run {
        hp:s?clamp(s.hp,0,h.maxHp):h.maxHp,energy:s?s.energy:40,cd:s?s.cd:0,
        jumpCount:0,bufferJump:0,dash:0,dashCD:0,drop:0,coyote:0,pad:0,rescue:0,blink:0,
        inv:30,guardAge:0,stun:0,drift:0,prev:{},wasGround:true,
-       ammo:s?.ammo??18,primary:s?.primary??true}),i);
+       ammo:s?.ammo??18,primary:s?.primary??true,knife:s?.knife||false}),i);
    });
    this.objects=room.objects;
    const stash=room.platforms.filter(p=>!this.objects.some(o=>o.y===p.y&&o.x>=p.x&&o.x<=p.x+p.w));
@@ -80,7 +84,7 @@ class Run {
  }
  spawn(type,x,y,elite=false){
    const def=MugenBeasts.list[type],boss=type>=32;
-   const scale=1+Math.min(.82,(this.level-1)*.052)+Math.sqrt(this.rank-1)*.38+Math.max(0,this.rank-2)*.23;
+   const scale=1+Math.min(1.2,(this.level-1)*.069)+Math.sqrt(this.rank-1)*.42+Math.max(0,this.rank-2)*.26;
    const hp=Math.round(def.hp*scale*(boss?(this.room.major?665:448):elite?95:36));
    const m={...def,serial:++this.serial,type,boss,x,y,elite,face:-1,hp,maxHp:hp,vx:0,vy:0,age:0,freeze:0,
      tell:0,swing:0,flash:0,stun:0,burn:0,awake:this.wave>1,shield:0};
@@ -147,7 +151,7 @@ class Run {
    if(h.hp<=0||h.inv||h.dash||this.open)return false;
    const blocked=h.guard&&(sourceX-h.x)*h.face>=-5;
    const counter=blocked&&h.guardAge<=10;
-   const mult=1+this.heat*.5+(this.rank-1)*.19;
+   const mult=(1.22+this.heat*.7+(this.rank-1)*.24)*(this.risk?1.18:1);
    const shield=!blocked&&h.book.shield&&!h.protectedOnce?h.book.shield:0;
    if(shield){h.protectedOnce=true;this.ring(h.x,h.y-26,cyan,44)}
    const loss=blocked?0:Math.max(1,Math.round(damage*mult*(h===this.player?1:.64)*(1-.3*shield)));
@@ -183,7 +187,7 @@ class Run {
    if(m.hp<=0)return;
    const cpu=h!==this.player;
    const guard=m.shield>0&&(h.x-m.x)*m.face>0;
-   const n=Math.max(1,Math.round(base*(opt.boost||1)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
+   const n=Math.max(1,Math.round(base*(m.venom?1.25:1)*(opt.boost||1)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
    const direction=sgn(m.x-h.x);
    m.hp=Math.max(0,m.hp-n);m.flash=5;m.awake=true;
    if(!m.boss&&!guard&&!opt.dot){
@@ -219,7 +223,9 @@ class Run {
    this.burst(m.x,y,opt.color||gold,opt.dot?2:7);
    if(!m.hp){
      this.kills++;
-     this.depot.credit('k'+m.serial,(m.boss?42:m.elite?12:4)+2*(h.book.luck||0));
+     const cash=(m.boss?75:m.elite?22:6)+2*(h.book.luck||0);
+     if(this.depot.credit('k'+m.serial,cash,m.boss?1:0))
+       this.label(m.x,y-31,'+$'+cash+(m.boss?'  +1 ◆':''),gold);
      if(opt.channel==='blade'&&h.book.blood)this.heal(h,3*h.book.blood);
      if(m.serial%4===2&&!m.boss)
        this.objects.push({kind:'ammo',x:m.x,y:this.ground(m.x,m.y),active:false});
@@ -291,7 +297,7 @@ class Run {
    this.shots=this.shots.filter(p=>p.life>0);
  }
  follow(h,i){
-   const p=this.player,s=h.primary?MugenSquad.arms(h):MugenSquad.stats(h.id),m=this.nearest(h);
+   const p=this.player,s=h.primary?MugenSquad.arms(h):h.knife?MugenSquad.knife:MugenSquad.stats(h.id),m=this.nearest(h);
    const slot=(i-this.slot+3)%3;
    // Rejoin via a short warp only if separated by almost an entire viewport.
    if(Math.abs(p.x-h.x)>474){
@@ -313,7 +319,7 @@ class Run {
      // A companion conserves ammunition in close quarters and draws
      // their pistol again at range. Weapon choice remains manual for 1P.
      const far=d>140&&h.ammo>0,melee=d<54&&MugenSquad.stats(h.id).range<110;
-     if(!h.busy&&!h.charging&&!h.swapPending&&((far&&!h.primary)||(melee&&h.primary)))k.weapon=true;
+     if(!h.busy&&!h.charging&&!h.swapPending&&((far&&!h.primary)||(melee&&h.primary)||(h.knife&&d>66)))k.weapon=true;
      k.u=h.energy>=100&&d<152&&(m.boss||m.elite||this.mobs.length>=3);
      k.l=d<(MugenSquad.stats(h.id).range>110?208:105)&&line&&h.cd<=0;
      k.j=d<s.range+9&&line;
@@ -327,6 +333,13 @@ class Run {
    h.age++;
    for(const key of ['stun','inv','drop','blink','pad','dash','dashCD','bufferJump','coyote'])dec(h,key);
    const dir=k.dir||0;
+   // Only two distinct presses in the same direction can latch a sprint.
+   if(mine&&dir&&(k.dirPress||dir!==h.prev.dir)){
+     h.sprintDir=h.tapDir===dir&&this.t-h.tapTime<=16?dir:0;
+     h.tapDir=h.sprintDir?0:dir;h.tapTime=this.t;
+   }
+   if(!mine||dir!==h.sprintDir||h.stun||h.guard||k.guard)h.sprintDir=0;
+   h.sprinting=!!(h.sprintDir&&!h.dash&&!h.busy&&!h.charging);
    if(!h.busy&&!h.dash&&!h.stun){
      const m=this.nearest(h);
      if(k.face||dir)h.face=k.face||dir;
@@ -347,7 +360,7 @@ class Run {
        this.burst(h.x,h.y,cyan,4);
      }
      if(tap('dash')&&!h.dashCD&&!h.busy){
-       h.dash=11;h.dashCD=Math.round(44*.82**this.perks[4]);h.inv=15;h.guard=false;
+       h.dash=11;h.dashCD=Math.round(44*(h.system==='fist'?.8:1)*.82**this.perks[4]);h.inv=15;h.guard=false;
        this.sfx('blink');
        if(h.book.shock){
          this.ring(h.x,h.y-33,cyan,90);
@@ -355,8 +368,12 @@ class Run {
        }
      }
    }
+   // Keep the launch arc shared. Route ledges are spaced for a normal jump.
+   const pace=(h.primary&&h.ground?.79:1)*(h.sprinting?1.68:1);
+   if(h.sprinting&&h.ground&&this.t%4===0)
+     this.fx('spark',h.x-dir*9,h.y-3,h.elementColor,9,{vx:-dir*1.5,vy:-1.25});
    h.vx=(h.stun||h.guard?0:h.dash?h.face*9.2:
-    dir*(mine?3.45:dist(h,this.player)>160?4.5:3.4)*(h.charging?.6:h.busy?.35:1));
+    dir*pace*(mine?3.45:dist(h,this.player)>160?4.5:3.4)*(h.charging?.6:h.busy?.35:1));
    const action=h.action;
    MugenSquad.tick(this,h,h.dash?{}:k);
    if(h.action!==action&&h.action?.key==='U'&&h.book.ult)this.heal(h,h.book.ult*5);
@@ -387,7 +404,7 @@ class Run {
     case 'switch':case 'chest':
      if(interact(o.kind==='switch'?'接通电闸':'开箱',o.kind==='switch'?'Power on':'Open')){
        o.active=true;this.score+=o.key?300:500;
-       this.depot.credit('cache'+o.x,o.kind==='chest'?18:10);
+       this.depot.credit('cache'+o.x,o.kind==='chest'?48:22);
        if(o.kind==='chest'){
          for(const a of this.heroes)if(a.hp){this.gain(a,24);this.heal(a,12)}
          this.label(o.x,o.y-36,o.key?'+300':'+500');
@@ -405,7 +422,7 @@ class Run {
      if(close&&!o.active&&this.heroes.some(a=>a.hp&&a.ammo<a.maxAmmo)){
        o.active=true;
        for(const a of this.heroes)if(a.hp){
-         const amount=Math.min(a.maxAmmo-a.ammo,a===h?10:5);
+         const amount=Math.min(a.maxAmmo-a.ammo,(a===h?10:5)+(a.system==='bow'?4:0));
          if(amount){a.ammo+=amount;this.label(a.x,a.y-67,'+'+amount,cyan)}
        }
        this.burst(o.x,o.y-14,gold);this.sfx('reload');
@@ -415,7 +432,7 @@ class Run {
      if(close&&!o.active){
        if(o.kind==='med'&&this.heroes.every(a=>!a.hp||a.hp>=a.maxHp))break;
        o.active=true;
-       if(o.kind==='coin'){this.depot.credit('token'+o.x,22);this.score+=750;this.label(o.x,o.y-45,'+750');this.sfx('charge')}
+       if(o.kind==='coin'){this.depot.credit('token'+o.x,55,1);this.score+=750;this.label(o.x,o.y-45,'+750');this.sfx('charge')}
        else if(o.kind==='cell'){this.gain(h,24);this.sfx('heal');this.label(o.x,o.y-45,'U +24',cyan)}
        else {for(const a of this.heroes)this.heal(a,22);this.sfx('heal')}
        this.burst(o.x,o.y-16,cyan);
@@ -504,7 +521,8 @@ class Run {
    this.state='transit';this.travel=0;this.skipTrip=false;
    this.roomPoints=500+(this.roomHits?0:300)+Math.max(0,300-Math.floor(this.t/6))+(this.room.boss?2500:0);
    this.score+=this.roomPoints;this.rooms++;
-   this.depot.credit('clear',this.room.boss?38:12);
+   this.depot.credit('clear',this.room.boss?80:32);
+   if(this.risk)this.depot.credit('risk',240,2);
    this.sfx('launch');
  }
  arrive(){
@@ -517,9 +535,41 @@ class Run {
      a.cd=Math.max(0,a.cd-120);
    }
    if(boss){this.level++;this.index=0}else this.index++;
+   this.risk=0;
    this.enter(party);
+   // An early stop, a mid-stage fork and a final opportunity before the boss.
+   this.stop=boss||[1,3,5].includes(this.index)?'fork':'';
    if(boss)this.reward();
    this.checkpoint();
+ }
+ roads(){
+   if(this.stop!=='fork')return [];
+   const gamesLeft=[0,1,2].some(k=>this.depot.used[k]!==this.level);
+   if(this.index===1)return ['sam',gamesLeft?'arcade':'safe','risk'];
+   if(this.index===3)return ['mystery','safe',gamesLeft?'arcade':'sam'];
+   if(this.index===5)return ['sam','risk',this.depot.coins?'mystery':'safe'];
+   return ['sam','mystery','arcade'];
+ }
+ routeTo(id){
+   if(this.state!=='run'||!this.roads().includes(id))return false;
+   this.stop=id;
+   if(id==='risk'){
+     this.risk=1;this.stop='';
+     this.notice(pick('险路 · 通关 +$240  +2 金币','BOUNTY  +$240  +2 GOLD'),red);
+   }else if(id==='safe'){
+     for(const h of this.heroes){
+       h.hp=Math.min(h.maxHp,h.hp+32);
+       h.ammo=Math.min(h.maxAmmo,h.ammo+10);
+     }
+     this.stop='';this.notice(pick('医疗站 · 全队 +32 HP  +10 弹药','CLINIC  +32 HP  +10 AMMO'),mint);
+   }else if(id!=='arcade')this.depot.open(id,false);
+   this.checkpoint();
+   return true;
+ }
+ leaveStop(){
+   if(!['sam','mystery','arcade'].includes(this.stop)||this.depot.gift||this.depot.ticket)return false;
+   this.depot.receipt=null;this.stop='';this.checkpoint();
+   return true;
  }
  reward(){
    this.state='upgrade';this.choices=R.deal(this.level-1,this.perks);
@@ -540,7 +590,7 @@ class Run {
      if(this.travel>=126||this.travel>16&&this.skipTrip)this.arrive();
      return;
    }
-   if(this.state!=='run')return;
+   if(this.state!=='run'||this.stop)return;
    if(this.freeze){this.freeze--;return}
    this.t++;this.elapsed++;
    if(this.banner&&!--this.banner.life)this.banner=null;
@@ -561,7 +611,7 @@ class Run {
    this.cam=clamp(this.cam,0,this.room.width-640);
    for(const m of this.mobs.slice()){
      if(!m.hp||!m.awake)continue;
-     m.age++;dec(m,'stun');dec(m,'flash');dec(m,'freeze');
+     m.age++;dec(m,'venom');dec(m,'stun');dec(m,'flash');dec(m,'freeze');
      if(m.burn&&!(--m.burn%24))this.damage(m.burner,m,3,{dot:true,color:'#ff6d34'});
      if(m.hp>0)MugenAI.tick(this,m);
    }

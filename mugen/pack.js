@@ -1,0 +1,412 @@
+// The depot owns equipment. This panel keeps only the currently inspected item
+// and temporary drag state so a cancelled touch can never change a loadout.
+(() => {
+'use strict';
+const {pick}=I18n;
+const ink='#080825',gold='#ffda58',white='#ffffeb';
+function brush(c){
+  function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+  function line(x,y,X,Y,color,w=1){
+    const steps=Math.max(Math.abs(X-x),Math.abs(Y-y),1);
+    for(let i=0;i<=steps;i++)box(x+(X-x)*i/steps,y+(Y-y)*i/steps,w,w,color);
+  }
+  function star(x,y,r,color){
+    box(x-r,y,1+2*r,1,color);box(x,y-r,1,1+2*r,color);box(x,y,1,1,white);
+  }
+  function bevel(x,y,w,h,color,r=2){
+    box(x+r,y,w-2*r,h,color);box(x,y+r,w,h-2*r,color);
+  }
+  return {box,line,star,bevel};
+}
+// Pixel rucksacks use different frame shapes, insignia and side pockets.
+function bag(c,role,accent,t){
+ const {box:b,line:l,star,bevel:v}=brush(c),light='#edfcff',steel='#8fa0cd';
+ const shadow={blade:'#1d3766',fist:'#643243',gun:'#4f4831',bow:'#174341',orbit:'#47275e'}[role];
+ const body={blade:'#34528b',fist:'#a45146',gun:'#847349',bow:'#317067',orbit:'#684989'}[role];
+ const seam='#161530';
+ c.clearRect(0,0,88,64);
+ for(let x=17;x<78;x+=6)b(x,58,4,1,accent+'55');
+ b(20,55,49,3,ink);
+ c.save();c.translate(0,Math.round(Math.sin(t*.058)));
+ const shell=(x,y,w,h,color)=>{
+   v(x-2,y-2,w+4,h+4,ink,3);v(x,y,w,h,color);
+   b(x+2,y,w-4,1,steel);b(x+1,y+2,1,h-5,'#ffffff31');b(x+2,y+h-3,w-4,3,'#0c09287a');
+ };
+ if(role==='blade'){
+   for(const s of [-1,1]){
+     const x=44+s*28;
+     l(x,7,44,42,ink,6);l(x+1,7,44,42,accent,4);l(x+1,7,44,42,white,1);
+     l(x-5*s,11,x-s*3,13,shadow,4);
+     l(x-12*s,10,x,22,ink,4);l(x-12*s,10,x,22,gold,2);
+     b(x,6,5,3,gold);
+   }
+ }else if(role==='bow'){
+   for(let i=0;i<3;i++){
+     const x=57+i*8,y=4+(i-1)*(i-1)*5;
+     l(x,y,48,39,ink,4);l(x+1,y,49,39,white,2);
+     b(x-1,y-2,4,8,accent);b(x-3,y+2,3,6,accent);b(x,y-1,1,5,white);
+   }
+   l(15,42,10,24,ink,5);l(10,24,24,4,ink,5);
+   l(16,42,11,24,gold,3);l(11,24,25,4,gold,3);
+ }else if(role==='gun'){
+   b(59,4,7,32,ink);b(61,5,4,23,steel);b(61,3,4,5,gold);
+   shell(54,12,11,26,shadow);
+   for(let y=15;y<25;y+=3)b(56,y,7,1,ink);
+   b(18,6,2,14,steel);b(17,5,4,3,accent);shell(14,14,14,19,body);
+ }else if(role==='fist'){
+   for(let i=0;i<2;i++){
+     const x=13+i*41;
+     shell(x,10,22,22,body);shell(x-2,17,7,10,shadow);
+     for(let k=0;k<4;k++)v(x+k*5,8+k%2,5,7,gold,1);
+     b(x+1,21,20,2,accent);
+   }
+ }else {
+   for(const x of [14,68]){
+     const y=9+Math.round(2*Math.sin(t*.08+x));
+     v(x-3,y-1,12,13,ink,3);v(x-1,y,8,10,accent,2);
+     b(x,y+1,3,4,light);b(x,y+15,5,6,accent);star(x+6,y-3,2,accent);
+   }
+ }
+ // Shoulder harness and external pockets.
+ shell(36,7,16,15,body);v(39,10,10,9,ink,1);
+ shell(21,15,46,40,shadow);
+ for(const x of [15,63]){
+   shell(x,32,10,21,body);b(x,38,10,3,ink);b(x+3,37,4,5,gold);b(x+1,45,8,1,shadow);
+ }
+ shell(25,22,38,30,body);
+ shell(22,16,44,19,body);
+ b(25,19,38,1,accent);b(25,28,38,3,shadow);
+ shell(33,34,22,18,shadow);
+ b(34,38,20,1,accent);b(47,38,2,4,light);
+ for(const x of [27,56]){
+   b(x-1,16,7,37,ink);b(x,16,5,36,seam);b(x+1,16,1,34,'#414361');
+   b(x-1,28,7,7,gold);b(x,30,5,2,ink);b(x,44,5,2,steel);
+ }
+ v(34,15,20,17,seam,3);v(36,16,16,14,accent,3);v(37,17,14,12,ink);
+ if(role==='blade'){
+   l(39,26,47,18,accent,2);l(38,22,43,27,white,2);
+ }else if(role==='gun'){
+   for(let x=40;x<=46;x+=3){b(x,20,2,6,accent);b(x,19,1,2,white);b(x,26,2,1,gold)}
+ }else if(role==='bow'){
+   l(39,26,47,18,white,2);b(43,18,6,2,accent);b(47,18,2,6,accent);b(39,24,3,3,accent);
+ }else if(role==='orbit')star(44,23,5,accent);
+ else{b(40,22,8,5,accent);for(let x=40;x<=46;x+=2)b(x,19,1,4,white)}
+ for(let i=0;i<3;i++)b(37+i*5,45,3,2,i<=Math.floor(t/13)%4?accent:body);
+ if(t%90<20)star(60,29,3,white);
+ c.restore();
+}
+// Also used by merchant shelves. Keep the tile transparent at 112 × 56.
+const crystals={
+ fire:['#ff753b','#ffcf49','#b22347'],
+ ice:['#6af1ff','#e6fdff','#3964c9'],
+ volt:['#ffdc39','#ffff9a','#ef6530'],
+ toxin:['#77ff76','#d1ffa2','#229b73'],
+ void:['#d589ff','#ffc1ff','#8345e8']
+};
+function element(c,id,t=0){
+ const [a,b,d]=crystals[id]||crystals.void;
+ c.save();c.translate(56,28);
+ const {box,line,star,bevel}=brush(c);
+ const g=c.createRadialGradient(0,0,6,0,0,28);
+ g.addColorStop(0,a+'44');g.addColorStop(1,a+'00');
+ box(-28,-28,56,56,g);
+ const shadow=(x,y,X,Y)=>{line(x-2,y-2,X-2,Y-2,d,5);line(x-1,y-1,X-1,Y-1,a,3);line(x,y,X,Y,b)};
+ if(id==='fire'){
+   const wobble=Math.round(Math.sin(t*.22));
+   for(let y=0;y<34;y++){
+     const k=y<19?y/19:Math.sqrt(1-((y-19)/15)**2),r=Math.round(k*15);
+     const x=y<19?Math.round((19-y)*.24)+wobble:0;
+     box(x-r,y-17,2*r+2,2,d);
+     if(r>1)box(x-r+2,y-18,2*r-1,2,a);
+     if(y>11){const w=Math.round((y-10)*.5*k);box(-w,y-16,2*w+1,2,b)}
+   }
+   line(-12,-6,-11,6,a,3);line(-11,-3,-8,9,a,3);line(12,-5,10,7,a,3);
+   line(0,4,-3,12,white,4);box(0,10,4,4,white);
+ }else if(id==='ice'){
+   for(let i=0;i<6;i++){
+     const s=Math.sin(i*Math.PI/3),q=Math.cos(i*Math.PI/3);
+     shadow(0,0,18*s,18*q);
+     for(const k of [-1,1])shadow(8*s,8*q,13*s+5*k*q,13*q-5*k*s);
+   }
+   star(0,0,4,white);
+ }else if(id==='volt'){
+   for(let y=0;y<36;y++){
+     const n=y<19,k=n?y:y-19;
+     const x=n?-5-k*.55:0-k*.42,w=n?17-k*.21:14-k*.75;
+     box(x,y-17,Math.ceil(w)+3,3,d);box(x+1,y-18,Math.ceil(w),2,a);
+     box(x+2,y-17,Math.max(1,Math.floor(w*.27)),1,b);
+   }
+   box(-11,-2,24,4,a);box(-13,0,16,2,b);
+ }else if(id==='toxin'){
+   bevel(-15,-11,30,23,d,6);bevel(-13,-13,26,23,a,5);
+   box(-8,-13,15,2,b);box(-12,-8,2,6,b);
+   for(const x of [-9,3])bevel(x,-3,7,7,ink,1);
+   box(-1,4,3,3,d);box(-7,8,15,7,d);
+   for(const x of [-7,-1,5])box(x,8,4,5,a);
+   const h=Math.round((t/3)%7);bevel(13,-13-h,5,5,b,1);box(-18,6+h,3,3,a);
+ }else{
+   for(let i=0;i<3;i++)for(let n=0;n<20;n++){
+     const theta=i*2*Math.PI/3+t*.038+n*.107,r=5+n*.62;
+     box(r*Math.cos(theta)-2,r*Math.sin(theta)-2,6,6,n>13?a:d);
+   }
+   bevel(-7,-7,15,15,ink,4);star(0,0,4,b);
+ }
+ const x=22+Math.round(Math.cos(t*.13)*2);
+ star(-x,-8,t%42<12?3:1,b);star(x,7,t%54<8?3:1,a);c.restore();
+}
+
+const roster=h=>I18n.cast.find(a=>a.id===h.id);
+const btn=(key,text,cls='',props='')=>'<button type="button" data-pack="'+key+'" class="'+cls+'" '+props+'>'+text+'</button>';
+const art=id=>'<canvas data-pk-ink="'+id+'" width="112" height="56"></canvas>';
+const weaponArt=(h,id)=>art(id==='side'?h.id:id);
+const tabs=[['武器','Weapons'],['元素','Elements'],['技能','Skills']];
+const ammoIcon='<i class="pk-ammo" aria-hidden="true"></i>';
+const tone=ok=>sound.play(ok?'charge':'back');
+class Pack {
+ constructor(cab){
+   this.cab=cab;this.g=cab.run;this.d=this.g.depot;this.i=this.g.slot;
+   this.tab=0;this.focus='';this.pending='';this.msg='';
+   this.frozen=[...cab.root.children].filter(n=>!n.inert);
+   for(const n of this.frozen)n.inert=true;
+   const el=this.el=document.createElement('div');
+   el.className='pk-shell'+(cab.io.reduce?' still':'');
+   el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+   el.setAttribute('aria-label',pick('战术背包','Field pack'));
+   cab.root.append(el);
+   el.addEventListener('click',e=>{
+     const b=e.target.closest('[data-pack]');
+     if(!b||b.disabled||this.drag)return;
+     e.stopPropagation();
+     // Some touch browsers dispatch a synthetic mouse click to a replacement
+     // tile after pointerup. It must not undo the selection or equip twice.
+     if(e.detail&&(b.dataset.pkItem||performance.now()<this.ignoreClicksUntil))return;
+     if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pack]')!==b)return;
+     this.act(b.dataset.pack);
+   });
+   el.addEventListener('pointerdown',e=>this.down(e));
+   el.addEventListener('pointermove',e=>this.move(e));
+   el.addEventListener('pointerup',e=>this.release(e));
+   for(const name of ['pointercancel','lostpointercapture'])
+     el.addEventListener(name,e=>{if(e.pointerId===this.drag?.pointer)this.cancel()});
+   this.render();
+ }
+ get h(){return this.g.heroes[this.i]}
+ get data(){return this.d.pack(this.i)}
+ portrait(h,n){
+   const a=roster(h),pct=Math.max(0,Math.ceil(h.hp/h.maxHp*100));
+   return btn('hero:'+n,this.cab.io.portrait(a.i)+
+     '<span><strong>'+a.name+'</strong><i style="--hp:'+pct+'%"></i>'+
+     '<small><b>HP '+Math.ceil(h.hp)+'/'+h.maxHp+'</b><b>'+ammoIcon+h.ammo+'/'+h.maxAmmo+'</b></small></span>',
+     'pk-member'+(n===this.i?' chosen':''),'aria-pressed="'+(n===this.i)+'"');
+ }
+ head(p){
+   const e=p.elements.find(a=>a.id===p.element);
+   return '<div class="pk-band"><canvas width="88" height="64" data-pk-ink="bag"></canvas>'+
+     '<div><h2>'+pick('战术背包','Field pack')+'<b>'+p.role+'</b></h2><p>'+p.perk+'</p></div>'+
+     '<aside><span>$ '+this.d.cash+'</span><span><i></i>'+this.d.coins+'</span></aside>'+
+     btn('leave','<span>'+pick('返回','Return')+'</span> ×','pk-close','aria-label="'+pick('关闭背包','Close pack')+'"')+'</div>'+
+     '<div class="pk-party">'+this.g.heroes.map((h,n)=>this.portrait(h,n)).join('')+'</div>'+
+     '<div class="pk-tools"><nav>'+tabs.map((a,n)=>btn('tab:'+n,pick(...a),n===this.tab?'chosen':'','aria-pressed="'+(n===this.tab)+'"')).join('')+'</nav>'+
+     (e?'<span style="color:'+e.color+'">'+art('e-'+e.id)+e.name+'</span>':'')+'</div>';
+ }
+ item(p,id,n){
+   const held=p.current===id,chosen=this.pending===id,slot=n>=0;
+   const title=this.d.weapon(this.i,id).name;
+   return btn('item:'+id,
+     (slot?'<small>0'+(n+1)+'<em>'+(held?pick('手持','Held'):id==='knife'?pick('刀','Knife'):id==='side'?pick('副武器','Signature'):pick('主武器','Primary'))+'</em></small>':'')+
+     weaponArt(this.h,id)+'<span>'+title+'</span>',
+     'pk-weapon'+(held?' held':'')+(chosen?' picked':''),
+     'data-pk-item="'+id+'" data-pk-slot="'+n+'" aria-pressed="'+chosen+'"');
+ }
+ arms(p){
+   const id=this.pending||p.current,w=this.d.weapon(this.i,id);
+   const gun=id!=='knife'&&id!=='side',held=id===p.current;
+   const mult=w.pellets>1?'×'+w.pellets:'';
+   const values=[[pick('轻击','Light'),w.light+mult],[pick('满蓄','Heavy'),w.heavy+mult],[pick('距离','Reach'),w.range],[pick('次/秒','Hits/s'),w.rate]];
+   const disabled=held||gun&&!this.h.ammo;
+   const title=held?pick('手持中','In hand'):disabled?pick('弹药耗尽','No ammo'):pick('立即手持','Draw now');
+   return '<section class="pk-inventory">'+
+     '<div class="pk-instruction"><b>'+pick('切换顺序','Swap order')+'</b><span>'+
+      (this.pending?pick('点目标位置互换，再点原位取消','Tap destination to swap or source to cancel'):pick('拖拽或依次点两件武器','Drag or tap two weapons'))+'</span></div>'+
+     '<div class="pk-slots">'+p.slots.map((k,j)=>this.item(p,k,j)).join('')+'</div>'+
+     '<div class="pk-instruction"><b>'+pick('备用枪械','Reserve')+' · '+p.reserve.length+'</b><span>'+
+     (this.cab.touch?pick('「换武」按顺序切换','Swap follows this order'):pick('F 按顺序切换','F cycles in slot order'))+'</span></div>'+
+     '<div class="pk-reserve">'+(p.reserve.length?p.reserve.map(k=>this.item(p,k,-1)).join(''):
+       '<p>'+pick('在商店购入新枪，旧枪会存放在这里。','A new purchase moves your old gun here.')+'</p>')+'</div></section>'+
+     '<section class="pk-detail"><h3>'+w.name+'</h3><p>'+w.description+'</p>'+
+     '<div class="pk-stats">'+values.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+     '<div class="pk-note" role="status">'+this.msg+'</div>'+btn('draw',title,'pk-use',disabled?'disabled':'')+'</section>';
+ }
+ elements(p){
+   const view=p.elements.find(e=>e.id===(this.focus||p.element))||p.elements[0];
+   const active=p.element===view.id,locked=!view.owned;
+   return '<section class="pk-crystals">'+p.elements.map(e=>btn('element:'+e.id,
+     art('e-'+e.id)+'<span>'+e.name+'</span><small>'+(e.id===p.element?pick('已激活','Active'):e.owned?pick('已拥有','Owned'):pick('未获得','Locked'))+'</small>',
+     (e.id===view.id?'picked ':'')+(e.owned?'':'locked'),'style="--stone:'+e.color+'"')).join('')+'</section>'+
+     '<section class="pk-detail"><h3 style="color:'+view.color+'">'+view.name+'</h3><p>'+view.description+'</p>'+
+     '<div class="pk-note" role="status">'+(locked?pick('在商店寻找这枚元素。','Look for this element in stores.'):this.msg)+'</div>'+
+     btn('attune:'+view.id,active?pick('已激活','Active'):locked?pick('未获得','Locked'):pick('激活元素','Activate'),'pk-use',active||locked?'disabled':'')+'</section>';
+ }
+ skills(){
+   const h=this.h,a=roster(h);
+   const learned=Object.keys(h.book).filter(k=>h.book[k]&&MugenDepot.cards[k]?.max===3).map(k=>this.d.info(this.i,k));
+   const buttons=[['L',a.skill,(h.cdMax/60).toFixed(1)+'s','skill'],['U',a.ult,Math.floor(h.energy)+'%','ult']];
+   return '<section class="pk-abilities">'+buttons.map(([key,name,num,icon])=>
+     '<article><b>'+key+'</b>'+art(icon)+'<div>'+name+'<small>'+(key==='U'?pick('充能','Energy'):pick('冷却','Cooldown'))+' · '+num+'</small></div></article>').join('')+'</section>'+
+     '<section class="pk-book" tabindex="0"><h3>'+pick('成长卡','Training cards')+' · '+learned.length+'</h3>'+
+     (learned.length?learned.map(c=>'<div>'+art(c.id)+'<div>'+c.name+' <b>Lv.'+c.current+'</b><p>'+c.now+'</p></div></div>').join(''):
+     '<p>'+pick('在商店学习技能，或去游戏厅赢取卡包。相同的卡牌可以升级。','Learn skills at shops or win packs in the arcade. Duplicate cards increase their level.')+'</p>')+'</section>';
+ }
+ render(focus='',top=false){
+   const p=this.data;
+   this.el.style.setProperty('--class',p.color);
+   this.el.innerHTML='<div class="pk-board">'+this.head(p)+'<div class="pk-body pk-pane'+this.tab+'">'+
+     (this.tab===0?this.arms(p):this.tab===1?this.elements(p):this.skills())+'</div></div>';
+   this.inks=[...this.el.querySelectorAll('[data-pk-ink]')].map(a=>[a.getContext('2d'),a.dataset.pkInk]);
+   this.paint(this.frame||0);
+   if(top)this.el.scrollTop=0;
+   const target=this.el.querySelector('[data-pack="'+focus+'"]:enabled')||this.el.querySelector('.pk-weapon.held,.pk-crystals .picked')||this.el.querySelector('.pk-tools .chosen');
+   if(target)target.focus({preventScroll:true});
+ }
+ paint(frame){
+   for(const [c,id] of this.inks){
+     c.clearRect(0,0,c.canvas.width,c.canvas.height);
+     if(id==='bag')bag(c,this.h.system,this.data.color,frame);
+     else if(id.startsWith('e-'))element(c,id.slice(2),frame);
+     else MugenInk.card(c,id,frame);
+   }
+ }
+ tick(t){
+   const f=this.cab.io.reduce?0:Math.floor(t/80)*5;
+   if(this.frame!==f){this.frame=f;this.paint(f)}
+ }
+ act(key){
+   const [action,id]=key.split(':');
+   sound.unlock();
+   if(action==='leave'){sound.play('back');this.cab.closePack();return}
+   this.msg='';
+   if(action==='hero'||action==='tab'){
+     if(action==='hero')this.i=Number(id);
+     else this.tab=Number(id);
+     this.pending=this.focus='';sound.play('select');
+     this.render(key,true);return;
+   }
+   if(action==='item'){
+     const idx=this.data.slots.indexOf(id);
+     if(this.pending&&id!==this.pending&&idx!==-1){
+       this.swap(this.pending,idx);return;
+     }
+     this.pending=id===this.pending?'':id;sound.play('move');
+   }else if(action==='element'){
+     this.focus=id;sound.play('move');
+   }else if(action==='attune'){
+     tone(this.d.attune(this.i,id));key='element:'+id;
+   }else if(action==='draw'){
+     key='item:'+this.pending;
+     if(this.pending&&this.d.draw(this.i,this.pending)){
+       this.pending='';tone(true);
+     }else tone(false);
+   }
+   this.render(key);
+ }
+ swap(id,n){
+   const ok=this.d.move(this.i,id,n);
+   this.pending='';
+   this.msg=ok?pick('已更新切换顺序','Swap order updated'):pick('无法移动到这里','Invalid slot');
+   tone(ok);this.render('item:'+id);
+ }
+ down(e){
+   const b=e.target.closest('[data-pack]');
+   if(!b||b.disabled||this.drag||e.button!==0)return;
+   this.ignoreClicksUntil=0;
+   if(!b.dataset.pkItem){
+     // A completed drag may suppress the next click on mobile. Act on release
+     // only over the original control; a native pan sends pointercancel.
+     if(e.pointerType==='touch'&&b.dataset.pack!=='leave'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pack]')===b)
+       this.drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,b};
+     return;
+   }
+   if(e.pointerType==='touch'&&this.hit(e)!==b)return;
+   e.preventDefault();
+   this.el.setPointerCapture(e.pointerId);
+   this.drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,b,id:b.dataset.pkItem};
+ }
+ hit(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pk-item]')}
+ move(e){
+   const d=this.drag;
+   if(!d||e.pointerId!==d.pointer)return;
+   if(!d.id)return;
+   if(!d.ghost){
+     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)return;
+     const c=d.ghost=document.createElement('canvas');
+     c.width=112;c.height=56;c.className='pk-ghost';
+     c.getContext('2d').drawImage(d.b.querySelector('canvas'),0,0);
+     d.b.classList.add('dragged');this.el.append(c);
+   }
+   d.ghost.style.left=e.clientX+'px';
+   d.ghost.style.top=(e.clientY-(e.pointerType==='touch'?36:0))+'px';
+   const b=this.hit(e);
+   if(d.over===b)return;
+   d.over?.classList.remove('over');d.over=b;
+   if(this.target(d,b))b.classList.add('over');
+ }
+ target(d,b){
+   if(!b||b===d.b)return null;
+   const to=Number(b.dataset.pkSlot),from=Number(d.b.dataset.pkSlot);
+   if(to>=0)return [d.id,to];
+   if(from>=0&&!['side','knife'].includes(d.id))return [b.dataset.pkItem,from];
+   return null;
+ }
+ release(e){
+   const d=this.drag;
+   if(!d||e.pointerId!==d.pointer)return;
+   if(e.pointerType==='touch')this.ignoreClicksUntil=performance.now()+460;
+   if(!d.id){
+     this.cancel();
+     if(document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pack]')===d.b&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<16)
+       this.act(d.b.dataset.pack);
+     return;
+   }
+   const b=this.hit(e),dest=this.target(d,b);
+   this.cancel();
+   if(dest&&d.ghost)this.swap(...dest);
+   else if(!d.ghost&&b===d.b)this.act(b.dataset.pack);
+ }
+ cancel(){
+   const d=this.drag;if(!d)return;
+   this.drag=null;d.ghost?.remove();d.b.classList.remove('dragged');d.over?.classList.remove('over');
+   if(this.el.hasPointerCapture(d.pointer))this.el.releasePointerCapture(d.pointer);
+ }
+ key(e){
+   const code=e.code;
+   if(code==='PageDown'||code==='PageUp'){
+     const book=this.el.querySelector('.pk-book');
+     const scroller=book&&book.scrollHeight>book.clientHeight?book:this.el;
+     scroller.scrollTop+=scroller.clientHeight*.85*(code==='PageDown'?1:-1);
+     return true;
+   }
+   if(e.repeat)return true;
+   if(['KeyB','Escape','KeyP'].includes(code)){
+     if(this.drag){this.cancel();return true}
+     this.act('leave');return true;
+   }
+   if(this.drag)return true;
+   if(/^Digit[123]$/.test(code))this.act('hero:'+(Number(code.slice(-1))-1));
+   else if(['Enter','NumpadEnter','Space'].includes(code)){
+     if(this.el.contains(document.activeElement))document.activeElement.click();
+   }else if(code==='Tab'||code.startsWith('Arrow')){
+     const b=[...this.el.querySelectorAll('button:enabled')],i=b.indexOf(document.activeElement);
+     const delta=e.shiftKey||code==='ArrowLeft'||code==='ArrowUp'?-1:1;
+     b[(i+delta+b.length)%b.length].focus();
+   }
+   return true;
+ }
+ up(){}
+ blur(){this.cancel()}
+ destroy(){
+   this.cancel();this.el.remove();
+   for(const el of this.frozen)el.inert=false;
+ }
+}
+window.MugenPack=Object.assign(Pack,{element});
+})();

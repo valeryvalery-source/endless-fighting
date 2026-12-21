@@ -11,18 +11,19 @@ function game(first='pan'){
  g.depot.seed=713;
  return g;
 }
-function buy(d,k,i=0){
+function buy(d,k,i=0,shop='sam'){
  // Find a real listing instead of substituting a mock inventory.
  for(let n=0;n<60;n++){
-  d.open();
+  d.open(shop);
   const j=d.stock[i].findIndex(o=>o.id===k);
   if(j<0)continue;
-  const {price}=d.info(i,k),balance=d.coins;
+  const {price,currency}=d.info(i,k),balance=d[currency];
+  assert.equal(currency,shop==='mystery'?'coins':'cash');
   assert(d.buy(i,j),k);
-  assert.equal(d.coins,balance-price);
+  assert.equal(d[currency],balance-price);
   assert(d.stock[i][j].sold);
   assert(!d.buy(i,j),'an offer sells only once');
-  assert.equal(d.coins,balance-price);
+  assert.equal(d[currency],balance-price);
   return;
  }
  assert.fail('Missing listing: '+k);
@@ -43,19 +44,20 @@ function buy(d,k,i=0){
    for(const k of names){
     const c=d.info(i,k);
     assert(c.name&&c.description&&c.price>0&&!c.capped);
+    assert.equal(c.currency,'cash');
     seen.add(k);
    }
    previous[i]=names;
   });
  }
- assert.deepEqual([...seen].sort(),Object.keys(MugenDepot.cards).filter(k=>MugenDepot.cards[k].max).sort());
- d.coins=0;
+ assert.deepEqual([...seen].sort(),Object.keys(MugenDepot.cards).filter(k=>MugenDepot.cards[k].max&&MugenDepot.cards[k].type!=='element').sort());
+ d.cash=0;
  assert(!d.buy(0,0)&&!d.stock[0][0].sold);
  assert(!d.supplies(0,'ammo')&&!d.equip(0,'rail'));
- assert.equal(d.coins,0);
- d.coins=5000;
+ assert.equal(d.cash,0);
+ d.cash=5000;
  buy(d,'nova',2);
- assert.deepEqual(g.heroes.map(h=>h.model),['tb7','tb7','nova']);
+ assert.deepEqual(g.heroes.map(h=>h.model),['tb7','rail','nova']);
  assert.equal(d.stats(2,true).pellets,5);
  assert(d.stats(2,true).interval<d.stats(0,true,'nova').interval);
  assert(d.equip(2,'tb7')&&d.equip(2,'nova'));
@@ -79,7 +81,7 @@ function buy(d,k,i=0){
  assert.deepEqual(restored.depot.snapshot(),d.snapshot());
  restored.depot.open();d.open();
  assert.deepEqual(restored.depot.stock,d.stock,'seed and visit count survive a restart');
- assert(game().heroes.every(h=>h.model==='tb7'&&!Object.keys(h.book).length));
+ assert(game().heroes.every(h=>!Object.keys(h.book).length));
 }
 {
  // Old saves did not have a depot, ammunition, or a selected weapon.
@@ -90,12 +92,13 @@ function buy(d,k,i=0){
  const g=new MugenRun(ids,old),d=g.depot;
  assert.equal(g.score,920);
  assert.equal(g.perks[0],1);
- assert(g.heroes.every(h=>h.primary&&h.ammo===18&&h.model==='tb7'));
+ assert(g.heroes.every(h=>h.primary&&h.ammo===18));
+ assert.deepEqual(g.heroes.map(h=>h.model),['tb7','rail','court']);
  let saved;
  g.events.save=s=>saved=copy(s);
- const target=g.mobs[0],start=d.coins;
+ const target=g.mobs[0],start=d.cash;
  g.damage(g.player,target,1e4);
- assert(d.coins>start);
+ assert.equal(d.cash,start+6);assert.equal(d.coins,0);
  g.player.hp=8;g.player.ammo=4;
  buy(d,'expand');
  assert.equal(g.player.maxAmmo,38);
@@ -107,23 +110,23 @@ function buy(d,k,i=0){
  assert.deepEqual([replay.player.hp,replay.player.ammo],[56,38]);
  assert(!replay.depot.supplies(0,'ammo'),'full magazine');
  replay.damage(replay.player,replay.mobs[0],1e4);
- assert.equal(replay.depot.coins,d.coins,'same enemy cannot pay twice on reload');
+ assert.equal(replay.depot.cash,d.cash,'same enemy cannot pay twice on reload');
  replay.open=true;replay.depart();replay.arrive();
- assert(replay.depot.coins>d.coins);
+ assert(replay.depot.cash>d.cash);
  assert.equal(replay.depot.paid.size,0);
  assert.equal(replay.player.maxAmmo,38);
 }
 {
  // Arcade attempts belong to the team and level, including failed games.
- const g=game(),d=g.depot,start=d.coins;
+ const g=game(),d=g.depot,start=d.cash;
  d.open();
  assert(d.start(1,0));
  assert(!d.buy(1,0)&&!d.supplies(0,'ammo')&&!d.start(1,1));
  assert(d.finish(0)&&!d.gift&&!d.finish(3));
- assert.equal(d.coins,start);
+ assert.equal(d.cash,start);
  assert(!d.start(2,0));
  assert(d.start(2,1)&&d.finish(3));
- assert.equal(d.coins,start+60);
+ assert.equal(d.cash,start+240);assert.equal(d.coins,1);
  assert(!d.finish(3)&&!d.buy(2,1)&&!d.take('unknown'));
  const replay=new MugenRun(ids,copy(g.entry)),r=replay.depot;
  assert.deepEqual(r.gift,d.gift);
@@ -132,16 +135,23 @@ function buy(d,k,i=0){
  assert(options.some(k=>r.info(2,k).tier>=2));
  assert(r.take(options[0])&&!r.take(options[0]));
  assert.equal(replay.heroes[2].book[options[0]],1);
- assert.equal(r.coins,start+60);
+ assert.equal(r.cash,start+240);assert.equal(r.coins,1);
  assert(!r.start(2,1)&&!r.start(0,0));
+ assert.equal(replay.stop,'arcade');
+ assert(replay.leaveStop());
  for(let i=0;i<MugenRoute.make(1,0).count;i++){
+  if(replay.stop==='fork'){
+   assert(replay.routeTo(replay.roads()[0]));
+   assert(replay.leaveStop());
+  }
   replay.open=true;replay.depart();replay.arrive();
   if(replay.level===1)assert(!r.start(0,0));
  }
  assert.equal(replay.state,'upgrade');
  replay.choose(replay.choices[0]);
+ assert(replay.routeTo('arcade'));
  assert(r.start(0,0)&&r.finish(1));
- assert.equal(r.gift.credit,20);
+ assert.equal(r.gift.credit,80);assert.equal(r.coins,1);
 }
 {
  // An interrupted attempt spends the ticket. In deep runs the card pool
@@ -157,13 +167,123 @@ function buy(d,k,i=0){
  r.open();
  assert.deepEqual(r.stock[0].map(o=>o.id).sort(),['ammo','med']);
  assert(r.start(0,1)&&r.finish(2));
- const before=r.coins;
+ const before=r.cash;
  assert(r.take('ammo'));
- assert.equal(r.coins,before+20);
+ assert.equal(r.cash,before+50);
+}
+{
+ // The old one-currency shop stored unspent credits in "coins". Legacy
+ // gun purchases and Ice sidearm levels must survive without owning a core.
+ const old=game().snapshot();
+ old.depot={coins:127,used:[1,0],kits:[
+  {model:'nova',book:{nova:1,ice:2,gun:1}},
+  {model:'tb7',book:{}},
+  {model:'rail',book:{rail:1}}
+ ]};
+ const g=new MugenRun(ids,old),d=g.depot;
+ assert.deepEqual([d.cash,d.coins],[487,0]);
+ assert.deepEqual(g.heroes.map(h=>h.model),['nova','tb7','rail']);
+ assert.deepEqual(g.heroes.map(h=>h.element),['fire','toxin','volt']);
+ assert.equal(d.info(0,'ice').current,2);
+ assert.equal(d.info(0,'ice').type,'side');
+ assert(!d.attune(0,'ice')&&!d.start(0,0));
+ assert.equal(new MugenRun(ids,copy(g.entry)).depot.cash,487,'legacy starter cash applies only once');
+}
+{
+ const g=game(),d=g.depot;
+ assert.deepEqual([d.cash,d.coins],[360,0]);
+ assert.equal(new Set(ids.map((_,i)=>d.pack(i).role)).size,3);
+ assert.deepEqual(d.pack(0).reserve,['command']);
+ assert.deepEqual(d.pack(1).reserve,['tb7']);
+ assert.deepEqual(d.pack(2).reserve,['tb7']);
+ assert(!d.move(0,'rail',2)&&!d.move(0,'side',3)&&!d.draw(0,'nova'));
+ assert(d.move(0,'knife',0)&&d.move(0,'command',1));
+ assert.deepEqual(d.pack(0).slots,['knife','command','side']);
+ assert.equal(d.pack(0).current,'command');
+ assert(d.draw(0,'knife'));
+ assert.equal(d.pack(0).current,'knife');
+ assert.deepEqual(d.pack(1).slots,['rail','side','knife'],'other kits stay independent');
+ const reloaded=new MugenRun(ids,copy(g.entry));
+ assert.deepEqual(reloaded.depot.pack(0),d.pack(0));
+ assert(reloaded.player.knife&&!reloaded.player.primary);
+ const ammo=g.player.ammo;
+ assert(d.draw(0,'side')&&d.draw(0,'tb7'));
+ assert.equal(g.player.ammo,ammo,'no refill from switching weapons');
+ assert.deepEqual(d.pack(0).slots,['knife','tb7','side']);
+ g.player.ammo=0;
+ assert(d.draw(0,'knife')&&!d.draw(0,'command'));
+ assert.equal(d.pack(0).current,'knife');
+}
+{
+ const g=game(),d=g.depot;
+ d.open('mystery');
+ assert.equal(d.shop,'mystery');
+ for(const [i,row] of d.stock.entries()){
+  assert.equal(new Set(row.map(o=>o.id)).size,6);
+  const items=row.map(o=>d.info(i,o.id));
+  assert(items.filter(c=>c.type==='element').length>=3);
+  assert(items.every(c=>c.currency==='coins'&&c.price<=2&&!c.capped));
+ }
+ assert(!d.buy(0,0),'cash cannot replace missing gold');
+ d.credit('cache',0,8);d.credit('cache',0,8);
+ assert.equal(d.coins,8);
+ const fund=d.cash;
+ buy(d,'core-ice',0,'mystery');
+ assert.equal(d.cash,fund);
+ assert.equal(d.coins,6);
+ assert.equal(d.pack(0).element,'ice');
+ assert.equal(g.player.book.ice,undefined);
+ assert(!d.attune(2,'ice')&&!d.attune(0,'toxin'));
+ assert(d.attune(0,'fire')&&d.attune(0,'ice'));
+ assert(d.supplies(0,'ammo'));
+ assert.equal(d.cash,fund-20);
+ assert.equal(d.coins,6);
+ const replay=new MugenRun(ids,copy(g.entry));
+ assert.equal(replay.player.element,'ice');
+ assert.equal(replay.depot.shop,'mystery');
+ assert.deepEqual(replay.depot.snapshot(),d.snapshot());
+ buy(d,'ice');
+ assert.equal(d.info(0,'ice').current,1);
+ assert.equal(d.info(0,'core-ice').current,1);
+ assert.equal(d.coins,6);
+ for(const id of ['toxin','volt','void'])buy(d,'core-'+id,0,'mystery');
+ assert.equal(d.coins,0);
+ assert(d.pack(0).elements.every(e=>e.owned));
+ d.open('mystery');
+ assert(!d.stock[0].some(o=>o.id.startsWith('core-')));
+}
+{
+ // A paid loss, a failed low-funds attempt, and an abandoned session must
+ // each settle once. Knocked-out allies stay down. Heroes cannot die here.
+ const g=game(),d=g.depot;
+ const hp=g.heroes.map(h=>h.hp);
+ assert(d.start(0,2)&&d.finish(0));
+ assert.equal(d.cash,260);
+ assert.deepEqual(g.heroes.map(h=>h.hp),hp);
+ assert(!d.start(1,2)&&!d.finish(0));
+ const broke=game();
+ broke.depot.cash=17;
+ [7,26,0].forEach((hp,i)=>{broke.heroes[i].hp=hp});
+ broke.checkpoint();
+ assert(broke.depot.start(0,2)&&broke.depot.finish(0));
+ assert.deepEqual([broke.depot.cash,broke.depot.coins],[0,0]);
+ assert.deepEqual(broke.heroes.map(h=>h.hp),[1,16,0]);
+ assert.deepEqual(broke.entry.party.map(h=>h.hp),[1,16,0]);
+ const abandoned=game();
+ assert(abandoned.depot.start(0,2));
+ const resumed=new MugenRun(ids,copy(abandoned.entry));
+ assert(!resumed.depot.ticket&&!resumed.depot.start(2,2)&&!resumed.depot.finish(3));
+ assert.equal(resumed.depot.cash,260);
+ assert.equal(new MugenRun(ids,copy(resumed.entry)).depot.cash,260);
+ const win=game().depot;
+ assert(win.start(1,2)&&win.finish(3));
+ assert.deepEqual([win.cash,win.coins,win.gift.i,win.gift.stars],[600,1,1,3]);
+ assert(win.take(win.gift.options[0]));
+ assert(!win.start(0,2));
 }
 function training(id,cards){
  const g=game(id);
- g.objects=[];g.mobs=[];g.depot.coins=5000;
+ g.objects=[];g.mobs=[];g.depot.cash=5000;
  for(const k of cards)buy(g.depot,k);
  const add=dx=>{
   const m=g.spawn(0,g.player.x+dx,g.player.y);
@@ -203,18 +323,18 @@ function attack(g,key){
  for(const target of [m,other])assert.equal(1000-target.hp,Math.round(44*1.2)+12,'one echo per cast');
  const hp=h.hp;
  h.inv=0;g.hurt(h,10,m.x);
- assert.equal(h.hp,hp-7);
+ assert.equal(h.hp,hp-9);
  h.inv=0;g.hurt(h,10,m.x);
- assert.equal(h.hp,hp-17);
+ assert.equal(h.hp,hp-21);
  h.stun=0;h.energy=100;g.move(h,{u:true});
- assert.equal(h.hp,hp-12);
+ assert.equal(h.hp,hp-16);
  const before=m.hp;
  for(let t=0;t<90;t++){MugenSquad.tick(g,h);g.missiles()}
  assert.equal(before-m.hp,6*Math.round(8*1.15)+Math.round(55*1.15));
 }
 {
  const {g,h,m,add}=training('pan',['chain','luck','blood','shock','relay']);
- const rear=add(140),before=g.depot.coins;
+ const rear=add(140),before=g.depot.cash;
  h.hp-=12;h.primary=false;
  g.move(h,{dash:true});
  assert.equal(m.hp,992);
@@ -223,7 +343,7 @@ function attack(g,key){
  attack(g,'j');
  assert.equal(h.hp,h.maxHp-9);
  assert.equal(rear.hp,994);
- assert.equal(g.depot.coins,before+6);
+ assert.equal(g.depot.cash,before+8);
  const tag=()=>{g.tagCD=0;g.swap(1);g.tagCD=0;g.swap(0)};
  tag();tag();
  assert.equal(h.ammo,20);
@@ -265,12 +385,15 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
  const box=g.objects.find(o=>o.kind==='ammo');
  p.x=box.x;p.y=box.y;p.ammo=0;p.primary=false;
  g.device(box,{});
- assert.deepEqual(g.heroes.map(h=>h.ammo),[10,23,23]);
+ assert.deepEqual(g.heroes.map(h=>h.ammo),[10,27,23]);
  assert(!p.primary);
  g.device(box,{});
  assert.equal(p.ammo,10);
  MugenSquad.tick(g,p,{weapon:true});
- assert(p.primary);
+ assert(p.knife&&!p.primary);
+ MugenSquad.tick(g,p,{});
+ MugenSquad.tick(g,p,{weapon:true});
+ assert(p.primary&&!p.knife);
  for(let t=0;t<17;t++)MugenSquad.tick(g,p,{k:true});
  assert(p.charging);
  MugenSquad.cancelCharge(p);
@@ -278,4 +401,88 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
  assert(!p.charging&&!p.busy);
  assert.equal(p.ammo,10);
 }
-console.log('Mugen: store rotation, purchases, saves, rewards, stat panel and card effects passed.');
+{
+ const g=game(),d=g.depot,h=g.player;
+ const award=(cash,gold,task)=>{
+  const old=[d.cash,d.coins];
+  task();
+  assert.deepEqual([d.cash,d.coins],[old[0]+cash,old[1]+gold]);
+ };
+ const ko=m=>g.damage(h,m,1e5);
+ award(6,0,()=>ko(g.mobs[0]));
+ award(22,0,()=>ko(g.spawn(0,208,308,true)));
+ award(75,1,()=>ko(g.spawn(32,208,308)));
+ const token={kind:'coin',x:h.x,y:h.y};
+ award(55,1,()=>g.device(token,{}));
+ award(0,0,()=>g.device({...token,active:false},{}));
+ g.open=true;g.depart();g.arrive();
+ assert.equal(g.stop,'fork');
+ assert(!g.routeTo('mystery'));
+ assert(g.routeTo('risk'));
+ const resumed=new MugenRun(ids,copy(g.entry));
+ assert.equal(resumed.risk,1);
+ const before=resumed.depot.cash,gold=resumed.depot.coins;
+ resumed.open=true;resumed.depart();resumed.arrive();
+ assert.equal(resumed.risk,0);
+ assert.equal(resumed.depot.cash,before+32+240);
+ assert.equal(resumed.depot.coins,gold+2);
+}
+for(const id of ['fire','ice','void','toxin','volt']){
+ const {g,h,m,add}=training('pan',[]),d=g.depot;
+ d.coins=2;
+ if(id!=='fire')buy(d,'core-'+id,0,'mystery');
+ const neighbor=add(104);
+ h.hp-=10;
+ attack(g,'j');attack(g,'j');
+ assert.equal(h.elementHits,2);
+ assert(!m.burn&&!m.freeze&&!m.venom);
+ assert.equal(neighbor.hp,1000);
+ assert.equal(h.hp,h.maxHp-10);
+ attack(g,'j');
+ assert.equal(h.elementHits,0);
+ if(id==='fire'){assert.equal(m.burn,120);assert.equal(m.burner,h)}
+ if(id==='ice')assert.equal(m.freeze,42);
+ if(id==='void'){assert.equal(m.vx,-6);assert.equal(h.hp,h.maxHp-6)}
+ if(id==='toxin'){
+  assert.equal(m.venom,240);
+  const before=m.hp;
+  g.damage(g.heroes[1],m,80);
+  assert.equal(before-m.hp,58,'ally damage includes venom');
+ }
+ if(id==='volt')assert.equal(neighbor.hp,988);
+}
+{
+ const {g,h,m,add}=training('pan',['blade','blade','blade','pierce']);
+ const second=add(81);
+ assert(g.depot.draw(0,'knife'));
+ attack(g,'j');
+ assert.equal(1000-m.hp,10,'knife uses class bonus but not signature mastery');
+ assert.equal(h.elementHits,1);
+ assert(g.depot.draw(0,'tb7'));
+ attack(g,'j');
+ assert.equal(h.elementHits,2,'piercing a row counts as one move');
+ assert(!m.burn&&!second.burn);
+ attack(g,'j');
+ assert.equal(h.elementHits,0);
+ assert.equal(m.burn,120);
+ assert(!second.burn);
+}
+{
+ const {g,h,m}=training('lee',[]);
+ assert.equal(h.model,'nova');
+ attack(g,'j');
+ assert.equal(h.elementHits,1,'all five pellets advance the core by one');
+ assert.equal(m.hp,975);
+}
+{
+ // The elemental arrow rotation and the passive core must stay independent.
+ const {g,h,m}=training('jessie',[]);
+ const start=h.element;
+ for(let shot=0;shot<3;shot++){
+   h.cd=0;attack(g,'l');
+   assert.equal(h.element,start);
+   assert.equal(h.arrowCycle,(shot+1)%3);
+ }
+ assert.equal(m.venom,240);
+}
+console.log('Mugen: stores, migration, class packs, cash and gold, decryption payouts, weapon and elemental effects passed.');

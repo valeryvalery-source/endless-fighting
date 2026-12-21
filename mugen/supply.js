@@ -29,7 +29,7 @@ const entries=[
  ['relay','tech',56,1,3,'接力上膛','Hot swap',n=>['切入战场装填 '+n*2+' 发，间隔 6 秒。','Tag in to load '+n*2+' rounds every 6s.']],
  ['shock','tech',68,2,3,'闪步震波','Dash burst',n=>['闪避时对周围造成 '+n*8+' 伤害。','Dodge deals '+n*8+' area damage.']],
  ['shield','tech',72,2,3,'反应装甲','Reactive plate',n=>['每区首次受击减免 '+n*30+'% 伤害。','First hit each room deals '+n*30+'% less.']],
- ['luck','tech',46,1,3,'赏金猎人','Bounty',n=>['该角色击杀额外获得 '+n*2+' 金币。','Earn '+n*2+' extra coins per kill.']],
+ ['luck','tech',46,1,3,'赏金猎人','Bounty',n=>['该角色击杀额外获得 '+n*2+' 现金。','Earn $'+n*2+' extra per kill.']],
  ['ammo','item',20,1,0,'弹药包','Ammo pack',()=>['立即装填 15 发。','Load 15 rounds.']],
  ['med','item',34,1,0,'急救针','Med shot',()=>['立即回复 36 点生命。','Restore 36 HP.']]
 ];
@@ -38,48 +38,110 @@ const levels=Object.keys(cards).filter(k=>cards[k].max===3);
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number.isFinite(v)?Math.floor(v):0));
 const amount=(set,k)=>set[k]||0;
 const round=n=>Math.round(n*100)/100;
+const classes={
+ blade:['tb7','fire','#ff8969','剑士','Swordsman','战术刀伤害 +25%','Knife damage +25%'],
+ fist:['nova','void','#ffcf60','拳斗家','Brawler','冲刺闪避冷却 −20%','Dodge cooldown −20%'],
+ gun:['court','volt','#5cecff','枪炮手','Gunner','射速加快 · 弹仓 +10','Faster fire · +10 capacity'],
+ bow:['rail','toxin','#a4ef7d','弓箭手','Archer','捡到弹药时额外补 4 发','Loot +4 rounds per pickup'],
+ orbit:['command','ice','#dd9eff','异能者','Psion','技能冷却 −15%','Skill cooldown −15%']
+};
+const elements={
+ fire:['#ff7459','火焰','Fire','每 3 招点燃目标 2 秒。','Every third hit burns for 2s.'],
+ ice:['#8eefff','寒霜','Frost','每 3 招冰冻目标 0.7 秒。','Every third hit freezes for 0.7s.'],
+ volt:['#ffe557','雷电','Shock','每 3 招连锁电击附近敌人，造成 12 伤害。','Every third hit arcs for 12 damage nearby.'],
+ toxin:['#a5fb67','剧毒','Venom','每 3 招施毒 4 秒，全队对目标伤害 +25%。','Every third hit exposes the target for 4s (+25% damage).'],
+ void:['#ca90ff','虚空','Void','每 3 招吸取 4 点生命并拉近目标。','Every third hit pulls the target and drains 4 HP.']
+};
+const current=h=>h.primary?h.model:h.knife?'knife':'side';
+function wield(h,id){
+ if(!['knife','side'].includes(id)&&(!models[id]||!h.ammo))return false;
+ h.primary=!!models[id];h.knife=id==='knife';
+ if(h.primary)h.model=id;
+ h.swapPending=false;
+ return true;
+}
+function next(h,cpu=false){
+ if(cpu)return wield(h,h.primary||!h.ammo?'side':h.model);
+ const order=h.slots||[h.model,'side','knife'],pos=order.indexOf(current(h));
+ for(let n=1;n<order.length;n++){
+   const id=order[(Math.max(pos,0)+n)%order.length];
+   if(wield(h,models[id]?h.model:id))return true;
+ }
+ return false;
+}
+window.MugenGear={current,next,classes,elements};
+for(const [id,[color,zh,en,desc,english]] of Object.entries(elements)){
+ const k='core-'+id;
+ cards[k]={id:k,core:id,type:'element',cost:2,tier:3,max:1,zh:zh+'核心',en:en+' core',effect:()=>[desc,english]};
+}
+function buildKit(id,saved){
+ const book={};
+ for(const k of Object.keys(cards))if(saved?.book?.[k]&&cards[k].max)
+   book[k]=clamp(saved.book[k],0,cards[k].max);
+ // Profiles come from the same roster that defines the combat moves.
+ const system=MugenSquad.make(id).system,[start,core]=classes[system];
+ const owned=[...new Set([start,start==='tb7'?'command':'tb7',...Object.keys(models).filter(k=>book[k])])];
+ const model=owned.includes(saved?.model)?saved.model:start;
+ const slots=saved?.slots?.length===3&&[model,'side','knife'].every(s=>saved.slots.includes(s))
+   ?saved.slots.slice():[model,'side','knife'];
+ const element=elements[saved?.element]&&book['core-'+saved.element]?saved.element:core;
+ return {system,book,model,slots,element};
+}
+function owns(kit,k){
+ const [start,core]=classes[kit.system];
+ return !!kit.book[k]||[start,'core-'+core,start==='tb7'?'command':'tb7'].includes(k);
+}
+function selectGun(kit,id){
+ kit.slots[kit.slots.indexOf(kit.model)]=id;
+ kit.model=id;
+}
 class Depot {
  constructor(g,data={}){
    this.g=g;
-   this.coins=clamp(data.coins??145,0,1e9);
-   this.kits=g.ids.map((_,i)=>{
-     const saved=data.kits?.[i]||{},book={};
-     for(const k of Object.keys(cards))if(saved.book?.[k]&&cards[k].max)
-       book[k]=clamp(saved.book[k],0,cards[k].max);
-     return {book,model:models[saved.model]&&book[saved.model]?saved.model:'tb7'};
-   });
+   // Legacy budgets were tracked in coins, with the value of today's cash.
+   this.cash=clamp(data.cash??((data.coins??0)+360),0,1e9);
+   this.coins=clamp(data.cash==null?0:data.coins,0,1e8);
+   this.kits=g.ids.map((id,i)=>buildKit(id,data.kits?.[i]));
+   this.shop=data.shop||'sam';
+   this.receipt=data.receipt||null;
    this.seed=data.seed||Math.floor(Math.random()*0x7ffffffe)+1;
    this.visit=data.visit||0;
    this.used=data.used||[0,0];
    this.gift=data.gift||null;
    this.paid=new Set(data.paid||[]);
-   this.stock=[];this.ticket=null;
+   this.stock=data.stock||[];this.ticket=data.ticket||null;
  }
  snapshot(){
-   return {coins:this.coins,kits:this.kits.map(k=>({model:k.model,book:{...k.book}})),
+   return {cash:this.cash,coins:this.coins,shop:this.shop,receipt:this.receipt,ticket:this.ticket,
+    stock:this.stock.map(row=>row.map(o=>({...o}))),
+    kits:this.kits.map(k=>({model:k.model,slots:k.slots.slice(),element:k.element,book:{...k.book}})),
     seed:this.seed,visit:this.visit,used:[...this.used],gift:this.gift,paid:[...this.paid]};
  }
  bind(h,i){
    const kit=this.kits[i];
    h.kit=i;h.book=kit.book;h.model=kit.model;
-   h.maxAmmo=30+8*(h.book.expand||0);
+   h.slots=kit.slots;h.element=kit.element;
+   h.elementColor=elements[kit.element][0];h.elementName=pick(...elements[kit.element].slice(1,3));
+   h.maxAmmo=(h.system==='gun'?40:30)+8*(h.book.expand||0);
    h.ammo=clamp(h.ammo??18,0,h.maxAmmo);
    h.primary=!!(h.ammo&&h.primary!==false);
-   h.cdMax=Math.round(MugenSquad.stats(h.id).cool*(1-.12*(h.book.focus||0)));
+   h.knife=!h.primary&&!!h.knife;
+   h.cdMax=Math.round(MugenSquad.stats(h.id).cool*(h.system==='orbit'?.85:1)*(1-.12*(h.book.focus||0)));
    h.cd=Math.min(h.cd,h.cdMax);
    return h;
  }
- credit(key,n){
-   if(this.paid.has(key)||n<=0)return;
-   this.paid.add(key);this.coins+=n;
+ credit(key,n,gold=0){
+   if(this.paid.has(key)||n+gold<=0)return;
+   this.paid.add(key);this.cash+=n;this.coins+=gold;return true;
  }
  info(i,k){
    const h=this.g.heroes[i],c=cards[k],n=amount(h.book,k);
    const level=Math.min(n+1,c.max);
-   const price=c.cost+(c.max?n*(c.tier*6+6):0);
-   const capped=c.max?n>=c.max:k==='ammo'?h.ammo>=h.maxAmmo:!h.hp||h.hp>=h.maxHp;
+   const currency=this.shop==='mystery'&&c.type!=='item'?'coins':'cash';
+   const price=currency==='coins'?(c.tier===3?2:1):c.cost+(c.max?n*(c.tier*6+6):0);
+   const capped=c.max?(n>=c.max||c.max===1&&owns(this.kits[i],k)):k==='ammo'?h.ammo>=h.maxAmmo:!h.hp||h.hp>=h.maxHp;
    const show=rank=>pick(...c.effect(rank));
-   return {...c,name:pick(c.zh,c.en),level,current:n,price,capped:!!capped,description:show(level),now:n?show(n):''};
+   return {...c,name:pick(c.zh,c.en),level,current:n,currency,price,capped:!!capped,description:show(level),now:n?show(n):''};
  }
  deal(i,rng,reward=false){
    const available=levels.filter(k=>!this.info(i,k).capped);
@@ -91,6 +153,12 @@ class Depot {
    if(reward){
      draw(available.filter(k=>cards[k].tier>=2));
      while(picks.length<3&&picks.length<available.length)draw(available);
+   }else if(this.shop==='mystery'){
+     const cores=Object.keys(elements).map(k=>'core-'+k).filter(k=>!owns(this.kits[i],k));
+     const rare=available.filter(k=>cards[k].tier>1);
+     for(let i=0;i<3;i++)draw(cores);
+     while(picks.length<6&&picks.length<cores.length+rare.length)draw([...rare,...cores]);
+     for(const k of available)if(picks.length<6)draw([k]);
    }else{
      const guns=Object.keys(models).filter(k=>k!=='tb7'&&!this.info(i,k).capped);
      draw(guns);
@@ -104,66 +172,121 @@ class Depot {
    }
    return picks.map(id=>({id,sold:false}));
  }
- open(){
+ open(shop='sam',save=true){
+   this.shop=shop;
    const rng=MugenRoute.random(this.seed+Math.imul(++this.visit,19937));
    this.stock=this.kits.map((_,i)=>{
      const a=this.deal(i,rng);
      if(a.length>1&&a.every(({id},j)=>id===this.stock[i]?.[j]?.id))a.push(a.shift());
      return a;
    });
-   this.g.bankKit();
+   // Entering a merchant checkpoints the room transition and the offers
+   // together. A manual restock only needs to update the wallet snapshot.
+   if(save)this.g.bankKit();
  }
  buy(i,j){
    const offer=this.stock[i]?.[j];
    if(!offer||offer.sold||this.gift||this.ticket)return false;
    const c=this.info(i,offer.id);
-   if(c.capped||this.coins<c.price)return false;
-   this.coins-=c.price;offer.sold=true;
+   if(c.capped||this[c.currency]<c.price)return false;
+   this[c.currency]-=c.price;offer.sold=true;
    this.install(i,offer.id);return true;
  }
  supplies(i,id){
    if(!['ammo','med'].includes(id)||this.gift||this.ticket)return false;
    const c=this.info(i,id);
-   if(c.capped||this.coins<c.price)return false;
-   this.coins-=c.price;this.install(i,id);return true;
+   if(c.capped||this[c.currency]<c.price)return false;
+   this[c.currency]-=c.price;this.install(i,id);return true;
  }
  install(i,k){
    const g=this.g,h=g.heroes[i],book=h.book;
    if(cards[k].max)book[k]=(book[k]||0)+1;
-   if(models[k])this.kits[i].model=k;
+   if(models[k])selectGun(this.kits[i],k);
+   if(cards[k].core)this.kits[i].element=cards[k].core;
    this.bind(h,i);
    const rounds=k==='ammo'?15:k==='expand'?8:models[k]?12:0;
    // Apply supplies to the live fighter and to the entrance save separately.
    for(const target of [h,g.entry.party[i]]){
      if(rounds)target.ammo=Math.min(h.maxAmmo,target.ammo+rounds);
      if(k==='med'&&target.hp>0)target.hp=Math.min(h.maxHp,target.hp+36);
-     if(models[k])target.primary=true;
+     if(models[k]){target.primary=true;target.knife=false}
    }
    g.bankKit();
  }
- equip(i,k){
-   const h=this.g.heroes[i];
-   if(this.gift||this.ticket||!h||!(k==='tb7'||(models[k]&&h.book[k])))return false;
-   h.model=this.kits[i].model=k;
-   for(const target of [h,this.g.entry.party[i]])target.primary=target.ammo>0;
+ pack(i){
+   const h=this.g.heroes[i],kit=this.kits[i];
+   const [,,color,zh,en,perk,perkEn]=classes[h.system];
+   return {role:pick(zh,en),perk:pick(perk,perkEn),color,current:current(h),slots:kit.slots.slice(),
+     reserve:Object.keys(models).filter(k=>k!==kit.model&&owns(kit,k)),element:kit.element,
+     elements:Object.entries(elements).map(([id,[color,z,e,desc,other]])=>
+       ({id,name:pick(z,e),description:pick(desc,other),color,owned:owns(kit,'core-'+id)}))};
+ }
+ weapon(i,id){
+   const h=this.g.heroes[i],hero=window.I18n?.cast?.find(a=>a.id===h.id);
+   if(id==='knife'){
+     const s=MugenSquad.knife,scale=(1+this.g.perks[0]*.15)*(h.system==='blade'?1.25:1);
+     return {...s,light:Math.round(s.light*scale),heavy:Math.round(s.heavy*scale),rate:round(60/s.interval),
+       name:pick('战术短刀','Combat knife'),description:pick('贴身快斩，无需弹药。','Fast close cuts. No ammo required.')};
+   }
+   if(id==='side')return {...this.stats(i,false),name:hero?.weapon||h.id,
+     description:pick('英雄专属，保留原有招式。','Your hero’s signature attacks.')};
+   return {...this.stats(i,true,id),name:pick(...models[id]),
+     description:cards[id]?pick(...cards[id].effect(1)):pick('可靠的制式手枪。','Reliable service pistol.')};
+ }
+ move(i,id,to){
+   const kit=this.kits[i];
+   if(!kit||![0,1,2].includes(to))return false;
+   let from=kit.slots.indexOf(id);
+   if(from===-1){
+     if(!models[id]||!owns(kit,id))return false;
+     from=kit.slots.indexOf(kit.model);selectGun(kit,id);
+     this.g.heroes[i].model=id;
+   }
+   [kit.slots[from],kit.slots[to]]=[kit.slots[to],kit.slots[from]];
    this.g.bankKit();return true;
  }
+ draw(i,id){
+   const kit=this.kits[i],h=this.g.heroes[i];
+   if(!kit||!kit.slots.includes(id)&&!(models[id]&&owns(kit,id)))return false;
+   if(!wield(h,id))return false;
+   if(models[id])selectGun(kit,id);
+   const entry=this.g.entry.party[i];
+   entry.primary=h.primary;entry.knife=h.knife;
+   this.g.bankKit();return true;
+ }
+ attune(i,id){
+   const kit=this.kits[i];
+   if(!kit||!elements[id]||!owns(kit,'core-'+id))return false;
+   kit.element=id;
+   this.bind(this.g.heroes[i],i);
+   this.g.bankKit();return true;
+ }
+ equip(i,k){return !this.gift&&!this.ticket&&!!models[k]&&this.draw(i,k)}
+
  start(i,kind){
-   if(this.ticket||this.gift||!this.kits[i]||![0,1].includes(kind)||this.used[kind]===this.g.level)return null;
-   this.used[kind]=this.g.level;
+   if(this.ticket||this.gift||!this.kits[i]||![0,1,2].includes(kind)||this.used[kind]===this.g.level)return null;
+   this.receipt=null;this.used[kind]=this.g.level;
    this.ticket={kind,i,seed:(this.seed+this.g.level*13217+kind*97531)>>>0};
    this.g.bankKit();return this.ticket;
  }
  finish(stars){
    if(!this.ticket)return false;
-   const {i,seed}=this.ticket;
+   const {i,seed,kind}=this.ticket;
    this.ticket=null;
    stars=clamp(stars,0,3);
    if(stars){
-     const credit=stars*20;
-     this.coins+=credit;
+     const credit=stars*80;
+     this.cash+=credit;
+     if(stars===3)this.coins++;
      const options=this.deal(i,MugenRoute.random(seed+79),true).map(o=>o.id);
      this.gift={i,stars,credit,options};
+   }else if(kind===2){
+     const penalty=Math.min(100,this.cash);
+     this.cash-=penalty;
+     const hp=penalty<100?10:0;
+     for(const target of [...this.g.heroes,...this.g.entry.party])
+       if(target.hp)target.hp=Math.max(1,target.hp-hp);
+     this.receipt={penalty,hp};
    }
    this.g.bankKit();return true;
  }
@@ -171,7 +294,7 @@ class Depot {
    if(!this.gift||!this.gift.options.includes(k))return false;
    const {i}=this.gift;
    this.gift=null;
-   if(this.info(i,k).capped){this.coins+=20;this.g.bankKit()}
+   if(this.info(i,k).capped){this.cash+=50;this.g.bankKit()}
    else this.install(i,k);
    return true;
  }
@@ -186,10 +309,11 @@ class Depot {
 function stamp(h,opt){
  if(!h.book||opt.environment)return opt;
  const k=h.action?.key;
- const channel=opt.primary?'gun':opt.super||k==='U'?'ult':k==='L'?'skill':k==='J'||k==='K'?'blade':'';
+ const channel=opt.knife?'knife':opt.primary?'gun':opt.super||k==='U'?'ult':k==='L'?'skill':k==='J'||k==='K'?'blade':'';
  if(!channel)return opt;
  const book=h.book,rank=amount(book,channel);
- const out={...opt,channel,boost:1+rank*({gun:.14,blade:.18,ult:.15,skill:.20})[channel]};
+ const out={...opt,channel,boost:channel==='knife'?(h.system==='blade'?1.25:1):1+rank*({gun:.14,blade:.18,ult:.15,skill:.20})[channel]};
+ if(h.element&&h.action)out.coreHit=h.action.coreHit??={used:false,element:h.element};
  if(channel==='gun'){
    if(book.burn){out.burn=(opt.burn||0)+60*book.burn;out.color='#ff914c'}
    if(book.pierce){out.pierce=true;out.vsShield=1+.3*book.pierce}
@@ -205,8 +329,31 @@ function stamp(h,opt){
  }
  return out;
 }
+// Count moves, not pellets. Secondary effects cannot feed the counter.
+function activate(g,h,m,id){
+ const [color,zh,en]=elements[id],y=m.y-(m.boss?44:24);
+ g.ring(m.x,y,color,38);g.burst(m.x,y,color,7);
+ if(h===g.player)g.label(m.x,y-39,pick(zh,en),color);
+ switch(id){
+   case 'fire':m.burn=Math.max(m.burn,120);m.burner=h;break;
+   case 'ice':m.freeze=Math.max(m.freeze,m.boss?7:42);break;
+   case 'toxin':m.venom=240;break;
+   case 'void':g.heal(h,4);if(!m.boss)m.vx=Math.sign(h.x-m.x)*6;break;
+   case 'volt':
+     for(const b of g.mobs)if(b!==m&&b.hp&&Math.hypot(m.x-b.x,m.y-b.y)<148){
+       g.fx('arc',m.x,y,color,12,{tx:b.x,ty:b.y-26});
+       g.damage(h,b,12,{color,stun:12});
+     }
+     break;
+ }
+}
 function hit(g,h,m,opt){
  const book=h.book,side=opt.channel==='blade',y=m.y-25;
+ if(opt.coreHit&&!opt.coreHit.used){
+   opt.coreHit.used=true;
+   h.elementHits=((h.elementHits||0)+1)%3;
+   if(!h.elementHits)activate(g,h,m,opt.coreHit.element);
+ }
  if(opt.channel==='gun'&&book.panCut)h.cutReady=true;
  if(opt.link&&!opt.link.used){
    opt.link.used=true;

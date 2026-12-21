@@ -1,0 +1,177 @@
+/* Equipment workbench. Only the weapon tiles own drag gestures, so the
+   rest of the panel can still scroll on short displays. */
+.pk-shell{
+ --trim:#636698;--text:#bec9e7;--aqua:#73f7ff;--metal:#24254a;--case:#0c0e25;
+ display:flex;position:absolute;inset:0;z-index:35;touch-action:pan-y;overflow:auto;overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 50% 20%,#292955e8,#05051bf7 77%);
+ color:#f6fbff;font-size:clamp(12px,min(1.65vw,2.54dvh),24px);
+ padding:max(1.4dvh,env(safe-area-inset-top)) max(1.5vw,env(safe-area-inset-right)) max(1.4dvh,env(safe-area-inset-bottom)) max(1.5vw,env(safe-area-inset-left));
+}
+.pk-shell button>*{pointer-events:none}
+.pk-shell canvas{display:block;pointer-events:none}
+.pk-board{
+ margin:auto;width:min(100%,57em);border:.16em solid var(--trim);border-top-color:var(--class);
+ background:linear-gradient(160deg,#181b39,var(--case));box-shadow:0 0 0 .22em #07071b,0 .43em 0 .22em #020212;
+}
+.pk-band,.pk-band h2,.pk-tools,.pk-tools nav,.pk-tools>span,.pk-instruction,.pk-slots small,.pk-book>div,.pk-abilities article{display:flex;align-items:center}
+.pk-band{
+ isolation:isolate;position:relative;min-height:6.9em;padding:.22em 1.08em .22em .5em;gap:1em;
+ background:linear-gradient(90deg,#0a0c24 35%,#222144);border-bottom:.12em solid #555487;
+}
+.pk-band::before{
+ content:"";position:absolute;inset:0;z-index:-1;opacity:.33;background:
+ linear-gradient(90deg,transparent 62%,#0c0e25 62% 65%,transparent 65%),
+ repeating-linear-gradient(120deg,transparent 0 1em,#0c0e2540 1em 1.3em),
+ radial-gradient(circle at 8%,var(--class),transparent 12%);
+}
+.pk-band::after{content:'';height:.27em;width:4.5em;position:absolute;left:.35em;bottom:0;background:repeating-linear-gradient(-58deg,var(--class) 0 .35em,transparent .35em .62em)}
+.pk-band canvas{width:8.45em;flex:none}
+.pk-band h2{gap:.6em;font-size:1.92em;color:#fff6d6;letter-spacing:.05em;text-indent:0;text-shadow:0 .08em #964666,0 .16em #121132}
+.pk-band h2::before,.pk-band h2::after{display:none}
+.pk-band h2 b{font-size:.57em;letter-spacing:.035em;color:var(--class);border:1px solid;padding:.14em .32em;text-shadow:none;-webkit-text-stroke:0;transform:skew(7deg)}
+.pk-band p{color:var(--text);margin-top:.45em}
+.pk-band aside{margin-left:auto;display:grid;gap:.35em;font-size:1.05em;color:#91ffc3;white-space:nowrap}
+.pk-band aside span:last-child{color:var(--gold)}
+.pk-band aside i{width:.78em;height:.78em;margin-right:.46em;background:linear-gradient(90deg,#fab121 22%,#fff488 22% 46%,#f99514 46% 72%,#ffdc39 72%);border-block:.12em solid #ffeb6d;outline:.1em solid #b5691d}
+.pk-close{border:.12em solid #888bc0;padding:.65em .77em;background:#0c102b}
+.pk-party,.pk-slots,.pk-reserve,.pk-crystals,.pk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.68em}
+.pk-party{padding:.75em 1em}
+#mugen .pk-member{min-height:4.1em;padding:.25em .65em .25em .1em;border:.13em solid #484975;background:#121431;text-align:left;gap:.55em}
+.pk-member .face{display:block;width:4em;flex:none}
+.pk-member>span{flex:1;min-width:0}
+.pk-member strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-member i{height:.37em;display:block;width:100%;margin:.42em 0;background:linear-gradient(90deg,#80f2a5 var(--hp),#3e4172 var(--hp))}
+.pk-member small{display:flex;justify-content:space-between;align-items:center;color:#a1f3bc;white-space:nowrap;font-size:.84em}
+.pk-member small b:last-child{color:#ffe49d;display:flex;align-items:center;gap:.3em}
+.pk-member i.pk-ammo{display:inline-block;margin:0 .13em;width:.34em;height:.8em;border-top:.15em solid #ffac35;border-bottom:.14em solid #e88333;background:#ffde89;box-shadow:-.39em 0 #ec9c44}
+#mugen .pk-member.chosen{border-color:var(--class);background:#282951}
+.pk-member.chosen strong{color:var(--class)}
+.pk-tools{justify-content:space-between;background:#1b1c41;border-block:1px solid #4e527f;padding-right:1em}
+.pk-tools nav button{padding:.64em .95em;min-width:6.8em;border-bottom:.18em solid transparent;color:var(--text)}
+.pk-tools nav button.chosen{background:#2b315d;border-color:var(--aqua);color:var(--aqua)}
+.pk-tools canvas{width:4.8em}
+.pk-body{display:grid;grid-template-columns:minmax(0,1.88fr) minmax(0,1fr);gap:1em;padding:.84em 1em 1em}
+.pk-instruction{justify-content:space-between;gap:.4em;color:var(--text);min-height:2.12em;padding-bottom:.38em}
+.pk-instruction b{color:#fff9e3}
+.pk-instruction span{font-size:.88em}
+.pk-slots{margin-bottom:.85em}
+.pk-weapon,.pk-crystals button{
+ background:linear-gradient(#22274e,#141630);border:.14em solid #565e93;box-shadow:inset 0 0 0 .15em #0d0c24,0 .2em #06071c;
+ min-width:0;position:relative;
+}
+#mugen .pk-weapon{touch-action:none;cursor:grab;flex-direction:column;justify-content:space-between;gap:.22em;padding:.52em .56em .68em}
+.pk-slots .pk-weapon{min-height:9em}
+.pk-slots .pk-weapon::before{
+ content:'';position:absolute;inset:.35em;opacity:.14;pointer-events:none;
+ background:repeating-linear-gradient(90deg,transparent 0 .72em,#889fe6 .72em .75em),repeating-linear-gradient(0deg,transparent 0 .72em,#889fe6 .72em .75em);
+}
+.pk-slots small{justify-content:space-between;width:100%;color:var(--text);font-size:.85em}
+.pk-slots em{border-right:.26em solid #8d8fc4;padding-right:.42em}
+.pk-weapon canvas{width:min(100%,9.55em);object-fit:contain}
+.pk-weapon span{line-height:1.2;overflow-wrap:anywhere}
+.pk-weapon.held{background:linear-gradient(#483544,#201e3e);border-color:var(--gold)}
+.pk-weapon.held em,.pk-weapon.held small{color:var(--gold);border-color:var(--gold)}
+#mugen .pk-weapon.picked,#mugen .pk-weapon.over{border-color:var(--aqua);box-shadow:inset 0 0 0 .13em #2994c9,0 .16em #276492;background:#16406a}
+.pk-weapon.dragged{opacity:.38}
+.pk-ghost{position:fixed;transform:translate(-50%,-50%);width:9.4em;z-index:2;box-shadow:0 .4em .8em #03041988;background:#191e42ed;border:.16em solid var(--aqua)}
+.pk-reserve{grid-template-columns:repeat(4,minmax(0,1fr))}
+#mugen .pk-reserve .pk-weapon{padding:.3em;font-size:.86em}
+.pk-reserve canvas{width:min(100%,6.7em)}
+.pk-reserve p{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:5.25em;padding:1em;font-size:.92em;line-height:1.5;color:#a1add5;background:#0d102b;border:.12em dashed var(--trim)}
+.pk-detail,.pk-book,.pk-abilities article{border:.12em solid #525883;background:linear-gradient(154deg,#23274a,#131534);padding:1em}
+.pk-detail{display:flex;flex-direction:column;gap:.74em;box-shadow:inset 0 .18em var(--class)}
+.pk-body h3{font-size:1.25em;font-weight:400;color:#fff2c1}
+.pk-detail p,.pk-book p{line-height:1.46;color:var(--text)}
+.pk-stats{background:#0d1030;grid-template-columns:repeat(4,1fr);gap:.34em;padding:.66em .4em;text-align:center}
+.pk-stats small{display:block;color:#b3b8df;margin-bottom:.32em;font-size:.81em}
+.pk-stats b{color:var(--aqua)}
+.pk-note{margin-top:auto;color:#93facc;font-size:.88em}
+.pk-use{min-height:2.64em;background:linear-gradient(#fff080 9%,#ffda51 9% 52%,#ffbf32 52%);box-shadow:0 .18em #ad4c29;border:.12em solid #ffe897;font-size:1.1em;color:#21102c}
+.pk-use:disabled{border-color:#515a88;background:#292d56;box-shadow:none;color:#c1c4e1}
+.pk-pane1,.pk-pane2{min-height:21.2em}
+#mugen .pk-crystals button{flex-direction:column;gap:.5em;padding:.72em .3em;color:var(--stone);border-top-color:var(--stone)}
+.pk-crystals button.picked{border-color:var(--stone)}
+.pk-crystals button.locked canvas{opacity:.6}
+.pk-crystals small{color:var(--text)}
+.pk-crystals canvas{width:min(100%,8em)}
+.pk-pane2{grid-template-columns:1fr 1.4fr;align-items:start}
+.pk-abilities{display:grid;gap:.64em}
+.pk-abilities article{gap:.55em}
+.pk-abilities b{color:var(--aqua);border:1px solid;padding:.25em .42em}
+.pk-abilities small{display:block;color:var(--text);margin-top:.48em}
+.pk-abilities canvas{width:5em}
+.pk-book{max-height:19em;overflow:auto;touch-action:pan-y}
+.pk-book h3{font-size:1.12em;margin-bottom:.7em}
+.pk-book>div{gap:.5em;font-size:.94em;border-top:1px solid var(--trim);padding:.58em 0}
+.pk-book p{font-size:.91em}
+.pk-book b{color:var(--gold)}
+.pk-book canvas{width:4.7em}
+@media(max-aspect-ratio:6/5){
+ .pk-shell{font-size:clamp(11px,min(3.5vw,1.87dvh),21px);padding-inline:2.4vw}
+ .pk-band{padding:.54em;gap:.5em;min-height:5.8em}
+ .pk-band canvas{width:5.35em}
+ .pk-band h2{font-size:1.39em;gap:.35em;letter-spacing:0;white-space:nowrap}
+ .pk-band p{font-size:.9em}
+ .pk-band aside{font-size:.91em}
+ .pk-band h2 b{font-size:.61em}
+ .pk-close span{display:none}
+ .pk-close{font-size:1.38em;min-width:2.15em;min-height:2.15em;padding:.3em}
+ .pk-party{padding:.52em .46em;gap:.4em}
+ #mugen .pk-member{position:relative;padding:.58em .3em .46em}
+ .pk-member .face{width:2.85em;position:absolute;top:.13em;left:.25em}
+ .pk-member strong{margin-left:3.4em;font-size:.93em;min-height:2.32em;white-space:normal;display:flex;align-items:center}
+ .pk-member small{font-size:.85em;line-height:1.35}
+ .pk-member i{margin:.35em 0 .22em}
+ .pk-member i.pk-ammo{margin-left:.45em}
+ .pk-tools{padding-right:.33em}
+ .pk-tools nav button{min-width:4.8em;min-height:3.21em;padding-inline:.5em}
+ .pk-tools canvas{width:4em}
+ .pk-body{grid-template-columns:minmax(0,1fr);padding:.6em;gap:.84em}
+ .pk-slots,.pk-reserve{gap:.5em}
+ #mugen .pk-weapon{padding:.4em}
+ .pk-slots .pk-weapon{min-height:7.45em}
+ .pk-weapon span{font-size:.95em}
+ .pk-slots small{font-size:.8em}
+ .pk-reserve p{min-height:4em;padding:.62em}
+ .pk-detail{padding:.8em;gap:.52em}
+ .pk-note:empty{display:none}
+ .pk-detail h3{font-size:1.14em}
+ .pk-detail p{font-size:.96em}
+ .pk-stats{padding:.48em}
+ .pk-book{max-height:none}
+}
+@media(max-height:520px) and (min-aspect-ratio:6/5){
+ .pk-shell{font-size:clamp(10px,min(1.69vw,2.92dvh),15px);padding:1dvh max(1.25vw,env(safe-area-inset-right)) 1dvh max(1.25vw,env(safe-area-inset-left))}
+ .pk-board{width:min(100%,63em)}
+ .pk-band{min-height:4.6em}
+ .pk-band canvas{width:6em}
+ .pk-band h2{font-size:1.51em}
+ .pk-band>div{display:flex;align-items:center;gap:1em}
+ .pk-band p{margin:0;font-size:.9em}
+ .pk-party{padding:.4em .7em}
+ #mugen .pk-member{min-height:3.4em;padding:.25em .55em .25em .22em}
+ .pk-member .face{width:3.22em}
+ .pk-member i{margin:.3em 0}
+ .pk-tools nav button{min-height:3.07em}
+ .pk-slots .pk-weapon{min-height:7em}
+ #mugen .pk-weapon{padding:.37em .5em}
+ .pk-weapon canvas{width:7.2em;max-width:100%}
+ .pk-slots{margin-bottom:.54em}
+ .pk-instruction{min-height:1.66em}
+ .pk-detail{padding:.76em;gap:.56em}
+ .pk-body{padding:.52em .68em}
+ .pk-reserve p{min-height:3.8em}
+ .pk-pane1,.pk-pane2{min-height:16em}
+ .pk-book{max-height:15em}
+ .pk-crystals canvas{width:6em}
+}
+@media(max-height:630px) and (max-aspect-ratio:6/5){
+ .pk-band{min-height:4.9em;padding-block:.22em}
+ .pk-slots .pk-weapon{min-height:6.72em}
+ .pk-instruction{min-height:1.6em}
+ .pk-detail{gap:.4em;padding:.55em}
+ .pk-slots{margin-bottom:.42em}
+ .pk-weapon canvas{height:3.08em}
+ .pk-reserve canvas{height:2.48em}
+ .pk-reserve .pk-weapon{font-size:.78em}
+}

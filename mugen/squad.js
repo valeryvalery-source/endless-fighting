@@ -52,7 +52,7 @@
     const hp=Math.round(f.maxHp*2/3);
     return Object.assign(f,{x:0,y:308,hp,maxHp:hp,ground:true,guard:false,inv:0,age:0,
       busy:false,drive:0,cdMax:stats(id).cool,chain:0,chainLeft:0,trail:null,
-      primary:true,model:'tb7',ammo:18,maxAmmo:30,swapPending:false,
+      primary:true,knife:false,model:'tb7',ammo:18,maxAmmo:30,swapPending:false,
       buffer:'',bufferLife:0,previous:{},charge:0});
   }
 
@@ -69,6 +69,8 @@
     const {light,heavy,range,interval,pellets}=guns[model]||guns.tb7;
     return {light,heavy,range,interval:h.system==='gun'?Math.round(interval*.84):interval,pellets};
   }
+  const knife=Object.freeze({light:8,heavy:29,range:52,interval:12,pellets:1});
+  const edgeColor=h=>h.elementColor||'#76f2ff';
   const jabPower=(id,beast)=>beast?1.5:id==='x'?1.28:id==='steve'?0.91:1;
   const jabCap=(id,finisher)=>id==='x'?23:finisher?21:18;
   const heavyPower=q=>Math.round(14+q*19);
@@ -79,14 +81,16 @@
       lightHits,heavyHits,range:stats(id).range,interval:Math.min(clip(id,'J',1).length,jabCap(id)),pellets:1};
   }
   function swap(g,h) {
-    const empty=h.ammo<=0;
-    h.primary=!empty&&!h.primary;
-    h.chain=0;
+    const empty=h.primary&&!h.ammo;
     h.swapPending=false;
+    if(!MugenGear.next(h,h!==g.player))return;
+    h.chain=h.chainLeft=0;
     if(h!==g.player)return;
-    const text=empty?(window.I18n?.en?'EMPTY':'弹药耗尽'):
-      h.primary?(h.model==='tb7'?'TB-7':h.model.toUpperCase()):(window.I18n?.en?'SIGNATURE':'副武器');
-    g.label(h.x,h.y-72,text,h.primary?guns[h.model].color:stats(h.id).color);
+    const en=window.I18n?.en;
+    const text=h.primary?MugenDepot.models[h.model][en?1:0]:
+      h.knife?(en?'KNIFE':'战术短刀'):(en?'SIGNATURE':'专属武器');
+    g.label(h.x,h.y-72,(empty?(en?'EMPTY · ':'弹尽 · '):'')+text,
+      h.primary?guns[h.model].color:h.knife?edgeColor(h):stats(h.id).color);
     g.sfx(h.primary?'drawGun':'drawBlade');
   }
 
@@ -262,10 +266,10 @@
       case 'leoni':bolt(20,{art:'chicken',gravity:.23,burn:90,color:'#ffc06a'});g.sfx('chicken');break;
       case 'steve':bolt(21,{r:12,art:'shaker'});g.sfx('shakerToss');break;
       case 'jessie':{
-        const type=h.element||0;
+        const type=h.arrowCycle||0;
         const ammo=[{burn:120,color:'#ff7140'},{freeze:66,color:'#83ecff'},{stun:55,color:'#fcfb61'}];
         fire(g,h,38,14,9,'arrow',{life:28,pierce:true,...ammo[type]});
-        h.element=(type+1)%3;
+        h.arrowCycle=(type+1)%3;
         g.sfx('elementArrow');break;
       }
       case 'lily':fire(g,h,34,12,8,'arrow',{life:32,pierce:true,burn:160});g.sfx('tide');break;
@@ -407,6 +411,15 @@
 
   const poses={J:'light',K:'heavy',L:'special',U:'ultimate'};
   function begin(g,h,key) {
+    if(h.knife&&(key==='J'||key==='K')){
+      const heavy=key==='K',length=heavy?21:knife.interval;
+      const reverse=!heavy&&!!h.chain;
+      h.action={key,knife:true,reverse,def:{length},length,start:heavy?6:3,time:0,elapsed:0};
+      h.pose=poses[key];h.route=key;h.variant=heavy?'lunge':reverse?'fall':'rise';
+      h.busy=true;h.charging=h.chargeWalking=false;
+      h.chain=!heavy&&!reverse?1:0;h.chainLeft=32;
+      return;
+    }
     if(h.primary&&(key==='J'||key==='K')){
       const {interval:length}=arms(h),{start}=guns[h.model];
       h.action={key,arm:h.model,def:{length},length,start,time:0,elapsed:0};
@@ -475,7 +488,7 @@
       const key=(h.buffer==='u'||keys.u)&&h.energy>=100?'U':
         (h.buffer==='l'||keys.l)&&!h.cd?'L':h.buffer==='k'||keys.k?'K':keys.j||h.buffer==='j'?'J':'';
       h.buffer='';
-      if(key==='K'&&!h.primary&&h.twinStaff)begin(g,h,'J');
+      if(key==='K'&&!h.primary&&!h.knife&&h.twinStaff)begin(g,h,'J');
       else if(key==='K'){
         h.charging=true;h.charge=0;h.chargeStep=0;
         h.route='K';h.pose='heavy';h.variant='charge';
@@ -506,6 +519,16 @@
     // through a target while still swinging forever in the old direction.
     h.busy=a.elapsed<a.length;
     h.progress=a.time/(a.def.length-1);
+    if(a.knife){
+      if(a.time===a.start){
+        const heavy=a.key==='K',q=h.charge;
+        const damage=heavy?Math.round(12+(knife.heavy-12)*q):knife.light;
+        g.sfx(heavy?'thrust':'blade');
+        sweep(g,h,knife.range+(heavy?Math.round(q*12):0),damage,
+          {knife:true,color:edgeColor(h),stun:heavy?16:7,push:heavy?3+q*2:.7},h.variant);
+      }
+      return;
+    }
     if(a.arm){
       // A held rifle stays shouldered through the short recovery.
       a.sustained=a.arm==='court'&&a.key==='J'&&!!keys.j;
@@ -531,8 +554,19 @@
     // Keep the weapon on screen through recoil, even after the last
     // round auto-swaps. L and U render the original fighter's full pose.
     const arm=h.hp>0&&(h.action?h.action.arm:h.primary&&h.model);
-    const col=arm?guns[arm].color:stats(h.id).color;
+    const blade=h.hp>0&&(h.action?h.action.knife:h.knife);
+    const col=arm?guns[arm].color:blade?edgeColor(h):stats(h.id).color;
     ctx.save();
+    if(h.sprinting&&h.hp>0&&h.ground&&h.vx&&!h.dash&&!h.stun){
+      // Stagger the heel spray behind the planted foot, never over the face.
+      const back=-Math.sign(h.vx*h.face);
+      for(let i=0;i<5;i++){
+        const age=(t+i*7)%18,x=back*(13+age*2),y=-2-i%3*4;
+        ctx.save();ctx.globalAlpha*=.85-age*.042;
+        rect(ctx,i%2?col:white,x,y-Math.floor(age*.36),back*(3+i%3*4),2);
+        ctx.restore();
+      }
+    }
     if(h.hp>0&&h.charging){
       const q=h.charge,w=Math.round(40*q);
       ctx.fillStyle='#090c2c';ctx.fillRect(-22,2,44,7);
@@ -551,14 +585,23 @@
     }
     if(h.hp>0&&h.action?.key==='U')setPiece(ctx,h,t);
     // The native signature guns have no magazine limit in this mode.
-    const actor=arm?{...h,fieldGun:arm}:h.mag?{...h,ammo:h.mag}:h;
+    const actor=arm?{...h,fieldGun:arm}:blade?{...h,fieldKnife:col}:h.mag?{...h,ammo:h.mag}:h;
     drawFighter(ctx,h.id,h.hp<=0?'ko':h.pose,t,h.hp<=0?1:h.progress,actor);
     const trace=h.trail;
     if(trace&&h.hp>0){
       const fade=1-trace.age/9,r=trace.reach/.73;
       ctx.globalAlpha*=fade;
       ctx.translate(0,-37);
-      if(h.id==='fei'&&trace.shape==='jab'){
+      if(trace.shape==='rise'||trace.shape==='fall'||trace.shape==='lunge'){
+        const thrust=trace.shape==='lunge',s=trace.shape==='rise'?-1:1;
+        // A tapered, stair-stepped edge follows the alternating wrist arc.
+        for(let pass=0;pass<2;pass++)for(let i=0;i<36;i++){
+          const q=i/35,k=4*q*(1-q),w=1+Math.round(k*(pass?1:3));
+          const x=thrust?34+(r-34)*q:r-21+21*k;
+          const y=thrust?-3:s*(q-.5)*55-6;
+          rect(ctx,pass?white:trace.color,x-w,y-w,2*w,2*w);
+        }
+      }else if(h.id==='fei'&&trace.shape==='jab'){
         // Alternate chain links and pull the hook back into the second swing.
         const tip=Math.round(r*(1-trace.age/11));
         for(let x=30;x<tip-7;x+=11){
@@ -742,5 +785,5 @@
     if(h.buffer==='k')h.buffer='';
     if(h.charging)reset(h);
   }
-  window.MugenSquad={make,tick,draw,stats,drawShot,arms,signature,cancelCharge};
+  window.MugenSquad={make,tick,draw,stats,drawShot,arms,signature,knife,cancelCharge};
 })();

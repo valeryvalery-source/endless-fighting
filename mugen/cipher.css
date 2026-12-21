@@ -1,0 +1,73 @@
+/* The cipher terminal is a separate scene, at fixed 336 × 240 pixel scale. */
+.cy-shell {
+ position:absolute;inset:0;z-index:18;display:grid;place-items:center;
+ background:linear-gradient(transparent 85%,#9bdfff09 85%) 0 0 / 100% 5px,radial-gradient(ellipse at 23% 30%,#073452,#101334 46%,#06051bf7 86%);
+ padding:max(2dvh,env(safe-area-inset-top)) max(2vw,env(safe-area-inset-right)) max(2dvh,env(safe-area-inset-bottom)) max(2vw,env(safe-area-inset-left));
+ font-size:min(1.7vw,3.14dvh);color:#fcfbec;line-height:1.36;
+}
+.cy-shell,.cy-shell *{touch-action:none!important;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.cy-cabinet{
+ display:grid;align-items:center;grid-template-columns:1.6fr 1fr;gap:1.48em;
+ width:min(100%,55em);padding:1.43em;
+ background:linear-gradient(148deg,#163554,#15193b 68%);border:.14em solid #477fa1;border-top-color:#91ddea;
+ box-shadow:inset 0 0 0 .32em #0a162d,0 0 0 .2em #060721,0 .53em 0 .2em #04051a;
+ position:relative;
+}
+.cy-cabinet::before,.cy-cabinet::after{content:'';position:absolute;top:-.13em;left:2%;width:24%;height:.18em;background:#61faff}
+.cy-cabinet::after{left:auto;top:auto;right:2%;bottom:-.12em;background:#ffd54d}
+.cy-screen{position:relative;overflow:hidden;aspect-ratio:336/240;box-shadow:0 0 0 .18em #07071d,0 0 0 .25em #446789}
+.cy-screen canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.cy-keys{position:absolute;display:none}
+.cy-shell[data-phase=play] .cy-keys{display:grid}
+.cy-keys button{outline:none;background:none}
+.cy-shell .cy-keys button:active{background:#eeffff22}
+.cy-toast:not(:empty){position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);min-width:60%;padding:.6em;text-align:center;background:#07071cde;color:#ffdd57;border:2px solid #a97c36;box-shadow:0 .25em #080621;font-size:1.28em;letter-spacing:.08em}
+.cy-panel{display:flex;flex-direction:column;gap:.82em;min-height:21em}
+.cy-id{font-size:.82em;color:#82f6ff;letter-spacing:.12em;border-bottom:.14em solid #435482;padding-bottom:.52em}
+.cy-panel h2{font-size:1.92em;font-weight:400;color:#ffdf54;text-shadow:0 .09em #bf422e;letter-spacing:.035em;line-height:1.2}
+.cy-panel h2::after{display:none}
+.cy-panel h2::before{margin:0 .43em 0 0;width:.84em}
+.cy-meter{display:flex;align-items:center;justify-content:space-between;gap:.45em}
+.cy-meter .cy-lamps{color:#50517c;letter-spacing:.04em;font:1.56em/1 sans-serif}
+.cy-lamps b{color:#ffdd57;text-shadow:0 .09em #b75a28}
+.cy-timer{font-size:1.33em;color:#74faff}
+.cy-meter.rush .cy-timer{color:#ff8b7e}
+.cy-track{position:relative;height:.45em;background:#363c60;box-shadow:0 0 0 .12em #090922;margin-top:-.3em}
+.cy-track div{width:var(--percent);height:100%;background:linear-gradient(#a9ffed 0 26%,#2be9e0 26%)}
+.cy-meter.rush+.cy-track div{background:#ff707d}
+.cy-track::before,.cy-track::after{content:'';position:absolute;left:30%;height:100%;width:.18em;background:#070726}
+.cy-track::after{left:60%}
+.cy-copy{display:grid;gap:.56em}
+.cy-copy p{font-size:1em;line-height:1.48}
+.cy-copy p:empty{display:none}
+.cy-copy .cy-info{font-size:.91em;color:#b8cbea}
+.cy-copy .cy-fee{font-size:.9em;color:#ffad98}
+.cy-shell[data-phase=play] .cy-fee{color:#ffdf77}
+.cy-actions{margin-top:auto;display:flex;gap:.7em}
+.cy-actions button{min-height:max(42px,2.86em);flex:1;background:#162041;border:2px solid #8691ca;box-shadow:0 .18em #070720}
+.cy-actions button:first-child{flex:1.55;background:linear-gradient(#ffe896 0 8%,#ffdc61 8% 50%,#ffc332 50%);color:#221222;border-color:#ffea81;box-shadow:0 .18em #b04d22}
+.cy-actions button:disabled{opacity:.43}
+@media(max-aspect-ratio:11/10){
+ .cy-shell{font-size:min(4.14vw,2.17dvh)}
+ .cy-cabinet{grid-template-columns:1fr;width:min(100%,22.8em);gap:1.1em;padding:1.07em}
+ .cy-panel{display:grid;grid-template-columns:1fr auto;align-items:center;grid-template-rows:auto auto 1fr auto;gap:.67em;min-height:15em}
+ .cy-panel h2{font-size:1.51em;text-indent:0}
+ .cy-id{display:none}
+ .cy-meter{flex-direction:column;gap:.08em;align-items:flex-end}
+ .cy-meter .cy-lamps,.cy-meter .cy-timer{font-size:1.02em}
+ .cy-track,.cy-copy,.cy-actions{grid-column:1/-1}
+ .cy-track{margin-top:0}
+ .cy-copy{align-self:start;gap:.34em}
+ .cy-actions button{min-height:max(42px,3.04em)}
+}
+@media(max-height:500px) and (min-aspect-ratio:11/10){
+ .cy-shell{font-size:min(1.87vw,3.37dvh)}
+ .cy-cabinet{grid-template-columns:1.42fr 1fr;gap:1em;padding:1.1em}
+ .cy-panel{gap:.62em;min-height:19.75em}
+ .cy-actions button{min-height:max(38px,3.08em)}
+ .cy-copy{gap:.34em}
+}
+.cy-shell[data-phase=done] .cy-copy{align-self:center;text-align:center}
+.cy-shell[data-phase=done] .cy-outcome{color:#ffdf56;letter-spacing:.035em;font-size:1.22em}
+.cy-shell[data-phase=done] .cy-copy{margin-top:auto}
+@media(max-aspect-ratio:11/10){.cy-shell[data-phase=done] .cy-copy{margin-top:0}}

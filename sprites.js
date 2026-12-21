@@ -6129,22 +6129,74 @@
   ];
   // Mugen replaces only the hand targets. Keep each fighter's costume,
   // reach, walk cycle and both feet in the same pixel layer as the weapon.
+  function fieldStride(rig,tick,f) {
+    const walk=f.ground&&abs(f.vx)>.15,air=!f.ground;
+    const run=walk&&f.sprinting&&!f.charging;
+    const stride=(rig.stride||14)+(run?6:0);
+    const phase=f.chargeWalking?f.chargeStep:tick*PI*2/(rig.pace||22)*Math.sign(f.vx*f.face)*(run?1.35:1);
+    const step=walk?sin(phase):0,bob=sin(tick*PI*2/(rig.breath||72));
+    const bx=walk?round(-stride*step):air?-18:-stride,fx=walk?-bx:air?9:stride-3;
+    const lift=run?15:9;
+    const by=-5-(air?8:walk?round(lift*max(0,-cos(phase))):0);
+    const fy=-5-(air?17:walk?round(lift*max(0,cos(phase))):0);
+    return {walk,air,run,step,bob,bx,by,fx,fy};
+  }
+
+  function fieldKnife(id,pose,tick,p,f,rig) {
+    const {walk,air,run,step,bob,bx,by,fx,fy}=fieldStride(rig,tick,f);
+    const k=f.action?.time??0,down=f.action?.reverse,thrust=f.action?.key==='K';
+    const block=pose==='guard',hurt=pose==='hurt';
+    const draw=f.charging?ease(f.charge*2):thrust?1-ease((k-2)/4):0;
+    const strike=!f.action?0:thrust?ease((k-2)/4)*(1-ease((k-9)/10)):
+      ease(k/3)*(1-ease((k-4)/6));
+    const sweep=!f.action||thrust?0:sin(PI*clamp((k+1)/11))*(down?-1:1);
+    const pivot=sweep*clamp((k-3)/3),pull=sweep*clamp((3-k)/3);
+    const reach=thrust?16:11,wind=run?1.6:walk?.75:.1;
+    const hx=round((thrust?8:4)*strike-4*draw);
+    const hy=round(-(rig.hips||38)+bob+abs(step)*3+(block?8:air?4:run?3:0)+draw*5+strike*2);
+    const cx=hx+round((run?11:walk?6:3)+strike*(thrust?9:7)-5*draw-(hurt?10:0));
+    const cy=hy-(id==='james'?26:22)+(block?4:0);
+    const x=cx+round(15+reach*strike-11*draw+step*3+(block?4:0));
+    const y=cy+round((block?4:run?22:18)+pull*12-pivot*21-strike*5+draw*4);
+    const u=cx+round(19-strike*31+draw*11-step*(run?13:4));
+    const v=cy+round(6+strike*13+draw*6+abs(step)*6);
+    unarmed(id,pose,tick,p,f,rig,{hx,hy,cx,cy,bx,by,fx:fx+round(strike*9),fy,x,y,u,v,wind});
+
+    // A two-tone fuller and short swept guard stay readable at 73% scale.
+    const angle=block?-1.36:hurt?.85:mix(run?.32:-.42,-.04,strike)+pull*.89-pivot*1.18+draw*.18;
+    const c=cos(angle),s=sin(angle),edge=rgba(f.fieldKnife.slice(1));
+    at(x,y);
+    const a=axis(0,0,c,s);
+    a(ink,-10,-3,-5,-3,-5,3,-10,3);
+    a(steel[3],-9,-2,-6,-2,-6,1,-9,1);
+    a(ink,4,-8,9,-8,10,-4,26,-4,36,-2,28,3,10,5,9,8,4,8);
+    a(steel[3],8,-3,25,-3,32,-2,27,1,9,4);
+    a(white,9,-3,23,-3,32,-2,28,-1,9,-1);
+    a(edge,9,1,27,0,31,-1,26,2,9,4);
+    a(black[3],5,-7,8,-7,8,7,5,7);
+    a(gold[3],6,-6,7,-6,7,6,6,6);
+    tile(edge,7,0,2);tile(white,7,0,1);
+    if(f.charging||strike>.8){
+      const z=round(3+3*f.charge+sin(tick*.8));
+      const tipX=round(33*c+2*s),tipY=round(33*s-2*c);
+      line(edge,tipX-z,tipY,tipX+z,tipY);
+      line(edge,tipX,tipY-z,tipX,tipY+z);
+      tile(white,tipX,tipY,1);
+    }
+  }
+
   function fieldGunner(id,pose,tick,p,f,rig) {
-    const {stride=14,hips=38}=rig,shot=f.action;
+    const {hips=38}=rig,shot=f.action;
     const model=f.fieldGun,command=model==='command',court=model==='court';
     const long=model!=='tb7'&&!command,rail=model==='rail';
     const age=shot?shot.time-(shot.lastFire??shot.start):-1;
     const aim=f.charging||shot?.sustained?1:shot?ease(1+age/shot.start)*(1-ease((p-.63)/.37)):0;
     const kick=age<0?0:ease(age/2)*(1-ease((age-2)/5))*(1+f.charge*.47);
-    const walk=f.ground&&abs(f.vx)>.15,air=!f.ground,guard=pose==='guard',hurt=pose==='hurt';
-    const phase=f.chargeWalking?f.chargeStep:tick*PI*2/(rig.pace||22)*Math.sign(f.vx*f.face);
-    const step=walk?sin(phase):0,bob=sin(tick*PI*2/(rig.breath||72));
+    const {walk,run,air,step,bob,bx,by,fx,fy}=fieldStride(rig,tick,f);
+    const guard=pose==='guard',hurt=pose==='hurt';
     const hx=round(-3*kick),hy=round(-hips+bob+abs(step)*3+(guard?7:air?4:0));
-    const cx=hx+round((rig.lean||1)*.5+aim*4-kick*3+(hurt?-8:walk?5:guard?3:0));
+    const cx=hx+round((rig.lean||1)*.5+aim*4-kick*3+(hurt?-8:run?10:walk?5:guard?3:0));
     const cy=hy-(id==='james'?26:22)+(guard?4:0);
-    const bx=walk?round(-stride*step):air?-18:-stride,fx=walk?-bx:air?9:stride-3;
-    const by=-5-(air?8:walk?round(9*max(0,-cos(phase))):0);
-    const fy=-5-(air?17:walk?round(9*max(0,cos(phase))):0);
     const pitch=f.charging?f.barrelPitch:shot?.pitch;
     const angle=guard?-1.18:hurt?.85:mix(.27+.04*bob,pitch||0,aim)-kick*(long?.16:.27);
     const x=cx+round((long?10:14)+aim*5-kick*4+(guard?8:0));
@@ -6340,6 +6392,7 @@
   function drawRig(id,pose,tick,p,f,rig) {
     // Keep the phase local to this fighter, even in a mirror match.
     if(f.chargeWalking)rig={...rig,chargeWalking:true,chargeStep:f.chargeStep};
+    if(f.fieldKnife)return fieldKnife(id,pose,tick,p,f,rig);
     if(f.fieldGun)return fieldGunner(id,pose,tick,p,f,rig);
     if(f.haulFrame)return unarmed(id,'grabbed',tick,p,f,rig);
     if(pose==='grab'||pose==='carry'||pose==='grabbed'||pose==='throw'||
@@ -6823,6 +6876,7 @@
     }
     const frame=pose==='idle'?floor(tick/2)*2:tick;
     const key=[frame,pose,progress,f.variant,f.route,
+      f.sprinting,f.fieldKnife&&[f.fieldKnife,f.ground,Math.sign(f.vx)],
       f.fieldGun&&[f.fieldGun,f.charging?f.barrelPitch:f.action?.pitch,f.action?.sustained,f.ground,Math.sign(f.vx),f.maxAmmo],
       f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
       f.chargeWalking?f.chargeStep:'',f.action?.def?.tier,f.action?.def?.laser,
