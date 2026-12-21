@@ -69,6 +69,14 @@ I18n.toggle();
 assert.deepEqual(campaign(),zh);
 I18n.toggle();
 
+// Testing currency works in either mode without unlocking cards or routes.
+{
+ const load=storage({}),m=load();
+ m.startFaction(0);assert(m.grantTestCredits());
+ m.toggleFree();assert(m.grantTestCredits());
+ assert.equal(load().credits,199999998);assert.equal(load().collectionSize,1);
+ assert.equal(load().xReady,false);
+}
 // Each member of each faction is an equally likely starter. Every other
 // recruit is an equal candidate for a global draw, even on a different ship.
 const random=Math.random;
@@ -320,7 +328,8 @@ for(const all of [false,true]){
  old.practiceTeams[4]=['x','yang','seer'];
  const load=storage(old);
  let v=load();
- assert(v.legacyX&&!v.started&&!v.unlocked('x'));
+ assert(v.legacyX&&v.started&&!v.unlocked('x'));
+ assert.equal(v.starter,'seer');
  assert.equal(v.packs,2);
  assert.equal(v.collectionSize,4);
  assert.deepEqual(v.records[0],{wins:3,owned:['pan','sample'],crew:['sample']});
@@ -329,13 +338,13 @@ for(const all of [false,true]){
  assert.deepEqual(v.practiceTeams[4],['yang','seer']);
  if(v.all)v.toggleFree();
  assert(!v.lit(1)&&!v.lit(3));
- assert.equal(v.startFaction(4).id,'yang');
+ assert.equal(v.startFaction(4),undefined);
  assert.equal(v.openPack().hero.id==='x',false);
  v=load();
  assert.equal(v.packs,1);
  assert.equal(v.started,true);
  assert(v.legacyX&&!v.unlocked('x'));
- assert.equal(v.collectionSize,6);
+ assert.equal(v.collectionSize,5);
  assert.deepEqual(v.records.map(r=>r.wins),[3,0,0,0,1]);
 }
 {
@@ -348,7 +357,7 @@ for(const all of [false,true]){
  const v=load();
  assert.equal(v.packs,0);
  assert.deepEqual(v.pool,[]);
- assert(v.startFaction(4));
+ assert(v.started&&!v.startFaction(4));
  assert(v.xReady&&!v.unlocked('x'));
  assert.equal(v.collectionSize,v.rosterSize);
  assert.equal(load().collectionSize,18);
@@ -358,6 +367,19 @@ for(const all of [false,true]){
  assert.equal(v.choices,1);
 }
 
+// A recruit survives an absent/corrupt starter marker without a bonus draw.
+for(const starter of [null,'x','not-a-hero']){
+ const load=storage({version:3,starter,route:0,credits:4800,records:[{}, {}, {owned:['steve'],crew:['steve']}]});
+ const v=load();
+ assert(v.started);assert.equal(v.starter,'steve');
+ assert.equal(v.routeIndex,2);assert.equal(v.startFaction(1),undefined);
+ assert.equal(v.earn(1),1);assert.equal(load().credits,4801);
+ assert.equal(load().collectionSize,1);
+}
+{
+ const v=storage({version:2,route:2,records:captains.map(id=>({owned:[id],crew:[id]}))})();
+ assert(v.started);assert.equal(v.starter,captains[2]);assert.equal(v.collectionSize,1);
+}
 // Only old Arcade first clears convert into packs. Later tutorial victories
 // can grant the chosen card once, independent of subsequent language changes.
 const arcadeData={cleared:'1',campusCleared:'1'};

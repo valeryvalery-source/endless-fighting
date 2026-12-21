@@ -137,6 +137,9 @@ function weapon(c,p,active,touch){
  plate(c,7,325,56,31,'#1c2040',accent);
  c.drawImage(weaponIcons.get(id),7,325,56,28);
  const w=MugenGear.read(p);
+ if(!w.gun&&!(p.system==='bow'&&MugenGear.current(p)==='side')){
+   w.max=0;w.loading=false;w.label='∞';
+ }
  text(c,'0'+w.slot,69,333,11,accent,'left',21);
  text(c,w.name,87,333,12,white,'left',117);
  const col=!w.max?mint:w.ammo===0?red:w.ammo<=w.max*.25?gold:cyan;
@@ -156,8 +159,8 @@ function weapon(c,p,active,touch){
  }else{
    text(c,'F',220,333,12,cyan,'left');
    text(c,pick('切武器','Swap'),233,333,11,white,'left',38);
-   text(c,'E',220,349,12,lilac,'left');
-   text(c,pick('换人','Tag'),233,349,11,white,'left',38);
+   text(c,'Tab',215,349,10,lilac,'left',19);
+   text(c,pick('换人','Tag'),237,349,11,white,'left',33);
  }
 }
 // Fixed-width slots keep a fast-changing class gauge from shifting the

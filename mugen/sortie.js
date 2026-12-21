@@ -315,9 +315,10 @@ function swarm(opt){
 // The maze is a spanning tree with a handful of extra loops. Both power cells
 // are chosen by walking distance, so no generated objective is inside a wall.
 const cols=17,rows=13,pitch=20,dirs=[1,-1,cols,-cols];
+const mazeSeconds=38,rescueFrames=18*60;
 const mx=i=>16+i%cols*pitch,my=i=>12+floor(i/cols)*pitch;
 function maze(opt){
- const g=common(opt,38,4),start=cols+1,exit=cols*(rows-1)-2;
+ const g=common(opt,mazeSeconds,4),start=cols+1,exit=cols*(rows-1)-2;
  const grid=Array(cols*rows).fill(false),stack=[start],r=g.rand;
  grid[start]=true;
  while(stack.length){
@@ -357,13 +358,71 @@ function maze(opt){
    if(traps.some(t=>abs(mx(t.cell)-mx(cell))+abs(my(t.cell)-my(cell))<60))continue;
    traps.push({cell,offset:floor(r()*140)});
  }
+ const responders=[...new Set(opt.squad||[])].filter(id=>id&&id!==g.hero);
+ const distances={[one]:route,[two]:trace(two),[exit]:end};
+ const best={[one]:route[start].length,[two]:distances[two][start].length};
  Object.assign(g,{grid,traps,keys:[one,two],exit,cell:start,x:mx(start),y:my(start),
-   goal:start,walk:0,scan:0,path:[],buffer:0,jMax:275,qMax:159});
+   goal:start,walk:0,scan:0,path:[],buffer:0,jMax:275,qMax:159,
+   responders,rescue:null,reunited:false,lastProgress:0,warning:0});
  g.trail=function(){
    const paths=trace(this.cell);
+   if(this.rescue){
+     const {route,next}=this.rescue;
+     // Missing a turn leaves that exact segment unlit, even if a shortcut
+     // reaches the far end. The scanner always points back to the break.
+     if(this.cell!==route[next-1])return paths[route[next]];
+     return route.slice(next-1);
+   }
    if(!this.keys.length)return paths[this.exit];
    return this.keys.map(k=>paths[k]).sort((a,b)=>a.length-b.length)[0];
  };
+ // In a loop, oscillating between two squares must not reset the signal.
+ // Advancing toward either live cell counts, regardless of scan preference.
+ function progress(){
+   const objectives=g.keys.length?g.keys:[exit];
+   for(const id of objectives){
+     const n=distances[id][g.cell].length;
+     if(n<(best[id]??Infinity)){best[id]=n;g.lastProgress=g.f}
+   }
+ }
+ function loseSignal(){
+   // Put the service hatch a fixed walking distance from the casualty. Even
+   // a loss on the entry tile has a real rescue route through this same maze.
+   const paths=trace(g.cell),span=16+g.seed%5;
+   const safe=i=>!traps.some(t=>t.cell===i);
+   const choices=cells.filter(i=>safe(i)&&!g.keys.includes(i)&&i!==g.cell);
+   const hatch=choices.reduce((a,b)=>abs(paths[a].length-span)<=abs(paths[b].length-span)?a:b);
+   const route=paths[hatch].slice().reverse();
+   // Traps are spaced three tiles apart. Shift a marker one tile so its
+   // diamond never hides a live beam, even on a late-stage route.
+   const relays=[floor(route.length/3),floor(route.length*2/3)]
+     .map(i=>safe(route[i])?i:i-1);
+   g.rescue={lost:g.hero,cell:g.cell,route,relays,next:1,lit:0,remaining:g.limit-g.f};
+   g.warning=0;g.hero=responders[0];
+   // The rescue has its own clock. Finishing early cannot be farmed for time.
+   g.limit=g.f+rescueFrames;
+   g.cell=g.goal=hatch;g.x=mx(hatch);g.y=my(hatch);
+   g.scan=g.buffer=g.j=g.q=0;g.inv=60;g.path=g.trail();
+   g.burst(g.x,g.y,green,22);g.sound('beacon');
+ }
+ function rescueStep(){
+   const r=g.rescue;
+   if(g.cell===r.route[r.next]){
+     if(r.next===r.relays[r.lit]){
+       r.lit++;
+       g.hero=responders[r.lit%responders.length];
+       g.q=0;g.inv=max(g.inv,38);
+       g.sound('charge');g.burst(g.x,g.y,green,16);
+     }
+     if(++r.next===r.route.length){
+       g.hero=r.lost;g.limit=g.f+r.remaining;
+       g.reunited=true;g.reunion=g.f;g.rescue=null;
+       g.inv=80;g.scan=155;g.j=g.q=0;
+       g.sound('win');g.burst(g.x,g.y,gold,26);
+     }
+   }
+   g.path=g.trail();
+ }
  g.hazard=function(t){return (this.f+t.offset)%140};
  g.advance=function({dx=0,dy=0,j,q}){
    if(q&&!this.q){this.q=this.qMax;this.inv=max(this.inv,68);this.sound('blink');this.burst(this.x,this.y,cyan)}
@@ -388,16 +447,27 @@ function maze(opt){
      this.y=my(this.goal)+(my(this.cell)-my(this.goal))*this.walk/10;
      if(!this.walk){
        this.cell=this.goal;
-       if(this.keys.includes(this.cell)){
-         this.keys=this.keys.filter(c=>c!==this.cell);
-         this.score+=220;this.burst(this.x,this.y,gold,18);this.sound('charge');
+       if(this.rescue)rescueStep();
+       else{
+         progress();
+         if(this.keys.includes(this.cell)){
+           this.keys=this.keys.filter(c=>c!==this.cell);
+           this.lastProgress=this.f;
+           this.score+=220;this.burst(this.x,this.y,gold,18);this.sound('charge');
+         }
+         if(this.scan)this.path=this.trail();
+         if(!this.keys.length&&this.cell===this.exit){this.cleared=true;this.score+=200}
        }
-       if(this.scan)this.path=this.trail();
-       if(!this.keys.length&&this.cell===this.exit){this.cleared=true;this.score+=200}
      }
    }
    for(const t of this.traps){
      if(this.hazard(t)<44&&hypot(this.x-mx(t.cell),this.y-my(t.cell))<9)this.hurt();
+   }
+   if(responders.length&&!this.reunited&&!this.rescue&&!this.cleared&&this.hp&&this.f<this.limit){
+     const left=9*60-(this.f-this.lastProgress);
+     if(left===3*60){this.scan=190;this.path=this.trail();this.sound('beacon')}
+     this.warning=left<=3*60?max(1,ceil(left/60)):0;
+     if(left<=0&&!this.walk)loseSignal();
    }
  };
  return g;
@@ -407,7 +477,7 @@ function maze(opt){
 // Each row has a reachable unblocked lane marked with a shard.
 function runner(opt){
  const g=common(opt,16,3);
- Object.assign(g,{lane:0,track:0,lift:0,slide:0,air:0,rows:[],chips:0,jMax:34,qMax:33,y:211});
+ Object.assign(g,{lane:0,track:0,bank:0,lift:0,slide:0,air:0,land:0,rows:[],chips:0,jMax:34,qMax:33,y:211});
  let gap=0;
  for(let at=105;at<937;at+=round(70-23*at/960-7*g.heat)){
    const next=clamp(gap+Math.floor(g.rand()*3)-1,-1,1);
@@ -428,18 +498,24 @@ function runner(opt){
        this.sound('move');this.burst(this.x,220,cyan,4);
      }
    }
-   this.track+=clamp(this.lane-this.track,-.145,.145);
+   const turn=clamp(this.lane-this.track,-.145,.145);
+   this.bank+=.37*(turn/.145-this.bank);
+   this.track+=turn;
    this.x=176+this.track*81;
-   if((j||dy<0)&&!this.air&&!this.slide){
+   if(this.land)this.land--;
+   // A jump can interrupt a duck. A tap slides through one gate; a held
+   // button keeps the runner down without replaying the slide sound.
+   if((j||dy<0)&&!this.air){
+     this.q=this.slide=this.land=0;
      this.j=this.air=34;this.sound('jump');
-   }else if((q||dy>0)&&!this.air&&!this.slide){
-     this.q=this.slide=33;this.sound('blink');
+   }else if((q||dy>0)&&!this.air){
+     if(!this.slide){this.q=this.slide=33;this.sound('blink')}
+     this.slide=max(2,this.slide);
    }
-   if(this.air)this.air--;
+   if(this.air&&!--this.air){this.land=7;this.burst(this.x,224,gold,6)}
    if(this.slide)this.slide--;
    this.lift=round(54*sin(PI*this.air/34));
    this.y=211-this.lift;
-   if(this.air===1)this.burst(this.x,224,gold,6);
    for(const row of this.rows)if(row.at===this.f){
      const lane=round(this.track),type=row.lanes[1+lane];
      if(!type){
@@ -673,11 +749,51 @@ function mazePlate(c,g,p){
    if(g.grid[i-1])b(c,p[4],x,y+5,1,4);
  }
 }
+function rescueMarkers(c,g,t){
+ const {route,cell,lit,relays,lost}=g.rescue;
+ for(let i=0;i<2;i++){
+   const x=mx(route[relays[i]]),y=my(route[relays[i]]);
+   if(i<lit){
+     line(c,green,x-4,y,x-1,y+3,2);line(c,green,x-1,y+3,x+4,y-2,2);
+     continue;
+   }
+   const color=i===lit?gold:'#a6b4db';
+   if(i===lit)arc(c,color,x,y,9+t%30/9,0,T,1,5);
+   diamond(c,ink,x,y,9);diamond(c,color,x,y,8);diamond(c,ink,x,y,6);
+   if(i===0){
+     b(c,color,x,y-3,2,7);b(c,color,x-1,y-2);b(c,color,x-1,y+3,4);
+   }else{
+     for(const d of [-1,0,1])b(c,color,x-2,y+d*3,5);
+     b(c,color,x+1,y-2,2,2);b(c,color,x-2,y+1,2,2);
+   }
+ }
+ const x=mx(cell),y=my(cell);
+ tile(c,ink,x-9,y-9,19,19);
+ fighter(c,{hero:lost,face:-1},t,x,y+7,.25,'guard');
+ for(let i=0;i<4;i++)arc(c,red,x,y,10,t*.04+i*PI/2,1,2);
+ // 3 × 5 signal lettering stays legible regardless of operating-system fonts.
+ tile(c,t%44<22?'#ae1438':'#77133c',x-9,y-21,19,9,1);
+ for(const d of [-4,0,4]){
+   const u=x+d-1;
+   b(c,white,u,y-19,3);b(c,white,u,y-15,3);
+   b(c,white,u,y-18);b(c,white,u+2,y-16);
+   if(d)b(c,white,u,y-17,3);
+   else{b(c,white,u+2,y-18,1,2);b(c,white,u,y-17,1,2)}
+ }
+}
 function drawMaze(c,g,t){
- if(g.scan)for(let i=1;i<g.path.length;i++){
+ if(g.scan||g.rescue)for(let i=1;i<g.path.length;i++){
    const a=g.path[i-1],z=g.path[i],q=(t%24)/24;
-   line(c,'#2da0c3',mx(a),my(a),mx(z),my(z));
-   diamond(c,cyan,mx(a)+(mx(z)-mx(a))*q,my(a)+(my(z)-my(a))*q,2);
+   if(g.rescue){
+     line(c,'#412637',mx(a)-1,my(a)-1,mx(z)-1,my(z)-1,3);
+     line(c,g.scan?white:'#ff952f',mx(a),my(a),mx(z),my(z));
+     const dx=(mx(z)-mx(a))/pitch,dy=(my(z)-my(a))/pitch;
+     const x=mx(a)+dx*(8+q*5),y=my(a)+dy*(8+q*5);
+     for(const side of [-3,3])line(c,i===1?white:gold,x-dx*3+side*dy,y-dy*3+side*dx,x,y,2);
+   }else{
+     line(c,'#2da0c3',mx(a),my(a),mx(z),my(z));
+     diamond(c,cyan,mx(a)+(mx(z)-mx(a))*q,my(a)+(my(z)-my(a))*q,2);
+   }
  }
  for(const trap of g.traps){
    const phase=g.hazard(trap),x=mx(trap.cell),y=my(trap.cell);
@@ -690,6 +806,7 @@ function drawMaze(c,g,t){
      for(let k=-4;k<6;k+=4)b(c,gold,x+k,y,2,2);
    }
  }
+ if(g.rescue){c.save();c.globalAlpha=.27}
  const x=mx(g.exit),y=my(g.exit),color=g.keys.length?red:green;
  tile(c,ink,x-10,y-10,20,20);
  for(const q of [-1,1])b(c,color,x+8*q,y-8,1,16);
@@ -700,6 +817,7 @@ function drawMaze(c,g,t){
    b(c,white,u-1,v-4,4,3);b(c,white,u-2,v-1,4,2);b(c,white,u,v+1,1,3);
    if(!(t%30))spark(c,u+7,v-6,2,white);
  }
+ if(g.rescue){c.restore();rescueMarkers(c,g,t)}
  tile(c,ink,g.x-7,g.y+5,14,4,1);
  tile(c,'#57faff33',g.x-9,g.y-10,19,19);
  b(c,cyan,g.x-5,g.y+7,10,2);
@@ -844,7 +962,8 @@ function drawRoad(c,g,t,p){
    const a=(t+i*5)%19;
    b(c,i%2?cyan:white,g.x-10+i*6,222+a*2,2,4+a*.32);
  }
- fighter(c,g,t,g.x,g.y+13,.55,g.air?'jump':g.slide?'guard':'walk');
+ if(window.MugenStride)MugenStride(c,g,t);
+ else fighter(c,g,t,g.x,g.y+13,.55,g.air?'jump':g.slide?'guard':'walk');
  ring(c,g,t);
  for(const row of g.rows)if(row.at<g.f)drawRow(row);
 }
@@ -881,8 +1000,8 @@ const copy={
   ['扫描','Scan'],['相移','Phase'],['供电已恢复','Grid online']],
  runner:[
   ['分散了！','Split up!'],
-  ['跟着金色晶片跑 16 秒。跳过路障，滑过光束，绕开货箱。','Follow gold shards for 16s. Jump barriers, slide under beams and dodge crates.'],
-  ['跳跃','Jump'],['滑铲','Slide'],['小队已会合','Reunited']]
+  ['跟着金色晶片跑 16 秒。跳过路障，按住下蹲穿过光束，换道避开货箱。','Follow gold shards for 16s. Jump barriers, hold duck under beams and dodge crates.'],
+  ['跳跃','Jump'],['下蹲','Duck'],['小队已会合','Reunited']]
 };
 class Sortie{
  constructor(parent,opt){
@@ -892,6 +1011,9 @@ class Sortie{
    const {hero,kind}=this.g;
    const info=this.info=copy[kind].map(pair=>pick(...pair));
    if(kind==='swarm'&&deckCopy[this.g.system])info[1]=pick('坚持 24 秒，避开红圈。','Survive 24s. Dodge red rings. ')+pick(...deckCopy[this.g.system]);
+   if(kind==='maze'&&this.g.responders.length)info[1]=pick(
+     '集齐两枚电芯，从右下角撤离。扫描指路，相移穿电网。9 秒没靠近目标就会失联，队友须沿黄线经过 1、2 号站赶到 SOS。',
+     'Scan for two cells, then exit bottom right. Phase through beams. No progress for 9s? Teammates must follow the gold line through 1 and 2 to SOS.');
    this.heroName=I18n.cast.find(h=>h.id===hero)?.name||hero;
    this.parent=parent;this.runner=kind==='runner';this.mode='ready';
    this.keys=new Set();this.touch=new Map();this.pending=new Set();
@@ -900,7 +1022,8 @@ class Sortie{
    el.className='sf-root sf-'+kind;
    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
    el.setAttribute('aria-label',info[0]);
-   const actions=button('j',info[2]+'<small>J</small>',info[2])+button('q',info[3]+'<small>Q</small>',info[3]);
+   const actions=button('j',info[2]+'<small>'+(this.runner?'W':'J')+'</small>',info[2])+
+     button('q',info[3]+'<small>'+(this.runner?'S':'Q')+'</small>',info[3]);
    el.innerHTML=`<div class="sf-board">
     <header><b></b><strong></strong><span></span>${button('pause','Ⅱ',pick('暂停','Pause'))}</header>
     <canvas width="${W}" height="${H}"></canvas><div class="sf-track"><div></div></div>
@@ -916,6 +1039,7 @@ class Sortie{
    this.shade=select('.sf-shade');
    this.hp=select('header b');this.timer=select('header strong');this.infoLine=select('header span');
    this.score=select('.sf-chin span');this.progress=select('.sf-track div');
+   if(kind==='maze')this.callsign=select('.sf-chin b');
    this.canvas=select('canvas');this.ctx=this.canvas.getContext('2d');this.ctx.imageSmoothingEnabled=false;
    this.back=plate(this.g);this.pad=select('.sf-dpad');this.controls={};
    for(const key of ['left','right','up','down','j','q'])this.controls[key]=select('[data-sortie='+key+']');
@@ -963,15 +1087,16 @@ class Sortie{
  }
  panel(){
    const {mode,g,info,shade}=this,end=mode==='result';
+   const help=g.rescue?pick('沿黄线走，依次点亮 1、2 号中继站，再到 SOS 信标救回队友。','Follow the gold line to light relays 1 and 2 in order, then reach the SOS beacon.'):info[1];
    const title=end?g.won?info[4]:g.hp?pick('时间耗尽','Time up'):pick('失去联络','Signal lost'):
      mode==='ready'?info[0]:pick('已暂停','Paused');
-   const controls=this.runner?pick('左右换道　J 跳跃　Q 滑铲','← → lanes　J jump　Q slide'):
+   const controls=this.runner?pick('A / D 换道　W 跳跃　S 下蹲','A / D lanes　W jump　S duck'):
      pick('方向键移动','Move with arrows')+'　J '+info[2]+'　Q '+info[3];
    shade.hidden=false;
    shade.innerHTML=`<section>
     <div class="sf-lead"><canvas width="110" height="110"></canvas>
     <div><small>${this.heroName}</small><h2>${title}</h2></div></div>
-    <p>${end?this.caption()+'　·　'+((g.f/60).toFixed(1))+'s':info[1]}</p>
+    <p>${end?this.caption()+'　·　'+((g.f/60).toFixed(1))+'s':help}</p>
     <div class="sf-help">${end?pick('战斗得分 ','Score ')+g.score:controls}</div>
     <nav>${end?'':button('quit',pick('返回机库','Hangar'))}${button('go',end?pick('继续','Continue'):mode==='ready'?pick('出发','Start'):pick('继续','Resume'))}</nav>
    </section>`;
@@ -1027,8 +1152,14 @@ class Sortie{
    for(const code of this.keys)active.add(commands[code]);
    for(const t of this.touch.values())if(t.key)active.add(t.key);
    const press=this.runner?this.pending:active;
+   if(this.runner){
+     // Vertical keys are aliases of the on-screen buttons. Lane changes and
+     // jumps use edges, so a held key never skips a lane or auto-jumps.
+     if(active.has('up'))active.add('j');
+     if(active.has('down'))active.add('q');
+   }
    this.g.step({dx:press.has('right')-press.has('left'),dy:press.has('down')-press.has('up'),
-    j:press.has('j'),q:press.has('q')});
+    j:press.has('j'),q:active.has('q')});
    for(const [k,b] of Object.entries(this.controls))if(b)b.classList.toggle('sf-down',active.has(k));
    this.pending.clear();
    if(this.g.done){
@@ -1038,6 +1169,7 @@ class Sortie{
  caption(){
    const g=this.g;
    if(g.kind==='runner')return pick('晶片 ','Shards ')+g.chips;
+   if(g.rescue)return pick('搜救 ','Rescue ')+g.rescue.lit+'/2';
    if(g.kind==='maze')return pick('电芯 ','Cells ')+(2-g.keys.length)+'/2';
    return pick('击败 ','KOs ')+g.kills;
  }
@@ -1048,8 +1180,22 @@ class Sortie{
    this.timer.textContent=((g.limit-g.f)/60).toFixed(1)+'s';
    this.timer.classList.toggle('sf-hurry',g.limit-g.f<=300);
    this.infoLine.textContent=this.caption();
-   this.progress.style.width=(1-g.f/g.limit)*100+'%';
+   const duration=g.kind==='maze'?(g.rescue?rescueFrames:mazeSeconds*60):g.limit;
+   this.progress.style.width=(g.limit-g.f)/duration*100+'%';
    this.score.textContent=pick('得分 ','Score ')+g.score;
+   if(g.kind==='maze'){
+     this.heroName=I18n.cast.find(h=>h.id===g.hero)?.name||g.hero;
+     this.callsign.textContent=this.heroName;
+     this.el.classList.toggle('sf-sos',!!(g.warning||g.rescue));
+     if(g.warning)this.score.textContent=pick('即将失联 ','Signal loss in ')+g.warning+'s';
+     if(g.rescue){
+       const r=g.rescue;
+       const lost=I18n.cast.find(h=>h.id===r.lost)?.name||r.lost;
+       this.score.textContent=g.cell!==r.route[r.next-1]?pick('返回黄线','Rejoin path'):
+         g.limit-g.f>15*60&&!r.lit?pick('失联 ','Lost ')+lost:
+         pick('沿黄线 ','Follow ')+['1 → 2 → SOS','2 → SOS','SOS'][r.lit];
+     }else if(g.reunited&&g.f-g.reunion<150)this.score.textContent=pick('营救成功','Reunited');
+   }
    for(const k of ['j','q']){
      const button=this.controls[k];
      button.style.setProperty('--charge',(1-g[k]/g[k+'Max'])*100+'%');

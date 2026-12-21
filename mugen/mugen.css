@@ -19,7 +19,7 @@
 }
 #mugen :is(button,button *,img,canvas){user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 #mugen input{user-select:text;-webkit-user-select:text}
-#mugen :is(.mg-trio,.mg-pad,.mg-slots,.mg-stage,.mg-armory,.mg-view) button{touch-action:none}
+#mugen :is(.mg-trio,.mg-pad,.mg-slots,.mg-stage,.mg-armory,.mg-view,.mg-belt) button{touch-action:none}
 #mugen button{display:flex;align-items:center;justify-content:center;gap:.45em;font-weight:400}
 #mugen b,#mugen strong{font-weight:400}
 #mugen em{font-style:normal}
@@ -109,6 +109,72 @@ html[lang=en] .mg-launch button{font-size:.9em}
 .mg-slots button.pressed,.mg-trio button.pressed,.mg-pack-zone:active{box-shadow:inset 0 0 0 2px var(--gold);background:#ffda4826}
 .mg-pause{position:absolute;top:1.3889%;right:1.25%;height:11.1111%;aspect-ratio:1;border:2px solid #777fb6;background:#0a0b25e0}
 .mg-pause svg{width:55%;height:55%}
+
+/* All six shortcuts are separate from the playfield. A weapon's bottom
+   strip shows remaining ammo, changing from cyan to gold while loading. */
+.mg-field,.mg-center{display:contents}
+.ride .mg-belt{display:none}
+.mg-belt{
+ display:grid;align-items:stretch;gap:.36em;flex:none;grid-template-rows:minmax(0,1fr);
+ grid-template-columns:4.9em repeat(3,minmax(0,1.16fr)) 3.6em repeat(3,minmax(0,1fr));
+}
+.mg-belt>div{display:grid;place-content:center;grid-template-columns:auto auto;gap:.26em .38em;align-items:center;color:var(--ice)}
+.mg-belt>div:nth-of-type(2){grid-template-columns:auto;color:var(--gold);text-align:center}
+.mg-belt kbd{border:1px solid #636c9c;padding:0 .26em;background:#222448;color:white;font:inherit}
+#mugen .mg-belt button{
+ --trim:#565f8c;--tone:#adbeed;
+ display:grid;grid-template-columns:38% minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));
+ position:relative;gap:0 .25em;padding:.13em .35em .27em .22em;
+ min-width:0;min-height:0;border:.1em solid var(--trim);overflow:hidden;
+ color:var(--tone);background:linear-gradient(110deg,#23254c,#13172f);
+ box-shadow:inset 0 .11em #ffffff12,0 .14em #03041a;
+}
+#mugen .mg-belt .mg-item-slot{--trim:#67547e;--tone:#ffce8a;background:linear-gradient(110deg,#34254a,#1b183b)}
+.mg-belt button>*{pointer-events:none;min-width:0}
+.mg-belt canvas{display:block;grid-row:1/-1;width:100%;height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}
+.mg-belt em{position:absolute;top:0;left:0;font-size:.78em;color:var(--tone);background:#070924bd;padding:0 .22em .1em}
+.mg-belt span{font-size:.9em;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:white}
+.mg-belt b{text-align:left;white-space:nowrap;font-size:1.08em;line-height:1;color:var(--tone)}
+.mg-belt .mg-weapon-slot:not(.vacant):after{
+ content:'';position:absolute;inset:auto .16em .08em;height:max(2px,.17em);
+ background:linear-gradient(to right,var(--tone) var(--fill),#444665 var(--fill));
+}
+#mugen .mg-belt [aria-pressed=true]{
+ --tone:#8cffff;--trim:var(--ice);
+ background:linear-gradient(115deg,#184969,#122948);
+ box-shadow:inset 0 0 0 .07em var(--trim),0 0 .54em #3edaff38;
+}
+.mg-belt [aria-pressed=true] em{color:#10132e;background:var(--ice)}
+#mugen .mg-belt .low{--tone:#ff8c73}
+#mugen .mg-belt .loading{--tone:#ffdf62;--trim:#ffd452}
+#mugen .mg-belt .loading:after{height:max(3px,.24em)}
+#mugen .mg-belt .vacant{--tone:#9aa1cf;border-style:dashed;border-color:#52517d;background:#11142e}
+.mg-belt .vacant :is(canvas,span){opacity:.55}
+.mg-belt .vacant:before{content:'＋';position:absolute;left:18%;top:50%;transform:translate(-50%,-50%);font-size:1.3em}
+.mg-belt [aria-disabled=true]:not(.vacant) canvas{opacity:.55}
+#mugen .mg-belt [aria-disabled=false].pressed{background:#464e92;border-color:white;transform:translateY(1px)}
+@media(hover:hover){
+ #mugen .mg-belt [aria-disabled=false]:hover{border-color:white;filter:brightness(1.23)}
+}
+#mugen.mg-play:not(.touch,.ride){
+ --belt-height:min(7dvh,6.9vw);--view-width:min(100vw,calc((100dvh - var(--belt-height)) * 16 / 9));
+ display:flex;flex-direction:column;justify-content:center;
+}
+.mg-play:not(.touch,.ride) .mg-view{width:var(--view-width)}
+.mg-play:not(.touch,.ride) .mg-belt{
+ width:var(--view-width);height:var(--belt-height);padding:.22em .4em .32em;
+ font-size:min(1.36vw,2.25dvh);background:#0a0b25;
+}
+.touch .mg-belt{font-size:clamp(11px,min(3.2vw,1.87dvh),18px)}
+.touch .mg-belt>div,.touch .mg-belt span{display:none}
+#mugen.touch .mg-belt button{
+ grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 1.04em;
+ padding:0 .12em .32em;justify-items:center;
+}
+.touch .mg-belt canvas{grid-row:1;min-height:0}
+.touch .mg-belt .vacant:before{top:36%;left:50%}
+.touch .mg-belt b{text-align:center}
+.touch .mg-belt .mg-item-slot b{font-size:1em}
 .mg-empty{color:#ff866f}
 .mg-pad{display:none}
 /* Each key owns its entire hit box. Moving a thumb through the gutters
@@ -260,13 +326,17 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  }
  .touch:not(.ride) .mg-view{align-self:center;margin:0;width:100vw;min-height:0;flex:0 1 auto;height:56.25vw}
  .touch:not(.ride) .mg-view canvas{object-fit:contain}
+ .touch:not(.ride) .mg-belt{
+   grid-template-columns:repeat(3,minmax(0,1.16fr)) repeat(3,minmax(0,1fr));margin-inline:var(--edge);
+   height:clamp(44px,min(15vw,8.2dvh),88px);gap:min(1.17vw,.45em);
+ }
  .touch:not(.ride) .mg-pad{
    position:relative;flex:none;--k:min(16.55vw,10.7dvh);margin:0 4vw max(2.6dvh,env(safe-area-inset-bottom));inset:auto;
  }
  .mg-poster canvas.mg-city{object-position:center 38%}
 }
 @media(1/2 < aspect-ratio <= 11/10){
- .touch:not(.ride) .mg-pad{--k:min(16.55vw,9.65dvh)}
+ .touch:not(.ride) .mg-pad{--k:min(16.55vw,8.95dvh)}
  #mugen.touch:not(.ride),.touch:not(.ride) .mg-compact{gap:.55dvh}
  .touch:not(.ride) .mg-reads{height:2.42em}
 }
@@ -285,13 +355,42 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  .mg-trio .on:after{font-size:.62em}
  .mg-trio meter{height:.28em}
 }
+/* On short phones and tablets, pair stage and equipment readouts to
+   preserve the stage's full width while keeping all three vitals visible. */
+@media(1/2 < aspect-ratio <= 11/10){
+ .touch:not(.ride) .mg-compact{
+   position:relative;grid-template-areas:'trio trio' 'stage arm' 'task arm';
+   grid-template-columns:minmax(0,1fr) minmax(0,.94fr);padding-right:3.5em;
+   gap:.28em .5em;font-size:clamp(11px,min(3.52vw,1.95dvh),20px);
+ }
+ .touch .mg-trio{grid-area:trio;margin-right:-3.5em}
+ .touch .mg-stage{grid-area:stage;gap:.32em;white-space:nowrap}
+ .touch .mg-stage b{font-size:1em}
+ .touch .mg-stage span,.touch .mg-objective span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .touch .mg-stage button[data-m=pause]{position:absolute;bottom:0;right:0;height:3.42em!important}
+ .touch .mg-objective{grid-area:task;white-space:nowrap;font-size:1em;padding:.18em}
+ .touch .mg-armory{
+   grid-area:arm;padding:0;display:grid;grid-template-columns:minmax(0,1fr) min-content;
+   gap:.14em;text-align:center;font-size:1em;
+ }
+ .touch .mg-armory b{grid-column:1/-1}
+ .touch .mg-armory span{margin:0}
+ .touch .mg-armory button{min-height:29px;height:2.24em}
+ html[lang=en] .touch :is(.mg-objective,.mg-armory,.mg-stage){font-size:.94em}
+}
+@media(1/2 < aspect-ratio <= .72){
+ #mugen.touch .mg-trio button{
+   grid-template-columns:36% minmax(0,1fr);grid-template-areas:'face hp' 'face power' 'face ammo';
+   gap:.18em .34em;padding:.34em;
+ }
+ .touch .mg-trio :is(span,meter){display:none}
+}
 @media(aspect-ratio>11/10){
  #mugen.touch{
    --edge:max(1.46vw,env(safe-area-inset-left),env(safe-area-inset-right));
-   --k:min(7.62vw,15dvh);
+   --k:min(7.9vw,14.4dvh);
    --top:max(1.25dvh,env(safe-area-inset-top));
-   --bottom:max(3.35dvh,env(safe-area-inset-bottom));
-   --scene-width:min(69vw,177.7778dvh,calc(98.6vw - 2 * var(--edge) - 4.26 * var(--k)));
+   --bottom:max(1.8dvh,env(safe-area-inset-bottom));
  }
  #mugen.mg-play.touch:not(.ride){display:flex;flex-direction:column;align-items:center;justify-content:center}
  .touch:not(.ride) .mg-compact{
@@ -312,20 +411,42 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  .mg-armory span{margin:0}
  .mg-armory button{height:100%;padding:0 .42em;min-height:max(2.3em,29px)}
  html[lang=en] :is(.mg-objective,.mg-armory){font-size:.84em}
- /* Keep both vertical directions on the left rail, clear of the playfield. */
- .touch .mg-pad{bottom:var(--bottom);height:calc(3 * var(--g) + var(--k))}
+ /* Both side rails and the center panel are grid siblings. The canvas
+    cannot be covered by a pad at any viewport height or safe-area inset. */
+ .touch:not(.ride) .mg-field{
+   display:grid;flex:1 1 auto;min-height:0;max-height:calc(var(--k) * 5.55);
+   width:calc(100% - 2 * var(--edge));gap:min(.82vw,1.56dvh);
+   grid-template-columns:repeat(2,var(--k)) minmax(0,1fr) repeat(2,var(--k));
+   grid-template-rows:repeat(5,minmax(0,1fr));
+ }
+ .touch:not(.ride) .mg-center{
+   display:flex;min-width:0;min-height:0;grid-area:1 / 3 / -1 / 4;
+   flex-direction:column;align-items:center;justify-content:center;
+ }
+ .touch:not(.ride) :is(.mg-pad,.mg-belt){display:contents}
+ .touch .mg-belt{font-size:clamp(10px,min(1.95vw,3.22dvh),18px)}
+ .touch .mg-belt [data-key=weapon1]{grid-area:1 / 1}
+ .touch .mg-belt [data-key=weapon2]{grid-area:1 / 2}
+ .touch .mg-belt [data-key=weapon3]{grid-area:2 / 1}
+ .touch .mg-belt [data-key=item1]{grid-area:1 / 4}
+ .touch .mg-belt [data-key=item2]{grid-area:1 / 5}
+ .touch .mg-belt [data-key=item3]{grid-area:2 / 4}
+ #mugen.touch .mg-pad button{
+   position:relative;inset:auto;width:100%;height:100%;min-height:0;
+   grid-row:calc(5 - var(--r));grid-column:calc(1 + var(--x));
+ }
+ #mugen.touch .mg-pad :is([data-key=j],[data-key=k],[data-key=l],[data-key=u],[data-key=tag],[data-key=use],[data-key=weapon]){
+   grid-column:calc(5 - var(--x));
+ }
  .touch .mg-pad [data-key=drop]{--x:1}
  .touch .mg-pad [data-key=jump]{--r:2}
  .touch .mg-pad [data-key=weapon]{--r:3;--x:0}
  .touch .mg-pad [data-key=reload]{--r:3;--x:1}
- .touch:not(.ride) .mg-view{
-   flex:0 1 auto;width:var(--scene-width);min-height:0;aspect-ratio:16/9;
-   margin-block:calc(0px - min(4vw,7.6dvh)) calc(0px - min(3.9vw,7.2dvh));
- }
+ .touch:not(.ride) .mg-view{flex:0 1 auto;width:100%;min-height:0;aspect-ratio:16/9}
  .touch:not(.ride) .mg-view canvas{object-fit:contain}
- .touch:not(.ride) .mg-reads{z-index:1;width:var(--scene-width);font-size:1.49vw;height:2.45em;background:#0e102df8}
+ .touch:not(.ride) .mg-reads{width:100%;font-size:min(1.49vw,3.34dvh);height:2.18em;background:#0e102df8}
  html[lang=en] .mg-reads div{font-size:.9em}
- #mugen.mg-play.touch:not(.ride){padding-top:var(--top);padding-bottom:var(--bottom)}
+ #mugen.mg-play.touch:not(.ride){padding-top:var(--top);padding-bottom:var(--bottom);gap:1.18dvh}
  #mugen .mg-trio button{
    grid-template-columns:min(31%,3.25em) auto;grid-template-areas:'face hp' 'face power' 'face ammo';
    gap:.13em .32em;justify-content:space-evenly;
@@ -335,9 +456,8 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
 }
 
 @media(11/10 < aspect-ratio <= 17/10){
- #mugen.touch{--k:min(6.75vw,15dvh);--scene-width:calc(98.6vw - 2 * var(--edge) - 4.26 * var(--k))}
+ #mugen.touch{--k:min(8vw,15dvh)}
  #mugen.mg-play.touch:not(.ride){gap:.6em}
- .touch:not(.ride) .mg-view{margin-block:0}
  .touch:not(.ride) .mg-reads{font-size:1.65vw}
 }
 @media(aspect-ratio<=1/2){

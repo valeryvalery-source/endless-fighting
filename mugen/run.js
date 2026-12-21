@@ -57,7 +57,7 @@ class Run {
  }
  enter(party,restoring=false){
    if(!restoring)this.depot.paid.clear();
-   this.serial=0;
+   this.queued=null;this.serial=0;
    const room=this.room=R.make(this.level,this.index,this.node);
    this.rank=room.rank;
    this.heat=Math.min(1,(this.level-1)/12+this.index*.012);
@@ -447,7 +447,7 @@ class Run {
     dir*pace*(mine?3.45:dist(h,this.player)>160?4.5:3.4)*(h.charging?.6:h.busy?.35:1));
    if(!h.dash&&this.styles)h.vx*=this.styles.on(h,'pace',k)??1;
    const action=h.action;
-   MugenSquad.tick(this,h,h.dash?{}:k);
+   MugenSquad.tick(this,h,h.dash?{weaponSlot:k.weaponSlot}:k);
    if(h.action!==action&&h.action?.key==='U'&&h.book.ult)this.heal(h,h.book.ult*5);
    if(h.dash)this.burst(h.x-12*h.face,h.y-23,cyan,2);
    h.x=clamp(h.x+h.vx+h.drift+(h.drive||0)*h.face,18,this.room.width-18);
@@ -723,7 +723,14 @@ class Run {
      return;
    }
    if(this.state!=='run'||this.stop||this.styles?.pending)return;
-   if(this.freeze){this.freeze--;return}
+   if(this.freeze){
+     // Preserve one-shot loadout taps during the short hit-stop.
+     for(const name of ['item','tag','slot','weaponSlot']){
+       if(k[name]!=null&&k[name]!==false)(this.queued??={})[name]=k[name];
+     }
+     this.freeze--;return;
+   }
+   if(this.queued){k={...this.queued,...k,tag:k.tag||this.queued.tag};this.queued=null}
    this.t++;this.elapsed++;
    if(this.banner&&!--this.banner.life)this.banner=null;
    if(this.comboTime&&!--this.comboTime)this.chain=this.relay=0;

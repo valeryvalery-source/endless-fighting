@@ -5,7 +5,8 @@ const R=MugenRoute,{pick,t}=I18n;
 const codes={
  KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'jump',ArrowUp:'jump',
  KeyS:'drop',ArrowDown:'drop',KeyC:'guard',KeyR:'reload',KeyZ:'item1',KeyV:'item2',KeyN:'item3',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',
- KeyQ:'dash',KeyE:'tag',KeyH:'use',KeyF:'weapon',Digit1:'one',Digit2:'two',Digit3:'three',Space:'skip'
+ KeyQ:'dash',KeyE:'tag',Tab:'tag',KeyH:'use',KeyF:'weapon',Digit1:'item1',Digit2:'item2',Digit3:'item3',
+ Numpad1:'item1',Numpad2:'item2',Numpad3:'item3',Space:'skip'
 };
 const pad=n=>String(n).padStart(2,'0'),safeName=n=>String(n||'P1').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)||'P1';
 const btn=(key,text,cls='')=>'<button type="button" data-m="'+key+'" class="'+cls+'">'+text+'</button>';
@@ -16,6 +17,66 @@ const teamIDs=n=>I18n.cast.filter(h=>h.id!=='x'&&h.faction===Factions.names[n]).
 const factionOf=ids=>Factions.names.indexOf(cast(ids.find(id=>id!=='jessie'))?.faction);
 const minutes=v=>pad(Math.floor(v/3600))+':'+pad(Math.floor(v/60)%60);
 const levelText=l=>pick('第 '+l+' 阶段','Stage '+l);
+// The same six controls form a belt on desktop/portrait and split into
+// two thumb decks in landscape. They never share hit boxes with the stage.
+function quickBelt(){
+ const row=kind=>[1,2,3].map(n=>{
+   const shortcut=kind==='item'?' aria-keyshortcuts="'+n+' '+['Z','V','N'][n-1]+'"':'';
+   return '<button type="button" data-key="'+kind+n+'" class="mg-'+kind+'-slot"'+shortcut+'>'+
+     '<canvas width="112" height="56" aria-hidden="true"></canvas><em>'+n+'</em><span></span><b></b></button>';
+ }).join('');
+ return '<div class="mg-belt" role="group" aria-label="'+pick('武器和快捷道具','Weapons and quick items')+'">'+
+   '<div><kbd>F</kbd>'+pick('换武','Swap')+'<kbd>R</kbd>'+pick('换弹','Reload')+'</div>'+row('weapon')+
+   '<div><kbd>Tab</kbd>'+pick('换人','Tag')+'</div>'+row('item')+'</div>';
+}
+function paintBelt(buttons,g){
+ const h=g.player,held=MugenGear.current(h),kit=g.locker.kits[g.slot];
+ for(let i=0;i<buttons.length;i++){
+   const b=buttons[i],item=i>=3,j=i%3,id=item?kit.quick[j]:h.slots[j],empty=!id||id==='empty';
+   const sprite=empty?'':id==='side'?h.id:id;
+   if(b.dataset.sprite!==sprite){
+     const c=b.querySelector('canvas').getContext('2d');
+     c.clearRect(0,0,112,56);
+     if(sprite)MugenPack.drawItem(c,sprite,0);
+     b.dataset.sprite=sprite;
+   }
+   const active=!item&&id===held;
+   const blocked=empty||(item&&!g.locker.usable(g.slot,id));
+   let name=pick('空位','Empty'),label='—',value=0,loading=false,low=false,detail='';
+   if(!empty&&item){
+     const data=MugenLocker.stock[id];
+     name=pick(data.z,data.e);label='×'+kit.stacks[id];
+   }else if(!empty){
+     const w=MugenGear.read(h,id),bow=id==='side'&&h.system==='bow';
+     name=w.name;
+     // read() can report the next skill's supply on an equipped knife.
+     // Each belt cell instead represents only the weapon in this slot.
+     label=w.coil?w.ammo+'%':w.gun?w.ammo+'/'+w.max:bow?'↗'+w.arrows:'∞';
+     value=w.gun||bow?w.ammo/w.max:1;
+     low=value<=.25;
+     loading=w.loading&&h.reloadID===id;
+     if(loading)value=w.progress;
+     detail=w.gun?w.label:label;
+   }
+   const progress=Math.max(0,Math.min(100,Math.round(100*value)));
+   const stamp=[id,name,label,detail,active,blocked,loading,progress].join('|');
+   if(b.dataset.value===stamp)continue;
+   b.dataset.value=stamp;
+   const prefix=(item?pick('道具 ','Item '):pick('武器 ','Weapon '))+(j+1);
+   b.title=b.ariaLabel=prefix+' · '+name+' '+(detail||label)+(loading?' · '+pick('换弹 ','Reload ')+progress+'%':'');
+   b.classList.toggle('vacant',empty);
+   b.classList.toggle('low',low);
+   b.classList.toggle('loading',loading);
+   b.setAttribute('aria-disabled',String(blocked));
+   if(!item){
+     b.setAttribute('aria-pressed',String(active));
+     b.style.setProperty('--fill',progress+'%');
+   }
+   b.querySelector('em').textContent=loading?label:j+1;
+   b.querySelector('span').textContent=name;
+   b.querySelector('b').textContent=loading?progress+'%':label;
+ }
+}
 function valid(p){
  return p&&Array.isArray(p.ids)&&p.ids.length===3&&new Set(p.ids).size===3&&p.ids.every(id=>cast(id)&&(id==='x'||teamIDs(factionOf(p.ids)).includes(id)));
 }
@@ -56,6 +117,10 @@ class Cabinet {
    on(root,'dragstart',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
    on(root,'click',e=>{
      if(this.panel)return;
+     const quick=e.target.closest('.mg-belt button');
+     if(this.mode==='game'&&quick&&e.detail===0&&quick.getAttribute('aria-disabled')==='false'){
+       this.taps.add(quick.dataset.key);return;
+     }
      const b=e.target.closest('[data-m]');
      if(!b||b.disabled)return;
      if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-m]')!==b)return;
@@ -67,13 +132,13 @@ class Cabinet {
    on(root,'pointerdown',e=>{
      if(this.mode!=='game'||e.button!==0)return;
      const b=e.target.closest('[data-key]'),ride=this.run.state==='transit';
-     if(!ride&&!b)return;
+     if(!ride&&(!b||b.getAttribute('aria-disabled')==='true'))return;
      e.preventDefault();sound.unlock();
      if(!ride&&e.pointerType==='touch'&&hit(e)!==b)return;
      this.root.setPointerCapture(e.pointerId);
      const k=ride?'skip':b.dataset.key;
-     if(!ride&&b.closest('.mg-slots,.mg-trio')){
-       this.portraits.set(e.pointerId,{b,x:e.clientX,y:e.clientY});
+     if(!ride&&b.closest('.mg-slots,.mg-trio,.mg-belt')){
+       this.portraits.set(e.pointerId,{b,x:e.clientX,y:e.clientY,slot:this.run.slot});
        b.classList.add('pressed');
        return;
      }
@@ -85,7 +150,7 @@ class Cabinet {
      const portrait=this.portraits.get(id);
      if(portrait){
        const {b,x,y}=portrait;
-       const valid=hit(e)===b&&Math.hypot(e.clientX-x,e.clientY-y)<16;
+       const valid=portrait.slot===this.run.slot&&hit(e)===b&&Math.hypot(e.clientX-x,e.clientY-y)<16;
        if(!end&&valid)return;
        this.portraits.delete(id);b.classList.remove('pressed');
        if(valid&&e.type==='pointerup')this.taps.add(b.dataset.key);
@@ -221,18 +286,20 @@ class Cabinet {
      <div class="mg-trio">${this.ids.map((id,i)=>'<button data-key="'+['one','two','three'][i]+'">'+this.io.portrait(cast(id).i)+'<span>'+cast(id).name+'</span><meter min="0" max="100"></meter><meter min="0" max="100"></meter></button>').join('')}</div>
      <div class="mg-armory"><b></b><span></span>${btn('pack',pick('背包','Pack')+' <em></em>','mg-pack-compact')}</div>
      <div class="mg-objective"><span></span><b></b></div>
-    </div><div class="mg-view">
+    </div><div class="mg-field"><div class="mg-center"><div class="mg-view">
      <canvas width="640" height="360" aria-label="MUGEN"></canvas>
      <div class="mg-slots">${this.ids.map((id,i)=>'<button data-key="'+['one','two','three'][i]+'" aria-label="'+cast(id).name+'"></button>').join('')}</div>
      <button type="button" data-m="pack" class="mg-pack-zone" aria-label="${pick('装备背包','Backpack')}" aria-keyshortcuts="B"></button>
      ${btn('pause',icon('pause'),'mg-pause')}
     </div>
-    <div class="mg-reads"></div>
+    <div class="mg-reads"></div></div>
+    ${quickBelt()}
     <div class="mg-pad">${[
      ['left','◀'],['right','▶'],['jump','▲',pick('跳跃','Jump')],['drop','▼',pick('下落','Drop through platform')],['guard',pick('防','Guard')],['dash',pick('闪','Dash')],
      ['weapon',pick('换武','Swap')],['reload',pick('换弹','R'),pick('装弹或换线圈','Reload or replace coil')],['use',pick('互动','Use')],['tag',pick('换人','Tag')],['j',pick('轻','J')],['k',pick('重','K')],['l',pick('技','L')],['u',pick('必','U')]
-    ].map(([k,n,label=n])=>'<button data-key="'+k+'" aria-label="'+label+'">'+n+'</button>').join('')}</div>`;
-   this.c=this.root.querySelector('canvas').getContext('2d');
+    ].map(([k,n,label=n])=>'<button data-key="'+k+'" aria-label="'+label+'">'+n+'</button>').join('')}</div></div>`;
+   this.c=this.root.querySelector('.mg-view canvas').getContext('2d');
+   this.belt=[...this.root.querySelectorAll('.mg-belt button')];
    this.readout=this.root.querySelector('.mg-reads');
    this.compact=this.touch&&matchMedia('all');
    this.gauge=[...this.root.querySelectorAll('.mg-trio button')];
@@ -256,7 +323,7 @@ class Cabinet {
    this.paint();
  }
  freezeControls(block){
-   for(const el of this.root.querySelectorAll('.mg-wrap,.mg-view,.mg-pad,.mg-compact'))el.inert=block;
+   for(const el of this.root.querySelectorAll('.mg-wrap,.mg-view,.mg-pad,.mg-compact,.mg-belt'))el.inert=block;
  }
  draft(){
    this.clear();this.mode='draft';this.freezeControls(true);sound.scene('pause');
@@ -316,6 +383,7 @@ class Cabinet {
      this.sceneClock=0;
      this.panel=new Mode(this.root,{
        kind:g.stop,hero:h.id,system:h.system,traits:[...h.traits],power:h.load.attack*(1+g.perks[0]*.15)*g.styles.growth,faction:this.faction,
+       squad:g.heroes.filter(a=>a.hp>0).map(a=>a.id),
        stage:g.level,seed:g.room.seed,theme:g.room.theme,index:g.index,count:n.count,reduce:this.io.reduce,
        onExit:exit,onFinish:(won,score)=>{
          this.release();g.finishScene(won,score,this.sceneClock);
@@ -346,16 +414,19 @@ class Cabinet {
    const g=this.run,small=this.compact?.matches&&g.state!=='transit';
    MugenView.draw(this.c,g,this.touch,this.io.reduce,small);
    this.root.classList.toggle('sprinting',!!g.player.sprinting);
+   if(g.state==='run')paintBelt(this.belt,g);
    if(!small)return;
    const r=g.room,o=g.objective;
    const info=g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
      o&&!o.active?pick(...R.tasks[r.task])+(o.kind==='beacon'?' '+Math.round(o.pulse*100)+'%':''):
      g.mobs.length?pick('清除敌人 × ','Enemies × ')+g.mobs.length:pick('等待增援','Incoming');
-   const a=cast(g.player.id),p=g.player,weapon=MugenGear.read(p);
+   const a=cast(g.player.id),p=g.player,weapon=MugenGear.read(p),id=MugenGear.current(p);
+   const ammo=weapon.loading&&p.reloadID===id?Math.round(weapon.progress*100)+'%':
+     weapon.gun||id==='side'&&p.system==='bow'?weapon.label:'∞';
    const short=n=>n<10000?n:n<1e6?Math.floor(n/1000)+'k':Math.floor(n/1e6)+'m';
    const lines=[pick(g.level+' 阶 '+(g.path.length+1)+'/4','ST.'+g.level+' '+(g.path.length+1)+'/4'),pick(...R.places[r.theme])+'　'+(1+r.index)+'/'+r.count,
     g.prompt?.text||info,'★ '+g.score,
-    weapon.slot+' · '+weapon.name+'  '+(weapon.loading?Math.round(weapon.progress*100)+'%':weapon.label),
+    weapon.slot+' · '+weapon.name+'  '+ammo,
     '$'+short(g.depot.cash),String(short(g.depot.coins))];
    this.readouts.forEach((el,i)=>{if(el.textContent!==lines[i])el.textContent=lines[i]});
    const stamp=[g.slot,Math.ceil(p.cd/60),Math.floor(p.energy),MugenSquad.dry(p,'L'),MugenSquad.dry(p,'U')].join('.');
@@ -425,12 +496,12 @@ class Cabinet {
     [pick('星图','Chart'),pick('沿航线选择下一站。走完四条路线通过一个阶段，战斗区和载具区各有 5–10 幕。','Pick a connected node. Clear four routes per stage, with 5–10 scenes in combat and vehicle zones.')],
     [pick('移动','Move'),pick('AD 移动，双击疾跑。W 二段跳，S 或 ↓ 下穿平台，C 防御。','AD move, double-tap to sprint. W jumps twice, S or ↓ drops through, C guards.')],
     [pick('整备','Refit'),pick('星图可进超市。三人共用货架。战斗中不掉弹药或宝箱，出发前备好弹匣、箭和线圈。','Visit the shared supermarket on the map. Stock up on ammo, arrows and coils before departure. No ammo or chest drops in fights.')],
-    [pick('武器','Arms'),pick('F 轮换三个武器格，R 装弹或更换线圈。拳术带手套和激光短刀。弓手有 9 支 L 箭。','F cycles 3 slots. R reloads or replaces a coil. Brawlers start with gloves and a laser knife. Archers have 9 L arrows.')],
+    [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。R 装弹或更换线圈，金条显示进度。拳术带手套和激光短刀，弓手有 9 支 L 箭。','Tap a weapon or press F to cycle. R reloads or replaces a coil. The gold bar shows progress. Brawlers start with gloves and a laser knife. Archers have 9 L arrows.')],
     [pick('流派','Styles'),pick('首航第 2 幕后、战斗首领前和每阶段第 2、4 站后全队成长。任选一人学习词条，背包里按 T 查看。','Gain squad power and pick one hero’s trait after room 2 of your first run, before combat bosses and after nodes 2 and 4. Press T in the pack to inspect.')],
-    [pick('背包','Gear'),pick('按 B 花钱强化攻击，装配 5 件护甲。重甲抗伤抗硬直，移动更慢。Z / V / N 使用道具，也可在背包内使用。','Press B to pay for upgrades or equip five armor parts. Heavy armor resists damage and stagger but slows movement. Use items with Z, V, N or in the pack.')],
+    [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。重甲抗伤抗硬直，移动更慢。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. Heavy armor resists damage and stagger but slows movement. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
     [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 3 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars give 3 gold.')],
     [pick('出招','Strikes'),pick('按住 J 连击，K 蓄力松开，L 技能，U 必杀。Q 闪避，C 防御，精准防御可弹反。','Hold J to chain hits. Hold and release K. L skill, U super, Q dodge. Tap C to parry or hold to guard.')],
-    [pick('配合','Team'),pick('E 轮换，1–3 或点头像指定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','E cycles heroes. Tap a portrait or use 1–3. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
+    [pick('配合','Team'),pick('Tab 或 E 轮换，点头像指定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','Tab or E cycles heroes. Tap a portrait to tag a specific hero. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
     [pick('战绩','Scores'),pick('通关数优先，再比区域数、得分和用时。连击中换人命中加 100，三人接力再加 400。暂停可提前结算。','Stages first, then rooms, score and time. Land a tag combo for 100, all three for another 400. Pause to bank a score.')]
    ];
    this.sheet('rules',pick('无线模式','MUGEN'),'<div class="mg-tips">'+tips.map(([a,b])=>'<p><b>'+a+'</b>'+b+'</p>').join('')+'</div>',btn('close',pick('返回','Back'),'gold'));
@@ -486,7 +557,7 @@ class Cabinet {
    return false;
  }
  pressed(key){
-   this.root.querySelector('.mg-pad [data-key="'+key+'"]')?.classList.toggle('pressed',this.held(key));
+   this.root.querySelector(':is(.mg-pad,.mg-belt) [data-key="'+key+'"]')?.classList.toggle('pressed',this.held(key));
  }
  point(id,key,cancel=false){
    const old=this.points.get(id);
@@ -511,7 +582,10 @@ class Cabinet {
    a.dirPress=!!a.dir&&this.taps.has(a.dir>0?'right':'left');
    a.tag=this.taps.has('tag');
    a.weapon=this.taps.has('weapon');a.reload=this.taps.has('reload');
-   for(let i=0;i<3;i++)if(this.taps.has('item'+(i+1)))a.item=i;
+   for(let i=0;i<3;i++){
+     if(this.taps.has('item'+(i+1)))a.item=i;
+     if(this.taps.has('weapon'+(i+1)))a.weaponSlot=i;
+   }
    for(const [i,v] of ['one','two','three'].entries())if(this.taps.has(v))a.slot=i;
    this.taps.clear();return a;
  }
@@ -522,7 +596,7 @@ class Cabinet {
      if(['Enter','Escape'].includes(code)){e.target.blur();return true}
      return false;
    }
-   if(code==='Tab')return false;
+   if(code==='Tab'&&this.mode!=='game')return false;
    if(!e.repeat)sound.unlock();
    if(code==='KeyB'&&(this.mode==='pause'||this.mode==='game')){
      if(!e.repeat)this.pack();

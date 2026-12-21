@@ -104,3 +104,10 @@
  .sf-actions small{display:none}
  html[lang=en] #game .sf-actions button{font-size:calc(.306 * var(--unit))}
 }
+
+/* Squad rescue uses the existing rails above and below the maze. */
+.sf-maze.sf-sos .sf-chin{background:#51192f;color:#ffda79}
+.sf-maze.sf-sos .sf-track>div{background:#ffae50}
+.sf-maze .sf-chin b,.sf-maze .sf-chin span,.sf-maze header span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sf-maze.sf-sos .sf-chin{font-size:.91em;min-height:2.27em}
+.sf-maze.sf-sos .sf-chin span{flex-shrink:0;max-width:64%}

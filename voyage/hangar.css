@@ -178,3 +178,8 @@
  .h-goods .face{width:13dvh}
  .h-wallet small{font-size:.72em}
 }
+.h-test{display:flex;justify-content:center}
+.h-test button{display:flex;gap:1.3em;align-items:center;padding:.53em 1.1em;min-height:2.65em;border:2px solid #476a8e;color:#a3f9f6;background:#172440;box-shadow:0 .18em #090b22}
+.h-test button span{color:#ffe377}
+.h-wallet b{white-space:nowrap}
+@media(max-width:510px){.h-room .h-wallet b{font-size:min(.98em,3.2vw)}}

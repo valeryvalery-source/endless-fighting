@@ -77,7 +77,7 @@ window.Hangar=class Hangar{
    this.act(b.dataset.hangar);
   };
   this.select(this.m.lit(this.m.routeIndex)?this.m.routeIndex:Math.max(0,this.m.routes.findIndex((_,j)=>this.m.lit(j))));
-  this.shop=!!options.shop;
+  this.shop=!!options.shop;this.lounge=!this.shop;
   this.draw();
   if(options.shop==='choice'&&this.m.choices&&this.m.pool.length)this.officers(true);
  }
@@ -94,9 +94,16 @@ window.Hangar=class Hangar{
   this.root.replaceChildren();
  }
  // Buttons and values on the navigation rail never depend on expedition selection.
+ frame(t){this.living?.frame(t)}
  draw(){
   const m=this.m;
   this.sheet=false;
+  cancelAnimationFrame(this.anim);
+  this.living=null;
+  if(this.lounge){
+   this.living=new Cabin(this);
+   return;
+  }
   this.root.innerHTML='<div class="h-console">'+
    '<header>'+button('exit',icon('back')+p('主菜单','Home'),'h-exit')+
    '<nav>'+button('crew',p('舰员舱','Crew deck'),this.shop?'':'h-now')+
@@ -105,7 +112,6 @@ window.Hangar=class Hangar{
    (this.shop?this.market():this.cabin())+
    (m.all?'<div class="h-practice">'+p('全解锁体验中，返回主菜单关闭后可交易。','All access is on. Turn it off at Home to trade.')+'</div>':'')+'</div>';
   this.paint(this.root);
-  cancelAnimationFrame(this.anim);
   if(!this.shop){
    const preview=this.root.querySelector('.h-fighter'),hero=m.hero(this.id),key=this.skin;
    deck(this.root.querySelector('.h-window'),this.index);
@@ -174,6 +180,7 @@ window.Hangar=class Hangar{
    '<div class="h-perks">'+button('open',pack(1)+'<span>'+p('远征奖励','Boss rewards')+' × '+m.packs+'<small>'+p('开启随机卡包','Open random pack')+'</small></span>','',!can||!m.packs)+
    button('choice',pack(4)+'<span>'+p('教学奖励','Tutorial rewards')+' × '+m.choices+'<small>'+p('指定一名英雄','Pick a fighter')+'</small></span>','',!can||!m.choices)+
    button('costumes',stripe('dusk')+'<span>'+p('英雄皮肤','Fighter skins')+'<small>'+p('试穿','Preview')+' · '+price(6000)+'</small></span>')+'</div>'+
+   '<div class="h-test">'+button('testCR',p('测试CR按钮','Test CR')+'<span>+99,999,999 CR</span>')+'</div>'+
    '<p>'+(m.all?p('关闭全解锁后，可使用卡包。','Return to career to open packs.'):m.pool.length?p('卡包不重复，不包含 X。每条远征航线的两位首领，首次击败各送一包。','Packs exclude duplicates and X. Each route has two bosses. Beat each for one free pack.'):p('五大阵营已集齐。','All five factions fully recruited.'))+'</p></div>';
  }
 
@@ -224,13 +231,7 @@ window.Hangar=class Hangar{
   if(card)this.select(card.index<0?5:card.index,card.hero.id);
   this.draw();
   if(!card)return this.toast(p('交易未完成，请查看余额和招募状态。','Check your balance and collection.'));
-  const {hero:h,index}=card;
-  const r=this.m.routes[index];
-  sound.play('beacon');
-  this.popup(p('招募成功','Recruited'),'<div class="h-reveal" style="--h-tint:'+h.color+'">'+
-   '<div>'+this.portrait(h.i)+'<strong>'+h.name+'</strong></div>'+
-   '<p>'+(r?r.ship+' · '+r.name:'BOSS')+'</p><p>'+h.line+'</p></div>'+
-   button('crew',p('进入舰员舱','View crew deck'),'h-gold'));
+  Summon.show(card.hero,()=>this.focus(this.shop?'crew':'bio'));
  }
  dress(success){
   Skins.sync(this.m);
@@ -245,8 +246,19 @@ window.Hangar=class Hangar{
   switch(op){
    case 'exit':this.leave();this.onExit();return;
    case 'close':this.close();return;
-   case 'crew':this.shop=false;break;
-   case 'store':this.shop=true;break;
+   case 'crew':this.shop=false;this.lounge=true;break;
+   case 'light':case 'next':case 'prev':case 'wave':
+    this.living?.action(op);this.night=this.living?.night;return;
+   case 'files':{
+    const hero=this.living.active.h;
+    this.select(hero.id==='x'?5:m.routes.findIndex(r=>r.members.includes(hero.id)),hero.id);
+    this.shop=false;this.lounge=false;break;
+   }
+   case 'store':this.lounge=false;this.shop=true;break;
+   case 'testCR':
+    if(!this.shop||!m.grantTestCredits())return;
+    this.root.querySelector('.h-wallet b').textContent=price(m.credits);
+    sound.play('beacon');this.toast('+99,999,999 CR');return;
    case 'costumes':
     this.shop=false;
     if(!m.unlocked(this.id))this.select(m.routeIndex);
@@ -284,6 +296,16 @@ window.Hangar=class Hangar{
  }
  key(code){
   if(code==='Escape'||code==='Backspace'){this.act(this.sheet?'close':'exit');return true}
+  if(this.living){
+   const op={ArrowLeft:'prev',KeyA:'prev',ArrowRight:'next',KeyD:'next',KeyJ:'wave'}[code];
+   if(op){this.act(op);return true}
+   if(code==='Space'||code==='Enter'){
+    if(!this.root.contains(document.activeElement))this.act('wave');
+    else document.activeElement.click();
+    return true;
+   }
+   return false;
+  }
   const root=this.root.querySelector(this.sheet?'.h-dialog':'.h-console');
   if(!root)return;
   const buttons=[...root.querySelectorAll('button:enabled')],a=document.activeElement;

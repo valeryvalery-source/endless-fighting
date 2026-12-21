@@ -32,7 +32,8 @@ window.VoyageManifest=class VoyageManifest {
   this.records=this.routes.map((r,i)=>{
    const prev=old.records?.[i];
    const wins=Math.min(r.stops.length,count(prev?.wins));
-   const saved=Array.isArray(prev?.owned)?prev.owned:[];
+   const saved=Array.isArray(prev?.owned)?prev.owned:
+    Array.isArray(prev?.crew)&&(!legacy||!wins)?prev.crew:[];
    if(saved.includes('x'))this.legacyX=true;
    const owned=[...new Set(saved.filter(id=>r.members.includes(id)))];
    // V2 granted all five captains for free. Retain every earned card and
@@ -45,8 +46,22 @@ window.VoyageManifest=class VoyageManifest {
    return {wins,owned,crew:this.squad(prev?.crew,owned)};
   });
   this.practiceTeams=this.records.map(({crew},i)=>this.squad(old.practiceTeams?.[i]||crew,this.routes[i].members,this.routes[i].captain));
-  this.starter=!legacy&&this.records.some(r=>r.owned.includes(old.starter))?old.starter:'';
   this.routeIndex=Number.isInteger(old.route)&&this.routes[old.route]?old.route:0;
+  // An older save may have a complete crew but no original recruit marker.
+  // Retain a single existing captain when only V2's free captains survive.
+  if(legacy&&!this.collectionSize){
+   const captainAt=i=>{
+    const entry=old.records?.[i],members=entry?.owned??entry?.crew;
+    return Array.isArray(members)&&members.includes(this.routes[i].captain);
+   };
+   const i=captainAt(this.routeIndex)?this.routeIndex:this.records.findIndex((_,j)=>captainAt(j));
+   if(i>=0){
+    const id=this.routes[i].captain;
+    this.records[i].owned.push(id);this.records[i].crew.push(id);
+   }
+  }
+  this.starter=this.records.some(r=>r.owned.includes(old.starter))?old.starter:
+   this.save.crew[0]||this.records.find(r=>r.owned.length)?.crew[0]||'';
   this.ensureRoute();
   if(legacy){
    // Previously every cleared stop (including Arcade) funded a draw.
@@ -153,6 +168,14 @@ window.VoyageManifest=class VoyageManifest {
   }
   this.pilot=0;
   this.persist();
+ }
+ // Explicit test grant, independent of the paused all-access reward loop.
+ grantTestCredits(){
+  this.sync();
+  const amount=99999999;
+  if(!Number.isSafeInteger(this.credits+amount))return false;
+  this.credits+=amount;
+  return this.persist();
  }
  earn(amount){
   this.sync();

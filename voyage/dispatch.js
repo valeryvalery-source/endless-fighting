@@ -75,7 +75,7 @@ function action(v,key){
  }
  if(key==='draw'){
   const card=v.openPack();
-  if(card){v.pilot=0;v.updateUI();open(v,'reveal',null,card);sound.play('beacon')}
+  if(card){v.pilot=0;v.updateUI();Summon.show(card.hero,()=>open(v,'reveal',null,card))}
   return true;
  }
  if(key.startsWith('join')){

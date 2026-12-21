@@ -1,0 +1,50 @@
+.arrival-bay{
+ position:fixed;inset:0;z-index:2147483646;background:#070925;overflow:hidden;
+ isolation:isolate;touch-action:none;user-select:none;color:#fff;
+ font-family:Pixel,"Microsoft YaHei",sans-serif;image-rendering:pixelated;
+}
+.arrival-bay .arrival-deck{display:block;width:100%;height:100%;image-rendering:pixelated}
+.arrival-bay button{
+ position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;
+ min-height:32px;font-weight:normal;letter-spacing:.025em;cursor:pointer;
+ color:#271539;background:#ffcf52;
+ border: .13em solid #ffe994;
+ box-shadow:0 .13em #be612e,0 .24em #52233d,0 0 0 .14em #140f35;
+}
+.arrival-bay button:focus-visible{outline:2px solid #fff;outline-offset:.25em}
+.arrival-bay button:hover{background:#fff59e;color:#5a2341}
+.arrival-bay [data-summon=call]{
+ left:50%;transform:translate(-50%,-50%);font-size:min(5vw,6dvh);
+ color:#061436;background:#64f8ff;border-color:#ceffff;
+ box-shadow:0 .17em #1598ce,0 0 .68em #24e1ff9e;animation:arrival-beat 1.9s ease-in-out infinite;
+}
+.arrival-bay [data-summon=skip]{
+ top:max(3dvh,env(safe-area-inset-top));right:max(3vw,env(safe-area-inset-right));
+ color:#e8ecff;background:#0d123aaa;border:2px solid #899ed7;
+ font-size:clamp(12px,min(2vw,3dvh),20px);padding:.4em .8em;box-shadow:none
+}
+.arrival-bay .arrival-card{
+ position:absolute;inset:auto 0 0;height:27.5dvh;
+ display:grid;place-items:center;align-content:center;gap:2.2dvh;
+ padding-bottom:max(.75dvh,env(safe-area-inset-bottom));
+ background:linear-gradient(transparent,#070921c9 24%,#080924 92%);
+ font-size:min(4.3vw,3.65dvh);animation:arrival-intro .33s ease-out both;
+}
+.arrival-bay .arrival-title{display:flex;align-items:center;gap:.72em;line-height:1.2}
+.arrival-bay .arrival-title:after,.arrival-bay .arrival-title:before{
+ content:"";height:.2em;width:min(8.5vw,6em);background:var(--arrival-accent);box-shadow:0 .21em #231748;
+}
+.arrival-bay .arrival-title canvas{width:3.1em;height:3.1em}
+.arrival-bay .arrival-title small{font-size:.86em;color:var(--arrival-accent);text-shadow:0 .14em #000}
+.arrival-bay .arrival-title strong{display:block;font-size:1.9em;font-weight:normal;line-height:1.16;text-shadow:.05em .08em #2a2968,0 .14em #070b26}
+.arrival-bay [data-summon=go]{position:relative;font-size:1.02em;height:2.18em;min-width:10em;padding:0 1.05em}
+@keyframes arrival-beat{50%{background:#beffff;box-shadow:0 .17em #1598ce,0 0 1.35em #24e1ffde}}
+@keyframes arrival-intro{from{transform:translateY(18%);opacity:0}}
+@media(max-aspect-ratio:1/1){
+ .arrival-bay .arrival-card{font-size:min(4.2vw,3.45dvh);height:27dvh;gap:2.8dvh}
+ .arrival-bay .arrival-title:before,.arrival-bay .arrival-title:after{display:none}
+ .arrival-bay [data-summon=go]{min-height:44px;font-size:1.25em}
+}
+@media(prefers-reduced-motion:reduce){
+ .arrival-bay .arrival-card,.arrival-bay [data-summon=call]{animation:none}
+}

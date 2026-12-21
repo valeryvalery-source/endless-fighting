@@ -22,7 +22,9 @@ function arena(id,...traits){
  }
  return {g,h,m,hit,tick};
 }
-for(const {id,system} of endlessCast.filter(h=>h.id!=='x'&&['blade','fist'].includes(h.system))){
+const melee=endlessCast.map(({id})=>MugenSquad.make(id)).filter(h=>h.id!=='x'&&['blade','fist'].includes(h.system));
+assert.equal(melee.length,8);
+for(const {id,system} of melee){
  const {g,h,m,tick}=arena(id);
  assert.equal(MugenStyles.get(h).cards.length,5);
  h.hp-=36;

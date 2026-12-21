@@ -133,7 +133,7 @@ function wield(h,id){
  h.primary=!!models[id];h.rulerMode=id==='ruler';h.knife=id==='knife'||h.rulerMode;
  if(h.primary)h.model=id;
  if(h.reload)h.busy=false;
- h.swapPending=false;h.reload=0;h.reloadPending=false;
+ h.swapPending=false;h.swapTarget=null;h.reload=0;h.reloadPending=false;
  sync(h);return true;
 }
 function nextId(h,cpu=false){
@@ -153,7 +153,7 @@ function standard(h){
  wield(h,'side');
  return h;
 }
-window.MugenGear={current,usesAmmo,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
+window.MugenGear={current,usesAmmo,wield,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
 for(const [id,[color,zh,en,desc,english]] of Object.entries(elements)){
  const k='core-'+id;
  cards[k]={id:k,core:id,type:'element',cost:2,tier:3,max:1,zh:zh+'核心',en:en+' core',effect:()=>[desc,english]};

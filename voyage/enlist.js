@@ -86,18 +86,6 @@ window.Enlist=class Enlist {
    '<div class="en-pool">'+heroes.map(h=>'<div style="--glow:'+h.color+'" title="'+h.weapon+'">'+
     this.portrait(h.i)+'<span>'+h.name+'</span></div>').join('')+'</div>';
  }
- show(hero){
-  this.hero=hero;
-  const route=this.m.routes[this.at];
-  this.put('fighter',hero.id);
-  this.$('.en-board').innerHTML='<h2>'+pick('英雄报到','Fighter ready')+'</h2>'+
-   '<div class="en-arrival" style="--glow:'+hero.color+'" aria-live="polite"><div class="en-dossier">'+
-   '<p>'+route.name+' · '+route.ship+'</p>'+this.portrait(hero.i)+'<h3>'+hero.name+'</h3><span>'+hero.weapon+
-   '</span></div><p>“'+hero.line+'”</p></div>'+
-   action('go',pick('开始游戏','Start game')+icon('next'),'class="en-confirm"');
-  this.$('[data-enlist=go]').focus({preventScroll:true});
-  sound.play('beacon');
- }
  exit(){
   this.root.onclick=null;
   this.root.classList.remove('enlist');
@@ -107,12 +95,16 @@ window.Enlist=class Enlist {
   this.onExit(this.hero);
  }
  act(k){
-  if(this.hero){if(k==='go')this.exit();return}
+  if(this.hero)return;
   if(k==='lang'){this.onLanguage();return}
   if(k==='free'){this.m.toggleFree();this.exit();return}
   if(k==='join'){
    const hero=this.m.startFaction(this.at);
-   if(hero)this.show(hero);
+   if(hero){
+    this.hero=hero;
+    this.put('fighter',hero.id);
+    Summon.show(hero,()=>this.exit());
+   }
    else this.exit();
    return;
   }
@@ -123,8 +115,7 @@ window.Enlist=class Enlist {
    sound.unlock();
    const focus=document.activeElement;
    const targeted=code!=='KeyJ'&&this.root.contains(focus)&&focus.matches('button:focus-visible')&&focus.dataset.enlist;
-   if(this.hero)this.act('go');
-   else if(targeted&&targeted!=='f'+this.at)this.act(targeted);
+   if(targeted&&targeted!=='f'+this.at)this.act(targeted);
    else this.act('join');
    return true;
   }

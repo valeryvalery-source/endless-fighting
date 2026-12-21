@@ -84,8 +84,10 @@
   }
   function swap(g,h) {
     const empty=!h.ammo&&MugenGear.usesAmmo(h);
-    h.swapPending=false;
-    if(!MugenGear.next(h,h!==g.player))return;
+    const target=h.swapTarget;
+    h.swapPending=false;h.swapTarget=null;
+    const changed=target?MugenGear.wield(h,target):MugenGear.next(h,h!==g.player);
+    if(!changed)return;
     h.chain=h.chainLeft=0;
     if(h!==g.player)return;
     const en=window.I18n?.en,text=MugenGear.read(h).name;
@@ -614,7 +616,15 @@
       }
     }
     if(keys.reload&&!h.previous.reload)h.reloadPending=true;
-    if(keys.weapon&&!h.previous.weapon)h.swapPending=!h.swapPending;
+    // A tap names a weapon, not a number of cycle requests. Keep the last
+    // selection through a windup; tapping the held slot cancels a queued swap.
+    const target=Number.isInteger(keys.weaponSlot)&&h.slots[keys.weaponSlot];
+    if(target&&target!=='empty'){
+      h.swapPending=target!==MugenGear.current(h);
+      h.swapTarget=h.swapPending?target:null;
+    }else if(keys.weapon&&!h.previous.weapon){
+      h.swapTarget=null;h.swapPending=!h.swapPending;
+    }
     h.previous={reload:!!keys.reload,j:!!keys.j,k:!!keys.k,l:!!keys.l,u:!!keys.u,weapon:!!keys.weapon};
     if(h.action&&h.action.elapsed>=h.action.length)reset(h);
     if(loadWeapon(g,h))return;

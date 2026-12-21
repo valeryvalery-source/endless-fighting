@@ -259,8 +259,9 @@ function openPortal(kind){
  to('portal');station=null;voyage=null;
  const options={root:$('#portal'),cast:heroes,get,put,portrait,toast,
   onExit:h=>{if(h?.id)selected[0]=h.i;to('home');highlight(0)},
-  onLanguage:()=>{I18n.toggle();heroes=I18n.cast;({stages,factionNotes}=campaignText());labels=controlLabels();setSound();updateFullscreen();openPortal('enlist')}};
- if(kind==='enlist')portal=new Enlist(options);
+  onLanguage:()=>{I18n.toggle();heroes=I18n.cast;({stages,factionNotes}=campaignText());labels=controlLabels();setSound();updateFullscreen();openPortal(kind)}};
+ if(kind==='start')portal=new StarTitle(options);
+ else if(kind==='enlist')portal=new Enlist(options);
  else if(kind==='versus'){
   portal=new RelayLobby({...options,profile:fleet(),existing:relay,
    start:teams=>{
@@ -1881,6 +1882,6 @@ function frame(t){
  }
  last=t;
 }
-to('home');highlight(0);
+openPortal('start');
 requestAnimationFrame(frame);
 })();
