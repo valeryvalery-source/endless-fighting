@@ -45,7 +45,7 @@ const campusArt=new Image();
 campusArt.src='campus.webp?v=ac2de';
 // Custom matches keep the same stages and scoring with either kind of opponent.
 let cpuOpponent=false;
-let station=null,voyage=null,transmission=null;
+let station=null,voyage=null,transmission=null,mugen=null;
 const flightRoot=$('#voyage');
 const training=()=>!!station&&!theater;
 const localDuel=()=>versus&&!cpuOpponent;
@@ -89,15 +89,18 @@ updateFullscreen();
 if(!document.fullscreenEnabled)$('[data-action=full]').hidden=true;
 function to(p){
  hideModal();
+ const wasMugen=page==='mugen';
+ if(wasMugen){mugen.leave();mugen=null}
+ $('#mugen').hidden=p!=='mugen';
  if(page==='voyage')voyage.leave();
  flightRoot.hidden=p!=='voyage';
  clearTimeout(speakerTimer);opening.stop();game.dataset.page=page=p;
  $('#home').hidden=p!=='home';$('#battle').hidden=p!=='battle';
- $('#toolbar').hidden=p==='battle';backBtn.hidden=p==='home'||p==='battle';
- menu.hidden=p==='home'||p==='battle'||p==='voyage';
+ $('#toolbar').hidden=p==='battle'||p==='mugen';backBtn.hidden=p==='home'||p==='battle'||p==='mugen';
+ menu.hidden=p==='home'||p==='battle'||p==='voyage'||p==='mugen';
  if(p!=='battle')sound.scene('menu');
  if(p==='home'){
-  highlight(voyage?0:station?3:versus?2:1);
+  highlight(wasMugen?1:voyage?0:station?4:versus?3:2);
   station=null;voyage=null;featureHero(selected[0]);
  }
  if(p==='voyage')voyage.mount();
@@ -653,6 +656,12 @@ function action(a){
  sound.play(['close','home','back'].includes(a)?'back':'select');
  switch(a){
  case 'readBio':case 'bioPrev':case 'bioNext':readBio(a==='readBio'?0:a==='bioNext'?1:-1);break;
+ case 'mugen':
+  station=null;versus=false;
+  to('mugen');
+  mugen=new MugenCabinet($('#mugen'),{get,put,portrait,reduce:reduceMotion,toast,
+    exit:()=>to('home'),muted:()=>muted,toggle:()=>action('sound'),full:()=>action('full')});
+  break;
  case 'voyage':
   station=null;versus=false;cpuOpponent=false;active=0;
   voyage=new Voyage({root:flightRoot,cast:heroes,get,put,portrait,toast,reduce:reduceMotion,onDock:()=>talk('before',()=>startMatch()),
@@ -741,6 +750,7 @@ function input(p){
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
  const code=gameCode(e.code),isEnter=['Enter','NumpadEnter','Space'].includes(code);
+ if(page==='mugen'){if(mugen.key(e))e.preventDefault();return}
  if(e.repeat){if(code.startsWith('Arrow')||isEnter)e.preventDefault();return}
  if(code==='Tab')return;
  if(code===keys[0][6]||code===keys[1][6])releaseAngles.delete(code===keys[0][6]?0:1);
@@ -831,10 +841,11 @@ document.addEventListener('keydown',e=>{
  }
 });
 document.addEventListener('keyup',e=>{
+ mugen?.up(e.code);
  held.delete(gameCode(e.code));
  voyage?.inputs.delete(e.code);
 });
-window.addEventListener('blur',()=>{clearInputs();pause()});
+window.addEventListener('blur',()=>{clearInputs();mugen?.blur();pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();pause()}});
 const touch=$('#touch');
 function makePad(p,h=team[p]){
@@ -1720,6 +1731,7 @@ function frame(t){
  if(modal==='dojo'&&dojo){dojo.frame(t,input,taps);}
  if(modal==='faction')drawSeals(t);
  if(page==='home'&&!modal)homeFrame(t);
+ if(page==='mugen')mugen.tick(t,Math.max(0,t-last));
  if(page==='voyage'&&!modal)voyage.tick(t,Math.max(0,t-last));
  if((page==='roster'||page==='archive')&&!modal)demo(t);
  if(page==='battle'&&!modal){

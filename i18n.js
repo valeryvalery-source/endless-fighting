@@ -5,7 +5,7 @@
  try{en=localStorage.getItem('endless.lang')==='en'}catch{}
  const pick=(zh,english)=>en?english:zh;
  const ui={
-  '飞船远征':'Star Voyage',
+  '飞船远征':'Star Voyage','无线模式 Mugen':'MUGEN',
   '战斗曲库':'Jukebox',
   '约翰·潘用光剑弹回佐伊的引力弹':"John Pan deflects Zoe’s gravity orb with his plasma saber",
   '格斗挑战':'FIGHTING ARENA','主菜单':'Main menu','选择模式':'Select mode','ENDLESS 格斗挑战':'ENDLESS Fighting Arena',
