@@ -93,3 +93,42 @@
  #account button:not([data-action=shop]) svg{display:none}
  #account{font-size:min(2.62vw,13px)}
 }
+
+/* PIN rooms, sharing the same draft screen as couch play. */
+.rl-choice .rl-network{--edge:#73ffcc;background:linear-gradient(105deg,#115651,#131e3d)}
+@media(min-aspect-ratio:11/10){
+ .rl-choice{grid-template-columns:repeat(3,1fr)}
+ .rl-choice button{padding:.79em .7em;font-size:1.6em}
+}
+.rl-dial{display:flex;flex-direction:column;gap:1em;align-items:center;padding:.6em}
+.rl-dial strong{font-size:3.8em;letter-spacing:.34em;text-indent:.34em;color:var(--gold);text-shadow:0 .09em #974826}
+.rl-dial small{color:#acbbeb;line-height:1.4;font-size:1em}
+.rl-dial button,.rl-dial input{height:2.8em;border:.13em solid var(--edge);font:inherit;padding:0 .6em}
+.rl-dial .rl-host,.rl-join{width:min(100%,22em);font-size:1.3em}
+.rl-dial .rl-host{color:#160e29;background:var(--gold);border-color:#fff3ab;box-shadow:0 .18em #ac511b}
+.rl-join{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+.rl-join button{background:#183b6d}
+.rl-join input{background:#080820;color:#fff;min-width:0;text-align:center;letter-spacing:.38em;text-indent:.38em;user-select:text;-webkit-user-select:text}
+.rl-join input:focus{border-color:var(--gold);outline:none}
+.rl-online .rl-wrap footer button{min-width:0;white-space:normal}
+.rl-online .rl-stage{flex:1;max-width:15em}
+.rl-online .rl-wrap .rl-go{min-width:6em}
+.rl-online .rl-go:disabled{background:#5ffff1;box-shadow:0 .24em #277088;border-color:#caffff}
+.rl-online button:disabled{cursor:default}
+.rl-online .rl-note{min-height:1.35em}
+.rl-online .rl-note,.rl-online .rl-wrap footer{margin-top:.25em}
+.rl-online{overflow:auto}
+.rl-online .rl-wrap{margin:auto}
+.rl-online .rl-dial button:hover{filter:brightness(1.16)}
+@media(max-aspect-ratio:11/10){
+ .rl-wrap.waiting{gap:.84em}
+ .rl-choice{gap:.75em;margin:.5em 0}
+ .rl-online .rl-wrap footer{gap:.45em}
+ .rl-online .rl-wrap footer button{font-size:1em;padding:0 .47em}
+ .rl-online .rl-dial{padding-inline:0}
+}
+@media(max-aspect-ratio:11/10) and (max-height:640px){
+ .rl-online .rl-scene{display:none}
+}
+#battle .status.online-you .name b{background:var(--player);padding:.1em .32em;color:#0b0a22}
+#battle .location.net-wait{color:#ffe47b;background:#17122a}

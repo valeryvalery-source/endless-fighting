@@ -43,9 +43,9 @@ for(const face of [-1,1]){
     fingerprints.add(JSON.stringify(hits.map(([t,n])=>[t,n])));
     const count=kind=>shots.filter(p=>p.kind===kind).length;
     switch(id){
-      case 'pan':assert.equal(count('edgeWave'),6);assert.equal(count('bullet'),0);assert(h.trail===null);break;
+      case 'pan':assert.equal(shots.length,0);assert(h.invincible>0);break;
       case 'river':assert.equal(count('ball'),3);assert(shots[1].vx*face<0);break;
-      case 'sample':assert.equal(shots.filter(p=>p.opt.art==='laser').length,4);break;
+      case 'sample':assert.equal(shots.length,0);assert(h.signal?.left>0);break;
       case 'jessie':assert(m.burn&&m.freeze);assert.equal(count('arrow'),6);break;
       case 'lee':assert.equal(count('truck'),1);assert(shots[0].opt.vsShield>2);break;
       case 'scarlett7':assert.equal(new Set(shots.map(p=>p.x)).size,5);break;
@@ -101,7 +101,7 @@ for(const face of [-1,1]){
 {
   const {g,h,tick}=arena('yang');
   tick(85);const left=h.orbitBlade;
-  assert(left<=600&&left>570);
+  assert(left<=420&&left>390);
   h.inv=0;g.rand=()=>0;
   assert.equal(g.hurt(h,9,h.x+20),false);assert.equal(h.hp,h.maxHp);
   h.inv=0;g.rand=()=>.9;

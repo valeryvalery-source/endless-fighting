@@ -106,6 +106,8 @@ function choose(g,m,h) {
   return m.style;
 }
 function victim(g,m) {
+  const tank=window.MugenSquad?.taunt(g,m);
+  if(tank)return m.prey=tank;
   let target,score=Infinity;
   const melee=!firearm(m)&&duel(m.style);
   for(const h of g.heroes)if(h.hp>0){
@@ -428,7 +430,7 @@ function tick(g,m){
       g.sfx(m.rival==='zhou'?'zhouRun':'blink');
     }
   }
-  if(m.freeze)return;
+  if(m.freeze||window.MugenSquad?.inSignal(g,m)&&m.age%5<2)return;
   if(m.exposed)m.exposed--;
   if(m.shield>0)m.shield--;
   if(m.boss && !m.enraged && m.hp<=m.maxHp*.5){

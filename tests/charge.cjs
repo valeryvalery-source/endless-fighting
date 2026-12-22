@@ -138,7 +138,7 @@ for(const id of ['jessie','lily']){
 const random=Math.random;
 try {
   Math.random=()=>.66;
-  for(const [id,gap,charge] of [['sample',380,1],['pan',76,3/42],['nikolaos',76,3/42]]){
+  for(const [id,gap,charge] of [['sample',380,1],['pan',90,3/42],['nikolaos',76,3/42]]){
     const d=new Duel('pan',id,6),[a,b]=d.fighters;
     a.x=90;b.x=a.x+gap;
     b.cd=130; // Choose a normal attack while the skill is recharging.

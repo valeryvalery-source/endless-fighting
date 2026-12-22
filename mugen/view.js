@@ -226,7 +226,7 @@ function rushStatus(g){
  return {label:'',fill:1};
 }
 function panel(c,g,touch,compact){
- const {room:r,player:p}=g,active=hero(p.id);
+ const {room:r,player:p}=g,active=MugenSquad.kit(p.id);
  if(!compact){
    g.heroes.forEach((h,i)=>squad(c,h,i,g.slot===i));
    plate(c,344,5,138,40,'#0a0a26f5','#575197');
@@ -308,10 +308,11 @@ function panel(c,g,touch,compact){
  rect(c,'#06071cea',0,320,640,40);
  rect(c,'#535186',0,320,640,1);
  weapon(c,p,active,touch);
+ const remaining=p.invincible||p.signal?.left;
  const actions=[
    ['Q',g.quickStep?pick('滑步','Quickstep'):pick('翻滚','Roll'),1-p.dashCD/(p.recover||44),cyan,''],
    ['L',active.skill,1-p.cd/p.cdMax,mint,p.cd>0?Math.ceil(p.cd/60)+'s':''],
-   ['U',active.ult,p.energy/100,gold,floor(p.energy)+'%']
+   ['U',active.ult,p.energy/100,gold,remaining?Math.ceil(remaining/60)+'s':floor(p.energy)+'%']
  ];
  const melee=g.canRush(p);
  if(melee){
@@ -441,6 +442,7 @@ function drawField(c,g,touch,reduce,compact=false){
    c.beginPath();c.arc(a.x,a.y,a.r*u,0,Math.PI*2);c.strokeStyle=gold;c.stroke();
    text(c,'!',a.x,a.y-9,20,white);
  }
+ MugenSquad.drawSignals(c,g,reduce?0:t);
  window.MugenItemFX?.draw(c,g,reduce);
  for(const m of g.mobs)MugenAI.draw(c,g,m,false);
  for(const m of g.mobs){
@@ -450,6 +452,7 @@ function drawField(c,g,touch,reduce,compact=false){
    if(!m.fly)rect(c,'#05081d91',-20,-3,40,4);
    if(m.elite)c.scale(1.17,1.17);
    MugenBeasts.draw(c,m,t);c.restore();
+   c.save();c.translate(x,y);MugenSquad.badge(c,g,m,reduce?0:t);c.restore();
    if(m.weapon)MugenAI.weapon?.(c,m,t);
    if(m.burn)flames(c,x,y-3,reduce?0:t);
    if(m.venom){
@@ -485,6 +488,7 @@ function drawField(c,g,touch,reduce,compact=false){
    }
    if(h.hyper)MugenArenaView.armor(c,t);
    MugenSquad.draw(c,h,t);c.restore();
+   c.save();c.translate(x,y);MugenSquad.badge(c,g,h,reduce?0:t);c.restore();
    if(h.hp&&h.poison){
      for(let j=0;j<4;j++)rect(c,'#aaff50',x-12+j*8,y-6-((reduce?8:t+j*9)%32),2,3);
    }

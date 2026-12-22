@@ -1,4 +1,4 @@
-// Local three-on-three relay. Each bout gets a clean Duel, including both
+// Three-on-three relay. Each bout gets a clean Duel, including both
 // sets of input buffers, hitboxes, assists, clocks and stage interactions.
 (() => {
 'use strict';
@@ -70,6 +70,18 @@ function deck(){
  for(let x=0;x<640;x+=24)box(x,145,19,2,x<320?'#5defff':'#ff6288');
  return el;
 }
+const messages={
+ pin:['请输入四位数字。','Enter four digits.'],
+ unsupported:['请使用支持 WebRTC 的浏览器。','Use a browser with WebRTC support.'],
+ signal:['无法连接大厅，请检查网络后重试。','Lobby unavailable. Check your connection and retry.'],
+ missing:['未找到房间，请核对 PIN。','Room not found. Check the PIN.'],
+ version:['双方版本不一致，请刷新后重新建房。','Incompatible session. Both players should refresh.'],
+ expired:['房间已过期，请重新创建。','Room expired. Create another room.'],
+ ice:['无法建立对战连接，请更换网络后重试。','Could not connect the players. Try a different network.'],
+ lost:['对手连接中断。','Connection lost.'],
+ left:['对手已离开房间。','Opponent left the room.'],
+ sync:['双方战况不同步，本场已停止。','The match fell out of sync and was stopped.']
+};
 window.RelayLobby=class RelayLobby{
  constructor(io){
   Object.assign(this,io);
@@ -81,7 +93,8 @@ window.RelayLobby=class RelayLobby{
   this.cpu=this.existing?.cpu??true;
   this.edit=!!this.existing;
   this.side=0;this.slot=0;
-  this.canvas=deck();
+  this.canvas=deck();this.online=false;this.room=null;this.error='';
+  this.stages=this.stages||[];
   this.root.classList.add('relay-lobby');
   this.root.onclick=e=>{
    const key=e.target.closest('[data-vs]')?.dataset.vs;
@@ -93,8 +106,70 @@ window.RelayLobby=class RelayLobby{
  fill(){
   return [...shuffle(this.owned),...shuffle(this.pool.filter(i=>!this.has(i)))].slice(0,3);
  }
+ leave(){
+  this.room?.close();this.room=null;
+ }
+ dial(pin){
+  if(this.room)return;
+  this.error='';
+  if(pin!==undefined&&!/^[0-9]{4}$/.test(pin)){
+   this.error=pick(...messages.pin);this.show();
+   this.root.querySelector('input')?.focus();return;
+  }
+  this.side=pin===undefined?0:1;this.slot=0;
+  this.teams[this.side]=this.fill();this.cpu=false;
+  this.room=new RelayNet.Room({pin,count:this.pool.length,stages:this.stages.length,
+   line:this.teams[this.side],
+   changed:()=>{
+    if(this.room.state==='select'){
+     this.edit=true;
+     this.teams=this.room.teams.map(t=>t.slice());
+    }
+    this.show();
+   },
+   error:why=>{
+    this.room=null;this.edit=false;this.error=pick(...messages[why]);
+    this.show();
+   },
+   start:room=>{
+    this.room=null;
+    room.io.error=why=>this.lost(pick(...messages[why]));
+    this.fight(room,new Teams(room.teams,false));
+   }
+  });
+  this.show();this.room.open();
+ }
+ connectPanel(){
+  const r=this.room,waiting=r?.state==='waiting';
+  if(r)return '<div class="rl-dial" role="status"><small>'+(
+   waiting?pick('房间 PIN','ROOM PIN'):pick('正在连接','CONNECTING'))+
+   '</small><strong>'+(waiting?r.pin:'····')+'</strong><p>'+
+   (waiting?pick('把四位数字告诉好友，等待对方加入。','Send these four digits to your friend.'):
+    pick('正在建立对战连接…','Establishing connection…'))+'</p></div>';
+  return '<div class="rl-dial">'+
+   btn('host',pick('创建房间','Create room'),'rl-host')+
+   '<div class="rl-join"><input type="text" maxlength="4" aria-label="'+pick('四位房间 PIN','Four digit room PIN')+
+   '" autocomplete="off" inputmode="numeric" placeholder="PIN">'+btn('join',pick('加入房间','Join room'))+'</div>'+
+   '<p role="status">'+(this.error||pick('房主分享四位 PIN，双方各选三名英雄。','Share the four-digit PIN. Pick three fighters each.'))+'</p>'+
+   '<small>'+pick('仅与信任的朋友联机。WebRTC 可能向对方显示你的 IP 地址。','Play with friends you trust. WebRTC may reveal your IP to the other player.')+'</small></div>';
+ }
  act(key){
   sound.play(key==='back'?'back':'select');
+  if(key==='online'){
+   this.online=true;this.edit=false;this.error='';this.show();return;
+  }
+  if(this.online){
+   if(key==='back'){
+    this.online=!!this.room;this.error='';this.leave();this.edit=false;
+    this.side=this.slot=0;this.teams[0]=this.fill();this.show();return;
+   }
+   if(key==='host'||key==='join'){
+    this.dial(key==='host'?undefined:this.root.querySelector('input')?.value);return;
+   }
+   if(!this.edit||!this.room||this.room.ready[this.side])return;
+   if(key.startsWith('slot')&&+key[4]!==this.side)return;
+   if(key==='arena'&&!this.side)this.room.stage=(this.room.stage+1)%this.stages.length;
+  }
   if(key==='back'){
    if(!this.edit){this.onExit();return}
    this.edit=false;
@@ -121,7 +196,12 @@ window.RelayLobby=class RelayLobby{
     this.slot=loan;
    }
    t[this.slot]=n;
-   if(++this.slot>2){this.slot=0;if(!this.cpu)this.side=1-this.side}
+   if(++this.slot>2){this.slot=0;if(!this.cpu&&!this.online)this.side=1-this.side}
+  }
+  if(this.online){
+   this.room.update(this.teams[this.side],this.room.stage,key==='ready');
+   if(this.room)this.show();
+   return;
   }
   if(key==='ready'){
    if(!this.edit)return;
@@ -130,28 +210,38 @@ window.RelayLobby=class RelayLobby{
   this.show();
  }
  show(){
-  const {cast,teams,cpu,side,slot}=this;
+  const {cast,teams,cpu,side,slot,online,room}=this;
+  const locked=room?.ready[side],active=online&&this.edit;
   const row=p=>'<div class="rl-team t'+p+'"><h3>'+(p?cpu?'CPU':'2P':'1P')+
-   '<small>'+(!p?'A · D':cpu?pick('电脑','AUTO'):'← · →')+'</small></h3>'+teams[p].map((i,k)=>{
+   '<small>'+(active?(room.ready[p]?pick('就绪','READY'):p===side?pick('我方','YOU'):pick('选人中','PICKING')):!p?'A · D':cpu?pick('电脑','AUTO'):'← · →')+'</small></h3>'+teams[p].map((i,k)=>{
     const here=side===p&&k===slot;
-    const loan=!(cpu&&p)&&!this.has(i);
-    return btn('slot'+p+k,'<b>0'+(k+1)+'</b>'+this.portrait(i)+'<span>'+cast[i].name+(loan?'<em>'+pick('借将','Loan')+'</em>':'')+'</span>',here?'selected':'',cpu&&p?'disabled':'');
+    const loan=!(cpu&&p)&&(!online||side===p)&&!this.has(i);
+    return btn('slot'+p+k,'<b>0'+(k+1)+'</b>'+this.portrait(i)+'<span>'+cast[i].name+(loan?'<em>'+pick('借将','Loan')+'</em>':'')+'</span>',here?'selected':'',(cpu&&p)||(online&&(side!==p||locked))?'disabled':'');
    }).join('')+'</div>';
   const cards=this.pool.map(i=>{
    const pos=teams[side].indexOf(i);
    const label=cast[i].name;
    const lock=!this.has(i)&&!this.loans;
-   return btn('card'+i,this.portrait(i)+(pos>=0?'<b>'+(pos+1)+'</b>':lock?icon('lock'):''),pos===slot?'here':pos>=0?'picked':lock?'locked':'','aria-label="'+label+'" title="'+label+'"');
+   return btn('card'+i,this.portrait(i)+(pos>=0?'<b>'+(pos+1)+'</b>':lock?icon('lock'):''),pos===slot?'here':pos>=0?'picked':lock?'locked':'',(locked?'disabled ':'')+'aria-label="'+label+'" title="'+label+'"');
   }).join('');
+  this.root.classList.toggle('rl-online',online);
   this.root.innerHTML='<section class="rl-wrap '+(this.edit?'editing':'waiting')+'"><header>'+
-   btn('back',icon('back')+pick('返回','Back'))+'<h2>'+pick('对战大厅','VS LOBBY')+'</h2><strong>3 × 3</strong></header>'+
+   btn('back',icon('back')+pick('返回','Back'))+'<h2>'+ (online?pick('在线对战','ONLINE'):pick('对战大厅','VS LOBBY'))+'</h2><strong>3 × 3</strong></header>'+
    '<div class="rl-scene"><canvas width="640" height="154"></canvas><strong>VS</strong></div>'+
-   (this.edit?
+   (online&&!this.edit?this.connectPanel():this.edit?
     '<div class="rl-lineup">'+row(0)+'<div class="rl-cards t'+side+'">'+cards+'</div>'+row(1)+'</div>'+
+    (active?
+     '<div class="rl-note">'+(side+1)+'P · '+(locked?pick('等待对手准备','Waiting for opponent'):pick('选择第 '+(slot+1)+' 位英雄','Pick fighter '+(slot+1)))+' · '+pick('双方均使用 WASD / J K L U','Both use WASD / J K L U')+'</div>'+
+     '<footer>'+btn('random',pick('随机','Shuffle'),'',locked?'disabled':'')+
+     btn('arena',this.stages[room.stage][0]+(!side&&!locked?' ›':''),'rl-stage',side||locked?'disabled':'')+
+     btn('ready',locked?pick('已就绪','Ready ✓'):pick('准备战斗','Ready'),'rl-go',locked?'disabled':'')+'</footer>':
     '<div class="rl-note">'+(side?'2P':'1P')+'　'+pick('选择第 '+(slot+1)+' 位出战英雄','Pick fighter '+(slot+1))+'　·　'+(this.loans?pick('缺员可借将，仅本场有效','Loans fill empty slots for one match'):pick('点已入队英雄可交换顺序','Pick a teammate to swap positions'))+'</div>'+
-    '<footer>'+btn('random',cpu?pick('重抽对手','Shuffle CPU'):pick('随机编队','Shuffle'))+btn('ready',pick('选择场地 ','Arena ')+icon('next'),'rl-go')+'</footer>':
+    '<footer>'+btn('random',cpu?pick('重抽对手','Shuffle CPU'):pick('随机编队','Shuffle'))+btn('ready',pick('选择场地 ','Arena ')+icon('next'),'rl-go')+'</footer>'):
     '<div class="rl-choice">'+btn('solo','<small>1P　VS　CPU</small>'+pick('单人模式','Solo')+icon('next'),'t0')+btn('duo','<small>1P　VS　2P</small>'+pick('双人对战','Local versus')+icon('next'),'t1')+
+     btn('online','<small>ONLINE　·　PIN</small>'+pick('在线对战','Online')+icon('next'),'rl-network')+
     '</div><p>'+pick('三人按顺序出战，胜者保留生命和能量。击败对方全队即可获胜。','Fighters enter in order. Winners keep HP and meter. Defeat all three rivals.')+'</p>')+'</section>';
+  const input=this.root.querySelector('input');
+  if(input)input.oninput=()=>{input.value=input.value.replace(/[^0-9]/g,'').slice(0,4)};
   this.ctx=this.root.querySelector('canvas').getContext('2d');
   this.actors=teams.map(t=>t.map(i=>new Duel(cast[i].id,'pan').fighters[0]));
   this.tick=-1;this.frame(0);
@@ -177,7 +267,13 @@ window.RelayLobby=class RelayLobby{
  }
  key(code){
   if(code==='Escape'){this.act('back');return true}
-  if(code==='KeyV'){this.act(this.edit&&this.cpu?'duo':'solo');return true}
+  if(this.online&&!this.edit){
+   if(['Enter','NumpadEnter'].includes(code)&&document.activeElement?.matches('input')){
+    this.act('join');return true;
+   }
+   return false;
+  }
+  if(!this.online&&code==='KeyV'){this.act(this.edit&&this.cpu?'duo':'solo');return true}
   const focused=document.activeElement;
   if(['Enter','Space','NumpadEnter'].includes(code)){
    if(focused?.matches('[data-vs]'))focused.click();else this.act(this.edit?'ready':'solo');
@@ -191,7 +287,7 @@ window.RelayLobby=class RelayLobby{
   }
   const d={KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1,KeyW:-6,KeyS:6,ArrowUp:-6,ArrowDown:6}[code];
   if(!d)return false;
-  if(this.edit&&!this.cpu&&this.side!==+code.startsWith('Arrow')){
+  if(this.edit&&!this.online&&!this.cpu&&this.side!==+code.startsWith('Arrow')){
    this.side=1-this.side;this.show();
   }
   const buttons=[...this.root.querySelectorAll(this.edit?'.rl-cards button':'.rl-choice button')];

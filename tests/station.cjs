@@ -35,10 +35,14 @@ for(const [id,guide] of Object.entries(FightGuide)){
       assert.equal(hits.at(-1).kind,'ruler');
       assert.equal(hits.at(-1).damage,9);
     }
-    const chain=drops?hits.slice(0,-1):hits;
+    // A roaming blade may already have reached the dummy. Its independent
+    // strike counts in session damage without extending the input string.
+    const pursuit=id==='yang'&&hits.at(-1)?.route==='rapier';
+    const chain=drops||pursuit?hits.slice(0,-1):hits;
+    if(pursuit)assert.equal(hits.at(-1).damage,3);
     assert.equal(chain.at(-1)?.route,keys,id+' '+keys);
     const damage=hits.reduce((sum,e)=>sum+e.damage,0);
-    assert.deepEqual(d.stats,{hits:drops?1:hits.length,damage:drops?9:damage,
+    assert.deepEqual(d.stats,{hits:drops||pursuit?1:hits.length,damage:drops?9:pursuit?3:damage,
       bestHits:chain.length,bestDamage:chain.reduce((sum,e)=>sum+e.damage,0),total:damage});
   }
   const d=new TrainingDuel(id),moves=motionDemo(id),hits=[];

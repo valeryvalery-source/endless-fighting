@@ -9,7 +9,7 @@
   '战斗曲库':'Jukebox',
   '约翰·潘用光剑弹回佐伊的引力弹':"John Pan deflects Zoe’s gravity orb with his plasma saber",
   '格斗挑战':'FIGHTING ARENA','主菜单':'Main menu','选择模式':'Select mode','ENDLESS 格斗挑战':'ENDLESS Fighting Arena',
-  '教学模式':'Tutorial','自由对战':'Versus','修炼空间站':'Training','同机双人或挑战电脑':'Local two-player or CPU match',
+  '教学模式':'Tutorial','自由对战':'Versus','修炼空间站':'Training','联机、同机双人或挑战电脑':'Online, local or CPU match',
   '任选英雄，向木桩练招':'Practice with a training dummy','英雄登场':'Featured fighter','上一位英雄':'Previous fighter','下一位英雄':'Next fighter',
   '上一位英雄 Q':'Previous fighter (Q)','下一位英雄 E':'Next fighter (E)','重播招式和台词像素音':'Replay the move and voice cue',
   '英雄图鉴':'Fighters','操作说明':'Controls','格斗场':'Arena','修炼操作':'Training controls','返回':'Back',

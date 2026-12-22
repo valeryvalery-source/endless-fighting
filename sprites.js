@@ -60,7 +60,7 @@
       pace:26, breath:47, stride:25, lean:10, ready:[-12,31,24,21,0], win:[-21,-24,25,-24,0], reach:[52,62,66] },
     yang:{glow:steel},
     pan:{ hips:34, width:9, arm:6, thigh:7, shin:6, shirt:steel, trim:steel, glow:aqua,
-      pace:22, breath:63, stride:22, lean:6, ready:[-4,20,20,6,22], win:[-14,-20,16,22,-131], reach:[52,63,69] },
+      pace:22, breath:63, stride:22, lean:6, ready:[-4,20,20,6,22], win:[-14,-20,16,22,-131], reach:[66,77,83] },
     zoe:{ hips:40, width:7, arm:5, thigh:6, shin:5, shirt:black, trim:purple, glow:pink,
       pace:23, breath:83, stride:17, lean:-3, ready:[-6,20,27,8,0], win:[19,-13,-9,21,0], reach:[44,52,46] },
     x:{ hips:40, width:9, arm:6, thigh:6, shin:6, shirt:black, trim:steel, glow:ghost,
@@ -2170,7 +2170,7 @@
 
   // The free jump cut follows the point of contact in the combat data. AJ → AK
   // keeps its own airborne chase keys, including when both use the heavy pose.
-  const diveSpan={pan:35,leoni:28,x:edgeLength,sample:ruleLength,fei:26,yang:47,zenith:56};
+  const diveSpan={pan:49,leoni:28,x:edgeLength,sample:ruleLength,fei:26,yang:47,zenith:56};
   const divePose=(id,f)=>f.variant==='plunge'||(f.variant==='charge'&&f.y<303&&!f.platform&&
     id in diveSpan&&(id!=='x'||!f.gunMode)&&(id!=='sample'||f.rulerMode));
   const aboveFloor=f=>f.action?.landedAt==null;
@@ -2375,7 +2375,7 @@
   function saber(id,x,y,angle,charge,t,extension) {
     if(id==='leoni')return stealthKnife(x,y,angle,charge,t,extension);
     at(x,y);
-    const length=35;
+    const length=49;
     const a=axis(0,0,cos(angle),sin(angle));
     const g=aqua;
     a(ink,-9,-2,9,-2,9,2,-9,2);
@@ -3246,12 +3246,12 @@
       focusPalm(id,x+5,y-6,t,power);
       if(!air)focusPalm(id,u+5,v-6,t+1,power*.65);
     } else if(pan||id==='leoni') {
-      saber(id,x,y,diver?rad:min(rad,Math.asin(clamp((-y-5)/38))),flash,t,extension);
+      saber(id,x,y,diver?rad:min(rad,Math.asin(clamp((-y-5)/(pan?51:38)))),flash,t,extension);
       if(diver&&flash>.15)chargeGlint(x+extension*cos(rad),y+extension*sin(rad),t,rig.glow,flash);
       if(parry&&flash>.2) {
         at(x,y);
         const a=axis(0,0,cos(rad),sin(rad));
-        const n=pan?35:26;
+        const n=pan?49:26;
         a(rig.glow[3],2,6,n+2,6,n-8,10,7,8);
         a(white,8,7,n-4,6,17,8);
       }
@@ -4294,22 +4294,69 @@
     }
   }
 
+  // The point is 66 pixels from the knuckles. Alternate the high and low
+  // lines by rotating the torso and straightening the wrist at each beat.
+  function fencingPose(f,ready) {
+    const a=f.action;
+    const level=[0,-5,-32,-3,6,-45,0,0,-2];
+    if(f.charging)return level;
+    if(f.pose==='guard')return [0,-2,-35,2,15,-35,-73,0,1];
+    if(!a)return ready;
+    const flurry=a.def.variant==='flurry',keys=[];
+    let previous=0;
+    for(const [i,{start,reach}] of a.def.hits.entries()){
+      const side=a.hand*(i%2?-1:1);
+      const final=flurry&&i===a.def.hits.length-1;
+      const windup=(previous+start)*.5;
+      const lunge=final?14:flurry?9:6;
+      keys.push([windup,i?2:-4,-34,-2,6,-43-side*10,side*13,0,1]);
+      keys.push([start,lunge,-34+side*2,final?11:7,reach-66,-42+side*7,-5*side,0,lunge+3]);
+      previous=start;
+    }
+    keys.push([previous+3,6,-33,7,keys.at(-1)[4]-2,-44,0,0,7]);
+    keys.push([previous+7,-1,-38,-2,12,-42,-44,0,2]);
+    return shearPose(flurry?level:ready,keys,a.time,a.def.length-1);
+  }
+  function courtRapier(x,y,rad,t,load){
+    at(x,y);
+    const u=cos(rad),v=sin(rad),bar=axis(0,0,u,v);
+    bar(ink,-12,-2,9,-2,9,2,-12,2);
+    bar(silk[4],-11,-1,7,-1,7,1,-11,1);
+    bar(ink,6,-4,46,-2,67,0,46,2,6,4);
+    bar(silk[3],8,-3,51,-1,65,0,35,2,8,3);
+    bar(white,8,-2,66,0,8,0);
+    bar(rose[4],11,0,38,1,11,2);
+    // Basket, winged silver quillons, garnet and scroll pommel.
+    for(const d of [-1,1]){
+      bar(night[1],-10,0,-4,d*8,9,d*9,13,d*4,7,0,2,d*5,-4,d*5);
+      bar(silk[4],-9,0,-4,d*7,8,d*8,12,d*4,8,0,3,d*6,-4,d*6);
+      bar(white,7,0,8,d*11,4,d*13,6,d*9,3,d*3);
+      bar(gold[4],6,d*4,13,d*8,16,d*5,12,d*6);
+    }
+    tile(gold[4],7*u,7*v,4);tile(rose[2],7*u,7*v,3);
+    dot(white,round(7*u)-1,round(7*v)-1);
+    tile(silk[3],-11*u,-11*v,3);tile(silk[5],-11*u,-11*v,1);
+    if(load)chargeGlint(x+65*u,y+65*v,t,silk,load);
+  }
+
   function drawYang(pose,tick,p,f) {
     const cast=pose==='ultimate',k=cast?(f.action?.time??round(95*p)):0;
     if(cast&&k>7&&k<87)return summonYang(k);
     const t=tick*PI/38,bob=sin(t),walk=pose==='walk',fall=pose==='ko',hurt=pose==='hurt';
-    const dive=divePose('yang',f);
+    const dive=!f.ground&&divePose('yang',f);
     const air=dive?aboveFloor(f):pose==='jump'||(strikes.includes(pose)&&(f.variant==='air'||f.route==='AJ'||f.route==='AK'));
     const gait=walk?tick*PI/11:0,step=sin(gait),lift=walk?cos(gait):0;
     const ready=[0,cos(t),-39+bob+abs(step)*2,1+step*3,14+step*3,-40+2*bob,-48+3*cos(t)+5*step,12+2*sin(t+.4),0];
     const daze=pose==='daze'&&dazeMotion(p);
     const load=pose==='heavy'?heavyCoil(f):0;
-    let frame=cast?shearPose(ready,shearMoves.stow,k,95):f.variant==='charge'?ready:yangMove(pose,p,f,ready);
+    const fencing=!dive&&!cast&&!hurt&&!fall&&!daze&&(f.action?f.action.def.fencing:window.YangRapier?.active(f));
+    if(fencing){ready[4]=16;ready[6]=-25+4*bob;ready[7]=0}
+    let frame=fencing?fencingPose(f,ready):cast?shearPose(ready,shearMoves.stow,k,95):f.variant==='charge'?ready:yangMove(pose,p,f,ready);
     if(dive){
       const [hx,hy,cx,,x,y,angle,stride]=plungePose('yang',f,f.action?.time??0);
       const open=clamp((-angle-14)/120);
       frame=[0,hx,hy,cx-hx,x,y,angle,3+14*open,stride];
-    }else if(load)frame=shearTween(frame,[0,-4,-33,-3,11,-44,-46,31,-3],load);
+    }else if(load&&!fencing)frame=shearTween(frame,[0,-4,-33,-3,11,-44,-46,31,-3],load);
     if(daze) {
       const {sway,sink,drag,weight}=daze;
       // Keep both hands on the loops and let the closed shears hang low.
@@ -4337,6 +4384,12 @@
       const a=rad+s*gap*PI/180;
       return [round(px+size*(-14*cos(a)+s*5*sin(a))),round(py+size*(-14*sin(a)-s*5*cos(a)))];
     });
+    const farGrip=fencing&&f.variant==='flick'&&f.action.hand===1;
+    if(fencing){
+      const grip=farGrip?0:1;
+      hands[grip]=[x,y];
+      hands[1-grip]=f.charging?[x+17,y+5]:[cx-15-stride,cy+10-stride];
+    }
     const rear=f.chargeWalking?chargeFoot(f,true,9):air?[-15,-14,4]:walk?[-16*step,-5-11*max(0,-lift),0]:[fall?-4:-9,-5,0];
     const front=f.chargeWalking?chargeFoot(f,false,9):air?[7,-18,15]:walk?[16*step,-5-11*max(0,lift),0]:[8+stride,-5,0];
     yangLeg(hx-3,hy,...rear,true);
@@ -4346,6 +4399,12 @@
     if(daze)tiltedHead('yang',rigs.yang,cx+2,cy-1+round(3*daze.drop),t,wind,daze.tilt);
     else yangFace(cx+2,cy-1,t,wind,hurt||fall);
     yangArm(cx,cy,...hands[1],false);
+    if(fencing){
+      courtRapier(x,y,rad,t,load);
+      courtHand(...hands[farGrip?1:0],-34,!farGrip,true,0);
+      courtHand(x,y,angle,farGrip,false,0);
+      return;
+    }
     const flash=strikes.includes(pose)&&gap<=1;
     if(size>0) {
       shearBlade(px,py,rad-gap*PI/180,-1,flash,size);
@@ -6946,7 +7005,7 @@
           ty=cy+(far?11:9);
           if(gun||bow)endAngle=21;
         } else {
-          const tip=blade?(pan?35:26):gun?(rifle?30:medic?21:15):bow?8:rig.arm;
+          const tip=blade?(pan?49:26):gun?(rifle?30:medic?21:15):bow?8:rig.arm;
           tx=target-tip;
           ty=light?-46:-41;
           if(jab)ty=-50;
@@ -7007,7 +7066,7 @@
         riverArm(sx,sy,ex,ey,u,v,tick,f.stillThreads,pose==='ko');
       if(down)return;
       const rad=angle*PI/180;
-      if(!far&&blade) saber(id,u,v,min(rad,Math.asin(clamp((-v-4)/38))),max(load,strike),t);
+      if(!far&&blade) saber(id,u,v,min(rad,Math.asin(clamp((-v-4)/(pan?51:38)))),max(load,strike),t);
       if(!far&&switching) {
         at(u,v);
         for(let n=0;n<6;n++) {
@@ -7028,7 +7087,7 @@
       if(!hurt&&!daze&&scar&&!far) atom(u+5,v-10,t,focus);
       if(!hurt&&!daze&&zoe&&((!active&&!triumph&&far)||((active||triumph)&&!far))) pulse(u+5,v-9,t,focus);
       if(!far&&load&&(gun||blade||lee||river||ape)){
-        const tip=blade?(pan?35:24):gun?(rifle?39:17):0;
+        const tip=blade?(pan?49:24):gun?(rifle?39:17):0;
         chargeGlint(u+tip*cos(rad),v+tip*sin(rad),t,glow,load);
       }
       if(!hurt&&cast&&(gun||bow)&&far&&strike>.1) {
@@ -7139,7 +7198,7 @@
       f.fieldGun&&[f.fieldGun,f.charging?f.barrelPitch:f.action?.pitch,f.action?.sustained,f.ground,Math.sign(f.vx),f.maxAmmo],
       f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
       f.chargeWalking?f.chargeStep:'',f.action?.def?.tier,f.action?.def?.laser,
-      f.action?.landedAt,f.action?.def?.hits?.[0]?.start,
+      f.action?.landedAt,f.action?.def?.hits?.[0]?.start,f.action?.hand,f.rapiers?.length,
       // Linked bow strikes can have the same timing but a longer reach or draw.
       f.y<303&&!f.platform,!!f.bind,f.action?.def?.hits?.[0]?.reach,f.action?.def?.shots?.[0]?.charge,
       f.action?.time,!!f.assistBottle,!!f.action?.tether,f.twinStaff>0,f.action?.staffCatch,f.action?.haul?.tx,f.action?.haul?.fx,f.haulFrame,f.action?.haul?.travel,f.aim,f.aiming,f.carry?.kind,f.carry?.time,f.carry?.walk,f.carry?.offset,f.face,

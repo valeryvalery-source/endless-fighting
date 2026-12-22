@@ -8,7 +8,7 @@ const {make,tick,arms,signature}=MugenSquad;
 const base={tb7:[12,34],nova:[5,10],rail:[9,54],command:[7,18],court:[9,25]};
 const models=Object.keys(base);
 const skillCost={leo:8,nikolaos:3,sample:3};
-const superCost={leo:7,nikolaos:3,pan:6,fei:9};
+const superCost={leo:7,nikolaos:3,pan:0,fei:9};
 function game(id='pan'){
   const {faction}=endlessCast.find(c=>c.id===id);
   const peers=endlessCast.filter(c=>c.id!==id&&c.faction===faction);

@@ -514,3 +514,19 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  #mugen.touch .mg-pad [data-key=tag]{grid-area:2/5}
 }
 #mugen.mg-duel .mg-pad :is([data-key=left],[data-key=right]):before{display:none}
+
+/* Show the selected fighter's two team moves without growing past the cabinet. */
+.mg-line strong{position:absolute;top:.1em;right:.15em;padding:.16em .28em;font-size:.7em;background:#0b1028e8;color:var(--ice);z-index:1}
+.mg-line .on strong{color:var(--gold)}
+.mg-team-kit{font-size:.8em;line-height:1.35;padding:.43em .65em;border-left:.2em solid var(--mgc);background:#080922;color:#d3d6f6;min-height:5em}
+.mg-team-kit p{margin:0}
+.mg-team-kit b{color:var(--ice)}
+.mg-team-kit p+p{margin-top:.24em}
+.mg-team-kit p+p b{color:var(--gold)}
+html[lang=en] .mg-team-kit{font-size:.74em}
+@media(aspect-ratio>11/10){
+ .mg-hangar .mg-team{padding-block:.78em;gap:.48em}
+}
+@media(max-height:480px) and (aspect-ratio>11/10){
+ #mugen.mg-hangar{font-size:min(1.7vw,2.75dvh)}
+}

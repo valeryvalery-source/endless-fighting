@@ -62,7 +62,7 @@ function pose(h,t){
  const mass=tool==='great'||tool==='axe';
  let hit=a?.start||0,next=end,prev=0,index=0,final=true;
  if(a){
-   const beats=special?MugenSquad.superBeats(h):[hit,...(a.arm==='command'?[hit+5]:[])];
+   const beats=special?MugenSquad.superBeats(h):a.def.fencing?a.def.hits.map(b=>b.start):[hit,...(a.arm==='command'?[hit+5]:[])];
    // Do not count a rapid second shot while still finishing the first.
    for(let i=1;i<beats.length&&tick>(beats[i-1]+beats[i])/2;i++)index=i;
    hit=beats[index]??hit;final=index===beats.length-1;
@@ -87,11 +87,11 @@ function pose(h,t){
  const front=spin!=null&&cos(spin)<-.02;
  const volley=special&&MugenSquad.volleyGun(h);
  const live=!volley||hit===a.lastFire;
- const fire=gun&&a&&!a.butt&&live;
+ const fire=gun&&a&&!a.butt&&live&&!(special&&(id==='pan'||id==='sample'));
  const kick=fire&&strike>=0?max(0,1-strike/5):0;
  const brace=gun||bow?max(h.charging?min(1,charge*4):0,a?max(ready,charge*.7,power*.95)*unit((end-tick)/5):0):0;
  const reload=h.reload?sin(PI*h.reload/h.reloadLength):0;
- const reverse=special?!!(index%2):!!(a?.reverse||h.route==='JJ');
+ const reverse=special?!!(index%2):a?.def.fencing?(a.hand<0)!==!!(index%2):!!(a?.reverse||h.route==='JJ');
  const hand=reverse?-1:1,impact=h.stun?min(1,h.stun/6):0;
  const rush=h.rush?1:0,block=h.guard?1:0;
  const kickback=kick*(gun==='nova'?1.65:1);
@@ -111,7 +111,8 @@ function weapon(x,y,h,p,art,d){
  const {tool,gun,bow,orb,heavy,reverse,drive,pull,rush,charge,block,mass,brace,twirl,kickback,reload,color,t}=p;
  const staff=twirl||id==='zenith'&&p.side&&a?.key!=='L';
  const axe=tool==='axe',great=tool==='great',knife=tool==='knife';
- const thrust=heavy&&(knife||tool==='plasma'||staff);
+ const rapier=p.side&&(a?a.def.fencing:YangRapier.active(h));
+ const thrust=rapier||heavy&&(knife||tool==='plasma'||staff);
  const spark=block?ice:color;
  const ready=mass?1.06:staff?.87:knife?.95:.63;
  let angle=ready-(ready+.35)*pull+(2.1-ready)*drive;
@@ -130,6 +131,7 @@ function weapon(x,y,h,p,art,d){
  if(!gun&&!orb&&!bow&&!staff&&!thrust)angle+=p.hand*.38*p.follow;
  if(mass&&reverse)angle=ready+.94*pull-.66*drive-.56*p.follow;
  if(p.spin!=null)angle=(p.front?1.79:.93)+.53*sin(p.spin)-.15*kickback;
+ if(rapier)angle=h.charging?PI/2:1.05+.52*drive+p.hand*.24*(1-drive);
  if(block)angle=.15;
  if(rush)angle=gun?.22:mass?1.7:1.93;
  // The tips foreshorten in depth while moving through the floor plane.
@@ -247,6 +249,14 @@ function weapon(x,y,h,p,art,d){
    shaft(-3,len,4,'#237aaa');for(let j=8;j<=len;j+=4)bar(j,-2,j,2,white);
    for(let j=1;j<=4;j++)bar(len-j*2,2,len-j*2+1,4+(j%2)*2,ice);
  }else if(p.side&&id==='yang'){
+   if(!rapier){
+     for(const s of [-1,1]){
+       const open=s*(1-drive)*8;
+       bar(0,0,len,open,ink,5);bar(0,0,len,open,'#b9cee7',3);bar(2,0,len,open,white);
+       for(let j=0;j<=12;j++)tip(-4+5*cos(j*PI/6),s*3+3*sin(j*PI/6),spark,2);
+     }
+     return;
+   }
    shaft(-6,len,2,'#b9cee7');bar(3,-7,3,7,ink,4);bar(3,-7,3,7,'#dad4ff',2);
    for(let j=0;j<=12;j++)tip(3-8*sin(j*PI/12),7*cos(j*PI/12),'#dad4ff',2);
    tip(4,0,spark,3);
@@ -594,6 +604,7 @@ function draw(c,g,reduce,compact){
    c.translate(round(sin(t)*g.shake*.42-3*kick*(e?.side||1)),round(cos(t)*g.shake*.3+kick*3));
  }
  stage(c,g,{point},motion);
+ MugenSquad.drawSignals(c,g,motion,point);
  function footprint(plan,amount,col){
    const {yaw,width,reach,x,z}=plan;
    const ray=(v,r,side=0)=>point(x+cos(yaw+v)*r-sin(yaw)*side,z+sin(yaw+v)*r+cos(yaw)*side);
@@ -651,6 +662,7 @@ function draw(c,g,reduce,compact){
        c.save();c.translate(-x,-y);actionTrail(c,b,q,stance,at,t,reduce);c.restore();
      }
      c.scale(size,size);hero(c,b,motion,b===p?stance:undefined);
+     MugenSquad.badge(c,g,b,motion);
    }else if(b.type!=null){
      const size=s*(b.boss?(b.rival?1.17:1.08):1);
      c.save();
@@ -667,6 +679,7 @@ function draw(c,g,reduce,compact){
      }
      c.scale(b.face*size,size);
      MugenBeasts.draw(c,b,t);c.restore();
+     c.save();c.scale(size,size);MugenSquad.badge(c,g,b,motion);c.restore();
      if(b.boss){
        const y1=-min(60*size,88);
        for(const d of [-1,1])for(const k of [-1,1]){
@@ -724,7 +737,7 @@ function draw(c,g,reduce,compact){
    if(e.kind==='label')text(c,e.text,q.x,max(105,MugenView.labelY(marker,q.x,q.y)),e.color,compact?16:13);
    else if(e.kind==='spark')px(c,e.color,q.x,q.y,3,4);
    else if(e.kind==='arc'){
-     const dst=point(e.tx,a.lane(e.tx),308-e.ty);
+     const dst=point(e.tx,e.tz??a.lane(e.tx),308-e.ty);
      if(dst.depth>84)line(c,e.color,q.x,q.y,dst.x,dst.y,2);
    }
    else{

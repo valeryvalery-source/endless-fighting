@@ -322,14 +322,15 @@ function attack(g,key){
  for(const target of [m,other])assert.equal(1000-target.hp,Math.round(44*1.2)+12,'one echo per cast');
  const hp=h.hp;
  h.inv=0;g.hurt(h,10,m.x);
- assert.equal(h.hp,hp-11);
+ assert.equal(h.hp,hp-3); // 11 after reactive plate, then Pan’s 8 HP barrier.
+ assert.equal(h.ward,0);
  h.inv=0;g.hurt(h,10,m.x);
- assert.equal(h.hp,hp-27);
+ assert.equal(h.hp,hp-19);
  h.stun=0;h.energy=100;g.move(h,{u:true});
- assert.equal(h.hp,hp-22);
+ assert.equal(h.hp,hp-14);
  const before=m.hp;
  for(let t=0;t<90;t++){MugenSquad.tick(g,h);g.missiles()}
- assert.equal(before-m.hp,6*Math.round(7*1.15)+Math.round(57*1.15));
+ assert.equal(before-m.hp,Math.round(24*1.15));
 }
 {
  const {g,h,m,add}=training('pan',['chain','luck','blood','shock','relay']);

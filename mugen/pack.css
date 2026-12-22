@@ -381,3 +381,5 @@
  .pk-inventory:has(.pk-reserve>:only-child) .pk-slots small{font-size:.72em}
  .pk-slots .pk-weapon canvas{max-width:100%}
 }
+.pk-abilities article p{font-size:.88em;color:#dbdcf4;margin:.48em 0 0;line-height:1.4}
+.pk-abilities h3{line-height:1.4}

@@ -575,6 +575,9 @@
     c.scale(f.face,1);
     const {color,light}=pal;
     if(f.charging)charging(c,f,pal,t,front);
+    if(f.panArmor)armorField(c,f,front);
+    if(front&&f.charging&&window.YangRapier?.active(f)&&f.variant==='charge'&&(f.y===303||f.platform))
+      chargeRapier(c,f.charge,t);
     if(front&&f.id==='jessie'&&f.charging&&!f.drawing&&f.drawFrames>=8){
       const tier=1+Number(f.charge>=1/3)+Number(f.charge>=2/3);
       // One chevron per live lane, centered on the straight shot.
@@ -1530,10 +1533,11 @@
 
   // Use the combat clock for the whole orbit (including hit stop).
   // The travelling weapon replaces the orbit sprite, never a second copy.
-  function orbitRapier(c,f,foe,front) {
+  function orbitRapier(c,f,foe,front,blade,i) {
     const cfg=window.YangRapier;
-    const age=cfg.duration-f.rapier, phase=reduced?-.35:age*TAU/110;
-    const ux=cos(phase),uy=sin(phase),strike=f.rapierStrike,block=f.rapierBlock;
+    const count=f.rapiers.length,age=cfg.duration-blade.life;
+    const phase=(reduced?-.35:f.rapierAge*TAU/110)+TAU*i/count;
+    const ux=cos(phase),uy=sin(phase),strike=blade.strike,block=i===count-1&&f.rapierBlock;
     if(front!==(!!(strike||block)||uy>0))return;
     const radius=min(52,max(8,min(f.x,640-f.x)-12));
     const cx=max(48,min(592,f.x)),cy=f.y-64;
@@ -1541,7 +1545,7 @@
     let x=cx+radius*ux-18*cos(a),y=cy+32*uy-18*sin(a);
     const hand=f.face||1;
     c.save();
-    c.globalAlpha*=clamp(f.rapier/14);
+    c.globalAlpha*=clamp(blade.life/14);
     if(block){
       const elapsed=cfg.flash-block, guard=smooth(block/6);
       const gx=f.x+36*hand,gy=f.y-43;
@@ -1585,13 +1589,75 @@
           box(c,cx+radius*u-18*cos(a0),cy+32*v-18*sin(a0),i<4?2:1,1,i<4?ice:colors.yang);
         }
       }
-      if(age<16||f.rapier<15) {
-        const r=round(16*clamp((age+1)/16)*clamp(f.rapier/14));
+      if(age<16||blade.life<15) {
+        const r=round(16*clamp((age+1)/16)*clamp(blade.life/14));
         arc(c,x,y,r,r,colors.yang);star(c,x,y,5,7,white);
       }
     }
     glow(c,x,y,16,16,block?blue:crimson);
-    rapierSword(c,x,y,a);
+    rapierSword(c,x,y,a,strike||block||count<2?1:.74);
+    c.restore();
+  }
+  // A spinning basket of light collapses along the blade as K charges.
+  // Five gems on the outside correspond to the five thrusts on release.
+  function chargeRapier(c,q,t) {
+    const spin=reduced?0:t*.095;
+    c.save();c.translate(71,-4);
+    glow(c,0,0,12+14*q,18+13*q,lilac);
+    for(let i=0;i<5;i++){
+      const a=TAU*i/5+spin,w=8+6*q,h=14+11*q;
+      const col=i%2?ice:crimson;
+      arc(c,0,0,w,h,col,a-.38,.76,2);
+      diamond(c,w*cos(a),h*sin(a),3,'#4b285b',q*5>=i+1?gold:white);
+      if(!reduced){
+        const p=(t*.055+i*.2)%1;
+        shard(c,-(1-p)*43,h*sin(a)*(1-p),-9,0,2,col);
+      }
+    }
+    star(c,0,0,6+8*q,3+10*q,white);
+    c.restore();
+  }
+  function needleTrail(c,e,k){
+    const side=e.hand*(e.index%2?-1:1);
+    const end=e.last&&e.variant==='flurry',hot=side<0;
+    const u=ease(k),fade=1-k,r=e.reach,x=r-8+12*u;
+    const col=end?gold:hot?crimson:lilac;
+    c.save();
+    c.globalAlpha*=fade;
+    glow(c,x,0,end?30:16,15,col);
+    for(const s of [-1,1]){
+      const y=s*(end?18:12)*fade;
+      const trail=(r-(end?43:26))*fade;
+      shard(c,x,0,-trail,y+side*6,5,col);
+      shard(c,x,0,-trail-4*fade,y+side*5,2,white);
+      arc(c,x-13,0,8+u*8,11+19*u,s<0?col:ice,s<0?.14:PI+.14,PI-.28,2);
+    }
+    if(!reduced)for(let i=0;i<(end?10:5);i++){
+      const a=i*2.4+side*PI*k;
+      diamond(c,x-i*6+11*cos(a),sin(a)*(8+24*u),round(3*fade),col);
+    }
+    star(c,x,0,(end?25:12)*fade,(end?23:9)*fade,white);
+    c.restore();
+  }
+  function armorField(c,f,front) {
+    const left=f.panArmor,t=180-left;
+    c.save();c.globalAlpha*=clamp(left/18);
+    const start=front?0:PI;
+    arc(c,0,41,33,7,cyan,start,PI*clamp(left/90-(front?0:1)),2);
+    if(!front)glow(c,0,-2,40,52,blue);
+    for(let j=0;j<6;j++){
+      const a=TAU*j/6+(reduced?0:t*.034);
+      if((sin(a)>0)!==front)continue;
+      const p=reduced?.4:(t+j*21)%56/56;
+      const x=35*cos(a),y=31+8*sin(a)-p*67;
+      c.save();c.globalAlpha*=sin(p*PI);
+      const w=4+6*abs(sin(a));
+      for(const s of [-1,1]){
+        line(c,x+s*w,y,x,y-5,cyan,3);
+        line(c,x+s*w,y-1,x,y-6,white);
+      }
+      c.restore();
+    }
     c.restore();
   }
   function rapierImpact(c,e,k) {
@@ -4492,7 +4558,7 @@
       crescent(c,9,0,e.reach-2,strong?40:32,a,strong?3.13:-3.02,strong?7:5,k,col,white);
       if(strong)arc(c,5,0,e.reach+7,46,white,-1.28,2.56,2);
     }
-    if(e.id==='yang') snip(c,e,k);
+    if(e.id==='yang')e.fencing?needleTrail(c,e,k):snip(c,e,k);
     else if(e.id==='leoni') {
       const angle=e.variant==='rising' ? -.91 : e.up ? .38 : -.34;
       const dx=e.reach-17;
@@ -5379,6 +5445,12 @@
             if(id!=='river'&&id!=='leoni') this.add(id==='jessie'?'gate':'warp',x,y,12,color,pos);
             this.scatter(x,y,10,[color,ice,white],4,0);
             break;
+          case 'rapierReady':
+            if(e.count===window.YangRapier.threshold){
+              this.add('rapierImpact',f.x,f.y-42,16,colors.yang,{...pos,index:2,final:true,front:false});
+              this.scatter(f.x,f.y-42,14,[white,gold,crimson,lilac],6,-.07);
+            }
+            break;
           case 'swing':
             if(e.variant==='tesla'||e.variant==='plunge')break;
             if(ultra&&(id==='leoni'||id==='yang')||kind==='rapier')break;
@@ -5395,6 +5467,7 @@
             }
             if(ultra&&id==='x')this.add('tear',x+face*33,y,13,color,{...pos,angle:f.action?.time<16 ? .61 : f.action?.time<24?-.7:.04});
             this.add('arc',x,y,e.variant==='cleave'?16:e.variant==='rapid'?6:ultra?12:move==='light'?8:10,color,{
+              fencing:e.fencing,index:e.index,last:e.last,hand:e.hand,
               ...pos,move,aim:e.aim,route:e.route,reach:e.reach,ruler:e.rulerMode??f.rulerMode,variant:e.variant||f.variant,foot:f.y,flurry:f.flurry||0,finisher,final:e.finisher||f.action?.time>35,
               up:move==='light'&&e.variant!=='cross'||ultra&&f.progress>.41||
                 finisher&&f.action?.hitIndex===1
@@ -5533,8 +5606,8 @@
               this.scatter(x,y,final?14:6,[gold,crimson,peach,white],final?7:4,.29);
               break;
             }
-            if(kind==='rapier'){
-              const final=e.route==='U'&&e.index===9;
+            if(kind==='rapier'||e.fencing){
+              const final=e.route==='U'&&e.index===9||e.fencing&&e.index===4;
               this.add('rapierImpact',x,y,final?17:7,colors.yang,{
                 ...pos,index:e.index||0,final,auto:e.route==='rapier',blocked:type==='block'
               });
@@ -5626,7 +5699,7 @@
       let shaded=false;
       for(const f of duel.fighters) {
         if(!front&&f.bottlePull)bottleTether(c,f,duel.fighters[1-f.side]);
-        if(f.rapier)orbitRapier(c,f,duel.fighters[1-f.side],front);
+        if(f.rapier)f.rapiers.forEach((blade,i)=>orbitRapier(c,f,duel.fighters[1-f.side],front,blade,i));
         if(f.id==='steve'&&f.action)shakerWake(c,f,front);
         if(f.id==='zenith'&&f.action&&f.route!=='U'&&f.variant!=='plunge')staffSwing(c,f,front);
         if(f.hookSpin)hookOrbit(c,f,front);

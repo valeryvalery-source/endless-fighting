@@ -516,11 +516,11 @@ class Pack {
      btn('attune:'+view.id,active?pick('已激活','Active'):locked?pick('未获得','Locked'):pick('激活元素','Activate'),'pk-use',active||locked?'disabled':'')+'</section>';
  }
  skills(){
-   const h=this.h,a=roster(h);
+   const h=this.h,a=MugenSquad.kit(h.id);
    const learned=Object.keys(h.book).filter(k=>h.book[k]&&MugenDepot.cards[k]?.max===3).map(k=>this.d.info(this.i,k));
    const buttons=[['L',a.skill,(h.cdMax/60).toFixed(1)+'s','skill'],['U',a.ult,Math.floor(h.energy)+'%','ult']];
-   return '<section class="pk-abilities">'+(this.g.styles?'<h3>'+this.data.perk+'</h3>':'')+buttons.map(([key,name,num,icon])=>
-     '<article><b>'+key+'</b>'+art(icon)+'<div>'+name+'<small>'+(key==='U'?pick('充能','Energy'):pick('冷却','Cooldown'))+' · '+num+'</small></div></article>').join('')+'</section>'+
+   return '<section class="pk-abilities"><h3>'+a.role+' · '+this.data.perk+'</h3>'+buttons.map(([key,name,num,icon])=>
+     '<article><b>'+key+'</b>'+art(icon)+'<div>'+name+'<small>'+(key==='U'?pick('充能','Energy'):pick('冷却','Cooldown'))+' · '+num+'</small><p>'+(key==='U'?a.ultInfo:a.skillInfo)+'</p></div></article>').join('')+'</section>'+
      '<section class="pk-book" tabindex="0"><h3>'+pick('成长卡','Training cards')+' · '+learned.length+'</h3>'+
      (learned.length?learned.map(c=>'<div>'+art(c.id)+'<div>'+c.name+' <b>Lv.'+c.current+'</b><p>'+c.now+'</p></div></div>').join(''):
      '<p>'+pick('在商店学习技能，或去游戏厅赢取卡包。相同的卡牌可以升级。','Learn skills at shops or win packs in the arcade. Duplicate cards increase their level.')+'</p>')+'</section>';

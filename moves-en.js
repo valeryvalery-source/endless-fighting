@@ -311,8 +311,10 @@ window.moveEnglish = {
     "Sword resists parries. 75% guard break and stun. Air K dives, L blinks. E / 6 draws the pistol. Three J or K hits call Fei and Zhou or Zoe.");
   tip("按 E / 6 切换手枪和长钢尺。手枪可换弹，钢尺可弹反。每命中三招，钢尺从对手上方落下。",
     "E / 6 swaps weapons. Reload with the pistol or parry with the ruler. Every third landed move drops a ruler from above.", gun);
-  tip("月牙双剪第二剪束缚对手1秒。受击前按弹反键格开攻击，再按重击突进反击。",
-    "The second cut of Twin Crescents binds for 1s. Parry just before impact, then press Heavy to dash in and counter.", blade);
+  tip("光剑攻击距离更远。必杀收招后获得 3 秒霸体。弹反后按重击突进反击。",
+    "The saber reaches farther. Gain armor for 3s after your Super ends. Parry, then press Heavy to dash in and counter.", blade);
+  tip("连招命中召一把飞剑，各持续 7 秒，最多五把。三把起改用刺剑，J 左右交替突刺，按住 K 横剑蓄力，松开五连刺。",
+    "Land a combo to call a rapier for 7s, up to five. At three, J alternates thrusts. Hold K to level the blade and release for five thrusts.", blade);
   tip("J 挥特斯拉电棍。K 蓄力直射 1 至 3 箭，眩晕 0.2 至 0.8 秒。按住 L 瞄准，命中随机燃烧、冰冻或眩晕。",
     "J swings a Tesla baton. Charge K for 1–3 straight arrows and a 0.2–0.8s stun. Hold L to aim. Clean hits burn, freeze or stun.");
   tip("轻击挥刀，重击蓄力斩。按住 L 瞄准，松手射毒箭。未格挡时每箭叠一层毒，持续 406 帧，再次命中刷新。",

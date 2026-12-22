@@ -54,7 +54,7 @@ for(const id of ['leo','sample','nikolaos'])for(const cpu of [false,true]){
 
 for(const [id,key,count,pellets] of [
  ['leo','l',8,1],['sample','l',3,1],['nikolaos','l',3,1],
- ['pan','u',6,1],['leo','u',7,1],['nikolaos','u',3,1],['fei','u',9,3]
+ ['pan','u',0,1],['leo','u',7,1],['nikolaos','u',3,1],['fei','u',9,3]
 ]){
  const slots=['court',id==='pan'?'tb7':'side','knife'];
  if(id==='fei')slots.push('nova');

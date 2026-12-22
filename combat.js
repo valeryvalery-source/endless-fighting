@@ -19,7 +19,7 @@
 
   // Weapon reach is the tip distance, before adding the opponent's hurtbox.
   const profiles = {
-    pan:      { system: 'blade', hp: 155, speed: 3.10, jump: 10.1, width: 14, light: 52, heavy: 63, windup: 5 },
+    pan:      { system: 'blade', hp: 155, speed: 3.10, jump: 10.1, width: 14, light: 66, heavy: 77, windup: 5 },
     yang:     { system: 'blade', hp: 151, speed: 3.23, jump: 10.5, width: 13, light: 53, heavy: 65, windup: 5 },
     x:        { system: 'blade', hp: 157, speed: 3.17, jump: 10.4, width: 14, light: 91, heavy: 107, windup: 10, mag:8 },
     zoe:      { system: 'orbit', hp: 153, speed: 3.00, jump: 10.4, width: 13, light: 44, heavy: 52, windup: 5 },
@@ -117,7 +117,7 @@
     ]}),
     lily: arrowSkill,
     james: () => move('drive',42,[{...hit(14,62,19,13,5,25,10),daze:true}],{armorTo:21,dash:dash(5,24,9)}),
-    pan: () => move('drive',31,[hit(10,69,16,9,3.5,22,10)],{dash:dash(3,20,11)}),
+    pan: () => move('drive',31,[hit(10,83,16,9,3.5,22,10)],{dash:dash(3,20,11)}),
     yang: () => move('drive',34,[hit(9,66,6,-1.5),{...hit(17,72,10,9,4,22,6),bind:60}],{dash:dash(3,18,8.5)}),
     x: () => move('sweep',29,[hit(10,61,15,7,3,20,6)],{blinkAt:6}),
     zoe: h => orbitMove(h,11),
@@ -152,10 +152,33 @@
   const beastCost=6;
   const beastProfile={...profiles.james,speed:profiles.james.speed*1.25};
   const rapier=window.YangRapier=Object.freeze({
-    hits:Object.freeze([18,24,30,36,42,48,54,60,66,76]),length:96,duration:600,
+    hits:Object.freeze([18,24,30,36,42,48,54,60,66,76]),length:96,duration:420,limit:5,threshold:3,
+    fence,
+    active:f=>f.id==='yang' && f.rapiers?.length>=rapier.threshold,
+    add(f,next) {
+      if(f.rapiers.length===rapier.limit)f.rapiers.shift();
+      f.rapiers.push({life:rapier.duration,next,strike:0});
+    },
+    age(f) {
+      for(const blade of f.rapiers)if(blade.life)blade.life--;
+      while(f.rapiers.length&&!f.rapiers[0].life)f.rapiers.shift();
+    },
     blockChance:.30,blockCD:45,flash:16,strike:24,impact:12,minDelay:90,maxDelay:150
   });
   const rapierDelay=()=>rapier.minDelay+Math.floor(Math.random()*(rapier.maxDelay-rapier.minDelay+1));
+  // Pin stance and hit timing to the attack. A blade may expire mid-lunge.
+  function fence(route,charge=0) {
+    if(route==='K'){
+      const beats=[5,9,13,17,23];
+      return move('flurry',38,beats.map((at,i)=>i===4?
+        hit(at,101+Math.round(8*charge),6,9,5,24,4):hit(at,88+2*i,2,.15,0,12,2)),
+        {dash:dash(1,8,2.25),fencing:true});
+    }
+    const end=route==='JJJ';
+    return move('flick',end?22:15,[hit(end?6:4,end?92:84,end?9:5,end?7:.9,end?3.8:0,end?22:19)],
+      {dash:dash(1,4,2),fencing:true});
+  }
+  const armored=f=>f.panArmor>0||f.action&&f.action.time<=f.action.def.armorTo;
   const superReady=f=>!f.barLocked && !(f.bar?.age>=0) && f.energy>=100 && !f.beast && (f.id!=='james'||f.hp>1);
   const supers = {
     steve: move('cocktails',95,[],{armorTo:83,barAt:10}),
@@ -313,11 +336,11 @@
       ['JKJL','银梭断锦','上挑后追身双剪，将对手击飞',move('drive',32,[hit(6,68,5),hit(13,73,9,13,5,25)],{dash:dash(1,14,6)})]
     ],
     pan: [
-      ['JJK','月弧挑斩','上挑光剑，击飞对手',move('rising',26,[hit(7,71,14,6,6,26)],{dash:dash(1,7,3)})],
-      ['JKL','方阵突围','向前突进，连续斩击两次',move('drive',31,[hit(6,69,8),hit(12,72,10,11,3,24)],{dash:dash(1,13,9)})],
-      ['JJL','离刃回波','横扫后放出穿透剑气',move('sweep',30,[hit(6,61,6)],{shots:[shot(10,'rift',4)]})],
-      ['KJL','逐光追斩','挑起对手，追身突刺两次',move('drive',31,[hit(5,70,6),hit(12,73,9,13,4,25)],{dash:dash(1,13,7)})],
-      ['JKJK','十字落刃','转身接上挑，再劈出交叉斩',move('sweep',29,[hit(6,68,4),hit(10,72,9,10,3,24)])]
+      ['JJK','月弧挑斩','上挑光剑，击飞对手',move('rising',26,[hit(7,85,14,6,6,26)],{dash:dash(1,7,3)})],
+      ['JKL','方阵突围','向前突进，连续斩击两次',move('drive',31,[hit(6,83,8),hit(12,86,10,11,3,24)],{dash:dash(1,13,9)})],
+      ['JJL','离刃回波','横扫后放出穿透剑气',move('sweep',30,[hit(6,75,6)],{shots:[shot(10,'rift',4)]})],
+      ['KJL','逐光追斩','挑起对手，追身突刺两次',move('drive',31,[hit(5,84,6),hit(12,87,9,13,4,25)],{dash:dash(1,13,7)})],
+      ['JKJK','十字落刃','转身接上挑，再劈出交叉斩',move('sweep',29,[hit(6,82,4),hit(10,86,9,10,3,24)])]
     ],
     x: [
       ['JJK','空相逆斩','折跃近身，向上挑飞',move('rising',27,[hit(8,63,13,5,5.7,25)],{blinkAt:4})],
@@ -427,7 +450,7 @@
     lily: launcher('214','24','J','珊瑚钩','滑步后用弓角勾起对手','sweep',10,65,10,{dash:dash(2,10,5)}),
     james: launcher('236','26','K','撼岳拳','扛住攻击后以巨拳挑飞对手','rising',13,63,12,{armorTo:10,dash:dash(5,14,6)}),
     yang: launcher('236','26','K','挑月裁','向前滑步，用剪刃挑起对手','rising',10,72,11,{dash:dash(3,11,6)}),
-    pan: launcher('236','26','K','天狼升刃','滑步后光刃上挑','rising',10,72,11,{dash:dash(3,11,7)}),
+    pan: launcher('236','26','K','天狼升刃','滑步后光刃上挑','rising',10,86,11,{dash:dash(3,11,7)}),
     x: launcher('214','24','J','裂界反斩','折跃近身劈开裂隙','sweep',9,63,10,{blinkAt:5}),
     zoe: launcher('41236','426','L','逆重力井','近距离反转重力，积蓄星轨','cast',12,87,10,{bonusOrbit:1}),
     scarlett7: launcher('63214','624','L','北冕星门','穿过星门引爆上升星流','cast',10,73,9,{blinkAt:6}),
@@ -541,7 +564,8 @@
   };
   window.FightGuide.sample.tip='按 E / 6 切换手枪和长钢尺。手枪可换弹，钢尺可弹反。每命中三招，钢尺从对手上方落下。';
   for(const [id,{name,desc,cd}] of Object.entries(powers))window.FightGuide[id].power={name,desc,cd};
-  window.FightGuide.yang.tip='月牙双剪第二剪束缚对手1秒。受击前按弹反键格开攻击，再按重击突进反击。';
+  window.FightGuide.pan.tip='光剑攻击距离更远。必杀收招后获得 3 秒霸体。弹反后按重击突进反击。';
+  window.FightGuide.yang.tip='连招命中召一把飞剑，各持续 7 秒，最多五把。三把起改用刺剑，J 左右交替突刺，按住 K 横剑蓄力，松开五连刺。';
   window.FightGuide.nikolaos.tip='地面重击「膝巨」近身膝顶，不耗弹。空中重击三连射，按武器动作键换弹。';
   window.FightGuide.jessie.tip='J 挥特斯拉电棍。K 蓄力直射 1 至 3 箭，眩晕 0.2 至 0.8 秒。按住 L 瞄准，命中随机燃烧、冰冻或眩晕。';
   window.FightGuide.lily.tip='轻击挥刀，重击蓄力斩。按住 L 瞄准，松手射毒箭。未格挡时每箭叠一层毒，持续 406 帧，再次命中刷新。';
@@ -678,7 +702,7 @@
       twinStaff:0, hookMarks:0, hookSpin:0, hookWindow:0, zhou:null, zhouCD:0,
       steveAssist:null, steveCD:0, bottlePull:0,
       beast:0, beastHeld:false, endBeast:false, beastPause:0, linkTime:0,
-      rapier:0, rapierNext:0, rapierStrike:0, rapierBlock:0, rapierCD:0,
+      panArmor:0, rapiers:[], rapierHand:1, rapierAge:0, rapier:0, rapierStrike:0, rapierBlock:0, rapierCD:0,
       clock:0, dirs:[], lastDir:5, pending:null, pursuit:'', juggle:'', juggleLock:0
     };
     meter(f);
@@ -701,6 +725,7 @@
     const power = fist && f.flurry >= 6 ? 2 : 0;
     const fast = fist && f.flurry >= 3;
     const big = id === 'lee' || id === 'nikolaos' || id === 'james';
+    if(rapier.active(f) && (route==='K'&&!f.riposte||/^J{1,3}$/.test(route)))return fence(route,f.charge);
     if(id==='jessie') {
       if(route==='K')return railBow(f);
       if(['J','JJ','JK','JJJ'].includes(route)) {
@@ -1043,7 +1068,7 @@
       const [foe,me] = duel.fighters;
       const k=this.skill, d=Math.abs(foe.x-me.x);
       const dir=foe.x>me.x ? 'right':'left', back=dir==='left' ? 'right':'left';
-      const reach=(me.rulerMode?ruler:me.s).light+foe.s.width;
+      const reach=(rapier.active(me)?84:(me.rulerMode?ruler:me.s).light)+foe.s.width;
       const bow=me.system==='bow',orbit=me.system==='orbit';
       const gun=me.gunMode||me.system==='gun'&&!me.rulerMode;
       const ranged=orbit||gun||bow;
@@ -1262,6 +1287,7 @@
       }
       if(me.id==='jessie' && sameLane && d>reach+36 && (!skillReady||roll(.6)))
         return heavy(d>240?chargeFrames:d>160?28:14);
+      if(rapier.active(me)&&sameLane&&d<113&&roll(pressure?.65:.3))return heavy(pressure?9:2);
       const rush=me.system==='fist'||me.id==='pan'||me.id==='yang';
       const skillRange=me.id==='steve'?217:me.rulerMode?125:me.id==='fei'?214:rush?201:me.id==='leoni'?265:560;
       if (!bow && skillReady && !(gun&&seekingGuardBreak) && d<skillRange &&
@@ -1414,7 +1440,7 @@
       const distance=Math.hypot(f.x-other.x,f.y-other.y);
       // No damage or hitstun. Preserve ongoing combos and armoured moves.
       if(distance<=radius && !other.stun && !other.pursuit && !other.juggleLock &&
-          !(other.action && other.action.time<=other.action.def.armorTo)) {
+          !armored(other)) {
         const push=other.pose==='guard'?1.5:6;
         other.vx+=sign(other.x-f.x)*push*(1-.5*distance/radius);
       }
@@ -1831,6 +1857,7 @@
           // This is the confirmed headbutt, not the initial rifle volley.
           this.fire(f,t,shot(12,'trap',10,{push:6,lift:6,stun:26}),a);
         } else if(id==='yang' && t.bind) {
+          if(a.hitIndex!==a.def.hits.length-1)return;
           t.bind=0;
         } else if(id!=='sample')return;
         a.paid=true;
@@ -1941,9 +1968,12 @@
 
     launch(f,route,def,airSuper=false) {
       const key=route.at(-1);
-      // Tag the actual contact weapon, not the current loadout. Skills
-      // draw the blade even with the pistol selected. Detached rifts use
-      // projectile collision and never inherit this flag from their cast.
+      // Preserve the launcher and dedicated scissor skill. Adapt the named
+      // finishers as well, so their range still follows the opening thrust.
+      if(rapier.active(f)&&/^[JK]/.test(route)&&!def.fencing)
+        def={...def,fencing:true,hits:def.hits.map(h=>({...h,reach:h.reach+24}))};
+      // Skills draw X's blade even with the pistol selected. Detached rifts
+      // use projectile collision and never inherit this flag from their cast.
       if(f.id==='x' && def.hits.length)def={...def,greatsword:true,unparryable:true};
       if(route!=='K' && def.variant!=='plunge' && !(route==='L'&&f.system==='bow')) {
         this.cancelCharge(f);
@@ -1965,6 +1995,7 @@
       // from an unrelated attack, a blocked opener or an assist.
       const confirmed=route.length>1 && route.slice(0,-1)===f.route && f.action?.landed && f.action.confirmed;
       f.action={def,name,time:0,confirmed:route.length===1||!!confirmed,connected:false,hitIndex:-1,hitTime:-1,airSuper,charge:f.charge};
+      if(def.fencing)f.action.hand=f.rapierHand*=-1;
       // Stretch the key poses locally. Other fighters, cooldowns, guests
       // and the six-second dual wield all keep the regular 60 Hz clock.
       if((f.id==='fei'||f.id==='zenith') && !['M','AJ','AK'].includes(route)){
@@ -1993,7 +2024,7 @@
       const a=f.action;
       // Wait for the last rapid jab or shot before starting the next move.
       return a.def.variant!=='twinSpin' && !a.def.gunMode && a.connected && branches[f.id].has(f.route) && a.time-a.hitTime>=3 &&
-        (a.def.variant!=='rapid'||a.hitIndex===a.def.hits.length-1) &&
+        (!['rapid','flurry'].includes(a.def.variant)||a.hitIndex===a.def.hits.length-1) &&
         (!a.def.shots.length||a.time>a.def.shots.at(-1).start);
     }
 
@@ -2124,24 +2155,36 @@
       this.emit('beast',f,f.x,f.y-42,{active,reason});
     }
 
-    setRapier(f,active) {
-      f.rapier=active?rapier.duration:0;
-      f.rapierNext=active?rapierDelay():0;
-      f.rapierStrike=f.rapierBlock=f.rapierCD=0;
-      if(active)this.emit('rapierReady',f,f.x,f.y-72,{duration:f.rapier});
+    summonRapier(f) {
+      rapier.add(f,rapierDelay());
+      this.rapierStatus(f);
+      this.emit('rapierReady',f,f.x,f.y-72,{duration:rapier.duration,count:f.rapiers.length});
+    }
+
+    rapierStatus(f) {
+      // The HUD reports the next expiration. AI reacts to the nearest impact.
+      f.rapier=f.rapiers[0]?.life||0;
+      f.rapierStrike=0;
+      for(const {strike} of f.rapiers)if(strike &&
+          (!f.rapierStrike || strike>rapier.impact && (f.rapierStrike<=rapier.impact||strike<f.rapierStrike)))
+        f.rapierStrike=strike;
+      if(!f.rapier)f.rapierAge=f.rapierBlock=f.rapierCD=0;
     }
 
     tickRapier(f) {
-      if(!--f.rapier)return this.setRapier(f,false);
+      f.rapierAge++;
+      rapier.age(f);
       if(f.rapierCD)f.rapierCD--;
       if(f.rapierBlock)f.rapierBlock--;
-      if(f.rapierStrike)f.rapierStrike--;
-      // A launch must have time to play the entire outbound and return arc.
-      if(f.rapierNext && !--f.rapierNext && f.rapier>=rapier.strike) {
-        f.rapierStrike=rapier.strike;
-        f.rapierNext=rapierDelay();
-        this.emit('rapierLaunch',f,f.x,f.y-72,{route:'rapier',move:'rapier',target:1-f.side});
+      for(const blade of f.rapiers){
+        if(blade.strike)blade.strike--;
+        if(blade.next && !--blade.next && blade.life>=rapier.strike) {
+          blade.strike=rapier.strike;
+          blade.next=rapierDelay();
+          this.emit('rapierLaunch',f,f.x,f.y-72,{route:'rapier',move:'rapier',target:1-f.side});
+        }
       }
+      this.rapierStatus(f);
     }
 
     reload(f) {
@@ -2184,6 +2227,7 @@
       if(f.frozen||f.burn||f.poison)this.tickArrows(f);
       f.parried=f.rallied=false;
       if(f.rapier)this.tickRapier(f);
+      if(f.panArmor)f.panArmor--;
       if(f.twinStaff)f.twinStaff--;
       if(f.hookSpin)f.hookSpin--;
       if(f.hookWindow && !--f.hookWindow)f.hookMarks=0;
@@ -2219,9 +2263,9 @@
       const action=f.action;
       if(action?.cadence)action.repeatFrame=++action.elapsed%action.cadence===0;
       if (action && !action.repeatFrame && ++action.time>=action.def.length) {
-        // An interrupted cast never reaches recovery. Recasting refreshes
-        // the same companion rather than leaving a second attack timer.
-        if(f.action.def.rapiers)this.setRapier(f,true);
+        // An interrupted cast never reaches recovery.
+        if(f.action.def.rapiers)this.summonRapier(f);
+        if(f.id==='pan'&&f.route==='U')f.panArmor=180;
         if(f.action.staffCatch && f.action.haul.done) {
           f.twinStaff=360;
           f.linkTime=0;
@@ -2867,7 +2911,7 @@
       if(f.supports.length)this.support(f,target,contacts);
       if(f.steveAssist)this.bartender(f,target);
       if(f.zhou)this.assist(f,target,contacts);
-      if(f.rapierStrike===rapier.impact)
+      for(const blade of f.rapiers)if(blade.strike===rapier.impact)
         this.rapierHit(f,target,contacts,{damage:3,push:0,lift:0,stun:7});
       const a=f.action;
       // Held poses cannot replay a shot, a sweep, or a capture strike.
@@ -2931,7 +2975,7 @@
         const reach=length*Math.cos(f.aim);
         const y=origin+clamp(x,0,reach)*Math.tan(f.aim);
         if (time===h.start) this.emit('swing',f,f.x,origin,
-          {reach:length,aim:f.aim,finisher:!!h.finisher,greatsword:def.greatsword,rulerMode:f.rulerMode});
+          {reach:length,aim:f.aim,fencing:def.fencing,hand:a.hand,index:i,last:i===def.hits.length-1,finisher:!!h.finisher,greatsword:def.greatsword,rulerMode:f.rulerMode});
         // Both twin-staff buttons obey the jab reset window. Its
         // second hit belongs to the same spin and may still connect.
         const twin=def.variant==='twinSpin';
@@ -3355,9 +3399,10 @@
     }
 
     impact({f,target:t,power,move,face,route,x,y,p,def,action}) {
-      if(f.id==='yang' && action?.linked && t.bind)power={...power,damage:power.damage+4,lift:8,push:5};
+      if(f.id==='yang' && action?.linked && t.bind && action.hitIndex===action.def.hits.length-1)
+        power={...power,damage:power.damage+4,lift:8,push:5};
       const piercing=move==='ultimate' && f.system==='orbit';
-      const armor=!piercing && t.action && t.action.time<=t.action.def.armorTo;
+      const armor=!piercing && armored(t);
       // Only authored overhead attacks qualify. A positive vy alone
       // also matches falling fighters, lobbed arrows and deflections.
       const drop=p && !p.reflected;
@@ -3415,10 +3460,12 @@
       if(t.rapier && !t.rapierCD && dealt>0 && t.hp && f.side!==t.side && roll(rapier.blockChance)) {
         t.rapierCD=rapier.blockCD;
         t.rapierBlock=rapier.flash;
-        // There is only one blade. Recall it to intercept and keep any
-        // upcoming launch clear of the guard animation.
-        t.rapierStrike=0;
-        t.rapierNext=Math.max(t.rapierNext,rapier.flash+1);
+        // A shared guard cooldown keeps five blades from granting immunity.
+        // Recall the newest blade only. The others finish their attacks.
+        const guard=t.rapiers.at(-1);
+        guard.strike=0;
+        guard.next=Math.max(guard.next,rapier.flash+1);
+        this.rapierStatus(t);
         this.emit('rapierBlock',t,x,y,{attacker:f.side,kind:p?.kind,prevented:dealt});
         if(p?.kind==='crate')this.shatter(p);
         return;
@@ -3581,6 +3628,9 @@
           }
         }
         const completed=route?.length>=3 && !branches[f.id].has(route);
+        if(f.id==='yang' && !p && action && action.hitIndex===action.def.hits.length-1 &&
+            (completed&&action.confirmed || action.linked&&route==='K' || air&&route==='AK'))
+          this.summonRapier(f);
         if (react && completed && lift>0) {
           t.knockdown=route;
           t.wakeup=Math.max(stun,Math.ceil(2*lift/.48)+1)+6;
@@ -3655,7 +3705,7 @@
       this.emit(blocked?'block':'hit',f,x,y,{
         damage:dealt,combo:blocked?0:f.combo,face,move,route,kind:p?.kind,effect:p?.effect,finisher,
         stun:!blocked&&react?stun:0,dazed,bladeStagger,bounces:p?.bounces||0,distance:p?.distance||0,
-        throughGuard,index:p?.item?.index,rulerMode,straight:!!p?.straight,tier:p?.tier,coating,
+        throughGuard,index:def?.fencing?action?.hitIndex:p?.item?.index,fencing:def?.fencing,rulerMode,straight:!!p?.straight,tier:p?.tier,coating,
         rangeBonus:power.rangeBonus||0,guardBreak,bulletGuard,greatsword,charge:route==='K'||def?.variant==='plunge'?source?.charge||0:0,
         projectileX:p?.x,projectileY:p?.y,reflected:!!p?.reflected,returns:p?.returns||0,motion,air,airSuper:!!source?.airSuper
       });
@@ -3678,7 +3728,8 @@
         f.disarm=0;
         f.barLocked=false;
         f.haulFrame=0;
-        if(f.rapier)this.setRapier(f,false);
+        f.panArmor=0;
+        if(f.rapier){f.rapiers.length=0;this.rapierStatus(f)}
         if(f.beast)this.setBeast(f,false,'finish');
         this.cancelCharge(f);
         f.beastHeld=false;

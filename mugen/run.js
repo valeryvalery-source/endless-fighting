@@ -160,7 +160,7 @@ class Run {
  heal(h,n){
    if(h.hp<=0)return;
    n=Math.min(h.maxHp-h.hp,Math.ceil(n));
-   if(n>0){h.hp+=n;this.label(h.x,h.y-59,'+'+n,mint);this.ring(h.x,h.y-24,mint,26)}
+   if(n>0){h.hp+=n;this.label(h.x,h.y-59,'+'+n,mint,h.z);this.ring(h.x,h.y-24,mint,26,h.z)}
  }
  swap(i,forced=false){
    const h=this.heroes[i];
@@ -199,7 +199,7 @@ class Run {
  }
  get quickStep(){return MugenGear.current(this.player)==='knife'&&this.player.meleeId==='knife'}
  hurt(h,damage,sourceX,opt={}){
-   if(h.hp<=0||h.inv||this.open)return false;
+   if(h.hp<=0||h.inv||h.invincible||this.open)return false;
    let blocked=h.guard&&(opt.frontal??((sourceX-h.x)*h.face>=-5));
    if(!blocked&&h.orbitBlade&&MugenSquad.intercept(this,h,sourceX))return false;
    const counter=blocked&&h.guardAge<=9;
@@ -211,8 +211,14 @@ class Run {
    const mult=(1.55+this.heat*.7+(this.rank-1)*.24)*(this.risk?1.18:1);
    const shield=!blocked&&h.book.shield&&!h.protectedOnce?h.book.shield:0;
    if(shield){h.protectedOnce=true;this.ring(h.x,h.y-26,cyan,44)}
-   const direct=Math.round(damage*(opt.attacker?.attackScale??1)*mult*(1-.3*shield)*(1-(h.load?.defense||0)));
+   const direct=Math.round(damage*MugenSquad.hurtScale(this,h,opt.attacker)*(opt.attacker?.attackScale??1)*mult*(1-.3*shield)*(1-(h.load?.defense||0)));
    let loss=blocked?0:Math.max(1,h===this.player?direct:Math.round(direct*.8));
+   if(loss&&h.ward){
+     const absorbed=Math.min(h.ward,loss);
+     loss-=absorbed;h.ward-=absorbed;
+     this.ring(h.x,h.y-29,cyan,38,h.z);
+     if(!loss){h.inv=16;this.sfx('block');return false}
+   }
    if(!blocked&&this.styles){
      loss=this.styles.on(h,'hurt',loss,opt)??loss;
      if(loss<=0){h.inv=16;return false}
@@ -258,7 +264,7 @@ class Run {
      this.shake=5;this.freeze=3;
    }
    if(!h.hp){
-     h.vx=h.vy=h.drive=0;h.stun=h.inv=0;h.y=this.ground(h.x,h.y);
+     h.vx=h.vy=h.drive=0;h.stun=h.inv=h.taunt=h.ward=0;h.signal=null;h.y=this.ground(h.x,h.y);
      this.sfx('ko');this.ring(h.x,h.y-33,red,48);
    }
    return true;
@@ -275,12 +281,13 @@ class Run {
    const cpu=h!==this.player;
    const guard=m.shield>0&&(h.x-m.x)*m.face>0;
    const direct=this.styles&&!opt.proc&&!opt.environment&&!opt.dot;
-   const wasBroken=m.broken;
+   const wasBroken=m.broken,burning=m.burn;
    const before=m.hp,stylePower=direct?this.styles.on(h,'power',m,opt)??1:1;
    const growth=!opt.environment&&this.styles?this.styles.growth:1;
    const flat=direct?this.styles.bonus(h,m,opt):0;
    const match=R.response(this.intel,h,opt);
-   const n=Math.max(1,Math.round((base*stylePower*growth+flat)*(m.broken&&!opt.dot&&!opt.proc&&!opt.environment?1.35:1)*(opt.environment?1:h.load?.attack??1)*(m.venom?1.25:1)*(opt.boost||1)*(1+match/100)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
+   const team=MugenSquad.teamPower(this,h,m,opt);
+   const n=Math.max(1,Math.round((base*stylePower*growth+flat)*team*(m.broken&&!opt.dot&&!opt.proc&&!opt.environment?1.35:1)*(opt.environment?1:h.load?.attack??1)*(m.venom?1.25:1)*(opt.boost||1)*(1+match/100)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
    const direction=sgn(m.x-h.x);
    m.hp=Math.max(0,m.hp-n);m.flash=5;m.awake=true;
    const melee=opt.poiseDamage||opt.knife||opt.channel==='blade'&&!opt.kind;
@@ -357,6 +364,7 @@ class Run {
      if(m.boss)this.freeze=12;
      if(this.rand()<.18||m.elite)this.objects.push({kind:m.elite?'med':'cell',x:m.x,y:this.ground(m.x,m.y)});
    }
+   MugenSquad.contact(this,h,m,opt,Math.min(n,before),burning);
    if(direct)this.styles.on(h,'hit',m,opt,Math.min(n,before));
    if(opt.channel)MugenDepot.hit(this,h,m,opt);
  }
@@ -504,7 +512,7 @@ class Run {
    }
    if(h.talents?.pursuit&&line&&d>range+17&&!k.guard&&!k.l&&!k.u&&!k.k&&h.age%20===i)
      k.jPress=true;
-   return k;
+   return line&&!k.guard&&!k.dash?MugenSquad.supportAI(this,h,d,k):k;
  }
 
  canRush(h=this.player){return !!MugenSquad.rushKey(h)}
@@ -591,7 +599,7 @@ class Run {
      else k={...k,jump:false,drop:false};
    }
    if(!h.rest&&!h.dash&&!h.charging&&!h.busy)h.stamina=Math.min(100,h.stamina+(h.guard?.26:1.04));
-   if(h.poison>0&&(--h.poison)%40===0&&h.hp>1){
+   if(h.poison>0&&!h.invincible&&(--h.poison)%40===0&&h.hp>1){
      const venom=Math.min(h.hp-1,Math.max(1,Math.round((mine?3:2.4)*(1-(h.load?.defense||0)))));
      h.hp-=venom;this.label(h.x,h.y-45,'−'+venom,'#adfc56');
    }
@@ -962,6 +970,7 @@ class Run {
    for(const m of this.mobs)if(Math.abs(p.x-m.x)<359||m.x>=this.cam&&m.x<this.cam+640)m.awake=true;
    if(k.item!=null)this.locker?.use(this.slot,k.item);
    for(const m of this.mobs){
+     dec(m,'marked');dec(m,'weakened');
      if(m.broken&&m.stun<=1){m.broken=false;m.poise=m.maxPoise}
      if(m.poiseWait)dec(m,'poiseWait');
      else if(!m.broken)m.poise=Math.min(m.maxPoise,m.poise+.5);

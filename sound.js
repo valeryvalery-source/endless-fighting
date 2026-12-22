@@ -1925,6 +1925,7 @@
       case 'plungeLand':return contact(f?.id==='x'?'groundSmash':e.laser?'laserLand':'plungeLand');
       case 'link':return contact('skillLink');
       case 'swing':
+        if(e.fencing)return contact('rapierPierce');
         if(e.greatsword)return cue(e.variant==='thrust'?'thrust':'cleave');
         if(blade)return cue(e.variant==='plunge'?'laserPlunge':'laserCut');
         if(e.variant==='plunge')return cue('plunge');

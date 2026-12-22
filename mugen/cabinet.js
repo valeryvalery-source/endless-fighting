@@ -192,6 +192,7 @@ class Cabinet {
  hangar(){
    this.mode='hangar';this.clear();this.run=null;this.acc=0;
    const {root,io}=this,s=this.save,record=this.records[0];
+   const kit=MugenSquad.kit(this.ids[this.slot]);
    sound.scene('menu');root.className='mg-hangar';root.style.setProperty('--mgc',Factions.colors[this.faction]);
    root.innerHTML=`
    <canvas class="mg-dusk" width="640" height="360"></canvas>
@@ -212,9 +213,13 @@ class Cabinet {
        <div class="mg-leader"><b>${t(Factions.fullNames[this.faction])}</b><span>${pick('选择阵营','Choose faction')}</span></div>
        <div class="mg-factions">${Factions.names.map((n,i)=>btn('f'+i,'<canvas data-f="'+i+'" width="64" height="64"></canvas><span>'+t(n)+'</span>',i===this.faction?'on':'')).join('')}</div>
        <div class="mg-label">${pick('出战顺序','Squad order')}<span>${this.faction===alien()?pick('杰西卡借调支援','Jessica on loan'):pick('另两人由电脑操控','Two CPU allies')}</span></div>
-       <div class="mg-line">${this.ids.map((id,i)=>btn('s'+i,'<em>'+(i===0?'1P':'CPU')+'</em>'+io.portrait(cast(id).i)+'<span>'+cast(id).name+'</span>',this.slot===i?'on':'')).join('')}</div>
+       <div class="mg-line">${this.ids.map((id,i)=>btn('s'+i,'<em>'+(i===0?'1P':'CPU')+'</em>'+io.portrait(cast(id).i)+'<strong>'+MugenSquad.kit(id).role+'</strong><span>'+cast(id).name+'</span>',this.slot===i?'on':'')).join('')}</div>
        <div class="mg-pool">${teamIDs(this.faction).map(id=>btn('h'+id,io.portrait(cast(id).i)+(this.ids.includes(id)?'<em>'+(this.ids.indexOf(id)+1)+'</em>':''),this.ids[this.slot]===id?'on':'')).join('')}
         <p>${pick('先选位置<br>再点头像替换','Pick slot,<br>then hero')}</p></div>
+       <div class="mg-team-kit" aria-live="polite">
+         <p><b>L · ${kit.skill}</b> ${kit.skillInfo}</p>
+         <p><b>U · ${kit.ult}</b> ${kit.ultInfo}</p>
+       </div>
        <div class="mg-pilot">${pick('街机署名','Initials')}<input id="mg-call" aria-label="${pick('街机署名','Initials')}" maxlength="4" autocomplete="off" spellcheck="false" value="${this.name}" ${this.touch?'hidden':''}>${this.touch?btn('initials',this.name+' · '+pick('修改','Edit')):''} <span>${pick('本机记分','Local scores')}</span></div>
        <div class="mg-launch">
        ${s&&s.stop!=='atlas'?btn('outfit','<strong>'+pick('装备背包','Backpack')+'</strong><small>'+pick('继续存档','Load save')+'</small>','mg-outfit'):''}
@@ -224,7 +229,10 @@ class Cabinet {
     </div>
    </div>`;
    for(const el of root.querySelectorAll('[data-f]'))Factions.draw(el.getContext('2d'),+el.dataset.f,0,true);
-   for(const el of root.querySelectorAll('.mg-pool button'))el.title=el.ariaLabel=cast(el.dataset.m.slice(1)).name;
+   for(const el of root.querySelectorAll('.mg-pool button')){
+     const id=el.dataset.m.slice(1),k=MugenSquad.kit(id);
+     el.title=el.ariaLabel=cast(id).name+' · '+k.role+' — '+k.skillInfo+' '+k.ultInfo;
+   }
    const input=root.querySelector('input');
    input.oninput=()=>{this.name=safeName(input.value);this.io.put('mugen.pilot',this.name)};
    input.onfocus=()=>input.select();
@@ -486,7 +494,7 @@ class Cabinet {
    const info=g.arena?g.open?pick('首领击破','Boss down'):pick('▲▼ 进退　◀▶ 绕行','▲▼ Move　◀▶ Circle'):g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
      o&&!o.active?pick(...R.tasks[r.task])+(o.kind==='beacon'?' '+Math.round(o.pulse*100)+'%':''):
      g.mobs.length?pick('清除敌人 × ','Enemies × ')+g.mobs.length:pick('等待增援','Incoming');
-   const a=cast(g.player.id),p=g.player,weapon=MugenGear.read(p),id=MugenGear.current(p);
+   const a=MugenSquad.kit(g.player.id),p=g.player,weapon=MugenGear.read(p),id=MugenGear.current(p);
    const ammo=weapon.loading&&p.reloadID===id?Math.round(weapon.progress*100)+'%':
      weapon.gun||id==='side'&&p.system==='bow'?weapon.label:'∞';
    const short=n=>n<10000?n:n<1e6?Math.floor(n/1000)+'k':Math.floor(n/1e6)+'m';
@@ -495,13 +503,14 @@ class Cabinet {
     weapon.slot+' · '+weapon.name+'  '+ammo,
     '$'+short(g.depot.cash),String(short(g.depot.coins))];
    this.readouts.forEach((el,i)=>{if(el.textContent!==lines[i])el.textContent=lines[i]});
-   const stamp=[g.slot,Math.ceil(p.cd/60),Math.floor(p.energy),MugenSquad.dry(p,'L'),MugenSquad.dry(p,'U')].join('.');
+   const remaining=Math.ceil((p.invincible||p.signal?.left||0)/60);
+   const stamp=[g.slot,remaining,Math.ceil(p.cd/60),Math.floor(p.energy),MugenSquad.dry(p,'L'),MugenSquad.dry(p,'U')].join('.');
    if(this.readout.dataset.value!==stamp){
      this.readout.dataset.value=stamp;
      const status=(key,value)=>MugenSquad.dry(p,key)?
        '<span class="mg-empty">'+pick('无弹','Empty')+'</span>':value;
      this.readout.innerHTML='<div><b>L</b>'+a.skill+'　'+status('L',p.cd?Math.ceil(p.cd/60)+'s':pick('就绪','OK'))+'</div>'+
-      '<div><b>U</b>'+a.ult+'　'+status('U',Math.floor(p.energy)+'%')+'</div>';
+      '<div><b>U</b>'+a.ult+'　'+status('U',remaining?remaining+'s':Math.floor(p.energy)+'%')+'</div>';
    }
    this.gauge.forEach((el,i)=>{
      const h=g.heroes[i],values=el.querySelectorAll('meter');

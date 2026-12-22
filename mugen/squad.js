@@ -28,6 +28,70 @@
     [id,{range,cool,heavy,color,cue}]));
   const stats=id=>styles[id];
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+
+  // Keep duel move names where the animation is shared. Team roles, support
+  // effects and replacement supers are specific to the expedition.
+  const kits={
+    pan:[
+      ['护卫坦克','Tank'],['突斩后给身边队员 8 点护盾。','Dash and shield nearby allies for 8 HP.'],
+      ['无敌 5 秒，吸引附近敌人攻击。','Become invincible and taunt nearby foes for 5s.'],['无敌时间','Invincible Time']],
+    sample:[
+      ['战术辅助','Support'],['点射标记目标，队友对其增伤 20%。','Mark foes with a burst. Allies deal +20% damage.'],
+      ['布阵 8 秒，圈内全队攻速 +40%、吸血 15%，敌人减速 40%。','8s field. Allies gain 40% attack speed and 15% lifesteal. Enemies slow by 40%.'],['信号波','Signal Wave']],
+    jessie:[
+      ['元素射手','Archer'],['轮换火、冰、雷箭，雷箭连锁电击。','Cycle fire, ice and chain lightning.'],
+      ['元素齐射，末箭对远处或受控目标增伤。','Fire a volley. The last arrow hits distant or trapped foes harder.']],
+    lee:[
+      ['挑衅坦克','Tank'],['冲拳嘲讽敌人，自身减伤 40% 持续 3 秒。','Taunt with a punch. Take 40% less damage for 3s.'],
+      ['卡车破盾，全队获得 10 点护盾。','Ram shields with a truck. Grant 10 shield to the squad.']],
+    zoe:[
+      ['引力控制','Control'],['引力弹定身，吸拢周围敌人。','Root a target and pull nearby foes together.'],
+      ['奇点聚怪消弹，坍缩时为附近队友加盾。','Draw foes in, erase shots and shield allies at the collapse.']],
+    river:[
+      ['破势前锋','Breaker'],['重拳猛削韧性，破势后方便队友追击。','Smash poise to set up a team punish.'],
+      ['折返球连击，终踢为全队恢复 35 耐力。','Bank the ball. The finisher restores 35 stamina to all.']],
+    scarlett7:[
+      ['群攻法师','AoE'],['落星爆炸，受控敌人额外受伤 35%。','Blast a cluster. Deal 35% more to trapped foes.'],
+      ['五颗落星夹击，配合聚怪和冰冻增伤。','Converge five stars on a group. Pair with pulls and freezes.']],
+    leo:[
+      ['破甲射手','Gunner'],['扫射削弱护盾，标记目标供队友集火。','Shred shields and mark foes for allies.'],
+      ['双向光矛消盾并标记，队友增伤 20%。','Strip shields and mark foes for 20% more ally damage.']],
+    tony:[
+      ['虹吸治疗','Healer'],['电针命中治疗血量比例最低的队员。','Needles heal the weakest squad member on hit.'],
+      ['四轮吸血，分给重伤队友，最后冰冻。','Share four drains with a wounded ally, then freeze foes.']],
+    nikolaos:[
+      ['战地治疗','Medic'],['点射首次命中治疗最虚弱队员 8 点。','First burst hit heals the weakest member for 8 HP.'],
+      ['全队回血 17 点、解毒、解晕并短暂无敌。','Heal all for 17, cleanse poison and stun, and briefly protect all.']],
+    lily:[
+      ['毒伤辅助','Debuffer'],['毒箭使目标受到的伤害提高 25%。','Poison foes to increase damage taken by 25%.'],
+      ['箭雨持续施毒，削弱敌人攻击 25%。','Rain poison arrows, cutting enemy damage by 25%.']],
+    zenith:[
+      ['连击前锋','Striker'],['飞刀召来史蒂夫，定身拉回并标记目标。','Call Steve to stun, reel in and mark a foe.'],
+      ['挑飞后双棍追击 6 秒，队友技能冷却减 2 秒。','Use twin staves for 6s. Cut ally skill cooldowns by 2s.']],
+    steve:[
+      ['控场治疗','Medic'],['回收摇酒壶拉敌，给身边队员回血 6 点。','Reel foes in. Heal nearby allies for 6.'],
+      ['移动酒廊打断敌人，每秒治疗圈内队员。','Interrupt foes and heal allies in the moving lounge each second.']],
+    leoni:[
+      ['冰火群攻','AoE'],['烧鸡点火，娃娃鱼引爆燃烧并冰冻。','Ignite foes. The salamander detonates burns and freezes them.'],
+      ['拖拽砸地，震波对受控目标增伤 35%。','Drag and slam a group. Deal 35% more to trapped targets.']],
+    james:[
+      ['重装坦克','Tank'],['铁肩嘲讽，自身减伤 40% 持续 3 秒。','Taunt on impact. Take 40% less damage for 3s.'],
+      ['耗血变身，嘲讽并为附近队友减伤 35%。','Spend HP to transform, taunt and protect allies for 35% less damage.']],
+    fei:[
+      ['钩锁控制','Hook'],['勾回一排敌人，标记后队友增伤 20%。','Hook a line of foes. Marks add 20% ally damage.'],
+      ['回旋扫射，对半血以下目标增伤 40%。','Sweep both flanks. Deal 40% more below half HP.']],
+    yang:[
+      ['飞剑连击','Duelist'],['双剪连击召飞剑，三剑切换刺剑。','Chain both cuts to summon a blade. Three unlock the rapier.'],
+      ['十剑落下再召飞剑，最多五把，各持续 7 秒。','Rain ten rapiers and gain a blade. Hold up to five for 7s each.']],
+    seer:[
+      ['引燃群攻','AoE'],['心火点燃一片敌人，燃烧时再命中会爆炸。','Ignite a crowd. Hit a burning foe to trigger a blast.'],
+      ['两次打断并点火，燃烧目标额外受伤。','Interrupt twice and deal extra damage to burning foes.']]
+  };
+  function kit(id){
+    const i=window.I18n?.en?1:0,base=(i?window.endlessCastEN:window.endlessCast).find(a=>a.id===id);
+    const [role,skillInfo,ultInfo,name]=kits[id];
+    return {role:role[i],skill:base.skill,skillInfo:skillInfo[i],ult:name?.[i]||base.ult,ultInfo:ultInfo[i]};
+  }
   const templates=new Map();
   function clip(id,route,tier) {
     const name=id+'/'+route+'/'+tier;
@@ -50,9 +114,9 @@
   // The Duel timeline supplies the body animation, but MUGEN has its own
   // contacts. Both cameras sample these same instants, in authored frames.
   const beats={
-    pan:[10,14,18,22,26,30,44],leo:[12,16,20,24,28,32,36,48],
+    pan:[10],leo:[12,16,20,24,28,32,36,48],
     nikolaos:[8,22,28,34,49],tony:[12,18,24,30,44],zoe:[14,24,34,45],
-    scarlett7:[16,22,28,34,40],seer:[22,44],sample:[22,30,38,46],
+    scarlett7:[16,22,28,34,40],seer:[22,44],sample:[12],
     jessie:[12,17,22,27,32,47],lily:[16,22,28,34,40,46,52],x:[11,19,27,43],
     fei:[8,14,20,26,32,38,44,50,56],zenith:[12,33,41,49,57,65,73,83],
     steve:[9,35,49],james:[14],leoni:[10,21,33,45,57,69,81,115],
@@ -116,6 +180,7 @@
     return id==='sample'?firearm(power):power;
   };
   function signature(h) {
+    if(YangRapier.active(h))return {light:10,heavy:40,lightHits:1,heavyHits:5,range:84,interval:15,pellets:1};
     if(MugenGear.signatureBlade(h))return {...blades[h.meleeId],lightHits:1,heavyHits:1};
     const {id,system}=h;
     const lightHits=system==='orbit'&&id!=='steve'?3:1;
@@ -143,7 +208,7 @@
   const heldWeapon=h=>({id:MugenGear.current(h),tool:h.rulerMode?'ruler':h.knife?h.meleeId:null,
     gun:h.primary?h.model:null});
   function volleyGun(h){
-    if(!['pan','leo','nikolaos','fei'].includes(h.id))return null;
+    if(!['leo','nikolaos','fei'].includes(h.id))return null;
     const id=h.action?.held?.id||MugenGear.current(h);
     return MugenGear.usesAmmo(h,id)?id:null;
   }
@@ -269,9 +334,95 @@
     c.restore();
   }
 
-  // Slight vertical aim assistance lets a ground shot meet a hovering foe. Do
-  // not redirect behind the shooter or lock to an enemy on another floor.
   function distance(h,m){return Math.hypot(m.x-h.x,(m.z||0)-(h.z||0))}
+  const within=(p,m,r)=>distance(p,m)<=r&&Math.abs(p.y-m.y)<=74;
+  const inSignal=(g,b)=>g.heroes.some(h=>h.hp&&h.signal&&within(h.signal,b,h.signal.r));
+  const taunt=(g,m)=>g.heroes.find(h=>h.hp&&(h.invincible||h.taunt||h.beast)&&within(h,m,210));
+  function hurtScale(g,h,m){
+    const protect=g.heroes.some(a=>a.hp&&a.beast&&within(h,a,155));
+    return (m?.weakened ? .75 : 1)*(h.taunt ? .6 : protect ? .65 : 1);
+  }
+  const trapped=(g,m)=>m.freeze||m.broken||m.stun||inSignal(g,m);
+  function teamPower(g,h,m,o){
+    if(o.dot||o.proc||o.environment)return 1;
+    const base=m.marked&&h!==m.spotter?1.2:1;
+    if(o.shatter&&trapped(g,m))return base*1.35;
+    if(o.execute&&m.hp*2<m.maxHp)return base*1.4;
+    if(o.ignite&&m.burn)return base*1.5;
+    return base;
+  }
+  function shield(g,p,r,hp){
+    for(const f of g.heroes)if(f.hp&&within(p,f,r)){
+      f.ward=Math.max(f.ward||0,hp);f.wardTime=240;
+      g.ring(f.x,f.y-26,styles.pan.color,33,f.z);
+    }
+  }
+  function healWeakest(g,h,amount,excludeSelf=false){
+    let patient;
+    for(const a of g.heroes)if(a.hp&&a.hp<a.maxHp&&(!excludeSelf||a!==h)&&
+      (!patient||a.hp/a.maxHp<patient.hp/patient.maxHp))patient=a;
+    if(!patient)return;
+    g.fx('arc',h.x,h.y-38,'#7bffae',14,{z:h.z,tx:patient.x,ty:patient.y-30,tz:patient.z});
+    g.heal(patient,amount);
+  }
+  function rally(g,amount){
+    for(const f of g.heroes)if(f.hp){
+      f.stamina=Math.min(100,f.stamina+amount);f.rest=0;
+      g.ring(f.x,f.y-23,'#71fdd0',29,f.z);
+    }
+  }
+  function gather(g,b,p,step){
+    if(b.boss)return;
+    const k=Math.min(1,step/Math.max(1,distance(b,p)));
+    b.x+=(p.x-b.x)*k;b.vx=0;
+    if(g.arena)b.z+=(p.z-b.z)*k;
+  }
+  // Shot flags travel with the projectile. Single-use triggers are shared
+  // across the burst, even if the caster has already tagged out.
+  function contact(g,h,m,o,dealt,burning){
+    if(!h.hp||o.dot||o.environment||o.proc)return;
+    if(h.hp<h.maxHp&&inSignal(g,h)){
+      const drain=(h.leech||0)+dealt*15;
+      h.leech=drain%100;
+      if(drain>=100)g.heal(h,Math.floor(drain/100));
+    }
+    if(o.mark&&m.hp){
+      if(!m.marked)g.label(m.x,m.y-58,window.I18n?.en?'MARK':'集火',gold,m.z);
+      m.marked=180;m.spotter=h;
+    }
+    if(o.toxin)m.venom=Math.max(180,m.venom||0);
+    if(o.aid&&!o.aid.used){
+      o.aid.used=true;healWeakest(g,h,o.aid.amount);
+    }
+    if(o.hook)gather(g,m,h,Math.max(0,distance(m,h)-43));
+    const blast=o.blast;
+    if(!blast||blast.used||blast.burn&&!burning)return;
+    blast.used=true;
+    const color=o.color||stats(h.id).color;
+    g.ring(m.x,m.y-24,color,blast.r,m.z);
+    for(const b of g.mobs)if(b.hp&&within(m,b,blast.r)){
+      if(blast.pull)gather(g,b,m,56);
+      if(b!==m){
+        g.fx('arc',m.x,m.y-24,color,10,{z:m.z,tx:b.x,ty:b.y-24,tz:b.z});
+        g.damage(h,b,blast.damage,{color,proc:true,super:true,stun:15,freeze:blast.pull?32:0,push:0});
+      }
+    }
+  }
+  function supportAI(g,h,d,k){
+    const hurt=g.heroes.some(a=>a.hp&&a.maxHp-a.hp>=12);
+    if(h.id==='nikolaos'||h.id==='tony'||h.id==='steve'){
+      if(hurt&&d<208&&!h.cd&&!dry(h,'L'))k.l=true;
+      if(h.id==='nikolaos'&&h.energy>=100&&hurt)k.u=true;
+    }
+    if(h.energy>=100){
+      if(h.id==='sample')k.u=!h.signal&&d<195&&g.heroes.some(a=>a!==h&&a.hp&&within(h,a,164));
+      if(h.id==='pan')k.u=!h.invincible&&d<146;
+      if(h.id==='james'&&h.beast)k.u=false;
+    }
+    if(h.id==='fei'&&!h.cd&&d<182)k.l=true;
+    return k;
+  }
+  // A ground shot can meet a hovering foe on the same floor.
   function target(g,h,dir=h.face,max=360) {
     if(g.arena){
       const m=g.arena.target(h);
@@ -371,15 +522,38 @@
       const p=ahead(g,h,reach*.7,28);
       g.burst(p.x,p.y,c,5,p.z);
     }
+    return hit;
+  }
+  function summonRapier(g,h) {
+    const unlock=h.rapiers.length===YangRapier.threshold-1;
+    YangRapier.add(h,40);
+    h.orbitBlade=h.rapiers[0].life;
+    const color=styles.yang.color;
+    g.ring(h.x,h.y-37,color,unlock?47:24,h.z);
+    g.burst(h.x,h.y-32,color,unlock?13:6,h.z);
+    const en=window.I18n?.en;
+    g.label(h.x,h.y-70,(YangRapier.active(h)?(en?'RAPIER ':'刺剑 '):(en?'BLADE ':'飞剑 '))+h.rapiers.length+'/5',color);
+    g.sfx('rapierReady');
   }
   function drop(g,h,x,y,damage,r,color,opts={}) {
-    g.shoot(h,x,y-134,0,14,damage,{color,kind:'orb',r,art:h.id==='sample'?'laser':'star',super:h.route==='U',life:11,pierce:true,stun:15,push:1,...opts});
+    g.shoot(h,x,y-134,0,14,damage,{color,kind:'orb',r,art:'star',super:h.route==='U',life:11,pierce:true,stun:15,push:1,...opts});
     g.burst(x,y-129,color,6);
   }
   function light(g,h,n) {
     const {id,action:a}=h,{range,color,cue}=stats(id);
     const heavy=h.route==='JJJ',at=a.start;
     const damage=heavy?13:9;
+    if(id==='yang'){
+      if(n!==at)return;
+      const thrust=a.def.fencing;
+      const hit=sweep(g,h,(thrust?84:range)+(heavy?8:0),damage+Number(!!thrust),
+        {push:heavy?4:1,stun:heavy?13:8},thrust?'lunge':heavy?'spin':'cut');
+      g.sfx(thrust?'rapierPierce':cue);
+      // Each attack must connect, even if the swing hits a whole row.
+      h.snips=hit&&(h.route==='J'||h.snips===h.route.length-1)?h.route.length:0;
+      if(h.snips===3)summonRapier(g,h);
+      return;
+    }
     if(n===at)g.sfx(cue);
     if(h.system==='orbit'&&id!=='steve') {
       if(n===at||n===at+3||n===at+6)
@@ -392,7 +566,7 @@
         g.burst(h.x+h.face*24,h.y-27,color,4);
       }else{
         const power=jabPower(id,h.beast);
-        const shape=id==='x'||id==='steve'?'jab':heavy&&['fei','zenith','yang'].includes(id)?'spin':'cut';
+        const shape=id==='x'||id==='steve'?'jab':heavy&&['fei','zenith'].includes(id)?'spin':'cut';
         sweep(g,h,range+(heavy?8:0),Math.round(damage*power),
           {stun:id==='steve'?14:heavy?13:8,push:heavy?4:1},shape);
       }
@@ -400,6 +574,17 @@
   }
 
   function release(g,h,n) {
+    if(h.action.def.fencing){
+      const beat=h.action.def.hits.find(b=>b.start===n);
+      if(!beat)return;
+      const final=beat===h.action.def.hits.at(-1),q=h.charge;
+      const color=final?'#fff6bc':styles.yang.color;
+      sweep(g,h,beat.reach,final?8+8*q:3+3*q,
+        {color,push:final?5+2*q:.1,stun:final?19:8,poiseDamage:final?20:5},'lunge');
+      if(final)g.ring(h.x+h.face*beat.reach,h.y-29,color,36,h.z);
+      g.sfx(final?'rapierLaunch':'rapierPierce');
+      return;
+    }
     if(n!==h.action.start)return;
     const {id,charge:q}=h,{heavy:r,color,cue}=stats(id);
     const damage=heavyPower(id,q);
@@ -445,17 +630,22 @@
       g.label(h.x,h.y-70,'BLINK',color);
     }
     if(id==='leo'&&t>=0&&t<=14&&!(t%2)){
-      if(fire(g,h,6,14,4,'bullet',{life:25,pierce:t===14})&&!(t%4))g.sfx('rifle');
+      if(fire(g,h,6,14,4,'bullet',{life:25,pierce:t===14,mark:true,vsShield:2.8,poiseDamage:6})&&!(t%4))g.sfx('rifle');
     }
     if((id==='sample'||id==='nikolaos')&&t>=0&&t<=10&&!(t%5)){
-      if(fire(g,h,15,12,7,'bullet',{life:27,pierce:true},(t-5)*.11))g.sfx('fire');
+      const aid=id==='nikolaos'?(h.action.aid??={amount:8}):null;
+      if(fire(g,h,15,12,7,'bullet',{life:27,pierce:true,aid,mark:id==='sample'},(t-5)*.11))g.sfx('fire');
     }
     if(id==='fei'&&t===12){sweep(g,h,91,29,{stun:21},'spin');g.sfx('hookSpin')}
-    if(id==='yang'&&t===8){sweep(g,h,84,27,{stun:22,push:6});g.sfx('snip')}
-    if(id==='leoni'&&t===18){bolt(26,{freeze:30,art:'salamander'});g.sfx('salamander')}
+    if(id==='yang'&&t===8){
+      if(sweep(g,h,84,27,{stun:22,push:6})&&h.action.firstCut)summonRapier(g,h);
+      g.sfx('snip');
+    }
+    if(id==='leoni'&&t===18){bolt(26,{freeze:30,art:'salamander',ignite:true,blast:{r:89,damage:16,burn:true}});g.sfx('salamander')}
     if(id==='steve'&&t===20){
       const m=target(g,h),x=m?.x??h.x+face*190,y=m?.y??h.y;
       g.shoot(h,x,y-23,(h.x-x)/12,(h.y-y)/12,22,{color,life:13,r:18,art:'shaker',kind:'orb',pierce:true,pull:true,stun:12});
+      for(const a of g.heroes)if(a.hp&&within(h,a,132))g.heal(a,6);
       g.sfx('shakerRecall');
     }
     if(t!==0)return;
@@ -464,32 +654,34 @@
       h.armory.arrows--;MugenGear.sync(h);
     }
     switch(id){
-      case 'pan':sweep(g,h,102,44,{stun:17,push:6});g.sfx('laserCut');break;
+      case 'pan':sweep(g,h,102,44,{stun:17,push:6});shield(g,h,145,8);g.sfx('laserCut');break;
       case 'x':sweep(g,h,113,49,{stun:22,push:6},'spin');g.sfx('cleave');break;
-      case 'yang':sweep(g,h,96,17,{pull:true});g.sfx('snip');break;
-      case 'james':sweep(g,h,103,h.beast?58:47,{push:8,stun:27},'slam');g.sfx('sunquake');break;
-      case 'lee':case 'river':
-        sweep(g,h,73,28,{stun:19,push:7},'jab');bolt(18,{life:14,r:17});g.sfx('smash');break;
-      case 'fei':sweep(g,h,190,13,{pull:true,stun:24},'jab');g.sfx('castHook');break;
-      case 'zenith':fire(g,h,40,15,7,'arrow',{life:23,pierce:true,art:'knife',stun:36});g.sfx('laserKnife');break;
+      case 'yang':h.action.firstCut=sweep(g,h,96,17,{pull:true});g.sfx('snip');break;
+      case 'james':h.taunt=180;sweep(g,h,103,h.beast?58:47,{push:8,stun:27,poiseDamage:36},'slam');g.sfx('sunquake');break;
+      case 'lee':
+        h.taunt=180;sweep(g,h,81,31,{stun:19,push:2},'jab');bolt(15,{life:12,r:19});g.sfx('smash');break;
+      case 'river':
+        sweep(g,h,73,28,{stun:19,push:4,poiseDamage:47},'jab');bolt(18,{life:14,r:17});g.sfx('smash');break;
+      case 'fei':sweep(g,h,190,13,{pull:true,hook:true,mark:true,stun:24},'jab');g.sfx('castHook');break;
+      case 'zenith':fire(g,h,40,15,7,'arrow',{life:23,pierce:true,art:'knife',mark:true,stun:36});g.sfx('laserKnife');break;
       case 'leoni':bolt(20,{art:'chicken',gravity:.23,burn:90,color:'#ffc06a'});g.sfx('chicken');break;
       case 'steve':bolt(21,{r:12,art:'shaker'});g.sfx('shakerToss');break;
       case 'jessie':{
         const type=h.arrowCycle||0;
-        const ammo=[{burn:120,color:'#ff7140'},{freeze:66,color:'#83ecff'},{stun:55,color:'#fcfb61'}];
+        const ammo=[{burn:120,color:'#ff7140'},{freeze:66,color:'#83ecff'},{stun:55,color:'#fcfb61',blast:{r:132,damage:18}}];
         fire(g,h,38,14,9,'arrow',{life:28,pierce:true,...ammo[type]});
         h.arrowCycle=(type+1)%3;
         g.sfx('elementArrow');break;
       }
-      case 'lily':fire(g,h,34,12,8,'arrow',{life:32,pierce:true,burn:160});g.sfx('tide');break;
-      case 'seer':bolt(34,{burn:145,r:17,art:'star'});g.sfx('mindfire');break;
-      case 'zoe':bolt(38,{pull:true,freeze:46,r:19});g.sfx('pulse');break;
+      case 'lily':fire(g,h,34,12,8,'arrow',{life:32,pierce:true,toxin:true});g.sfx('tide');break;
+      case 'seer':bolt(34,{burn:145,r:17,art:'star',ignite:true,blast:{r:113,damage:22,burn:true}});g.sfx('mindfire');break;
+      case 'zoe':bolt(38,{push:0,freeze:46,r:19,blast:{r:127,damage:10,pull:true}});g.sfx('pulse');break;
       case 'tony':
-        for(let i=-1;i<=1;i++)fire(g,h,14,12,6,'orb',{life:24,pierce:true,stun:15},i*.87);
+        for(let i=-1;i<=1;i++)fire(g,h,14,12,6,'orb',{life:24,pierce:true,stun:15,aid:h.action.aid??={amount:6}},i*.87);
         g.sfx('needle');break;
       case 'scarlett7':{
         const m=target(g,h)||g.nearest(h);
-        drop(g,h,m?.x??h.x+face*106,m?.y??h.y,46,40,color);g.sfx('star');break;
+        drop(g,h,m?.x??h.x+face*106,m?.y??h.y,46,40,color,{shatter:true,blast:{r:95,damage:18}});g.sfx('star');break;
       }
     }
   }
@@ -526,7 +718,11 @@
         h.hp--;g.burst(h.x,h.y-20,styles.james.color,4);
       }
     }
-    if(h.orbitBlade&&!--h.orbitCooldown){
+    if(h.orbitBlade){
+      YangRapier.age(h);
+      h.orbitBlade=h.rapiers[0]?.life||0;
+    }
+    for(const blade of h.rapiers)if(!--blade.next){
       const m=g.nearest(h);
       if(m&&Math.hypot(distance(h,m),h.y-m.y)<170){
         const color=styles.yang.color;
@@ -535,12 +731,13 @@
         g.damage(h,m,6,{color,proc:true,super:true,stun:9});
         g.sfx('rapierLaunch');
       }
-      h.orbitCooldown=38+Math.floor(g.rand()*47);
+      blade.next=38+Math.floor(g.rand()*47);
     }
-    if(h.orbitBlade)h.orbitBlade--;
     const bar=h.lounge;
     if(bar){
       const x=barX(bar);
+      if(bar.left%60===0)for(const f of g.heroes)
+        if(f.hp&&within(f,{x,z:bar.z,y:bar.y+24},91))g.heal(f,2);
       for(const m of g.mobs){
         if(!m.hp||distance(m,{x,z:bar.z})>91||Math.abs(m.y-24-bar.y)>90)continue;
         if(m.tell||m.gunBurst||m.travel)g.burst(m.x,m.y-48,white,5);
@@ -592,12 +789,10 @@
     }
     switch(id) {
       case 'pan':
-        // Six pulses from the equipped weapon lead into a deflecting sweep.
-        if(line(10,30,4)&&salvo(7)&&n%8<4)g.sfx(cue);
-        if(n>=34&&n<=47)clearShots(g,ahead(g,h,82,27),115,color);
-        if(n===44){
-          const tint=guns[a.held.gun]?.color||blades[a.held.tool]?.color||color;
-          sweep(g,h,181,57,{push:7,stun:30,vsShield:2.8,color:tint});g.sfx(cue||'laserCut');
+        if(n===10){
+          clearShots(g,{x,y:y-23,z:h.z},128,color);
+          pulse({x,y:y-23,z:h.z},24,124,{stun:22,push:0});
+          g.sfx('parry');
         }
         break;
       case 'leo':
@@ -607,7 +802,7 @@
           const p=centre(g,h);
           for(const m of nearby(g,p,103))m.shield=0;
           for(const d of [-1,1])g.shoot(h,p.x+96*d,p.y,-15*d,0,26,
-            {kind:'orb',art:'lance',life:14,pierce:true,super:true,color,r:14,push:2,stun:25});
+            {kind:'orb',art:'lance',life:14,pierce:true,super:true,color,r:14,push:2,stun:25,mark:true});
           g.sfx('finisher');
         }
         break;
@@ -616,7 +811,7 @@
           a.squad=[];
           for(const f of g.heroes)if(f.hp){
             a.squad.push({x:f.x,y:f.y,z:f.z});
-            f.poison=f.dizzy=0;
+            f.poison=f.dizzy=f.stun=0;
             f.inv=Math.max(f.inv,40);g.heal(f,17);
           }
           g.sfx('heal');
@@ -632,7 +827,7 @@
             g.fx('arc',x,y-35,color,9,{tx:m.x,ty:m.y-26});
             lockHit(m,12,{stun:9,push:0});
           }
-          if(victims.length)g.heal(h,Math.min(5,2+victims.length));
+          if(victims.length){g.heal(h,Math.min(5,2+victims.length));healWeakest(g,h,2,true)}
           g.sfx('needle');
         }
         if(n===44){pulse(centre(g,h),49,116,{freeze:36});g.sfx('detonate')}
@@ -641,18 +836,18 @@
         if(n>=11&&n<=45){
           const p=centre(g,h);
           for(const m of nearby(g,p,163))if(!m.boss){
-            m.x+=clamp((p.x-m.x)*.13,-6,6);m.vx=0;
+            gather(g,m,p,Math.min(6,distance(m,p)*.13));
           }
           clearShots(g,p,149,color);
           if(line(14,34,10)){pulse(p,13,140,{freeze:24,push:0});g.sfx('pulse')}
-          if(n===45){pulse(p,58,156,{stun:30,push:7});g.sfx('detonate')}
+          if(n===45){shield(g,{...p,y:p.y+24},163,9);pulse(p,58,156,{stun:30,push:7});g.sfx('detonate')}
         }
         break;
       case 'scarlett7':
         if(n===8)centre(g,h);
         if(line(16,40,6)){
           const p=centre(g,h),offset=[-92,92,-46,46,0][(n-16)/6];
-          drop(g,h,p.x+offset,p.y+24,n===40?51:24,38,n===40?gold:color,{stun:22});
+          drop(g,h,p.x+offset,p.y+24,n===40?51:24,38,n===40?gold:color,{stun:22,shatter:true});
           g.sfx('star');
         }
         break;
@@ -660,7 +855,7 @@
         if(n===12)a.targets=nearby(g,{x,y:y-25,z:h.z},280);
         if(n===22||n===44){
           for(const m of a.targets)if(m.hp){
-            const power=n===22?32:m.burn?58:38;
+            const power=n===22?(m.burn?50:32):m.burn?58:38;
             disrupt(m);
             lockHit(m,power,{burn:144,push:1,stun:16});
             g.ring(m.x,m.y-31,color,40);
@@ -669,11 +864,9 @@
         }
         break;
       case 'sample':
-        if(n===9)centre(g,h);
-        if(line(22,46,8)){
-          const p=centre(g,h);
-          drop(g,h,p.x+(n===22?-55:n===30?55:0),p.y+24,26,63,color,{stun:21});
-          g.sfx('beacon');
+        if(n===12){
+          h.signal={x,y,z:h.z,r:170,left:480};
+          pulse({x,y:y-24,z:h.z},16,170,{stun:9,push:0});g.sfx('beacon');
         }
         break;
       case 'yang':
@@ -682,7 +875,7 @@
           const at=p&&Math.abs(x-p.x)<375?p:{x:x+face*89,y};
           drop(g,h,at.x,at.y,8,19,color,{stun:18,kind:'arrow',art:'rapier'});
           g.sfx('rapierLaunch');
-          if(n===a.def.hits.at(-1).start){h.orbitBlade=600;h.orbitCooldown=40}
+          if(n===a.def.hits.at(-1).start)summonRapier(g,h);
         }
         break;
       case 'jessie':
@@ -693,7 +886,7 @@
         }
         if(n===47){
           const d=distance(h,target(g,h)||h);
-          salvo(45+Math.min(29,Math.floor(d/10)),'arrow',22,{freeze:45,art:'lance'});
+          salvo(45+Math.min(29,Math.floor(d/10)),'arrow',22,{freeze:45,art:'lance',shatter:true});
           g.sfx('railBow');
         }
         break;
@@ -701,7 +894,7 @@
         if(n===8)centre(g,h);
         if(line(16,52,6)){
           const p=centre(g,h);
-          for(const m of nearby(g,p,110))m.venom=240;
+          for(const m of nearby(g,p,110))m.weakened=m.venom=240;
           const dx=[-90,90,-60,60,-30,30,0][(n-16)/6];
           drop(g,h,p.x+dx,p.y+24,dx?16:32,27,color,{kind:'arrow',art:'coral',stun:12});
           g.sfx('arrow');
@@ -718,7 +911,7 @@
           const dir=(n-8)%12?-face:face;
           let fired=false;
           for(const lane of [-2.1,0,2.1])
-            fired=fire(g,h,8,12,8,'bullet',{life:20,pierce:true,art:'pellet'},lane,dir)||fired;
+            fired=fire(g,h,8,12,8,'bullet',{life:20,pierce:true,art:'pellet',execute:true},lane,dir)||fired;
           if(fired){a.flash=n;a.dir=dir;g.sfx(a.held.gun==='nova'?'broadside':cue||'hookSpin',{index:(n-8)/6})}
         }
         break;
@@ -738,6 +931,7 @@
         if(n===83){
           sweep(g,h,130,25,{push:8,stun:28},'spin');
           for(const m of a.targets)if(m.hp&&distance(m,h)<134)m.vy=-8;
+          for(const f of g.heroes)if(f.hp&&f!==h)f.cd=Math.max(0,f.cd-120);
           h.twinStaff=360;g.sfx('staffLift');
         }
         break;
@@ -770,12 +964,12 @@
         if(n===115){
           const p=centre(g,h);
           for(const m of a.targets)if(m.hp)m.y=p.y+24;
-          pulse(p,52,168,{push:9});g.sfx('fishQuake');
+          pulse(p,52,168,{push:9,shatter:true});g.sfx('fishQuake');
         }
         break;
       }
       case 'lee':
-        if(n===40){salvo(104,'truck',38,{push:9,stun:40,vsShield:2.8});g.sfx('truck')}
+        if(n===40){shield(g,h,Infinity,10);salvo(104,'truck',38,{push:9,stun:40,vsShield:2.8});g.sfx('truck')}
         break;
       case 'river':
         // Bank the ball back through the target before the final kick.
@@ -798,7 +992,7 @@
           g.shoot(h,p.x,p.y,(x-p.x)/8,(y-30-p.y)/8,25,{kind:'ball',color,r:23,pierce:true,super:true,life:10,bank});
           g.ring(p.x,p.y,gold,37,p.z);g.sfx('ball');
         }
-        if(n===41){salvo(55,'ball',24,{push:9,stun:40});g.sfx('finisher')}
+        if(n===41){rally(g,35);salvo(55,'ball',24,{push:9,stun:40});g.sfx('finisher')}
         break;
     }
   }
@@ -868,7 +1062,8 @@
     }
     const route=key==='J'?'J'.repeat(h.chain+1):key;
     const tier=key==='K'?1+Math.floor(h.charge*2.999):1;
-    const def=clip(h.id,h.twinStaff&&key==='J'?'twin':route,tier);
+    const def=YangRapier.active(h)&&(key==='J'||key==='K')?YangRapier.fence(route,h.charge):
+      clip(h.id,h.twinStaff&&key==='J'?'twin':route,tier);
     h.pose=poses[key];
     h.route=route;
     h.variant=def.variant;
@@ -876,18 +1071,23 @@
     h.charging=h.chargeWalking=false;
     h.action={def,time:0,key,elapsed:0,start:def.hits[0]?.start??def.shots[0]?.start??10,
       length:key==='J'?Math.min(def.length,jabCap(h.id,route==='JJJ')):
-        key==='U'?Math.min(def.length,83):def.length,
+        key==='U'?Math.min(def.length,h.id==='pan'||h.id==='sample'?19:83):def.length,
       staffCatch:def.variant==='staffStorm',tether:def.variant==='hook'};
+    if(def.fencing)h.action.hand=h.rapierHand*=-1;
     h.chain=key==='J'?(h.chain+1)%3:0;
     h.chainLeft=40;
     if(key==='L')h.cd=h.cdMax;
     if(key==='U'){
       h.action.held=heldWeapon(h);
+      if(h.id==='pan'){
+        h.invincible=300;h.inv=Math.max(h.inv,h.invincible);
+        h.poison=h.dizzy=0;
+      }
       h.energy=0;
       h.inv=Math.max(h.inv,h.action.length+3);
       g.sfx('ultimate');
       g.ring(h.x,h.y-30,stats(h.id).color,66,h.z);
-      const text=window.I18n?.cast?.find(c=>c.id===h.id)?.ult;
+      const text=window.I18n&&kit(h.id).ult;
       if(text)g.label(h.x,h.y-75,text,stats(h.id).color);
     }
   }
@@ -899,6 +1099,11 @@
   }
   function tick(g,h,keys={}) {
     h.drive=0;guest(g,h);
+    if(h.invincible)h.invincible--;
+    if(h.taunt)h.taunt--;
+    if(h.wardTime&&!--h.wardTime)h.ward=0;
+    if(h.signal&&!--h.signal.left)h.signal=null;
+    const haste=inSignal(g,h);
     if(h.cd>0)h.cd=Math.max(0,h.cd-1);
     if(h.twinStaff)h.twinStaff--;
     if(h.beast||h.orbitBlade||h.lounge)aftermath(g,h);
@@ -958,7 +1163,7 @@
     if(h.charging){
       if(keys.k){
         const last=h.charge;
-        h.charge=Math.min(1,h.charge+1/35);
+        h.charge=Math.min(1,h.charge+(haste?1.4:1)/35);
         h.chargeStep+=h.vx*h.face*Math.PI/19;
         h.chargeWalking=!!(h.ground&&Math.abs(h.vx)>.15);
         h.progress=.05+.12*h.charge;
@@ -972,19 +1177,21 @@
     const a=h.action;
     if(!a.elapsed)g.styles?.on(h,'begin',a);
     // Keep every authored contact even when recovery time has been shortened.
-    const last=a.elapsed?Math.floor((a.elapsed-1)*a.def.length/a.length):-1;
+    const last=a.elapsed?a.time:-1;
     a.time=Math.floor(a.elapsed*a.def.length/a.length);
-    a.elapsed++;
+    // Accelerate the weapon clock only. Keep contact checks inclusive of
+    // crossed frames, especially a Command burst's second muzzle flash.
+    a.elapsed=haste&&(a.key==='J'||a.key==='K')?Math.round(a.elapsed*5+7)/5:a.elapsed+1;
     // Expose a turn window between held jabs. Otherwise an ally can walk
     // through a target while still swinging forever in the old direction.
     h.busy=a.elapsed<a.length;
     h.progress=a.time/(a.def.length-1);
     if(a.butt){
-      if(a.time===a.start){sweep(g,h,46,5,{push:3,stun:11},'jab');g.sfx('light')}
+      if(last<a.start&&a.time>=a.start){sweep(g,h,46,5,{push:3,stun:11},'jab');g.sfx('light')}
       return;
     }
     if(a.knife){
-      if(a.time===a.start){
+      if(last<a.start&&a.time>=a.start){
         const heavy=a.key==='K',q=h.charge;
         if(a.ruler){
           const damage=heavy?Math.round(14+(ruler.heavy-14)*q):ruler.light;
@@ -1013,11 +1220,18 @@
       // A held rifle stays shouldered through the short recovery.
       a.sustained=(a.arm==='court'||a.arm==='rail')&&a.key==='J'&&!!keys.j;
       const gap=guns[a.arm].burstGap;
-      const followUp=gap&&a.time===a.start+gap;
-      if(a.time<=a.start||followUp){
+      const first=last<a.start&&a.time>=a.start;
+      const followUp=gap&&last<a.start+gap&&a.time>=a.start+gap;
+      if(a.time<=a.start||first||followUp){
         const aim=trajectory(g,h,a.arm);
         a.pitch=aim.pitch;
-        if(a.time===a.start||followUp)shootArm(g,h,a,aim);
+        if(first||followUp){
+          // Gun talents also inspect the flash frame to count shells.
+          const shown=a.time;
+          a.time=first?a.start:a.start+gap;
+          shootArm(g,h,a,aim);
+          a.time=shown;
+        }
       }
       return;
     }
@@ -1329,6 +1543,83 @@
       drawShot(c,{x:x+dx,y:y-24,vx:1,kind:'shaker',color:cocktail[Math.floor(phase*5)%5]},t);
     }
   }
+  // Ground lines belong to the world, independent of the actor's pose,
+  // facing and current party slot. Project the same radius on the X/Z floor.
+  function drawSignals(c,g,t,point){
+    for(const h of g.heroes){
+      if(!h.hp||!h.signal)continue;
+      const {x,y,z,r,left}=h.signal;
+      const color='#dd90ff',mint='#70ffdc';
+      const anchor=point?point(x,z):{x,y};
+      c.save();
+      c.globalAlpha*=Math.min(1,left/22);
+      if(point){
+        for(const radius of [r,r*((t%64)/64)]){
+          c.beginPath();
+          for(let i=0;i<=72;i++){
+            const u=i*Math.PI/36,q=point(x+radius*Math.cos(u),z+radius*Math.sin(u));
+            if(i)c.lineTo(q.x,q.y);else c.moveTo(q.x,q.y);
+          }
+          if(radius===r){c.fillStyle='#c65cf92b';c.fill()}
+          c.lineWidth=2;c.strokeStyle=radius===r?color:'#7efadc80';c.stroke();
+        }
+      }else{
+        rect(c,'#ad6bff20',x-r,y-74,2*r,76);
+        rect(c,color,x-r,y-1,r*2,2);
+        for(const d of [-1,1]){
+          const edge=x+d*r;
+          for(let i=0;i<8;i++)rect(c,color,edge,y-8*i-6,2,4);
+          for(let i=1;i<=r;i+=4){
+            const phase=(i-t*3)/11;
+            rect(c,'#ba95ff92',x+d*i,y-9-4*Math.sin(phase),3,2);
+          }
+          for(let i=0;i<3;i++){
+            const u=(t*2+i*56)%r;
+            rect(c,mint,x+d*u,y-4-(i+1)*6,6*d,2);
+          }
+        }
+      }
+      if(!point||anchor.depth>90){
+        c.translate(anchor.x,anchor.y);
+        rect(c,ink,-11,-8,22,8);rect(c,color,-9,-7,18,3);
+        rect(c,ink,-3,-24,6,20);rect(c,mint,-1,-24,2,19);
+        for(let i=1;i<=3;i++)for(const d of [-1,1]){
+          c.beginPath();c.arc(0,-24,i*6,(d<0?Math.PI:0)-.75,(d<0?Math.PI:0)+.75);
+          c.strokeStyle=i===1+Math.floor(t/10)%3?white:color;c.lineWidth=2;c.stroke();
+        }
+        sparkle(c,0,-24,white,3);
+        rect(c,ink,-22,-48,44,5);rect(c,mint,-20,-47,40*left/480,3);
+      }
+      c.restore();
+    }
+  }
+  function badge(c,g,b,t){
+    if(!b.hp)return;
+    const hero=b.type==null;
+    if(hero&&(b.invincible||b.ward||b.taunt)){
+      const col=b.invincible?gold:b.taunt?'#ff8743':'#7af8ff';
+      c.save();
+      if(b.invincible){
+        c.beginPath();c.ellipse(0,-31,29,35,0,0,Math.PI*2);
+        c.fillStyle='#ffdf662e';c.fill();c.strokeStyle=col;c.lineWidth=2;c.stroke();
+        orbit(c,0,-31,33,12,t*.09,col,.46);
+        rect(c,ink,-20,-4,40,4);rect(c,col,-19,-3,38*b.invincible/300,2);
+      }
+      for(const d of [-1,1]){
+        rect(c,col,d*24,-41,2,20);
+        rect(c,col,d*24,-41,-6*d,2);rect(c,col,d*24,-21,-6*d,2);
+      }
+      c.restore();
+    }
+    if(b.marked){
+      for(let i=0;i<6;i++)for(const d of [-1,1])rect(c,gold,d*i,-52-i,3,3);
+    }
+    if(inSignal(g,b)){
+      const color=hero?'#70ffdc':'#da83ff',dir=hero?1:-1;
+      for(let j=0;j<2;j++)for(let i=0;i<5;i++)
+        for(const d of [-1,1])rect(c,color,17+d*i,-14+(i-j*5-(t%16)*.25)*dir,2,2);
+    }
+  }
   function field(c,h,t){
     // Undo the sprite's .73 scale and mirroring. The ground marks stay put
     // even while the caster turns, changes floors, or hands off control.
@@ -1337,11 +1628,14 @@
     const a=h.action?.key==='U'?h.action:null,n=a?.time??95,p=a?.mark;
     if(h.lounge||id==='steve'&&p)cocktails(c,h,t,n,p);
     if(h.orbitBlade){
-      const u=t*.11;
-      orbit(c,x,y-37,44,14,u,color,-.24);
-      c.save();c.translate(x+45*Math.cos(u),y-38+14*Math.sin(u)-11*Math.cos(u));
-      c.rotate(u+1.57);c.scale(.8,.8);
-      drawShot(c,{x:0,y:23,vx:0,kind:'rapier',color},t);c.restore();
+      orbit(c,x,y-37,44,14,t*.07,color,-.24);
+      h.rapiers.forEach((blade,i)=>{
+        const u=t*.07+i*Math.PI*2/h.rapiers.length;
+        c.save();c.translate(x+45*Math.cos(u),y-38+14*Math.sin(u)-11*Math.cos(u));
+        c.globalAlpha*=Math.min(1,blade.life/15);
+        c.rotate(u+1.57);c.scale(.8,.8);
+        drawShot(c,{x:0,y:23,vx:0,kind:'rapier',color},t);c.restore();
+      });
     }
     if(h.beast){
       for(let i=0;i<11;i++){
@@ -1350,12 +1644,6 @@
       }
     }
     if(a)switch(id){
-      case 'pan':
-        if(n>25&&n<48)for(let i=0;i<7;i++){
-          const dx=(i*29+n*7)%180;
-          rect(c,i%3?color:white,x+face*dx,y-47+i*7,face*13,2);
-        }
-        break;
       case 'leo':
         if(p&&n<54){
           const w=108-clamp((n-6)*1.35,0,62);
@@ -1409,16 +1697,6 @@
           }
           rect(c,white,m.x-2,m.y-76-6*lid,4,12*lid);
           for(let i=0;i<3;i++)rect(c,color,m.x-11+i*11,m.y-42-(i*31+t*2)%19,3,6);
-        }
-        break;
-      case 'sample':
-        if(p&&n<53)for(const d of [-55,0,55]){
-          const sx=p.x+d;
-          rect(c,'#df91ff42',sx-9,p.y-122,18,142);
-          for(let i=0;i<15;i++){
-            rect(c,i%5?color:white,sx-6,p.y-105+i*8,i%5?4:11,2);
-          }
-          rect(c,color,sx-15,p.y+19,30,3);
         }
         break;
       case 'yang':
@@ -1487,5 +1765,5 @@
     if(h.buffer==='k')h.buffer='';
     if(h.charging)reset(h);
   }
-  window.MugenSquad={make,tick,draw,stats,rushKey,rushProfile,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,volleyGun,superBeats,callSteve,guest,intercept};
+  window.MugenSquad={drawSignals,badge,kit,inSignal,taunt,hurtScale,teamPower,contact,supportAI,make,tick,draw,stats,rushKey,rushProfile,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,volleyGun,superBeats,callSteve,guest,intercept};
 })();

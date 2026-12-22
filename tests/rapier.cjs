@@ -16,7 +16,7 @@ function cast(d){
  d.fighters[0].energy=100;
  tick(d,U);
  for(let i=1;i<=96;i++)tick(d);
- assert.equal(d.fighters[0].rapier,600);
+ assert.equal(d.fighters[0].rapiers.at(-1).life,420);
 }
 
 // Both edges, both player slots and every body width. The summoned blades
@@ -30,7 +30,7 @@ for(const side of [0,1])for(const id of Object.keys(FightGuide)){
   const keys=[frame?{}:U,{jump:frame===9&&side===1}];
   const events=tick(d,...(side?keys.reverse():keys));
   assert.equal(f.x,home);
-  assert.equal(f.rapier,frame===96?600:0);
+  assert.equal(f.rapier,frame===96?420:0);
   assert.equal(events.some(e=>e.type==='rapierReady'),frame===96);
   assert(!events.some(e=>e.type==='wallCrash'||e.type==='blink'));
   for(const e of events.filter(e=>e.type==='hit')){
@@ -82,18 +82,18 @@ for(const stop of ['parry','interrupt','ko']){
  assert(!f.rapier&&!events.some(e=>e.type==='rapierReady'));
 }
 
-// The whole ten-second clock, including both endpoints of the random
+// The whole seven-second clock, including both endpoints of the random
 // interval, is frozen during hitstop. The sword hits once per launch.
 for(const [random,delay] of [[0,90],[.99999,150]])roll(random,()=>{
  const d=new Duel('yang','pan'),[f,t]=d.fighters;
  cast(d);
  const hp=t.hp;
  let count=0;
- for(let i=1;i<=600;i++){
-  const events=tick(d),launch=i%delay===0&&i<600;
-  assert.equal(f.rapier,600-i);
+ for(let i=1;i<=420;i++){
+  const events=tick(d),launch=i%delay===0&&i<420;
+  assert.equal(f.rapier,420-i);
   assert.equal(events.some(e=>e.type==='rapierLaunch'),launch);
-  assert.equal(f.rapierStrike,i>=delay&&i<600?Math.max(0,24-i%delay):0);
+  assert.equal(f.rapierStrike,i>=delay&&i<420?Math.max(0,24-i%delay):0);
   const hit=events.find(e=>e.type==='hit');
   assert.equal(!!hit,f.rapierStrike===12);
   if(hit){
@@ -101,13 +101,13 @@ for(const [random,delay] of [[0,90],[.99999,150]])roll(random,()=>{
    assert(hit.route==='rapier'&&hit.damage===3);
    assert(d.freeze);
    d.step();
-   assert.equal(f.rapier,600-i);
+   assert.equal(f.rapier,420-i);
    assert.equal(f.rapierStrike,12);
   }
  }
  assert.equal(hp-t.hp,count*3);
  assert.equal(f.energy,0);
- assert.equal(f.rapierNext,0);
+ assert.equal(f.rapiers.length,0);
 });
 
 // The companion is independent of the owner's attacks. A timed Q still
@@ -172,16 +172,17 @@ for(const defense of ['none','guard','parry'])roll(0,()=>{
  assert(f.silence&&f.bind&&f.mute);
 }
 
-// Refresh the single timer and clear everything when the round ends.
+// Retain both independent timers and clear everything when the round ends.
 {
  const d=new Duel('yang','pan'),[f,t]=d.fighters;
  cast(d);
  for(let i=0;i<60;i++)tick(d);
  cast(d);
- assert(!f.rapierStrike&&!f.rapierBlock);
+ assert.equal(f.rapiers.length,2);
+ assert(!f.rapierBlock);
  t.hp=1;
  for(let i=0;i<175&&d.winner===null;i++)tick(d);
  assert.equal(d.winner,0);
- assert(!f.rapier&&!f.rapierNext&&!f.rapierStrike&&!f.rapierBlock);
+ assert(!f.rapier&&!f.rapiers.length&&!f.rapierStrike&&!f.rapierBlock);
 }
 console.log('Ten Rapiers, pursuit, counters, roaming blade and interception checks passed');

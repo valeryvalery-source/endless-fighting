@@ -219,7 +219,7 @@ class Arena{
    m.age++;
    for(const k of ['flash','venom','stun','freeze','swing'])if(m[k])m[k]--;
    if(m.burn&&!(--m.burn%24))g.damage(m.burner,m,3,{dot:true,noMeter:m.noBurnMeter,color:'#ff6d34'});
-   if(!m.hp||m.freeze||m.stun)return;
+   if(!m.hp||m.freeze||m.stun||MugenSquad.inSignal(g,m)&&m.age%5<2)return;
    if(m.boss&&!m.enraged&&m.hp<m.maxHp*.48){
      m.enraged=true;g.notice(pick('二阶段 · 攻势加速','PHASE II  ·  FASTER STRIKES'),'#ff8178');
      g.sfx('finisher');g.ring(m.x,275,'#ff623c',100);
@@ -230,7 +230,7 @@ class Arena{
    const living=g.heroes.filter(h=>h.hp);
    if(!living.length)return;
    const nearest=living.sort((a,b)=>range(a,m)-range(b,m))[0];
-   const aim=range(g.player,m)<164&&g.player.hp&&m.cycle%3!==1?g.player:nearest;
+   const aim=MugenSquad.taunt(g,m)||(range(g.player,m)<164&&g.player.hp&&m.cycle%3!==1?g.player:nearest);
    const d=range(m,aim),yaw=m.heading=angle(m,aim);
    m.face=cos(yaw)<0?-1:1;
    if(m.rethink){m.rethink--;m.vx=0;return}
@@ -254,9 +254,9 @@ class Arena{
    const kit=h.slots.findIndex(key=>key!=='empty'&&!MugenGear.usesAmmo(h,key));
    if(kit>=0&&MugenGear.usesAmmo(h)&&(!ranged||d<70))return {weaponSlot:kit};
    if(!hold&&range(h,g.player)>390)advance(h,angle(h,g.player),1.4);
-   return {jPress:!!h.talents?.pursuit&&!hold&&a%20===0,
+   return MugenSquad.supportAI(g,h,d,{jPress:!!h.talents?.pursuit&&!hold&&a%20===0,
     advance:d>reach?1:0,strafe:d<reach*.7?(i%2?1:-1):0,j:hold&&a%58<9,
-    k:hold&&!ranged&&a%170>=136,l:hold&&!h.cd&&a%93<4,u:d<147&&h.energy>=100};
+    k:hold&&!ranged&&a%170>=136,l:hold&&!h.cd&&a%93<4,u:d<147&&h.energy>=100});
  }
  fighter(h,keys){
    const g=this.g,m=this.target(h);
