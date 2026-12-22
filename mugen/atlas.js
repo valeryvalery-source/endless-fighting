@@ -360,7 +360,7 @@ class Atlas{
        <div class="at-controls">
          <span>${t('方向键选路　回车出发','Arrows to select · Enter to launch')}</span>
          ${btn('go','')}
-         <div>${btn('shop',t('超市','Market'))}${btn('pack',t('背包','Pack'))}</div>
+         ${btn('pack',t('背包','Pack'))}
        </div>
      </aside>
    </div>`;
@@ -523,7 +523,6 @@ class Atlas{
    if(this.motion||this.dead)return;
    if(key==='go')this.launch();
    else if(key==='zoom')this.magnify();
-   else if(key==='shop')this.opts.onShop();
    else if(key==='pack')this.opts.onPack();
    else if(key==='exit')this.opts.onExit();
  }
@@ -583,8 +582,8 @@ class Atlas{
      else if(this.active!==this.route)this.choose(this.route);
      else this.action('exit');
      return true;
-   }else if(['KeyB','KeyM','KeyZ'].includes(code)){
-     this.action({KeyB:'pack',KeyM:'shop',KeyZ:'zoom'}[code]);return true;
+   }else if(['KeyB','KeyZ'].includes(code)){
+     this.action({KeyB:'pack',KeyZ:'zoom'}[code]);return true;
    }else return false;
    this.choose(a[(i+a.length)%a.length]);
    this.btn.focus({preventScroll:true});return true;

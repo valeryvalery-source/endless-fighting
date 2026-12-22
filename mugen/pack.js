@@ -479,7 +479,7 @@ class Pack {
      '<div class="pk-assign">'+[0,1,2].map(j=>btn('set:'+id+':'+j,(j===n?pick('卸下','Clear'):pick('装入','Slot '))+(j+1))).join('')+'</div>'+
      '<div class="pk-note" role="status">'+(this.msg||desc)+'</div>'+
      btn('use:'+n,pick('立即使用','Use now'),'pk-use',available?'':'disabled'):
-     '<p role="status">'+(this.msg||pick('在星图的商店购买道具。','Buy items in the star map shop.'))+'</p>')+'</section>';
+     '<p role="status">'+(this.msg||pick('前往星图上的补给站购买道具。','Visit a Market node on the star chart to buy items.'))+'</p>')+'</section>';
  }
  armor(){
    const i=this.i,l=this.g.locker,k=l.kits[i],stats=this.h.load;

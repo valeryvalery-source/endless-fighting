@@ -15,7 +15,7 @@
  grid-column:1/-1;display:flex;align-items:center;gap:1.2em;padding:.53em .91em;
  background:linear-gradient(115deg,#202955,#141638 74%);border-bottom:.12em solid var(--at-border)
 }
-.at-title,.at-wallet,.at-wallet b,.at-stage,.at-bars,.at-meta,.at-ident,.at-controls div,.at-key,.at-key span{display:flex;align-items:center}
+.at-title,.at-wallet,.at-wallet b,.at-stage,.at-bars,.at-meta,.at-ident,.at-key,.at-key span{display:flex;align-items:center}
 .at-title{gap:.6em;line-height:1.05}
 .at-title canvas{width:2.65em}
 .at-title small{display:block;font-size:.72em;color:#76e8ff;letter-spacing:.05em}
@@ -78,8 +78,6 @@
 .at-details p{font-size:.94em;line-height:1.47;margin-top:.5em;color:#d0d8ff}
 .at-controls{display:grid;gap:.64em;padding-bottom:.15em}
 .at-controls span{color:#a2afda;text-align:center;font-size:.84em}
-.at-controls div{gap:.6em}
-.at-controls div button{flex:1}
 #mugen .at-controls [data-atlas=go]{
  min-height:2.62em;letter-spacing:.05em;color:#291533;font-size:1.22em;border-color:#ffeb92;
  background:linear-gradient(#fff79b 10%,#ffdc60 10% 50%,#ffbf3d 50% 92%,#ed822e 92%);
@@ -88,7 +86,7 @@
 #mugen .at-controls [data-atlas=go]:hover{filter:brightness(1.09)}
 @media(pointer:coarse){
  .at-controls span{display:none}
- #mugen .at-controls div button{min-height:3em}
+ #mugen .at-controls [data-atlas=pack]{min-height:3em}
 }
 @media(max-aspect-ratio:14/10){
  .at-shell{font-size:min(1.95vw,2.7dvh)}
@@ -128,7 +126,6 @@
  .at-details p{margin:0;font-size:.84em;line-height:1.28;grid-column:2}
  .at-controls{display:flex;flex-direction:row-reverse;align-items:stretch}
  .at-controls span{display:none}
- .at-controls div{flex:1.18;align-items:stretch}
  #mugen .at-controls [data-atlas=go]{font-size:1.07em}
  #mugen .at-controls [data-atlas]{padding:.3em .48em;flex:1;min-height:2.86em}
  html[lang=en] .at-meta strong{font-size:1em}
@@ -146,7 +143,7 @@
  .at-details p{line-height:1.28}
  .at-controls{gap:.5em}
  .at-controls span{display:none}
- #mugen .at-controls div button{min-height:3.48em}
+ #mugen .at-controls [data-atlas=pack]{min-height:3.48em}
  #mugen .at-console [data-atlas=exit]{min-height:3.15em}
  .at-bars i{width:.9em}
  #mugen .at-plot [data-atlas=zoom]{width:2.35em;height:2.35em}

@@ -403,7 +403,6 @@ class Cabinet {
      this.panel=new MugenAtlas(this.root,{
        seed:g.seed,stage:g.level,path:g.path,faction:this.faction,cash:g.depot.cash,coins:g.depot.coins,reduce:this.io.reduce,
        onPick:node=>{if(g.selectNode(node)){this.release();this.resume()}},
-       onShop:()=>{this.release();g.stop='sam';g.checkpoint();this.resume()},
        onPack:()=>{this.release();this.pendingPack=true;this.resume()},
        onExit:exit
      });
@@ -564,7 +563,7 @@ class Cabinet {
     [pick('星图','Chart'),pick('沿航线选择下一站。走完四条路线通过一个阶段，车战不限弹药，沿公路直达首领。','Pick a connected node. Clear four routes per stage, with infinite ammo and a continuous road in Convoy.')],
     [pick('战前简报','Briefing'),pick('地面战开始前查看敌方弱点。轻击、重击和 L 按近战或弹道分别结算，与装备的元素加成相加。伤害数字旁的 ↑ 表示增伤，↓ 表示减伤。暂停可回看。','Ground routes brief you on enemy defences. Melee or projectile modifiers add to the equipped element on direct J, K and L hits. ↑ means extra damage, ↓ means reduced damage. Review from Pause.')],
     [pick('移动','Move'),pick('AD 移动，双击疾跑。W 二段跳，S 或 ↓ 下穿平台，C 防御。','AD move, double-tap to sprint. W jumps twice, S or ↓ drops through, C guards.')],
-    [pick('整备','Refit'),pick('星图可进超市。三人共用货架。战斗中不掉弹药或宝箱，出发前备好弹匣、箭和线圈。','Visit the shared supermarket on the map. Stock up on ammo, arrows and coils before departure. No ammo or chest drops in fights.')],
+    [pick('整备','Refit'),pick('在星图上选择补给站，三人共用货架。战斗中不掉弹药或宝箱，离站前备好弹药、箭和线圈。','Choose a Market node on the star chart. Stock up on ammo, arrows and coils for the squad. No ammo or chest drops in fights.')],
     [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。打空自动装弹，R 提前装弹或更换线圈。非枪炮系开枪命中不充能。','Tap a weapon or press F to cycle. Auto-reload on empty. R tops up or fits a coil. Only gunners gain meter from gunfire.')],
     [pick('天赋','Talents'),pick('击败战斗、车战或空战的关底首领后，点头像比较天赋。每次三选一，重复选择可升级，没有等级上限。点背包内的天赋查看详情。','Defeat the final boss of a combat, road or air route. Tap a portrait to compare rolls. Pick one of three talents or level one up without a cap. Inspect talents in your pack.')],
     [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。每人每种道具限一件。穿任一重甲无法疾跑。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. One of each item per hero. Any heavy piece disables sprinting. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
