@@ -11,6 +11,7 @@ function scenario(id,rounds,cpu=false){
  const g=new MugenRun([id,team[0].id,team[1].id]),h=g.heroes[0];
  if(cpu)g.slot=1;
  g.mobs=[];g.objects=[];
+ if(cpu)g.spawn(0,h.x+h.face*110,h.y);
  h.energy=100;
  if(rounds!=null){
    h.armory.mags[MugenGear.nativeGun(h)]=rounds;MugenGear.sync(h);
@@ -57,6 +58,7 @@ for(const [id,key,count,pellets] of [
 ]){
  for(const rounds of [0,1,2,count])for(const slot of ['court','side','knife']){
    const {g,h,d}=scenario(id,rounds);
+   h.armory.rounds=0; // Isolate partial volleys from automatic reloads.
    if(slot==='court')assert(d.give(0,slot));
    assert(d.draw(0,slot));
    const mixed=key==='u'&&id!=='fei';
@@ -103,15 +105,15 @@ for(const [id,key,count,pellets] of [
  press(g,h,'j');
  assert.equal(h.ammo,8);assert.equal(h.armory.rounds,reserve-8);
 }
-// Coils burn out; bullets cannot repair them. Only R installs the spare.
+// Coils burn out; bullets cannot repair them. A spare coil needs a completely spent one.
 {
  const {g,h,d}=scenario('steve');
  assert(d.give(0,'rail')&&d.draw(0,'rail'));
- assert(d.give(0,'ammo',70));
+ assert(d.give(0,'ammo',30));
  const states=[];
  for(let i=0;i<300;i++){MugenSquad.tick(g,h,{j:true});states.push(h.ammo)}
  assert.equal(h.ammo,0);assert.equal(bullets(g),25);
- assert.equal(h.armory.rounds,70);
+ assert.equal(h.armory.rounds,30);
  assert(states.every((n,i)=>n>=0&&n<=100&&(!i||n<=states[i-1])));
  assert(new Set(g.shots.map(p=>p.vy)).size>8,'sweep changes pitch');
  assert(!MugenGear.canReload(h));assert(!MugenGear.usable(h));

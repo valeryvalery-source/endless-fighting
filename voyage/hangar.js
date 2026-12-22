@@ -71,7 +71,7 @@ window.Hangar=class Hangar{
   this.m=new VoyageManifest(options);
   this.root.classList.add('h-room');
   this.root.onclick=e=>{
-   const b=e.target.closest('[data-hangar]');
+   const b=e.target.closest('[data-hangar]')||e.target.closest('.h-stock article')?.querySelector('button');
    if(!b||b.disabled||this.sheet&&!b.closest('.h-dialog'))return;
    sound.unlock();sound.play('move');
    this.act(b.dataset.hangar);
@@ -79,7 +79,7 @@ window.Hangar=class Hangar{
   this.select(this.m.lit(this.m.routeIndex)?this.m.routeIndex:Math.max(0,this.m.routes.findIndex((_,j)=>this.m.lit(j))));
   this.shop=!!options.shop;this.lounge=!this.shop;
   this.draw();
-  if(options.shop==='choice'&&this.m.choices&&this.m.pool.length)this.officers(true);
+  if(options.shop==='choice'&&this.m.choices&&!this.m.all)this.officers(true);
  }
  select(i,id){
   const m=this.m;
@@ -107,10 +107,10 @@ window.Hangar=class Hangar{
   this.root.innerHTML='<div class="h-console">'+
    '<header>'+button('exit',icon('back')+p('主菜单','Home'),'h-exit')+
    '<nav>'+button('crew',p('舰员舱','Crew deck'),this.shop?'':'h-now')+
-   button('store',p('信用商店','Credit shop')+(!m.all&&m.pool.length&&m.packs+m.choices>0?'<sup>'+(m.packs+m.choices)+'</sup>':''),this.shop?'h-now':'')+
+   button('store',p('信用商店','Credit shop')+(!m.all&&m.packs+m.choices>0?'<sup>'+(m.packs+m.choices)+'</sup>':''),this.shop?'h-now':'')+
    '</nav><div class="h-wallet"><small>'+p('星际信用点','Stellar credits')+'</small><b>'+price(m.credits)+'</b></div></header>'+
    (this.shop?this.market():this.cabin())+
-   (m.all?'<div class="h-practice">'+p('全解锁体验中，返回主菜单关闭后可交易。','All access is on. Turn it off at Home to trade.')+'</div>':'')+'</div>';
+   (m.all?'<div class="h-practice">'+p('试抽免费，不消耗卡包。回到正式档后可永久招募。','Free previews use no packs. Return to career for permanent recruits.')+'</div>':'')+'</div>';
   this.paint(this.root);
   if(!this.shop){
    const preview=this.root.querySelector('.h-fighter'),hero=m.hero(this.id),key=this.skin;
@@ -167,21 +167,21 @@ window.Hangar=class Hangar{
   return m.unlocked('x')?p('已招募','Recruited'):m.xReady?p('招募 X','Recruit X')+'　'+price(100000):p('通关全部远征航线','Complete all routes')+'　'+n+' / '+m.routes.length;
  }
  market(){
-  const m=this.m,can=!m.all&&m.pool.length>0;
+  const m=this.m,can=m.all||m.pool.length>0;
   const card=(a,title,n,desc,art,color,disabled)=>'<article style="--h-tint:'+color+'"><div class="h-goods h-'+a+'">'+art+
-   '</div><strong>'+title+'</strong><p>'+desc+'</p>'+button(a,price(n),'h-gold',disabled)+'</article>';
+   '</div><strong>'+title+'</strong><p>'+desc+'</p>'+button(a,m.all&&a!=='x'?p('免费试抽','Try free'):price(n),'h-gold',disabled)+'</article>';
   return '<div class="h-market">'+
    '<div class="h-stock">'+
     card('random',p('随机卡包','Random pack'),10000,p('从五个阵营中随机招募一名新英雄。','Recruit a random new fighter from any faction.'),pack(0)+pack(2)+pack(3),'#ff936b',!can)+
     card('faction',p('指定阵营','Faction pack'),30000,p('选择任一阵营，随机获得一名新成员。','Choose a faction for one random new member.'),pack(0),'#86ccff',!can)+
     card('hero',p('指定英雄','Choose a fighter'),50000,p('亲自挑选一名新英雄，点亮所属阵营。','Pick a new fighter and light up their faction.'),pack(4),'#f79ad6',!can)+
-    card('x','X　·　BOSS',100000,m.xReady&&!m.unlocked('x')?p('远征完成，可加入自由对战与修炼。','All routes complete. Available in Versus and Training.'):this.xLabel(),this.portrait(m.hero('x').i),'#85fff2',m.all||!m.xReady||m.unlocked('x'))+
+    card('x','X　·　BOSS',100000,m.xReady&&!m.unlocked('x')?p('自由对战可直接使用。购买后解锁修炼和生活舱。','Free in VS. Buy to unlock training and the lounge.'):this.xLabel(),this.portrait(m.hero('x').i),'#85fff2',m.all||!m.xReady||m.unlocked('x'))+
    '</div>'+
-   '<div class="h-perks">'+button('open',pack(1)+'<span>'+p('远征奖励','Boss rewards')+' × '+m.packs+'<small>'+p('开启随机卡包','Open random pack')+'</small></span>','',!can||!m.packs)+
-   button('choice',pack(4)+'<span>'+p('教学奖励','Tutorial rewards')+' × '+m.choices+'<small>'+p('指定一名英雄','Pick a fighter')+'</small></span>','',!can||!m.choices)+
+   '<div class="h-perks">'+button('open',pack(1)+'<span>'+p('远征奖励','Boss rewards')+' × '+m.packs+'<small>'+(m.all?p('免费试抽','Try free'):can?p('开启随机卡包','Open random pack'):p('领取皮肤','Claim skin'))+'</small></span>','',!m.all&&!m.packs)+
+   button('choice',pack(4)+'<span>'+p('教学奖励','Tutorial rewards')+' × '+m.choices+'<small>'+(m.all?p('免费试抽','Try free'):can?p('指定一名英雄','Pick a fighter'):p('指定英雄领皮肤','Pick for skin'))+'</small></span>','',!m.all&&!m.choices)+
    button('costumes',stripe('dusk')+'<span>'+p('英雄皮肤','Fighter skins')+'<small>'+p('试穿','Preview')+' · '+price(6000)+'</small></span>')+'</div>'+
    '<div class="h-test">'+button('testCR',p('测试CR按钮','Test CR')+'<span>+99,999,999 CR</span>')+'</div>'+
-   '<p>'+(m.all?p('关闭全解锁后，可使用卡包。','Return to career to open packs.'):m.pool.length?p('卡包不重复，不包含 X。每条远征航线的两位首领，首次击败各送一包。','Packs exclude duplicates and X. Each route has two bosses. Beat each for one free pack.'):p('五大阵营已集齐。','All five factions fully recruited.'))+'</p></div>';
+   '<p>'+(m.all?p('全解锁试抽不含 X。','Practice rolls exclude X.'):m.pool.length?p('卡包不重复，不包含 X。每条远征航线的两位首领，首次击败各送一包。','Packs exclude duplicates and X. Each route has two bosses. Beat each for one free pack.'):p('全员到齐。奖励包可开新皮肤，皮肤已齐则返还 6,000 CR。','Crew complete. Open reward packs for skins, or 6,000 CR if complete.'))+'</p></div>';
  }
 
  popup(title,content,kind=''){
@@ -210,16 +210,16 @@ window.Hangar=class Hangar{
   const can=total<=this.m.credits;
   this.accept=accept;
   this.popup(total?p('确认购买','Confirm purchase'):p('确认招募','Confirm recruit'),
-   '<p>'+label+'</p><p class="h-total">'+(total?price(total):p('使用教学奖励的指定英雄卡包','Use your tutorial choice pack'))+'</p>'+
+   '<p>'+label+'</p><p class="h-total">'+(total?price(total):(this.m.pool.length?p('使用教学奖励的指定英雄卡包','Use your tutorial choice pack'):p('使用教学卡包，领取所选英雄的新皮肤或 6,000 CR','Use choice pack for a skin or 6,000 CR')))+'</p>'+
    (total?'<p>'+(can?p('购买后余额 ','Remaining ')+price(this.m.credits-total):p('还差 ','Short by ')+price(total-this.m.credits))+'</p>':'')+
    '<div class="h-split">'+button('close',p('取消','Cancel'),'h-steel')+
    button('confirm',total?p('确认购买','Purchase'):p('确认使用','Redeem'),'h-gold',!can)+'</div>');
  }
  officers(free){
   const m=this.m;
-  this.popup(free?p('指定英雄卡包','Tutorial choice pack'):p('指定招募','Choose a fighter')+'　'+price(50000),
+  this.popup(m.all?p('指定试抽','Preview a fighter'):free?p('指定英雄卡包','Tutorial choice pack'):p('指定招募','Choose a fighter')+'　'+price(50000),
    '<div class="h-candidates">'+m.routes.map((route,i)=>{
-    const members=route.members.filter(id=>!m.unlocked(id));
+    const members=route.members.filter(id=>m.all||free&&!m.pool.length||!m.unlocked(id));
     return !members.length?'':'<div><div>'+seal(i)+'<small>'+(route.shortName||route.name)+'</small></div>'+
     members.map(id=>{
      const h=m.hero(id);
@@ -231,7 +231,10 @@ window.Hangar=class Hangar{
   if(card)this.select(card.index<0?5:card.index,card.hero.id);
   this.draw();
   if(!card)return this.toast(p('交易未完成，请查看余额和招募状态。','Check your balance and collection.'));
-  Summon.show(card.hero,()=>this.focus(this.shop?'crew':'bio'));
+  Summon.show(card.hero,()=>{
+   if(card.bonus)this.toast(card.bonus==='credits'?'+6,000 CR':card.hero.name+' · '+Skins.name(card.bonus));
+   this.focus(this.shop?'crew':'bio');
+  });
  }
  dress(success){
   Skins.sync(this.m);
@@ -275,18 +278,21 @@ window.Hangar=class Hangar{
    case 'wear':this.dress(m.equipSkin(this.id,this.skin));return;
    case 'outfit':
     this.confirm(m.hero(this.id).name+' · '+Skins.name(this.skin),6000,()=>this.dress(m.buySkin(this.id,this.skin)));return;
-   case 'open':this.reveal(m.openPack());return;
+   case 'open':this.reveal(m.all?m.previewPack():m.openPack());return;
    case 'random':
+    if(m.all){this.reveal(m.previewPack());return}
     this.confirm(p('随机卡包','Random pack')+' · '+p('每人概率 ','Odds each ')+'1 / '+m.pool.length,10000,()=>this.reveal(m.buyRandom()));return;
    case 'faction':
-    this.popup(p('指定阵营','Faction pack')+'　'+price(30000),'<div class="h-choose">'+m.routes.map((r,j)=>{
-     const n=r.members.length-m.records[j].owned.length;
-     return button('draw:'+j,seal(j)+(r.shortName||r.name)+'<small>'+(n?p('未招募 ','Available ')+n:p('已集齐','Full'))+'</small>','',!n);
+    this.popup(p('指定阵营','Faction pack')+'　'+(m.all?p('免费试抽','Try free'):price(30000)),'<div class="h-choose">'+m.routes.map((r,j)=>{
+     const n=r.members.length-(m.all?0:m.records[j].owned.length);
+     return button('draw:'+j,seal(j)+(r.shortName||r.name)+'<small>'+(m.all?p('试抽','Preview'):n?p('未招募 ','Available ')+n:p('已集齐','Full'))+'</small>','',!n);
     }).join('')+'</div>');return;
    case 'draw':
+    if(m.all){this.reveal(m.previewPack(i));return}
     this.confirm(m.routes[i].name+' · '+p('每人概率 ','Odds each ')+'1 / '+(m.routes[i].members.length-m.records[i].owned.length),30000,()=>this.reveal(m.buyRandom(i)));return;
    case 'hero':case 'choice':this.officers(op==='choice');return;
    case 'target':case 'redeem':
+    if(m.all){this.reveal(m.previewPack(null,value));return}
     this.confirm(m.hero(value).name,op==='redeem'?0:50000,()=>this.reveal(op==='redeem'?m.redeem(value):m.buyHero(value)));return;
    case 'x':this.confirm('X · BOSS',100000,()=>this.reveal(m.buyHero('x')));return;
    case 'confirm':this.accept();return;
@@ -297,6 +303,7 @@ window.Hangar=class Hangar{
  key(code){
   if(code==='Escape'||code==='Backspace'){this.act(this.sheet?'close':'exit');return true}
   if(this.living){
+   if(this.living.key(code))return true;
    const op={ArrowLeft:'prev',KeyA:'prev',ArrowRight:'next',KeyD:'next',KeyJ:'wave'}[code];
    if(op){this.act(op);return true}
    if(code==='Space'||code==='Enter'){

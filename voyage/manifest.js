@@ -205,6 +205,14 @@ window.VoyageManifest=class VoyageManifest {
  }
  // All random offers exclude duplicates. A restriction is optional: a
  // global pack never weights the player's current faction more heavily.
+ // All-access previews cannot draw X, spend packs or affect career saves.
+ previewPack(index,id){
+  if(!this.all)return;
+  const pool=index==null?this.roster.map(h=>h.id):this.routes[index]?.members;
+  if(!pool?.length||id&&!pool.includes(id))return;
+  const hero=this.hero(id||roll(pool));
+  return {hero,index:this.routes.findIndex(r=>r.members.includes(hero.id)),preview:true};
+ }
  openPack(){return this.#order('pack')}
  redeem(id){return this.#order('choice',id)}
  buyRandom(index){return this.#order(index==null?'random':'faction',undefined,index)}
@@ -212,6 +220,19 @@ window.VoyageManifest=class VoyageManifest {
  #order(kind,id,index){
   this.sync();
   if(this.all||!this.started||kind==='pack'&&!this.packs||kind==='choice'&&!this.choices)return;
+  // Full collection: only previously earned packs can roll an outfit.
+  if(this.collectionSize===this.rosterSize&&(kind==='choice'||kind==='pack')){
+   const available=this.roster.filter(h=>skins.some(k=>!this.ownsSkin(h.id,k)));
+   const hero=kind==='choice'?this.roster.find(h=>h.id===id):roll(available.length?available:this.roster);
+   if(!hero)return;
+   const skin=roll(skins.filter(k=>!this.ownsSkin(hero.id,k)));
+   if(skin)(this.skins[hero.id]??=[]).push(skin);
+   else if(Number.isSafeInteger(this.credits+6000))this.credits+=6000;
+   else return;
+   if(kind==='choice')this.choices--;else this.packs--;
+   if(!this.persist())return;
+   return {hero,index:this.routes.findIndex(r=>r.members.includes(hero.id)),bonus:skin||'credits'};
+  }
   const price={pack:0,choice:0,random:10000,faction:30000,hero:id==='x'?100000:50000}[kind];
   if(this.credits<price)return;
   if(kind==='faction'){

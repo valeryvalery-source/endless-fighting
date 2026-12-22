@@ -75,6 +75,7 @@
 .h-practice,.h-market>p{text-align:center;font-size:.94em;color:var(--h-text)}
 .h-practice{color:#ffcf70}
 .h-stock{grid-template-columns:repeat(4,1fr);gap:.85em}
+.h-stock article:has(button:enabled){cursor:pointer}
 .h-stock article{display:flex;flex-direction:column;gap:.68em;align-items:stretch;text-align:center;border-top:3px solid var(--h-tint);padding:.85em}
 .h-goods{position:relative;height:10.2em;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--h-tint) 30%,transparent),transparent 69%)}
 .h-goods canvas{height:95%;width:auto;animation:h-hover 2.8s steps(10) infinite alternate}

@@ -97,7 +97,7 @@ class Run {
  spawn(type,x,y,elite=false){
    const boss=type>=32,def=boss&&this.room.rival?MugenBeasts.rival(this.room.rival):MugenBeasts.list[type];
    const scale=1+Math.min(1.2,(this.level-1)*.069)+Math.sqrt(this.rank-1)*.42+Math.max(0,this.rank-2)*.26;
-   const hp=Math.round(def.hp*scale*(boss?9*(this.room.major?665:448):elite?95:36));
+   const hp=Math.round(def.hp*scale*(boss?3*(this.room.major?665:448):elite?95:36));
    const m={...def,serial:++this.serial,type,boss,x,y,elite,face:-1,hp,maxHp:hp,vx:0,vy:0,age:0,freeze:0,
      tell:0,swing:0,flash:0,stun:0,burn:0,awake:this.wave>1,shield:0};
    this.mobs.push(m);
@@ -332,9 +332,10 @@ class Run {
    const p=this.player,scout=(i-this.slot+3)%3===1;
    const goal=this.objective;
    const mate=this.heroes.find(a=>!a.hp&&dist(h,a)<395);
-   let m=null,best=Infinity;
+   let m=null,best=Infinity,nearby=0;
    for(const enemy of this.mobs){
      if(!enemy.hp||(!enemy.awake&&dist(enemy,p)>455))continue;
+     if(Math.abs(enemy.y-h.y)<70&&Math.abs(enemy.x-h.x)<220)nearby++;
      const contested=this.heroes.some(a=>a!==h&&a.hp&&a.focus===enemy.serial);
      const priority=['heal','sniper','summon','gun'].includes(enemy.style);
      const cost=dist(enemy,h)+.22*dist(enemy,p)+(contested?105:0)-(priority&&!scout?197:0);
@@ -345,12 +346,20 @@ class Run {
    const res=mate&&(!m||dist(m,h)>108||dist(h,mate)<39);
    const work=!res&&goal&&!goal.active&&!scout&&(!m||dist(h,m)>165)&&Math.abs(goal.x-p.x)<398;
    const target=res?mate:work?goal:m;
-   const gear=MugenGear,other=gear.nextId(h,true);
+   const gear=MugenGear,id=gear.current(h);
    const armed=gear.usesAmmo(h),usable=gear.usable(h),ranged=armed&&usable;
    const range=!usable?46:h.primary?MugenSquad.arms(h).range:h.rulerMode?MugenSquad.ruler.range:
      h.knife?MugenSquad.knife.range:MugenSquad.stats(h.id).range;
    const dx=m?m.x-h.x:0,d=Math.abs(dx),inBattle=m&&!work&&!res;
-   const reach=Math.max(20,Math.min(range*.52,ranged?175:75));
+   // Save the final magazine for elites. Between volleys close with a
+   // free weapon, even when the next slot in the cycle holds another gun.
+   const tough=m?.boss||m?.elite;
+   const free=h.slots.find(k=>k!=='empty'&&!gear.usesAmmo(h,k));
+   const plenty=k=>k==='rail'?h.armory.coils>0||h.armory.mags.rail>40:
+     h.armory.rounds+h.armory.mags[k]>Math.max(6,gear.capacity(h,k));
+   const stocked=armed&&plenty(id);
+   const close=armed&&free&&(!usable||d<96||!tough&&!stocked);
+   const reach=close?36:Math.max(20,Math.min(range*.52,ranged?175:75));
    let x=target?target.x:p.x+(scout?115:-68)*p.face,y=target?.y??p.y;
    if(inBattle)x=d<=reach?h.x:m.x-sgn(dx)*reach;
    if(Math.abs(p.x-h.x)>650&&!inBattle&&!res){
@@ -374,15 +383,26 @@ class Run {
    }
    if(!inBattle)return k;
    const line=Math.abs(m.y-h.y)<(range>105?89:55);
-   if(!h.busy&&!h.charging&&!h.reload&&other&&!(h.nextGear>this.t)){
-     if(!usable||d>174&&!armed&&gear.usesAmmo(h,other)||d<53&&armed&&!gear.usesAmmo(h,other)){
-       k.weapon=true;h.nextGear=this.t+90;
+   if(!h.busy&&!h.charging&&!h.reload){
+     let draw=close?free:null;
+     const rangedSide=id==='side'&&(h.system==='bow'||h.system==='orbit');
+     if(!draw&&(!usable||(!armed&&!rangedSide&&d>184&&line&&!(h.nextGear>this.t)))){
+       draw=h.slots.find(k=>gear.usesAmmo(h,k)&&gear.usable(h,k)&&(tough||!free||plenty(k)));
+     }
+     if(draw&&draw!==id){
+       k.weaponSlot=h.slots.indexOf(draw);h.nextGear=this.t+90;
+       return k;
      }
    }
    k.face=sgn(dx);
-   k.u=h.energy>=100&&d<159&&(m.boss||m.elite||this.mobs.length>=3);
-   k.l=d<(h.system==='bow'||h.system==='gun'?224:110)&&line&&!h.cd;
-   k.j=d<range+9&&line;
+   const crowd=nearby>=3,burst=tough||crowd&&h.armory.rounds>=12;
+   const bulletSuper=gear.nativeGun(h)&&h.id!=='sample';
+   k.u=h.energy>=100&&line&&d<159&&(bulletSuper?burst:tough||crowd);
+   k.arrowShot=tough||h.armory.arrows>2&&(crowd||d>180);
+   const canSpecial=h.system==='bow'?k.arrowShot:h.system==='gun'?burst&&!close:true;
+   k.l=canSpecial&&d<(h.system==='bow'||h.system==='gun'?224:110)&&line&&!h.cd;
+   const cadence=tough?14:stocked?30:45;
+   k.j=!close&&d<range+9&&line&&(!armed||h.age-(h.lastSupportShot??-60)>=cadence);
    if(h.charging||(!h.busy&&k.j&&!armed&&h.age%75<10)){
      k.k=h.charge<.62;k.j=false;
    }
@@ -464,6 +484,7 @@ class Run {
    h.wasGround=h.ground;h.prev={...k};
  }
  device(o,k){
+   if(o.field)return MugenRoute.field(this,o,k);
    const h=this.player,dx=h.x-o.x,dy=h.y-o.y;
    const close=Math.abs(dx)<44&&Math.abs(dy)<35;
    const interact=(zh,en)=>{
@@ -614,12 +635,13 @@ class Run {
    n.event=kind;
    n.scenes=Array(n.count).fill(kind==='car'||kind==='flight'?kind:'fight');
    if(kind==='battle'){
-     const shuffle=['runner','swarm','maze'];
+     const shuffle=['runner','swarm','maze','breach'];
      // Keep the opening fight and final boss intact, with a change of
      // pace after every one or two platform rooms.
      for(let i=1;i<n.count-1;i+=2){
        if(!shuffle.length)break;
-       n.scenes[i]=shuffle.splice(Math.floor(rand()*shuffle.length),1)[0];
+       const k=this.level===1&&!this.path.length&&i===1?shuffle.indexOf('breach'):Math.floor(rand()*shuffle.length);
+       n.scenes[i]=shuffle.splice(k,1)[0];
      }
    }
    this.stop=n.kind==='mystery'?'reveal':kind==='chest'?'chest':kind==='shop'?'mystery':'';
@@ -643,7 +665,7 @@ class Run {
    }
  }
  finishScene(won,score,frames){
-   if(!['car','flight','runner','maze','swarm'].includes(this.stop))return;
+   if(!['car','flight','runner','maze','swarm','breach'].includes(this.stop))return;
    this.elapsed+=Math.max(0,Math.floor(frames));
    if(!won){
      const all=this.stop==='car'||this.stop==='flight';

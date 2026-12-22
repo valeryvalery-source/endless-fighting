@@ -318,6 +318,82 @@ for(let start=0;start<5;start++){
  assert.equal(v.limit,4);
 }
 
+// All-access rolls can preview every non-boss fighter, including heroes
+// already owned. They do not alter the career or consume earned rewards.
+{
+ const load=storage({version:3,records:[{owned:['pan']}],credits:10000,
+   packs:1,tutorialDone:true,choices:1});
+ const m=load();
+ assert.equal(m.previewPack(),undefined);
+ m.toggleFree();
+ const before=VoyageManifest.read(m.get);
+ try{
+  for(const [i,id] of deployable.entries()){
+   Math.random=()=>(i+.5)/deployable.length;
+   const card=m.previewPack();
+   assert.equal(card.preview,true);
+   assert.equal(card.hero.id,id);
+   assert(m.routes[card.index].members.includes(id));
+   assert.equal(m.previewPack(null,id).hero.id,id);
+  }
+  for(const [index,{members}] of m.routes.entries()){
+   for(const [j,id] of members.entries()){
+    Math.random=()=>(j+.5)/members.length;
+    const card=m.previewPack(index);
+    assert.equal(card.index,index);
+    assert.equal(card.hero.id,id);
+   }
+  }
+ }finally{Math.random=random}
+ assert.equal(m.previewPack(1,'pan'),undefined);
+ assert.equal(m.previewPack(-1),undefined);
+ assert.equal(m.previewPack(null,'x'),undefined);
+ assert.equal(m.previewPack(null,'unknown'),undefined);
+ assert.deepEqual(VoyageManifest.read(m.get),before);
+ assert.equal(m.collectionSize,1);
+ assert.equal(m.packs,1);assert.equal(m.choices,1);assert.equal(m.credits,10000);
+ m.toggleFree();
+ assert.equal(load().previewPack(),undefined);
+}
+
+// A complete roster still has a use for boss and tutorial rewards. Prefer
+// missing outfits, then grant the outfit price. Never reroll X or pay twice.
+{
+ const records=storage()().routes.map(r=>({owned:r.members,crew:[r.captain],wins:7}));
+ const skins=Object.fromEntries(deployable.map(id=>[id,['dawn','dusk']]));
+ skins.fei=['dawn'];skins.steve=['dusk'];
+ const data={version:3,records,skins,equipped:{fei:'dawn'},packs:2,
+   tutorialDone:true,choices:1,credits:100000,xOwned:true};
+ const load=storage(data),m=load(),stale=load();
+ assert.equal(m.pool.length,0);
+ assert.equal(m.buyRandom(),undefined);
+ assert.equal(m.buyRandom(1),undefined);
+ assert.equal(m.redeem('x'),undefined);
+ assert.equal(m.redeem('unknown'),undefined);
+ assert.equal(load().choices,1);
+ const chosen=m.redeem('steve');
+ assert.equal(chosen.hero.id,'steve');assert.equal(chosen.index,2);
+ assert.equal(chosen.bonus,'dawn');
+ assert.equal(load().choices,0);assert(load().ownsSkin('steve','dawn'));
+ assert.equal(stale.redeem('steve'),undefined);
+ const earned=stale.openPack();
+ assert.equal(earned.hero.id,'fei');assert.equal(earned.index,3);
+ assert.equal(earned.bonus,'dusk');
+ assert(load().ownsSkin('fei','dusk'));assert.equal(load().skin('fei'),'dawn');
+ assert.equal(load().packs,1);assert.equal(load().credits,100000);
+ const last=m.openPack();
+ assert.equal(last.bonus,'credits');assert.notEqual(last.hero.id,'x');
+ assert.equal(stale.openPack(),undefined);
+ assert.equal(load().packs,0);assert.equal(load().credits,106000);
+ assert.equal(load().collectionSize,18);assert.deepEqual(load().records,records);
+ assert(!load().ownsSkin('x','dawn')&&!load().ownsSkin('x','dusk'));
+ // A choice pack honours the selected fighter even if others need outfits.
+ const full=storage(data);
+ assert.equal(full().redeem('pan').bonus,'credits');
+ assert.equal(full().credits,106000);assert.equal(full().choices,0);
+ assert.equal(full().packs,2);
+}
+
 // V2 migration retains paid draws and wins; a captain with no prior
 // victories no longer activates an entire route for free.
 for(const all of [false,true]){
@@ -397,4 +473,4 @@ assert.equal(game().choices,1);
 assert.equal(game().tutorialComplete(),false);
 assert.equal(game().packs,1);
 I18n.toggle();
-console.log('18 starters, 306 random draws, 35 chapters, 10 single-use bosses, credits, X, skins and legacy saves passed');
+console.log('18 starters, 306 random draws, 35 chapters, 10 single-use bosses, credits, X, previews, skin rewards and legacy saves passed');

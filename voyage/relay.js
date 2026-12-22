@@ -73,7 +73,8 @@ function deck(){
 window.RelayLobby=class RelayLobby{
  constructor(io){
   Object.assign(this,io);
-  this.pool=this.cast.filter(h=>h.id!=='x'||this.profile.unlocked(h.id)).map(h=>h.i);
+  // The boss is a versus guest. Ownership and campaign access never change.
+  this.pool=this.cast.map(h=>h.i);
   this.owned=this.pool.filter(i=>this.has(i));
   this.loans=Math.max(0,3-this.owned.length);
   this.teams=this.existing?.sides.map(t=>t.slice())||[this.fill(),shuffle(this.pool).slice(0,3)];
@@ -88,7 +89,7 @@ window.RelayLobby=class RelayLobby{
   };
   this.show();
  }
- has(i){return this.profile.unlocked(this.cast[i].id)}
+ has(i){return this.cast[i].id==='x'||this.profile.unlocked(this.cast[i].id)}
  fill(){
   return [...shuffle(this.owned),...shuffle(this.pool.filter(i=>!this.has(i)))].slice(0,3);
  }

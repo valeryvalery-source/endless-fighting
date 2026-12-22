@@ -375,9 +375,9 @@ class Cabinet {
        onPack:()=>{this.release();this.pendingPack=true;this.resume()},
        onExit:exit
      });
-   }else if(['swarm','maze','runner','car','flight'].includes(g.stop)){
+   }else if(['swarm','maze','runner','car','flight','breach'].includes(g.stop)){
      const vehicle=['car','flight'].includes(g.stop);
-     const Mode=vehicle?MugenVehicle:MugenSortie;
+     const Mode=vehicle?MugenVehicle:g.stop==='breach'?MugenBreach:MugenSortie;
      const h=g.heroes[g.stop==='runner'?n.runner:g.slot];
      sound.scene('battle',h.id);
      this.sceneClock=0;
@@ -496,7 +496,7 @@ class Cabinet {
     [pick('星图','Chart'),pick('沿航线选择下一站。走完四条路线通过一个阶段，战斗区和载具区各有 5–10 幕。','Pick a connected node. Clear four routes per stage, with 5–10 scenes in combat and vehicle zones.')],
     [pick('移动','Move'),pick('AD 移动，双击疾跑。W 二段跳，S 或 ↓ 下穿平台，C 防御。','AD move, double-tap to sprint. W jumps twice, S or ↓ drops through, C guards.')],
     [pick('整备','Refit'),pick('星图可进超市。三人共用货架。战斗中不掉弹药或宝箱，出发前备好弹匣、箭和线圈。','Visit the shared supermarket on the map. Stock up on ammo, arrows and coils before departure. No ammo or chest drops in fights.')],
-    [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。R 装弹或更换线圈，金条显示进度。拳术带手套和激光短刀，弓手有 9 支 L 箭。','Tap a weapon or press F to cycle. R reloads or replaces a coil. The gold bar shows progress. Brawlers start with gloves and a laser knife. Archers have 9 L arrows.')],
+    [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。打空自动装弹，R 提前装弹或更换线圈。备弹有上限，弓手开局 9 支 L 箭。','Tap a weapon or press F to cycle. Auto-reload on empty. R tops up or fits a coil. Reserves are capped. Archers start with 9 L arrows.')],
     [pick('流派','Styles'),pick('首航第 2 幕后、战斗首领前和每阶段第 2、4 站后全队成长。任选一人学习词条，背包里按 T 查看。','Gain squad power and pick one hero’s trait after room 2 of your first run, before combat bosses and after nodes 2 and 4. Press T in the pack to inspect.')],
     [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。重甲抗伤抗硬直，移动更慢。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. Heavy armor resists damage and stagger but slows movement. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
     [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 3 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars give 3 gold.')],

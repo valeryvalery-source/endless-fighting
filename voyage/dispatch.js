@@ -22,9 +22,10 @@ function crew(v){
 function packs(v){
  const complete=v.collectionSize===v.rosterSize;
  const rule=v.all?pick('全解锁体验中。通关进度、卡包与信用点暂停结算。','All access. Progress, packs and credits paused.')+(!v.started?pick('请在主菜单恢复正常进度。',' Return to the main menu to resume progress.'):''):
-  complete?pick('五支舰队已全部招募完毕。切换航线，调整各舰的出战顺序。','All five crews are complete. Choose a ship to set its fighting order.'):
+  complete?pick('全员到齐。剩余奖励包可开新皮肤，皮肤已齐则返还 6,000 CR。','Crew complete. Reward packs now grant a skin or 6,000 CR if complete.'):
   pick('每条航线第 4、7 站的 BOSS 首胜各送一包。每包等概率抽取一名未招募的阵营成员，首次招募会点亮对应航线。X 不在卡池内。','Beat the bosses at stops 4 and 7 for one pack each, once per route. Each unowned recruit has equal odds and opens their route. X is excluded.');
- const buttonText=v.all||complete?pick('查看编队','View crew'):v.packs?pick('开一包','Open pack'):pick('前往任务','To mission');
+ const canDraw=v.all||v.packs>0;
+ const buttonText=v.all?pick('免费试抽','Try free'):v.packs?pick('开一包','Open pack'):pick('前往任务','To mission');
  const roster=v.routes.map((r,i)=>{
   const owned=v.records[i].owned;
   return '<div class="d-album-row"><span>'+r.ship+'</span>'+r.members.map(id=>{
@@ -33,17 +34,17 @@ function packs(v){
   }).join('')+'<small>'+owned.length+'/'+r.members.length+'</small></div>';
  }).join('');
  const details=v.all||complete?'':'<div class="d-note">'+pick('单卡概率','Odds each')+'<br>1 / '+v.pool.length+'</div>';
- return '<div class="d-store"><div class="d-pouch"><canvas width="96" height="120"></canvas><b>× '+number(v.packs)+'</b>'+details+'</div>'+
+ return '<div class="d-store"><div class="d-pouch"'+(canDraw?' data-fly="draw" style="cursor:pointer"':'')+'><canvas width="96" height="120"></canvas><b>× '+number(v.packs)+'</b>'+details+'</div>'+
  '<section><h3>'+pick('已招募 ','Recruited ')+v.collectionSize+' / '+v.rosterSize+'</h3>'+roster+'</section></div>'+
  '<p>'+rule+'</p><div class="d-actions">'+
  (v.started?button('toggle',v.all?pick('恢复正常进度','Restore progress'):pick('全解锁','Unlock all'),'d-secondary'):'')+
- button(v.all||complete?'crew':v.packs?'draw':'cancel',buttonText,'v-go')+'</div>';
+ button(canDraw?'draw':'cancel',buttonText,'v-go')+'</div>';
 }
 function reward(v,card){
  const {hero:h,index,joined}=card,ship=v.routes[index].ship;
  return '<div class="d-reveal" style="--accent:'+h.color+'"><div class="d-ticket">'+
  '<small>'+v.routes[index].name+'</small>'+v.portrait(h.i)+'<strong>'+h.name+'</strong><span>'+h.weapon+'</span></div></div>'+
- '<p class="d-caption">'+ship+'　·　'+(v.records[index].owned.length===1?pick('新航线已点亮','New route unlocked'):joined?pick('已加入出战队伍','Added to the squad'):pick('已加入候补，可在编队中替换','In reserve. Edit your squad to deploy.'))+'</p>'+
+ '<p class="d-caption">'+ship+'　·　'+(card.bonus?(card.bonus==='credits'?'+6,000 CR':Skins.name(card.bonus)):v.records[index].owned.length===1?pick('新航线已点亮','New route unlocked'):joined?pick('已加入出战队伍','Added to the squad'):pick('已加入候补，可在编队中替换','In reserve. Edit your squad to deploy.'))+'</p>'+
  '<div class="d-actions">'+button('packs',pick('返回卡包','Packs'),'d-secondary')+
  button('join'+index,(v.routeIndex===index?pick('调整编队','Manage crew'):pick('切换至','Go to ')+ship),'v-go')+'</div>';
 }
@@ -55,7 +56,7 @@ function toggle(v){
  '</p></section><div class="d-actions">'+button('packs',pick('暂不开启','Cancel'),'d-secondary')+button('unlock',pick('确认开启','Enable'),'v-go')+'</div>';
 }
 function open(v,kind,focusKey,card){
- const heading=kind==='crew'?pick('出战编队','Squad'):kind==='reveal'?pick('招募成功','New recruit'):kind==='toggle'?pick('全解锁','All access'):pick('招募卡包','Recruitment');
+ const heading=kind==='crew'?pick('出战编队','Squad'):kind==='reveal'?(card.bonus?pick('卡包奖励','Pack reward'):pick('招募成功','New recruit')):kind==='toggle'?pick('全解锁','All access'):pick('招募卡包','Recruitment');
  const el=v.$('.v-chooser');
  el.setAttribute('aria-label',heading);
  el.innerHTML='<div class="v-window d-desk"><header><strong>'+heading+'</strong>'+button('cancel','×','','aria-label="'+pick('关闭','Close')+'"')+'</header>'+
@@ -74,6 +75,7 @@ function action(v,key){
   v.updateUI();open(v,'packs');sound.play('beacon');return true;
  }
  if(key==='draw'){
+  if(v.all){Summon.show(v.previewPack().hero,()=>open(v,'packs'));return true}
   const card=v.openPack();
   if(card){v.pilot=0;v.updateUI();Summon.show(card.hero,()=>open(v,'reveal',null,card))}
   return true;

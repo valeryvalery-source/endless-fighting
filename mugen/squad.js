@@ -96,21 +96,24 @@
     g.sfx(MugenGear.usesAmmo(h)?'drawGun':'drawBlade');
   }
 
-  // R only transfers ammunition on the final frame. Hits, active dodges
+  // Reloads only transfer ammunition on the final frame. Hits, active dodges
   // and swapping the weapon before then never spend the old or new supply.
   const requiresAmmo=(h,key)=>key==='L'?(h.system==='gun'||h.system==='bow'):key==='U'&&h.id==='fei';
   const dry=(h,key)=>requiresAmmo(h,key)&&(h.system==='bow'?!h.armory.arrows:!h.armory.mags[MugenGear.nativeGun(h)]);
   const ammoCost=(h,charged)=>Math.min(h.ammo,charged?2:1);
+  const ally=(g,h)=>h!==g.player&&g.heroes.includes(h);
   function spend(g,h){
     const a=h.action,slot=a.arm||MugenGear.nativeGun(h),store=h.armory.mags;
     if(!store[slot])return false;
     const heavy=a.key==='K',wear=slot==='rail'?(heavy?14:4):(heavy?2:1);
     store[slot]=Math.max(0,store[slot]-wear);
     MugenGear.sync(h);
+    if(ally(g,h))h.lastSupportShot=h.age;
+    if(!store[slot]&&MugenGear.canReload(h,slot))h.autoMagazine=slot;
     if(!store[slot]&&h===g.player){
       const en=window.I18n?.en,coil=slot==='rail';
       const message=coil?(en?'COIL BURNT':'线圈烧毁'):en?'EMPTY':'弹匣已空';
-      g.label(h.x,h.y-74,message+(MugenGear.canReload(h,slot)?' · R':''),'#ff9466');
+      g.label(h.x,h.y-74,h.autoMagazine===slot?(en?'AUTO RELOAD':'自动装填'):message,'#ff9466');
     }
     return true;
   }
@@ -123,13 +126,15 @@
     }
     if(!h.reload){
       if(h.action||h.charging)return false;
-      if(!h.reloadPending&&!cpu)return false;
-      const slots=[id,MugenGear.nativeGun(h),...h.slots];
-      // A dry skill weapon can be reloaded even while holding the blade.
-      const gun=slots.find(k=>k&&MugenGear.canReload(h,k)&&(!cpu||!h.armory.mags[k]));
+      // Empty magazines wait for recovery. Only R tops off partial loads.
+      // Skills can empty a holstered gun, but never refill unrelated guns.
       const requested=h.reloadPending;
+      if(!requested&&!h.autoMagazine&&h.armory.mags[id]!==0)return false;
+      const slots=requested?[id,MugenGear.nativeGun(h),...h.slots]:[id,h.autoMagazine];
+      const gun=slots.find(k=>k&&MugenGear.canReload(h,k)&&(requested||!h.armory.mags[k]));
       h.reloadPending=false;
       if(!gun){
+        h.autoMagazine=null;
         if(requested&&!cpu){
           const en=window.I18n?.en;
           const coil=id==='rail',can=slots.some(k=>MugenGear.usesAmmo(h,k));
@@ -148,6 +153,7 @@
     }
     if(!--h.reload){
       MugenGear.refill(h,h.reloadID);
+      if(h.autoMagazine===h.reloadID)h.autoMagazine=null;
       h.busy=false;g.sfx('drawGun');
     }
     return true;
@@ -222,14 +228,17 @@
     return best;
   }
   function fire(g,h,damage,speed,r,kind,options={},spread=0,dir=h.face) {
+    const {range,color}=stats(h.id),life=options.life||Math.ceil(range/speed);
+    const m=target(g,h,dir,speed*life+36);
+    // Check again at every muzzle flash. A teammate can kill the target
+    // during the windup, and Fei can be firing into an empty rear lane.
+    if(kind==='bullet'&&ally(g,h)&&!m)return false;
     // Pellets fired together (Fei) share a shell. Timed volleys (Leo)
     // charge each muzzle flash, so they can run out partway through.
     if(kind==='bullet'&&h.action.lastFire!==h.action.time){
       if(!spend(g,h))return false;
       h.action.lastFire=h.action.time;
     }
-    const {range,color}=stats(h.id),life=options.life||Math.ceil(range/speed);
-    const m=target(g,h,dir,speed*life+36);
     // The first collision check follows a full tick of travel. Start the
     // path half a tick earlier when a monster is already inside the muzzle.
     const y=h.y-30,x=h.x+dir*(m&&Math.abs(m.x-h.x)<38?-speed*.5:13);
@@ -252,13 +261,13 @@
     const offset=near?-speed/2:13;
     const x=h.x+h.face*offset,y=h.y-32+(near?(m.y-h.y)*.45:0);
     const vy=m?clamp((m.y-(m.boss?39:25)-y)/Math.max(1,(dx-offset)/speed),-speed*.72,speed*.72):0;
-    return {x,y,vy,pitch:Math.atan2(vy,speed),life:Math.ceil((range-offset)/speed)+1};
+    return {x,y,vy,locked:!!m,pitch:Math.atan2(vy,speed),life:Math.ceil((range-offset)/speed)+1};
   }
   function shootArm(g,h,a,aim) {
     // A two-stage Command burst is a single trigger pull. Pay on the
     // first flash, even if it is the last round and an auto-swap follows.
     if(a.time===a.start){
-      if(!spend(g,h))return;
+      if((ally(g,h)&&!aim.locked)||!spend(g,h))return;
     }else if(a.lastFire==null)return;
     const {arm}=a,{speed,color,cue,pellets,burstGap,muzzle,light,heavy}=guns[arm];
     const {x,y,vy,life}=aim;
@@ -376,7 +385,7 @@
     }
     if(t!==0)return;
     if(h.system==='bow'){
-      if(!h.armory.arrows)return;
+      if(!h.armory.arrows||(ally(g,h)&&!target(g,h)))return;
       h.armory.arrows--;MugenGear.sync(h);
     }
     switch(id){
@@ -609,6 +618,8 @@
     if(!h.stun&&!h.guard)for(const key of ['u','l','k','j']){
       if(keys[key]&&!h.previous[key]&&(key!=='u'||h.energy>=100)&&(key!=='l'||h.cd<=9)){
         if(dry(h,key.toUpperCase())){
+          const gun=MugenGear.nativeGun(h);
+          if(gun&&MugenGear.canReload(h,gun)){h.autoMagazine=gun;continue}
           if(h===g.player)g.label(h.x,h.y-72,h.system==='bow'?(window.I18n?.en?'NO ARROWS':'箭已用尽'):(window.I18n?.en?'NO AMMO':'弹药耗尽'),'#ff786a');
           continue;
         }

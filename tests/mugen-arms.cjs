@@ -192,6 +192,7 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   advance(g,h,{},23);
   assert.equal(next-m.hp,spec.heavy,id+' charged thrust');
   if(native)assert.equal(h.ammo,cap);
+  h.armory.rounds=0; // Never auto-fill between these two casts.
   h.energy=100;
   tick(g,h,{l:true});assert.equal(h.action.key,'L');
   advance(g,h,{},140);

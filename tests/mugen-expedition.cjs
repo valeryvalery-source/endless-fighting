@@ -29,7 +29,8 @@ for(let n=0;n<4;n++){
  assert.deepEqual(resume(first).node,first.node);
 }
 const boss=first.mobs[0];
-assert(boss.boss);assert.equal(boss.rival,'zhou');assert(boss.hp>=3900);
+assert(boss.boss);assert.equal(boss.rival,'zhou');assert.equal(boss.hp,Math.round(3*448*MugenBeasts.rival('zhou').hp));
+assert.equal(first.node.scenes[1],'breach');
 assert.equal(first.stop,'');
 advance(first);assert.equal(first.stop,'atlas');
 assert.equal(first.path.length,1);assert.equal(first.rooms,5);
@@ -86,7 +87,7 @@ for(let seed=1;seed<=120;seed++){
    assert.equal(g.record.cleared,stage);assert(!g.path.length);
  }
 }
-assert.equal(items.size,6);assert.equal(scenes.size,6);
+assert.equal(items.size,6);assert.equal(scenes.size,7);assert(scenes.has('breach'));
 for(const id of ['zhou','x','shop','chest','arcade'])assert(mysteries.has(id));
 assert(mysteries.size>6);
 {
@@ -100,4 +101,4 @@ assert(mysteries.size>6);
  assert(h.stun>25&&h.dizzy);
  assert.deepEqual(new MugenRun(['x','seer','yang']).ids,['jessie','seer','yang']);
 }
-console.log('240 stages of connected travel, 6 scene types, rival rolls, status effects, save/load and prizes passed.');
+console.log('240 stages of connected travel, 7 scene types, rival rolls, status effects, save/load and prizes passed.');

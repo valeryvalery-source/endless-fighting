@@ -1,19 +1,46 @@
-// The off-duty crew share a cutaway habitat. Each 144 x 118 module has a
-// furniture plane, a clear walkable apron and individual places to stop.
+// Each ship has two cutaway decks. Rooms share a 144 x 118 grid and four
+// walkable marks. A small-screen layout stacks the same modules vertically.
 (() => {
 'use strict';
 const {round,floor,sin,cos,PI,min,max,abs,sqrt}=Math;
 const {pick}=I18n;
 const W=144,H=118,ink='#21152d',rim='#573148',cream='#ffe5a5',brass='#e99452',peach='#ffb96c';
+// Emblems, horizon, framing, trim, cabin lamp and berth materials are ship-specific.
+const ships=[
+ {lit:'#94e2ff',wood:'#302b46',panel:'#4c4162',trim:'#a75652',accent:'#d1474d',mat:'#434b72',haze:'#69c6f3',sky:'#1b2a5a',water:'#3b649c'},
+ {lit:'#ffd974',wood:'#361e36',panel:'#7b2843',trim:'#d28d3e',accent:'#a4284e',mat:'#7a293c',haze:'#ffda92',sky:'#472346',water:'#a3474a'},
+ {lit:'#87ffc2',wood:'#23343e',panel:'#315456',trim:'#5f9b79',accent:'#268073',mat:'#386353',haze:'#85e7bd',sky:'#192e51',water:'#35707b'},
+ {lit:'#ffbd62',wood:'#422635',panel:'#723642',trim:'#c37a44',accent:'#e65832',mat:'#804738',haze:'#ffb769',sky:'#512844',water:'#d2533b'},
+ {lit:'#feb6ff',wood:'#2a2353',panel:'#4d3871',trim:'#8b639c',accent:'#be5caa',mat:'#553c73',haze:'#eca7ff',sky:'#382468',water:'#8661c6'},
+ {lit:'#86fffb',wood:'#151d3f',panel:'#203c5f',trim:'#3c7bb0',accent:'#4865a2',mat:'#2c4266',haze:'#ccfbff',sky:'#1a1e4d',water:'#417ca8'}
+];
+function emblem(c,index,x,y,size){
+ if(index===5){
+  const {box:b}=tools(c);
+  for(let v=-size*.4;v<size*.4;v++)for(const k of [-1,1])b(ships[index].lit,x+k*v*.7,y+v,2);
+  return;
+ }
+ const stamp=ships[index].stamp;
+ if(stamp)c.drawImage(stamp,x-size/2,y-size/2,size,size);
+}
 const rooms=[
  [['咖啡角','Galley'],['pour','drink','drink','pour']],
  [['观星台','Observatory'],['rest','read','drink','idle']],
  [['温室','Garden'],['water','work','water','read']],
  [['图书室','Library'],['read','rest','read','drink']],
  [['唱片室','Music room'],['music','music','fix','music']],
- [['工作台','Workshop'],['work','fix','work','fix']]
+ [['工作台','Workshop'],['work','fix','work','fix']],
+ [['厨房','Kitchen'],['chop','cook','cook','chop']],
+ [['健身房','Gym'],['lift','jab','lift','jab']],
+ [['导航室','Bridge'],['radio','scope','radio','scope']],
+ [['机库','Hangar'],['fix','drone','drone','fix']],
+ [['街机厅','Arcade'],['game','game','game','game']],
+ [['水族馆','Aquarium'],['read','feed','feed','work']]
 ];
 const reports={
+ cook:['颠锅炒饭','Frying rice'],chop:['切菜备餐','Chopping'],lift:['举哑铃','Lifting weights'],jab:['出拳练习','Boxing'],
+ radio:['呼叫塔台','On the radio'],scope:['观察星轨','Skywatching'],drone:['试飞无人机','Flying a drone'],
+ game:['挑战高分','Gaming'],feed:['投喂小鱼','Feeding fish'],
  pour:['正在手冲咖啡','Brewing coffee'],drink:['在喝咖啡','Coffee break'],idle:['正在看星星','Stargazing'],
  read:['在看书','Reading a book'],rest:['打个盹','Napping'],music:['跟着音乐打拍子','Keeping the beat'],
  work:['整理航行记录','Logging the flight'],fix:['在修设备','Tuning the gear'],water:['给植物浇水','Watering the plants'],
@@ -36,7 +63,8 @@ function tools(c){
  };
  return {box,panel,oval,glow};
 }
-function room(c,i,night){
+function room(c,i,night,faction){
+ const {lit,wood:woodTone,panel,trim,accent,mat,haze,sky,water}=ships[faction];
  const {box:b,panel:p,oval:o,glow}=tools(c);
  let seed=i*631+487;
  const rand=n=>floor((seed=seed*16807%2147483647)*n/2147483647);
@@ -83,11 +111,11 @@ function room(c,i,night){
  };
  const window=(x,y,w,h)=>{
   p('#925254',x-2,y-2,w+4,h+5);p('#361c42',x,y,w,h);
-  b('#251f57',x+2,y+2,w-4,h-4);
+  b(sky,x+2,y+2,w-4,h-4);
   for(let j=0;j<90;j++)b(['#ecc7fb','#969afd','#9e66bf'][j%3],x+2+rand(w-5),y+2+rand(h-5));
   for(let j=0;j<w-4;j++){
    const a=j/(w-4),v=round(h*.78-10*sin(a*PI)+a*5),m=h-v-2;
-   b('#61d6ea',x+2+j,y+v,1,m);b('#3874ae',x+2+j,y+v+2,1,max(0,m-2));
+   b(haze,x+2+j,y+v,1,m);b(water,x+2+j,y+v+2,1,max(0,m-2));
    if(rand(4)<3)b('#60a5c9',x+2+j,y+v+4+rand(3),1,1);
   }
   b('#fff2b654',x+2,y+2,w-4);
@@ -98,15 +126,15 @@ function room(c,i,night){
   b('#e18661',x-1,y+h+1,w+2,2);
  };
  // Warm timber floor with dark steel cross sections and inset mats.
- b(ink,0,0,W,H);b('#48283c',0,6,W,53);
- for(let j=0;j<9;j++){b('#663745',j*16+1,7,15,50);b('#734043',j*16+2,9,1,48)}
+ b(ink,0,0,W,H);b(woodTone,0,6,W,53);
+ for(let j=0;j<9;j++){b(panel,j*16+1,7,15,50);b(trim,j*16+2,9,1,48)}
  b('#382236',0,55,W,8);b('#b4644c',0,57,W,2);
  for(let row=0;row<6;row++){
   const y=62+row*8;
   for(let j=-1;j<5;j++){
    const x=j*36+(row%2?18:0);
-   b(['#965147','#8f4a41','#874341','#a55542'][rand(4)],x,y,35,7);
-   b('#c56d4d',x+1,y,33);b('#6c3840',x+3,y+4);b('#b05e47',x+rand(13),y+2,15);
+   b(trim,x,y,35,7);b(['#3a212540','#2c1a3666','#1f133358','#4d253258'][rand(4)],x,y,35,7);
+   b('#ffbc7a66',x+1,y,33);b('#6c3840',x+3,y+4);b('#ffe69f28',x+rand(13),y+2,15);
   }
  }
  b('#2b1c35',0,108,W,10);b('#d57b56',0,108,W);b('#532e41',0,110,W,3);
@@ -115,9 +143,9 @@ function room(c,i,night){
  for(let j=0;j<4;j++)b('#cb7750',55+j*9,2,5);
  for(const x of [0,138]){p('#714146',x,3,6,64);b('#ac5e4b',x+1,7,1,49);b(rim,x-1,18,8,3)}
  for(let j=0;j<21;j++){b('#efb16b',19+j*5,92,2,10)}
- p(['#6b4646','#87414b','#396254','#993d44','#5c4876','#3c5364'][i],15,77,114,24,'#552c3c');
+ p(mat,15,77,114,24,'#552c3c');
  for(let j=0;j<2;j++){
-  b('#ffbd78',18,79+j*19,108);b('#eda668',18+106*j,79,1,20);
+  b(lit,18,79+j*19,108);b(lit,18+106*j,79,1,20);
   for(let k=0;k<17;k++)b('#cc8862',23+k*6,82+j*13,2);
  }
  if(i===0){
@@ -133,9 +161,7 @@ function room(c,i,night){
   lamp(34,8);lamp(108,8);
  }else if(i===1){
   window(10,11,124,43);
-  o('#ffc884',89,23,8,8);o('#d86b68',91,22,7,7);
-  for(let z=-14;z<=14;z++)b('#ffe399',89+z,24-z*.25,2,1);
-  sofa(34,66,76,'#bc4b42','#ff9561');pot(16,65);pot(126,65);
+  sofa(34,66,76,accent,lit);pot(16,65);pot(126,65);
  }else if(i===2){
   window(10,13,124,32);wood(16,48,112,19);
   for(let k=0;k<7;k++)pot(22+k*16,48,.6+rand(8)/16);
@@ -160,7 +186,7 @@ function room(c,i,night){
    o('#cc7452',x+12,52,10,10);o('#542836',x+12,52,8,8);o(ink,x+12,52,4,4);
   }
   lamp(32,10);lamp(110,10);
- }else{
+ }else if(i===5){
   p('#492539',16,11,112,40);
   for(const x of [20,57,94]){
    p('#b66c57',x,14,31,25);p('#1e3044',x+2,16,27,21);
@@ -169,13 +195,189 @@ function room(c,i,night){
   wood(11,47,120,20);p('#524854',36,41,68,6);
   for(let k=0;k<15;k++)b(k%4?'#f7b76a':'#86ffcc',40+k*4,43,2,2);
   p('#bf4535',111,37,17,9);b('#fdb84b',112,39,15);mugs(24,46,'#6bb39e');lamp(71,7);
+ }else if(i===6){
+  // Galley. A pot bubbles on the induction hob under a copper extraction hood.
+  p('#83534a',14,14,116,28);
+  for(let z=18;z<130;z+=8){
+   b('#cf774c',z,17,6,24);
+   b('#b35d45',z,24,6);b('#b35d45',z,32,6);
+  }
+  wood(13,45,118,20);
+  for(let z=0;z<9;z++)b(z<6?'#64454c':'#b47952',56-z*2,8+z,32+z*4);
+  p('#aab8b6',37,16,70,6);b('#fff2ba',41,20,62);
+  p(ink,43,39,57,6);b('#97fdff',47,41,49,2);
+  p('#9cb6c1',53,30,28,10);b('#bfd7d5',54,31,24,2);b('#44606d',50,30,34,2);
+  b(ink,52,28,30,2);b('#ef8040',54,28,26,1);
+  for(const x of [18,27,106,116]){
+   p(x<28?'#405c59':'#812c49',x,30,7,13);b(peach,x,29,7);b(cream,x+2,32,3,3);
+  }
+  pot(125,45,.45);lamp(30,8);lamp(114,8);
+ }else if(i===7){
+  // Padded practice bay, wall bars, hanging bag and weight rack.
+  for(const k of [14,96]){
+   p('#48243d',k,14,34,42);
+   for(let y=16;y<52;y+=6)b('#ac6653',k+2,y,30,2);
+   for(let z=0;z<3;z++){
+    const y=31+z*11;
+    b('#96a2b2',k+5,y,25,2);
+    for(const x of [k+6,k+22]){
+     p('#344061',x,y-4,5,10);b('#8995ae',x+1,y-3,2,2);
+    }
+   }
+  }
+  b('#ab914e',71,8,2,12);
+  p('#963043',63,16,18,40);b('#de5042',66,18,9,34);b('#ff9160',67,20,2,30);
+  for(const y of [19,47]){b(ink,63,y,17,4);b('#5b4251',65,y+1,13)}
+  b(cream,68,28,7,2);b(cream,70,26,3,7);
+  o('#3e2636',72,61,17,2);
+ }else if(i===8){
+  // Plotting table and pulsing orbital radar.
+  window(10,12,124,37);
+  p('#192844',49,14,46,33);o('#2f717a',72,28,17,14);o('#184754',72,28,16,13);
+  for(let n=1;n<5;n++){
+   b('#2f717a',56,19+n*4,32);b('#2f717a',55+n*7,17,1,24);
+  }
+  wood(24,48,96,17);b(ink,32,50,79,11);
+  for(let j=0;j<10;j++){b('#58ceb8',38+j*7,54,4,2);b('#fbbc68',38+j*7,57,3)}
+  for(const x of [14,113]){
+   p('#42445d',x,30,18,20);b('#83d9e5',x+2,33,14,11);
+   for(let n=0;n<3;n++)b('#3d7496',x+4,34+n*3,rand(7)+4);
+  }
+ }else if(i===9){
+  // Drone hangar with two served launch cradles.
+  window(17,14,110,34);
+  for(const x of [17,80]){
+   p('#4b344c',x,14,46,48);p('#22213a',x+3,17,40,37);
+   for(let n=0;n<3;n++)b('#46536d',x+5,30+6*n,36,2);
+   o('#25465a',x+23,48,17,4);b(lit,x+9,47,28);
+   for(let n=0;n<6;n++)b(n%2?'#ffe08a':'#754637',x+9+n*5,56,5,3);
+   b(lit,x+7,20,32);
+  }
+  lamp(72,7);
+ }else if(i===10){
+  // A three-cabinet arcade, each marquee in its own phosphor colour.
+  for(const [j,neon] of ['#fc779d','#58ecff','#f0ba51'].entries()){
+   const x=14+39*j;
+   p('#343055',x,14,34,51);p(ink,x+3,22,28,23);
+   b('#201d41',x+5,24,24,19);b(neon,x+4,17,26,3);
+   for(let n=0;n<22;n++)b('#a47ab5',x+6+rand(20),25+rand(15));
+   p('#6a4771',x+1,46,32,7);b(neon,x+6,50,21);
+   b('#ffe7c4',x+8,45,1,5);b('#ff5960',x+7,44,3,3);
+   for(const k of [17,21,25])b(cream,x+k,48,3);
+   b(ink,x+12,55,10,6);b(neon,x+16,57,2,3);glow(x+17,20,18,neon+'3c');
+  }
+ }else{
+  // Tidal aquarium with corals, bubbles and tiny schools.
+  p('#48858a',13,12,118,42);b('#244d72',16,15,112,36);
+  b('#479aac',16,15,112,4);b('#a4ffe4',16,15,112);
+  for(let k=0;k<110;k++){
+   const x=k+17;b('#bb875e',x,48+rand(2),1,3);b('#ffdc80',x,48+rand(2));
+   if(!(k%14))for(let j=0;j<13;j++){
+    b(k%28?'#c65574':'#3aae8c',x+sin(j*.6),47-j,2,1);
+    if(!(j%4))b(k%28?'#fab682':'#78db8a',x-1,47-j,4);
+   }
+  }
+  p('#6b4d55',11,52,122,12);b('#e29355',14,54,116,2);
+  for(let k=0;k<7;k++)b('#402946',21+k*15,58,12,2);
+ }
+ // Sightlines and ornaments local to each ship, always behind the crew.
+ if(faction===0){
+  // Industrial Union struts, crimson pennants and a window facing the station.
+  for(const x of [5,126]){
+   b(ink,x,6,13,15);b('#9e3549',x+1,7,11,14);
+   b('#ffcc75',x+2,18,9);b('#f2955b',x+3,10,7,2);
+   b(cream,x+6,8,1,7);
+  }
+  if(i===1){
+   for(let z=0;z<50;z++){
+    const v=round(28+.1*z);
+    b('#7ca3d6',48+z,v,1,2);b('#dddaf4',48+z,v);
+   }
+   for(const x of [54,65,78,89]){p('#477fb8',x,25,8,10);b('#a5dbff',x+1,27,6)}
+   o('#e49072',117,24,6,6);b('#facc91',114,21,7,2);
+  }
+ }else if(faction===1){
+  // Fluted pillars, a gilt cornice and twin suns over the imperial capital.
+  for(const x of [1,134]){
+   p('#995042',x,12,9,49);b('#ffce74',x+2,14,2,44);b('#e1994e',x+5,14,1,43);
+   for(const y of [8,13,57])p('#ffc762',x-2,y,13,4);
+  }
+  for(let x=22;x<134;x+=16)b('#dc9a45',x,7,5,2);
+  if(i===1){
+   for(const [x,y,r] of [[83,25,9],[103,19,5]]){o('#ff924b',x,y,r,r);o('#ffe49d',x,y-1,r-1,r-1)}
+   for(let j=0;j<29;j++){
+    const y=30+rand(13);b('#733648',13+j*4,y,4,41-y);b(brass,14+j*4,y-3,1,6);
+   }
+  }
+ }else if(faction===2){
+  // Vines wrap the hull. Forest ridges line the view from Riptide.
+  for(const x of [6,137]){
+   for(let y=8;y<38;y+=4){
+    const xx=x+round(2*sin(y));
+    b('#195849',xx,y,2,6);o(y%8?'#69a65c':'#388253',xx+(y%8?-2:2),y,3,2);b('#bae681',xx,y,2);
+   }
+  }
+  if(i===1){
+   o('#a8ffda',109,24,7,7);o('#366172',112,22,6,6);
+   for(let j=0;j<57;j++){
+    const h=round(11+sin(j*.25)*4+rand(6));
+    b('#25706c',13+j*2,46-h,2,h);b('#358c74',13+j*2,46-h,2,rand(5)+1);
+   }
+  }
+ }else if(faction===3){
+  // Rope lashings, navigation wheels and a convoy on the sunset sea.
+  for(const x of [9,134]){
+   o(ink,x,15,8,8);o('#c16737',x,15,7,7);o('#592a3a',x,15,5,5);
+   for(let d=-6;d<=6;d++){
+    b(peach,x+d,15);b(peach,x,15+d);b(brass,x+d,15+round(d*.8));b(brass,x+d,15-round(d*.8));
+   }
+   o(cream,x,15,2,2);
+  }
+  if(i===1){
+   o('#f78e40',66,31,12,12);o('#ffc551',66,31,10,10);o('#ffeda1',66,31,8,8);
+   for(let y=34;y<43;y++)b(y%2?'#ffaf57':'#d96e4b',14,y,114);
+   for(const x of [36,92,113]){
+    b(ink,x-4,34,12,2);b(ink,x,20,1,15);
+    for(let n=0;n<11;n++)b('#e7ac88',x+1,n+22,round(n*.6)+1);
+   }
+  }
+ }else if(faction===4){
+  // Living lavender blooms on Ember's hull and an aurora above Juda.
+  for(const x of [7,136]){
+   for(let n=0;n<8;n++){
+    const dx=x+round(6*cos(n*.8)),dy=round(17+6*sin(n*.8));
+    o(n%2?'#af478d':'#ee7a97',dx,dy,3,4);b('#ffc484',dx,dy,1,2);
+   }
+   o('#5e3768',x,17,5,5);o('#9cffee',x,17,3,3);glow(x,17,14,'#ff91d960');
+  }
+  if(i===1){
+   for(let n=0;n<114;n++){
+    const yy=23+round(3*sin(n*.11)+3*cos(n*.08));
+    b('#64fee877',14+n,yy-5,1,7);b('#7effe7',14+n,yy);
+    b('#f1aeff',14+n,yy+2);
+   }
+   o('#ff9bbf',82,29,6,6);o('#e5c9ff',101,21,4,4);
+  }
+ }else{
+  for(const x of [6,137])for(let y=11;y<45;y+=9){
+   b('#439fcf',x-2,y,4,5);b('#a1ffe7',x-1,y+1,2,2);
+  }
+  if(i===1){
+   for(const x of [24,40,51,94,115]){const y=rand(14)+23;b('#1f2442',x,y,6,45-y);b('#87f2ff',x+1,y+2,1,8)}
+   for(const r of [19,15,11,6])o('#b9f9ff',72,30,r,round(r*.28));
+   o('#a7e9ff',72,30,9,9);o('#f7fff3',72,30,7,7);glow(72,30,23,'#9af9ff8a');
+  }
+ }
+ if(i===1||i===8){
+  p(woodTone,55,0,34,12);b(lit,57,8,30);
+  p(ink,62,0,20,19);emblem(c,faction,72,9,16);
  }
  b('#5426394d',0,62,W,6);
  if(night)b('#21185466',0,0,W,H);
  glow(72,42,75,night?'#ff995030':'#ffb54725');
  for(let z=0;z<8;z++)b(z%3?'#e5965d':'#ffdd87',4+z*18,113,6,1);
 }
-function details(c,i,t){
+function details(c,i,t,lit){
  const {box:b}=tools(c);
  switch(i){
   case 0:
@@ -194,53 +396,168 @@ function details(c,i,t){
    for(let k=0;k<10;k++)b(k%2?'#ffbe72':'#9cf4ce',51+k*4,51,2,2+round(3+3*sin(t*6+k*.8)));
    for(let k=0;k<3;k++){const a=(k*5+t*8)%16,x=84+a*.56+k*3;b('#ffe88c',x,37-a,1,4);b('#ffe88c',x-2,40-a,3,2)}
    break;
+  case 6:
+   for(let k=0;k<9;k++){
+    const u=(t*8+7*k)%11;b('#ffe5cb7d',60+4*(k%4)+sin(t*3+k),28-u,2);
+   }break;
+  case 7:for(const x of [14,96])b(lit,x+4,14,round(12+10*sin(t*2)),2);break;
+  case 8:
+   for(let k=0;k<15;k++){
+    b('#76fde3',72+k*cos(t*2),28+.8*k*sin(t*2));
+    if(k%4===0&&sin(t*3+k)>0)b('#ff6e5b',74+cos(k)*9,28+sin(k)*8,2,2);
+   }break;
+  case 9:
+   for(const x of [40,103]){
+    const y=35+round(sin(t*3+x)*3);
+    b('#6077b6',x-10,y,21,3);b('#acbabc',x-6,y-2,13,7);
+    b('#1a3248',x-4,y,10,3);b('#59ffe0',x+sin(t*3)*4,y+1,3);
+    for(const z of [x-10,x+10]){
+     b('#93bedb',z,y-4,2,5);b(cream,z-3,y-5,8,1);b('#80f7ea',z,y+4,1,2+floor(t*16)%3);
+    }
+   }break;
+  case 10:
+   for(const x of [31,70,109]){
+    const u=x+round(sin(t*3+x)*7);
+    for(let j=0;j<3;j++)b('#ff6068',x+sin(t*2+x)*2+j*6-7,26,4,2);
+    b('#9cfffd',u-2,39,5,2);b(cream,u,37,1,3);b('#ffdc68',u,37-(t*18)%9);
+   }break;
+  case 11:
+   for(let n=0;n<10;n++){
+    const x=round(73+44*sin(t*.52+n*3)),y=round(30+n%4*3+sin(t*2.3+n)*5),f=cos(t*.52+n*3)>0?1:-1;
+    b(n%2?'#ff9374':'#ffd789',x-3,y-1,7,3);b('#ffc96c',x-f*4,y-2,2,5);b(ink,x+f*2,y);
+    b('#b6f8ed',22+n*11,44-(t*8+n*1.7)%25);
+   }break;
   case 5:for(let j=0;j<3;j++)b('#eaffc0',26+j*37,20+floor(t*6+j*3)%5*3,2);
  }
 }
 
-// Keep an occupied seat reserved even while its owner walks to it. A guest
-// can trade seats with another crewmate in a crowded room.
+// A party rides the lift together. Occupancy and activities stay independent
+// on the two decks and on every ship. No changes are made to campaign crews.
 const seat=(module,chair)=>module*4+chair;
 const mod=n=>floor(n/4);
 function place(n,cols){
  return {x:(mod(n)%cols)*W+seats[n%4],y:floor(mod(n)/cols)*H+depths[n%4]};
 }
 const btn=(id,title)=>'<button type="button" data-hangar="'+id+'">'+title+'</button>';
+const deckNames=[['生活舱','Lounge'],['活动舱','Rec deck']];
+function crewList(m){
+ const fleet=m.routes.map((r,index)=>({
+  index,name:r.shortName||r.name,ship:r.ship,ids:r.members.filter(id=>m.unlocked(id))
+ }));
+ if(m.unlocked('x'))fleet.push({index:5,name:'X',ship:pick('白洞前哨','Outpost X'),ids:['x']});
+ return fleet;
+}
 window.Cabin=class Cabin{
  constructor(hangar){
-  const m=hangar.m,heroes=m.cast.filter(h=>m.unlocked(h.id));
-  this.root=hangar.root;this.m=m;this.night=!!hangar.night;
+  const m=hangar.m;
+  this.hangar=hangar;this.root=hangar.root;this.m=m;this.night=!!hangar.night;
   this.time=0;this.cols=0;this.reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  this.people=heroes.map((h,i)=>{
-   const n=seat([0,5,2,1,4,3][i%6],[1,2,3,0][floor(i/6)]);
-   return {h,n,look:n%4===1||n%4===3?-1:1,until:3.7+i%7*.93,seed:i*2.78,visits:0,pose:this.pose(n)};
-  });
-  this.active=this.people.find(a=>a.h.id===hangar.id)||this.people[0];
+  this.fleet=crewList(m);this.bays=new Map();
+  const current=this.fleet.find(r=>r.ids.includes(hangar.id))||this.fleet.find(r=>r.ids.length);
+  if(!current){
+   this.root.innerHTML='<section class="cb-empty">'+btn('exit',icon('back')+pick('主菜单','Home'))+
+    '<h2>'+pick('等待首位舰员报到','Waiting for a crew')+'</h2>'+btn('store',pick('招募舰员','Recruit'))+'</section>';
+   return;
+  }
+  const fleet=this.fleet.map(({index:i,name,ship,ids})=>{
+   const title=name+' · '+ship+' · '+(ids.length?pick('在舰 ','Aboard ')+ids.length:pick('未点亮','Locked'));
+   return '<button type="button" data-cabin="ship" data-index="'+i+'" aria-label="'+title+'" title="'+title+'" '+
+    (ids.length?'':'disabled')+'><canvas width="64" height="64"></canvas>'+(ids.length?'':icon('lock'))+'</button>';
+  }).join('');
+  const decks=deckNames.map((name,i)=>'<button type="button" data-cabin="deck" data-index="'+i+'"><b>0'+(1+i)+'</b>'+pick(...name)+'</button>').join('');
   this.root.innerHTML='<section class="cb-deck"><header>'+btn('exit',icon('back')+pick('主菜单','Home'))+
-   '<div><strong>'+pick('生活舱','Crew lounge')+'</strong><span>　'+pick('在舰 ','Aboard ')+heroes.length+'</span></div>'+
+   '<div class="cb-label"><strong></strong><span></span></div>'+
    '<div>'+btn('light','')+btn('store',pick('商城','Shop'))+'</div></header>'+
-   '<div class="cb-stage"><canvas role="img" aria-label="'+pick('舰员生活舱，选择舰员后点击房间移动','Select a crewmate and tap a room to move')+'"></canvas></div>'+
+   '<div class="cb-world"><div class="cb-rail" role="group" aria-label="'+pick('切换阵营飞船','Switch ships')+'">'+fleet+'</div>'+
+   '<div class="cb-stage"><canvas role="img" aria-label="'+pick('舰员生活舱，选择舰员后点击房间移动','Select a crewmate and tap a room')+'"></canvas></div>'+
+   '<div class="cb-lift" role="group" aria-label="'+pick('切换甲板','Change decks')+'">'+decks+'</div></div>'+
    '<div class="cb-strip"><div class="cb-pass">'+btn('prev','◀')+'<div><strong></strong><small></small></div>'+btn('next','▶')+'</div>'+
-   '<div class="cb-help">'+pick('点选舰员，再点房间安排活动','Pick a crewmate, then tap a room')+'</div>'+
+   '<div class="cb-help">'+pick('点选舰员，再点房间安排活动','Tap a crewmate, then a room')+'</div>'+
    '<div class="cb-actions">'+btn('wave',pick('打招呼','Wave'))+btn('files',pick('档案与换装','Outfits & files'))+'</div></div></section>';
   this.stage=this.root.querySelector('.cb-stage');
   this.canvas=this.stage.firstChild;
-  this.lightLabel();
+  this.shell=this.root.querySelector('.cb-deck');
+  for(const b of this.shell.querySelectorAll('[data-cabin]')){
+   const i=+b.dataset.index;
+   if(b.dataset.cabin==='ship'){
+    const canvas=b.querySelector('canvas'),c=canvas.getContext('2d');
+    if(i===5)emblem(c,i,32,32,54);
+    else {
+     const stamp=ships[i].stamp??=document.createElement('canvas');
+     stamp.width=stamp.height=64;
+     Factions.draw(stamp.getContext('2d'),i);
+     c.drawImage(stamp,0,0);
+    }
+   }
+   b.onclick=()=>{
+    sound.unlock();sound.play('select');
+    if(b.dataset.cabin==='deck')this.board(this.faction,i);
+    else this.board(i,this.deck);
+   };
+  }
   this.canvas.onclick=e=>this.click(e);
-  this.resize();this.render();
+  this.lightLabel();
+  this.board(current.index,hangar.lastDeck||0,hangar.id);
+ }
+ board(index,deck,member){
+  const ship=this.fleet[index];
+  if(!ship?.ids.length||!deckNames[deck]||index===this.faction&&deck===this.deck)return;
+  const same=index===this.faction,was=member||(same?this.active.h.id:null);
+  this.deck=this.hangar.lastDeck=deck;this.faction=index;
+  this.hangar.index=index;this.beacon=null;
+  const skin=ships[index];
+  for(const key of ['lit','wood','trim','accent','mat'])this.shell.style.setProperty('--cb-'+key,skin[key]);
+  for(const b of this.shell.querySelectorAll('[data-cabin]')){
+   const selected=+b.dataset.index===(b.dataset.cabin==='ship'?index:deck);
+   b.setAttribute('aria-pressed',String(selected));
+  }
+  const k=deck*6+index;
+  if(!this.bays.has(k)){
+   const people=ship.ids.map((id,j)=>{
+    const i=(j+[0,1,2,4,2,1][index])%6;
+    const n=seat((deck?[0,3,2,1,4,5]:[0,5,2,1,4,3])[i],1+i%2);
+    return {h:this.m.hero(id),n,look:n%2?-1:1,until:this.time+3.8+j*1.6,seed:j*2.78,visits:0,pose:this.pose(n)};
+   });
+   this.bays.set(k,{people,active:people[0]});
+  }
+  this.bay=this.bays.get(k);
+  this.people=this.bay.people;
+  this.choose(this.people.find(a=>a.h.id===was)||this.bay.active);
+  this.shell.querySelector('.cb-label strong').textContent=ship.ship;
+  const aboard=document.createElement('span');
+  aboard.textContent=pick('在舰 ','Aboard ');
+  this.shell.querySelector('.cb-label > span').replaceChildren(ship.name+' · ',aboard,String(ship.ids.length));
+  this.cols=0;this.resize();this.render();
+  if(!this.reduced&&this.stage.animate)this.stage.animate([{opacity:.6,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,easing:'steps(5)'});
+ }
+ choose(a){
+  this.active=this.bay.active=a;
+  this.hangar.id=a.h.id;
  }
  lightLabel(){
   const b=this.root.querySelector('[data-hangar=light]');
-  b.textContent=this.night?pick('开灯','Lights on'):pick('夜灯','Dim lights');
+  b.textContent=this.night?pick('开灯','Lights on'):pick('夜灯','Dim');
   b.setAttribute('aria-pressed',String(this.night));
  }
- pose(n){return rooms[mod(n)][1][n%4]}
+ key(code){
+  if(!this.active)return false;
+  if(code==='KeyQ'||code==='KeyE'){
+   const d=code==='KeyQ'?-1:1,opts=this.fleet.filter(f=>f.ids.length);
+   const current=opts.findIndex(f=>f.index===this.faction);
+   this.board(opts[(current+d+opts.length)%opts.length].index,this.deck);
+  }else if(code==='KeyW'||code==='ArrowUp')this.board(this.faction,0);
+  else if(code==='KeyS'||code==='ArrowDown')this.board(this.faction,1);
+  else return false;
+  sound.unlock();sound.play('select');return true;
+ }
+ pose(n){return rooms[this.deck*6+mod(n)][1][n%4]}
  resize(){
   const el=this.stage,w=el.clientWidth,h=el.clientHeight;
   const cols=w/h<1.13?2:3;
   if(cols!==this.cols){
    this.cols=cols;
    this.canvas.width=W*cols;this.canvas.height=H*6/cols;
+   this.beacon=null;
    for(const a of this.people){
     Object.assign(a,place(a.n,cols));a.warp=0;a.pose=this.pose(a.n);
    }
@@ -253,17 +570,18 @@ window.Cabin=class Cabin{
  }
  backdrop(){
   const bg=this.bg=document.createElement('canvas');bg.width=this.canvas.width;bg.height=this.canvas.height;
-  const c=bg.getContext('2d');
+  const c=bg.getContext('2d');c.imageSmoothingEnabled=false;
   for(let i=0;i<6;i++){
    c.save();c.translate(i%this.cols*W,floor(i/this.cols)*H);
-   c.beginPath();c.rect(0,0,W,H);c.clip();room(c,i,this.night);c.restore();
+   c.beginPath();c.rect(0,0,W,H);c.clip();room(c,this.deck*6+i,this.night,this.faction);c.restore();
   }
  }
  action(op){
   const a=this.active,list=this.people;
+  if(!a)return false;
   if(op==='light'){this.night=!this.night;this.lightLabel();this.backdrop()}
   else if(op==='next'||op==='prev'){
-   this.active=list[(list.indexOf(a)+list.length+(op==='next'?1:-1))%list.length];
+   this.choose(list[(list.indexOf(a)+list.length+(op==='next'?1:-1))%list.length]);
    this.hello(this.active);
   }else if(op==='wave')this.hello(a);
   else return false;
@@ -279,12 +597,12 @@ window.Cabin=class Cabin{
   const nearest=this.people.filter(a=>abs(x-a.x)<14&&abs(y-a.y+16)<21)
    .sort((a,b)=>Math.hypot(x-a.x,y-a.y+16)-Math.hypot(x-b.x,y-b.y+16))[0];
   sound.unlock();sound.play('select');
-  if(nearest){this.active=nearest;this.hello(nearest)}
+  if(nearest){this.choose(nearest);this.hello(nearest)}
   else this.send(floor(x/W)+floor(y/H)*this.cols,x%W);
   this.render();
  }
  send(i,x){
-  if(i<0||i>=rooms.length||!this.active)return;
+  if(i<0||i>=6||!this.active)return;
   const a=this.active;
   const order=seats.map((_,j)=>seat(i,j)).sort((u,v)=>abs(x-seats[u%4])-abs(x-seats[v%4]));
   const open=order.find(n=>n!==a.n&&!this.people.some(b=>b.n===n));
@@ -294,10 +612,10 @@ window.Cabin=class Cabin{
   if(!this.reduced)this.beacon={...place(target,this.cols),end:this.time+1};
  }
  move(a,n){
-  if(floor(a.y/H)!==floor(mod(n)/this.cols))a.warp=.76;
+  a.warp=floor(a.y/H)!==floor(mod(n)/this.cols)?.76:0;
   a.n=n;a.wave=0;a.until=this.time+8+Math.random()*6;a.pose='walk';
   if(this.reduced){
-   Object.assign(a,place(n,this.cols));a.warp=0;a.pose=this.pose(n);
+   Object.assign(a,place(n,this.cols));a.warp=0;a.pose=this.pose(n);a.look=n%2?-1:1;
   }
  }
  step(a,dt){
@@ -317,30 +635,35 @@ window.Cabin=class Cabin{
    const opts=nearby.length&&a.visits++%3!==2?nearby:vacant;
    this.move(a,opts[floor(Math.random()*opts.length)]);
   }else{
-   a.look=a.n%4===1||a.n%4===3?-1:1;
+   a.look=a.n%2?-1:1;
    a.pose=this.pose(a.n);
    if(a.pose==='pour'&&a.until-this.time<2.3)a.pose='drink';
   }
  }
  render(){
   const c=this.canvas.getContext('2d'),t=this.time,{box:b,oval:o}=tools(c);
+  // Never carry a fading waypoint's alpha into the next backdrop or crew.
+  c.globalAlpha=1;
   c.drawImage(this.bg,0,0);
+  const lit=ships[this.faction].lit;
   for(let i=0;i<6;i++){
    c.save();c.translate(i%this.cols*W,floor(i/this.cols)*H);
-   details(c,i,t);c.restore();
+   details(c,this.deck*6+i,t,lit);c.restore();
   }
   for(const a of [...this.people].sort((a,b)=>a.y-b.y)){
    const x=round(a.x),y=round(a.y),pose=a.wave>t?'wave':a.pose;
    o('#28182f77',x,y,12,3);
+   if(a.warp>0){
+    const r=14+floor(4*sin(a.warp*PI/.76));
+    for(const side of [-1,1])for(let k=0;k<3;k++)b(lit,x+side*(r+k*2),y-10-((t*44+k*7)%23),1,5);
+   }
    c.save();c.translate(x,y);c.scale(a.look,1);
-   if(a.warp>0)c.globalAlpha=abs(a.warp-.38)/.38;
    CabinCrew.draw(c,a.h.id,pose,t+a.seed,this.m.skin(a.h.id));
    c.restore();
-   if(a.warp>0)for(let k=0;k<7;k++)b('#9ffeffcf',x-12+k*4,y-36+sin(k*3+t*9)*5,1,26);
    if(a===this.active){
     const v=y-45+round(sin(t*3));
     for(let j=0;j<3;j++){b(ink,x-5+j,v+j*2,11-j*2,3);b('#ffe776',x-4+j,v+j*2,9-j*2,2)}
-    const name=a.h.name,caption=pick(...rooms[mod(a.n)][0])+' · '+pick(...reports[pose]);
+    const name=a.h.name,caption=pick(...rooms[this.deck*6+mod(a.n)][0])+' · '+pick(...reports[pose]);
     if(this.label!==caption+name){
      this.root.querySelector('.cb-pass strong').textContent=name;
      this.root.querySelector('.cb-pass small').textContent=caption;
@@ -350,11 +673,13 @@ window.Cabin=class Cabin{
   }
   if(this.beacon?.end>t){
    const {x,y,end}=this.beacon;
-   c.globalAlpha=end-t;o('#fff09e',x,y,10+floor(9*(1-end+t)),3);c.globalAlpha=1;
+   c.save();c.globalAlpha=end-t;
+   o('#fff09e',x,y,10+floor(9*(1-end+t)),3);
+   c.restore();
   }
  }
  frame(ms){
-  if(ms&&ms-this.last<1000/30)return;
+  if(!this.active||ms&&ms-this.last<1000/30)return;
   const dt=min(.09,max(0,(ms-(this.last||ms))/1000));
   this.last=ms;
   if(this.width!==this.stage.clientWidth||this.height!==this.stage.clientHeight){

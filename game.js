@@ -741,7 +741,7 @@ function action(a){
  case 'readBio':case 'bioPrev':case 'bioNext':readBio(a==='readBio'?0:a==='bioNext'?1:-1);break;
  case 'free':{
   const m=fleet();m.toggleFree();to('home');
-  toast(m.all?pick('体验中 · 进度与信用点暂停，X 需单独解锁','Practice · Progress paused, X sold separately'):pick('已返回正式档案','Career restored'));
+  toast(m.all?pick('体验中 · 正式进度暂停，X 可在对战中使用','Practice · Progress paused, X available in Versus'):pick('已返回正式档案','Career restored'));
   break;
  }
  case 'shop':case 'ship':case 'choice':openPortal(a);break;

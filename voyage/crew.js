@@ -379,7 +379,8 @@ function draw(c,id,pose='idle',t=0,skin=''){
  const {a,b,c:hair,d:shine,f,g,h,i,j,k}=colors;
  const time=t+d.phase, walk=pose==='walk',nap=pose==='rest',groove=pose==='music';
  const sway=time*2.7,step=time*10,beat=t*PI*3;
- const bounce=walk?-round(abs(sin(step))):groove?round(sin(beat)):sin(sway)>.65?-1:0;
+ const bounce=walk?-round(abs(sin(step))):groove?round(sin(beat)):
+  pose==='jab'?-round(abs(sin(step))):pose==='lift'?round(cos(beat*2)):sin(sway)>.65?-1:0;
  const down=nap?4:0;
  const wide=id==='james',robe=id==='scarlett7'||id==='yang';
  const centerX=groove?round(sin(beat*.5)*2):0;
@@ -464,7 +465,7 @@ function draw(c,id,pose='idle',t=0,skin=''){
   rect(ink,-1,y-3,6);rect('#675e8d',-4,y-3,3);
   rect(j,2,y-2,3);rect('#aaaabd',-5,y-2,3);
  }
- const lean=walk||nap?1:groove?round(cos(beat*.5)):0;
+ const lean=walk||nap?1:groove?round(cos(beat*.5)):pose==='jab'?round(abs(sin(step))):0;
  const nod=nap?1:groove?round(cos(beat)):pose==='work'||pose==='read'?1:0;
  for(const [shade,x,y,n] of d.head)rect(colors[shade],x+lean,y-17+nod,n);
  const shut=nap||((time%3.8)+3.8)%3.8<.12;
@@ -567,6 +568,113 @@ function draw(c,id,pose='idle',t=0,skin=''){
    bubble(x,y-lift-1,'#8baedd',5,5);rect(white,x+2,y-lift,3);
    rect(ink,x+3,y-lift+1,2);
    if(!lift){rect(gold,x+5,y-2);rect(white,x+6,y+1)}
+  };break;
+ }
+ case 'cook':{
+  const lift=max(0,sin(t*4)),y=-8-round(lift*4);
+  near=[-5,-10];far=[7,y];
+  prop=()=>{
+   stripe(ink,5,y,5,1,2);stripe('#977993',6,y,4,1);
+   bubble(9,y,'#556095',10,4);rect('#cfb3af',10,y,8);
+   // A short ballistic arc leaves the pan and returns before the next flip.
+   for(let q=0;q<5;q++){
+    const u=(t*.64+q*.01)%1,x=11+q*1.5+sin(u*PI);
+    const dy=round(sin(PI*u)*(q%2?6:9));
+    rect(q%2?gold:'#ff8f42',x,y-1-dy,2,1);
+   }
+   steam(13,y-4);
+  };break;
+ }
+ case 'chop':{
+  const h=round(4*max(0,sin(t*9)));
+  near=[2,-12-h];far=[12,-11];
+  prop=()=>{
+   bubble(2,-10,'#ce7843',15,4);rect(gold,4,-10,11);
+   rect('#5ccb6b',6,-12,8,2);rect(white,5,-12,1,2);
+   stripe(ink,3,-13-h,6,1,2);rect('#a5ccdb',6,-13-h,5,2);
+   rect(white,6,-12-h,5);
+   rect('#acffa4',13,-13-h,2);
+  };break;
+ }
+ case 'lift':{
+  near=[-8,-11-6*beatY];far=[9,-11+6*beatY];
+  prop=()=>{
+   for(const [x,y] of [far,near]){
+    rect(ink,x-4,y-1,9,3);rect(white,x-2,y,4);
+    for(const dx of [-5,2]){
+     bubble(x+dx,y-3,'#647baf',4,7);
+     rect('#9ac9fd',x+dx+1,y-2,2);
+    }
+   }
+  };break;
+ }
+ case 'jab':{
+  const punch=max(0,sin(step)),second=max(0,-sin(step));
+  far=[8+punch*9,-15-punch*3];near=[1+second*12,-14-second*2];
+  prop=()=>{
+   for(const [x,y] of [far,near]){
+    bubble(x-3,y-3,'#bc2846',7,7);
+    rect('#ff6c6e',x-1,y-2,3,2);rect(white,x,y-2);
+   }
+   if(punch>.9){rect(gold,19,-22);rect('#f89058',19,-16,2)}
+  };break;
+ }
+ case 'scope':{
+  const y=-16-round(6*max(0,sin(t*1.7)));
+  near=[2,y+2];far=[9,y+2];
+  prop=()=>{
+   bubble(2,y-3,'#344260',12,6);rect('#818aad',4,y-2,6);
+   for(const x of [8,12]){
+    bubble(x,y-3,'#1d76a0',5,7);rect(mist,x+1,y-2,2,3);
+    rect(white,x+2,y-1);
+   }
+  };break;
+ }
+ case 'radio':{
+  const y=-13+round(fidget*1.5);
+  near=[2,y+2];far=[9,y];
+  prop=()=>{
+   rect(ink,10,y-11,1,6);rect('#d7a386',10,y-11);
+   bubble(6,y-6,'#485464',6,10);
+   rect(beatY>0?mist:gold,7,y-5,4);rect(ink,7,y-3,4);rect(ink,7,y-1,4);
+   for(let n=0;n<3;n++){
+    const x=14+n*2,r=round(2+sin(step+n)*1.5);
+    rect(mist,x,y-3-r,1,1+r*2);
+   }
+  };break;
+ }
+ case 'drone':{
+  near=[1,-10];far=[10,-11];
+  prop=()=>{
+   bubble(4,-13,'#4871b4',7,5);rect(mist,5,-12,5,1);
+   const y=round(-25+4*sin(t*3)),x=round(13+sin(t*2)*2);
+   rect(ink,x-4,y,9,2);bubble(x-3,y-2,'#abadbd',7,5);
+   rect(beatY>0?gold:mist,x,y,2);
+   for(const j of [-4,4]){
+    const r=round(1+abs(sin(step*2))*1);
+    rect(ink,x+j,y-2,1,3);rect('#edfffb',x+j-r,y-3,2*r+1);
+    rect('#52a4f3',x+j,y+2,1,1+r);
+   }
+  };break;
+ }
+ case 'game':{
+  const y=-11+fidget;
+  near=[0,y+1];far=[10,y+1];
+  prop=()=>{
+   bubble(1,y-3,'#ffae86',11,7);rect(ink,4,y-2,5,5);
+   rect('#328ba5',5,y-1,3,3);rect(mist,6,y-fidget);
+   rect(ink,2,y,2);rect(ink,3,y-1,1,3);rect(beatX<0?gold:ink,10,y-1);
+  };break;
+ }
+ case 'feed':{
+  near=[1,-10];far=[12+fidget*2,-13+sin(t*3)*2];
+  prop=()=>{
+   bubble(0,-14,'#55ae8a',7,8);rect(gold,1,-13,5);
+   rect('#ffef97',3,-11,2,3);
+   for(let n=0;n<5;n++){
+    const u=(t*1.25+n*.2)%1;
+    rect(n%2?gold:'#ff8656',14+u*7,-12+u*u*10-6*sin(PI*u));
+   }
   };break;
  }
  case 'music':{

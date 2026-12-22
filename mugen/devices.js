@@ -100,6 +100,53 @@
   }
 
   switch(o.kind){
+   case 'mirror':case 'gravity':case 'tide':case 'beat': {
+    const col=active?steel:MugenRoute.fieldInfo[o.kind][2];
+    const y=active?-15:-26+round(2*sin(phase));
+    base(42,10,col);
+    for(const d of sides){
+     b(d*14-2,y,5,-y-6,ink);b(d*14-1,y+1,3,-y-8,rim);
+     b(d*14-1,y+2,3,5,col);b(d*14-2,-10,5,3,ink);
+    }
+    if(active){b(-8,-8,16,2,seam);break}
+    glow(-8,y-12,16,22,col);
+    // Each glyph describes its action, even when two nearby hues are hard
+    // to distinguish. A spent device retracts into the base.
+    b(-12,y-10,25,21,ink);b(-10,y-12,21,25,ink);
+    b(-10,y-9,21,19,col);b(-9,y-10,19,21,col);
+    b(-9,y-8,19,17,seam);b(-8,y-9,17,19,seam);
+    if(o.kind==='mirror'){
+     b(-6,y-5,13,6,col);
+     for(let n=0;n<=5;n++)b(-5+n,y+1+n,11-2*n,1,col);
+     b(-3,y-3,2,5,white);b(-1,y-3,3,2,white);
+    }else if(o.kind==='gravity'){
+     for(let i=0;i<20;i++){
+      const a=phase+i*.315;
+      b(cos(a)*6-1,y+sin(a)*6-1,2,2,i%5?col:white);
+     }
+     gleam(0,y,3,col);
+    }else if(o.kind==='tide'){
+     for(let k=0;k<6;k++){
+      b(k-5,y-1-k,11-k*2,k+6,col);
+      if(k<4)b(k-3,y+2-k,7-k*2,k+3,sun);
+     }
+     b(-1,y+2,3,3,white);
+    }else{
+     for(let j=-2;j<=2;j++){
+      const a=1+round(4*Math.abs(sin(phase*1.8-j)));
+      b(j*3-1,y-a,2,2*a+1,o.perfect?white:col);
+     }
+    }
+    if(o.kind==='beat'){
+     b(-20,-7,40,6,ink);b(-18,-6,36,4,steel);
+     b(-4,-6,10,4,gold);b(-19+36*p,-7,3,6,white);
+    }else b(-9,-7,18,3,col);
+    for(let j=0;j<2;j++){
+     const i=j*6+round(sin(phase)*1.5);
+     for(let n=-4;n<=4;n++)b(n,y-22+i-Math.abs(n),1,2,col);
+    }
+    break;
+   }
    case 'switch': {
     const led=active?mint:cyan;
     base(34,8,led);
@@ -364,5 +411,55 @@
   c.restore();
  }
 
- window.MugenDevices={draw};
+ // The disc follows the incoming fighter rather than the original machine.
+ // Draw in world space so scrolling a device off camera does not hide its effect.
+ function fieldEffect(c,o,t){
+   const color=MugenRoute.fieldInfo[o.kind][2];
+   const age=o.duration-o.remaining,clock=still?0:t;
+   const b=(col,x,y,w=1,h=1)=>{c.fillStyle=col;c.fillRect(round(x),round(y),w,h)};
+   c.save();
+   if(o.kind==='mirror'){
+     c.translate(round(o.cx),round(o.cy));
+     for(let i=0;i<72;i++){
+       const a=i*PI/36;
+       const lit=i/72<o.remaining/o.duration;
+       b(lit?color:'#5684b9',64*cos(a)-1,64*sin(a)-1,3,3);
+       if(lit&&i%6<4)b('#bbf3ff70',61*cos(a)-1,61*sin(a)-1,3,3);
+     }
+     for(let i=0;i<3;i++){
+       const a=clock*.032+i*PI*2/3,x=64*cos(a),y=64*sin(a);
+       for(let r=-6;r<=6;r++)b(Math.abs(r)<4?white:color,x+Math.abs(r)-5,y+r,12-2*Math.abs(r));
+     }
+   }else if(o.kind==='gravity'){
+     c.translate(o.x,o.y-3);
+     const f=o.remaining/o.duration;
+     for(const d of sides){
+       b(color,d*209,-10,2,11);
+       for(let i=0;i<202;i+=9)b(color+'8a',d*i,0,4,1);
+       for(let j=0;j<7;j++){
+         const x=(j*30+210-(clock*3)%210)%210;
+         for(let i=-3;i<=3;i++)b(j%2?color:white,d*(x+Math.abs(i)),-13+i,2,2);
+       }
+     }
+     for(let i=0;i<54;i++){
+       const a=i*.35+clock*.1,r=13+(54-i)*(1+f*1.9);
+       b(i%5?color+'ab':white,r*cos(a),-26+sin(a)*r*.23-(54-i)*.6,3,2);
+     }
+   }else if(o.kind==='tide'){
+     for(const d of sides){
+       c.save();c.translate(o.x+o.reach*d,o.y);c.scale(d,1);
+       for(let j=0;j<16;j++){
+         const k=Math.min(age*5,3*j);
+         const h=Math.round((16-j)*(3.8+sin(clock*.2+j)*1.7));
+         b('#ff633faf',-k,-h,4,h);
+         b(gold,-k,-Math.floor(h*.67),3,Math.floor(h*.67));
+         b(sun,-k,-Math.floor(h*.37),3,Math.floor(h*.37));
+         b(j%2?white:heat,-k,-h-5-(j*7+clock)%13,2,3);
+       }
+       c.restore();
+     }
+   }
+   c.restore();
+ }
+ window.MugenDevices={draw,fieldEffect};
 })();

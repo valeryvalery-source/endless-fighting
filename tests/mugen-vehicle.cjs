@@ -39,6 +39,12 @@ for(const kind of ['car','flight']){
  g.step({dash:true,x:1});assert(g.p.cd&&g.p.inv);
  const cd=g.p.cd;
  g.step({dash:true,x:-1});assert.equal(g.p.cd,cd-1);
+ const lastClip=new Convoy({kind});
+ lastClip.p.mag=1;lastClip.p.reserve=4;
+ lastClip.step({fire:true});
+ assert(lastClip.p.reload>0);
+ while(lastClip.p.reload)lastClip.step();
+ assert.equal(lastClip.p.mag,4);assert.equal(lastClip.p.reserve,0);
  const spent=new Convoy({kind});
  spent.p.reserve=0;spent.p.mag=1;
  for(let i=0;i<50;i++)spent.step({fire:true,reload:true});
@@ -57,7 +63,7 @@ for(const kind of ['car','flight']){
    }
    assert(game.done&&game.won&&game.score>0,kind+' '+index+' / '+count);
    if(game.final){
-     assert(game.boss.health>=108);
+     assert.equal(game.boss.health,Math.round((108+Math.round(game.heat*4))/3));
      assert.equal(game.boss.hp,0);
    }else{
      assert.equal(game.f,game.duration);
@@ -68,4 +74,47 @@ for(const kind of ['car','flight']){
    game.step({fire:true});assert.equal(game.f,f);
  }
 }
-console.log('Road and air routes, finite magazines, dodges, upgrades and bosses passed.');
+const fleet=Array.from({length:5},(_,faction)=>{
+ const g=new Convoy({kind:'flight',faction});
+ g.step({dash:true,fire:true});
+ assert.equal(g.p.mag,11);
+ return g;
+});
+assert.equal(new Set(fleet.map(g=>g.wing.name[0])).size,5);
+const [union,dynasty,rebels,sunlight,alliance]=fleet;
+assert.equal(union.p.shield,1);
+union.p.inv=0;union.hurt();
+assert.equal(union.p.shield,0);assert.equal(union.p.hp,5);
+assert.equal(dynasty.p.pierce,2);assert.equal(dynasty.bullets[0].damage,2);
+assert(dynasty.bullets[0].pierced);
+assert.equal(rebels.p.wingTime,90);
+assert.equal(rebels.bullets.filter(a=>a.wing).length,2);
+sunlight.bullets.push({x:150,y:194,vx:0,vy:0,life:10});
+sunlight.step();
+assert.equal(sunlight.bullets.filter(a=>!a.friend).length,0);
+assert.equal(sunlight.score,5);
+assert.equal(alliance.bullets.filter(a=>a.orb).length,4);
+
+const road=new Convoy({kind:'car'});
+road.p.hp=3;
+road.ramps.push({x:150,y:194,repair:true});
+road.step({dash:true});
+assert.equal(road.p.hp,4);assert(road.p.boost);assert.equal(road.p.cd,0);
+assert.equal(road.p.shield,0);
+const gates=new Convoy({kind:'flight'});
+for(let i=0;i<2;i++){
+ gates.rings.push({x:150,y:194});
+ gates.step({dash:true});
+ assert.equal(gates.p.cd,0);
+}
+assert.equal(gates.beacons,2);assert.equal(gates.score,600);
+
+function snapshot(seed){
+ const g=new Convoy({kind:'flight',seed});
+ for(let i=0;i<125;i++)g.step();
+ assert(g.lasers.length>=2&&g.lasers.every(l=>l.t>20));
+ return {lasers:g.lasers,enemies:g.enemies,rings:g.rings};
+}
+assert.deepEqual(snapshot(8),snapshot(8));
+assert.notDeepEqual(snapshot(8),snapshot(9));
+console.log('Road and air routes, finite magazines, fleet modules, gates, orbital strikes and bosses passed.');

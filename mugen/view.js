@@ -232,9 +232,20 @@ function panel(c,g,touch,compact){
  if(g.banner)text(c,g.banner.text,320,90,15,g.banner.color,'center',342);
  if(g.prompt){
    const x=clip(g.prompt.x-g.cam,71,569),y=clip(g.prompt.y,93,282);
-   const label=(touch?'':'H  ')+g.prompt.text;
-   plate(c,x-63,y-12,126,23,'#07091df5',gold);
-   text(c,label,x,y-1,12,gold,'center',117);
+   const station=g.prompt.station;
+   const label=(touch?(station?pick('互动 · ','Use · '):''):'H  ')+g.prompt.text;
+   const col=station?R.fieldInfo[station.kind][2]:gold;
+   const w=station?148:126,center=clip(x,w/2+3,637-w/2);
+   const beat=station?.kind==='beat';
+   plate(c,center-w/2,y-12,w,beat?33:23,'#07091df5',col);
+   text(c,label,center,y-1,12,col,'center',w-9);
+   if(beat){
+     rect(c,'#56516f',center-60,y+9,120,6);
+     rect(c,gold,center-12,y+9,31,6);
+     const head=center-60+Math.round(station.pulse*120);
+     rect(c,ink,head-3,y+7,7,10);
+     rect(c,white,head-1,y+7,3,10);
+   }
  }
  if(compact)return;
  // Keep the lower readout on the non-playable floor, away from the action.
@@ -307,6 +318,7 @@ function drawField(c,g,touch,reduce,compact=false){
  c.save();c.translate(-cam,0);
  if(g.shake>0&&!reduce)c.translate(round(sin(t*2)*g.shake*.58),round(cos(t*3)*g.shake*.39));
  c.save();c.translate(r.exit,308);MugenTransit.gate(c,r.gate,g.open,t);c.restore();
+ for(const o of g.objects)if(o.field&&o.remaining)MugenDevices.fieldEffect(c,o,t);
  for(const o of g.objects){
    if(o.x<cam-95||o.x>cam+735||o.active&&['barrel','coin','cell','med','ammo'].includes(o.kind))continue;
    c.save();c.translate(round(o.x),o.y);

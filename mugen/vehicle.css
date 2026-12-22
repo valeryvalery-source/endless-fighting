@@ -64,3 +64,20 @@
  .vh-overlay p{margin:.42em auto}
  .vh-overlay nav{margin-top:.66em}
 }
+.vh-overlay .vh-craft{
+ display:flex;align-items:center;text-align:left;gap:.65em;
+ margin:.5em 0 .8em;padding:.45em .65em;
+ background:#070b25aa;border-left:.23em solid var(--paint);
+}
+.vh-craft canvas{width:4.7em;image-rendering:pixelated;flex-shrink:0}
+.vh-craft b{display:block;color:var(--paint);font-size:1.12em;font-weight:400;line-height:1.28}
+.vh-craft span{display:block;color:#fff;margin-top:.28em;line-height:1.32}
+.vh-air .vh-overlay section{width:min(94%,28em)}
+.vh-air .vh-overlay p{margin:.6em auto}
+@media (orientation:landscape) and (max-height:440px){
+ .vh-air .vh-overlay section{padding:.5em 1em .7em;width:min(95%,35em)}
+ .vh-overlay .vh-craft{margin:.26em 0 .45em;padding:.35em}
+ .vh-craft canvas{width:4em}
+ .vh-air .vh-overlay nav{margin-top:.5em}
+ .vh-air .vh-overlay p{max-width:33em;margin:.38em auto}
+}

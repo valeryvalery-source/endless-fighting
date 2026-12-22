@@ -24,7 +24,7 @@
 .cy-toast:not(:empty){position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);min-width:60%;padding:.6em;text-align:center;background:#07071cde;color:#ffdd57;border:2px solid #a97c36;box-shadow:0 .25em #080621;font-size:1.28em;letter-spacing:.08em}
 .cy-panel{display:flex;flex-direction:column;gap:.82em;min-height:21em}
 .cy-id{font-size:.82em;color:#82f6ff;letter-spacing:.12em;border-bottom:.14em solid #435482;padding-bottom:.52em}
-.cy-panel h2{font-size:1.92em;font-weight:400;color:#ffdf54;text-shadow:0 .09em #bf422e;letter-spacing:.035em;line-height:1.2}
+.cy-panel h2{width:fit-content;font-size:1.92em;font-weight:400;color:#ffdf54;text-shadow:0 .09em #bf422e;letter-spacing:.035em;line-height:1.2}
 .cy-panel h2::after{display:none}
 .cy-panel h2::before{margin:0 .43em 0 0;width:.84em}
 .cy-meter{display:flex;align-items:center;justify-content:space-between;gap:.45em}
@@ -71,3 +71,5 @@
 .cy-shell[data-phase=done] .cy-outcome{color:#ffdf56;letter-spacing:.035em;font-size:1.22em}
 .cy-shell[data-phase=done] .cy-copy{margin-top:auto}
 @media(max-aspect-ratio:11/10){.cy-shell[data-phase=done] .cy-copy{margin-top:0}}
+/* Keep bonus and gate feedback on the status rail, clear of tappable cells. */
+.cy-toast.cy-alert:not(:empty){top:0;transform:translateX(-50%);min-width:36%;border-width:0 1px 1px;padding:.04em .35em;font-size:.88em;line-height:1.25;color:#fff4af;background:#101730}

@@ -12,7 +12,7 @@ const entries=[
  ['command','main',112,3,1,'指令手枪','Command pistol',()=>['山姆波尔的双点射，每次点燃 1 秒。','Samplè’s two-shot burst ignites for 1s.']],
  ['court','main',110,3,1,'王庭突击步枪','Royal rifle',()=>['里奥的速射步枪。重击可强力击退。','Leo’s rapid rifle. Heavy fire knocks back.']],
  ['gun','main',55,1,3,'增压枪管','Overbore',n=>['枪械伤害 +'+n*14+'%','Gun damage +'+n*14+'%']],
- ['expand','main',42,1,3,'双排弹匣','Long magazine',n=>['装填时间缩短 '+n*12+'%，加 8 发备弹。','Reload '+n*12+'% faster. +8 spare rounds.']],
+ ['expand','main',42,1,3,'双排弹匣','Long magazine',n=>['装填时间缩短 '+n*12+'%，备弹及携带上限各 +8。','Reload '+n*12+'% faster. +8 rounds and capacity.']],
  ['burn','main',70,2,3,'曳光弹','Tracer',n=>['枪械点燃 '+n+' 秒，专属武器可引爆。','Ignite for '+n+'s. Signature hits detonate.']],
  ['pierce','main',75,2,3,'穿甲芯','Penetrator',n=>['枪械贯穿，命中护盾时伤害 +'+n*30+'%。','Pierce targets. +'+n*30+'% vs shields.']],
  ['blade','side',55,1,3,'武器专精','Mastery',n=>['专属武器轻重击伤害 +'+n*18+'%','Signature damage +'+n*18+'%']],
@@ -73,7 +73,22 @@ function weaponName(h,id){
  }
  return names[id]?pick(...names[id]):id;
 }
-function armory(h,owned,save,held){
+// Loose ammunition is shared across a hero's guns. Loaded magazines stay
+// with each weapon. Apply the same limits when restoring an older save.
+const resource={ammo:'rounds',coil:'coils',arrow:'arrows'};
+function limits(h,book=h.book){
+ return {rounds:(h.system==='gun'?72:36)+8*clamp(book?.expand,0,3),
+   coils:3,arrows:h.system==='bow'?27:0};
+}
+function allocation(h,id,n){
+ const key=resource[id],a=h.armory,cap=limits(h)[key],value=a[key];
+ const compatible=id==='ammo'?Object.keys(a.mags).some(k=>k!=='rail'):
+   id==='coil'?a.mags.rail!=null:h.system==='bow';
+ const count=compatible?Math.min(n,Math.max(0,cap-value)):0;
+ return {cap,value,count,compatible};
+}
+function armory(h,owned,save,held,book){
+ const limit=limits(h,book);
  const mags={};
  for(const id of owned){
    const cap=capacity(h,id);
@@ -81,9 +96,9 @@ function armory(h,owned,save,held){
  }
  const supplied=!!Object.keys(mags).length;
  return {mags,held,
-   rounds:clamp(save?.rounds??(supplied?(h.system==='gun'?24:12):0),0,999),
-   coils:clamp(save?.coils??0,0,99),
-   arrows:clamp(save?.arrows??(h.system==='bow'?9:0),0,99)};
+   rounds:clamp(save?.rounds??(supplied?(h.system==='gun'?24:12):0),0,limit.rounds),
+   coils:clamp(save?.coils??0,0,limit.coils),
+   arrows:clamp(save?.arrows??(h.system==='bow'?9:0),0,limit.arrows)};
 }
 function read(h,id=current(h)){
  const a=h.armory;
@@ -133,7 +148,7 @@ function wield(h,id){
  h.primary=!!models[id];h.rulerMode=id==='ruler';h.knife=id==='knife'||h.rulerMode;
  if(h.primary)h.model=id;
  if(h.reload)h.busy=false;
- h.swapPending=false;h.swapTarget=null;h.reload=0;h.reloadPending=false;
+ h.swapPending=false;h.swapTarget=null;h.reload=0;h.reloadPending=false;h.autoMagazine=null;
  sync(h);return true;
 }
 function nextId(h,cpu=false){
@@ -153,7 +168,7 @@ function standard(h){
  wield(h,'side');
  return h;
 }
-window.MugenGear={current,usesAmmo,wield,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
+window.MugenGear={limits,allocation,capacity,current,usesAmmo,wield,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
 for(const [id,[color,zh,en,desc,english]] of Object.entries(elements)){
  const k='core-'+id;
  cards[k]={id:k,core:id,type:'element',cost:2,tier:3,max:1,zh:zh+'核心',en:en+' core',effect:()=>[desc,english]};
@@ -181,7 +196,7 @@ function buildKit(id,saved){
  if(slots.length===2)slots.push('empty');
  const held=slots.includes(saved?.armory?.held)&&saved.armory.held!=='empty'?saved.armory.held:slots.find(k=>k!=='empty');
  const element=elements[saved?.element]&&book['core-'+saved.element]?saved.element:core;
- return {system,book,model,slots,element,owned:[...owned],armory:armory(h,owned,saved?.armory,held)};
+ return {system,book,model,slots,element,owned:[...owned],armory:armory(h,owned,saved?.armory,held,book)};
 }
 function owns(kit,k){
  return !!kit.book[k]||kit.owned.includes(k)||k==='core-'+classes[kit.system][1];
@@ -228,7 +243,12 @@ class Depot {
    const level=Math.min(n+1,c.max);
    const currency=this.shop==='mystery'&&c.type!=='item'?'coins':'cash';
    const price=currency==='coins'?(c.tier===3?2:1):c.cost+(c.max?n*(c.tier*6+6):0);
-   const capped=c.max?(n>=c.max||c.max===1&&owns(this.kits[i],k)):k==='ammo'?h.armory.rounds>984:!h.hp||h.hp>=h.maxHp;
+   if(k==='ammo'){
+     const {count,value,cap}=allocation(h,k,15);
+     return {...c,name:pick(c.zh,c.en),level,current:n,currency,price:Math.ceil(price*(count||15)/15),
+       capped:!count,description:pick('备弹','Reserve')+' '+value+'/'+cap+' (+'+count+')',now:''};
+   }
+   const capped=c.max?(n>=c.max||c.max===1&&owns(this.kits[i],k)):!h.hp||h.hp>=h.maxHp;
    const show=rank=>pick(...c.effect(rank));
    return {...c,name:pick(c.zh,c.en),level,current:n,currency,price,capped:!!capped,description:show(level),now:n?show(n):''};
  }
@@ -297,8 +317,8 @@ class Depot {
      if(kit.owned.includes(id))return false;
      kit.owned.push(id);a.mags[id]=capacity(h,id);
    }else{
-     const key={ammo:'rounds',coil:'coils',arrow:'arrows'}[id];
-     if(!key||a[key]+n>(key==='rounds'?999:99))return false;
+     const key=resource[id];
+     if(!key||a[key]+n>limits(h)[key])return false;
      a[key]+=n;
    }
    sync(h);return true;
@@ -313,7 +333,7 @@ class Depot {
      wield(h,k);
    }
    if(cards[k].core)this.kits[i].element=cards[k].core;
-   if(k==='ammo'||k==='expand')this.give(i,'ammo',k==='ammo'?15:8);
+   if(k==='ammo'||k==='expand')this.give(i,'ammo',k==='ammo'?allocation(h,k,15).count:8);
    this.bind(h,i);
    if(k==='med')for(const target of [h,g.entry.party[i]])
      if(target.hp>0)target.hp=Math.min(h.maxHp,target.hp+36);
@@ -337,11 +357,11 @@ class Depot {
        pick('激光近斩，蓄力时延长光刃。','Quick laser cuts. Charge to extend the blade.')};
    }
    if(id==='side')return {...this.stats(i,false),name,
-     description:usesAmmo(h,id)?pick('独立弹匣，按 R 装填备弹。','Separate magazine. Press R to reload.'):
+     description:usesAmmo(h,id)?pick('空匣自动装填，按 R 提前换弹。','Reloads on empty. Press R for an early reload.'):
        h.system==='bow'?pick('L 每次消耗一支箭。','L consumes one arrow.'):
        pick('英雄专属，保留原有招式。','Your hero’s signature attacks.')};
    return {...this.stats(i,true,id),name,
-     description:id==='rail'?pick('按住轻击扫射。线圈损坏时按 R 安装备用线圈。','Hold light to sweep. Press R to replace a burnt coil.'):
+     description:id==='rail'?pick('按住轻击扫射。耗尽自动更换备用线圈。','Hold light to sweep. Auto-replaces a spent coil.'):
        cards[id]?pick(...cards[id].effect(1)):pick('可靠的制式手枪。','Reliable service pistol.')};
  }
  move(i,id,to,save=true){

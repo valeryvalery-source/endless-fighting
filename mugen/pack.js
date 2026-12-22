@@ -336,6 +336,9 @@ class Pack {
    const pct=Math.round(attack*100),damage=v=>Math.max(1,Math.round(v*attack));
    const mult=w.pellets>1?'×'+w.pellets:'';
    const values=[[pick('轻击','Light'),damage(w.light)+mult],[pick('满蓄','Heavy'),damage(w.heavy)+mult],[pick('距离','Reach'),w.range],[pick('次/秒','Hits/s'),w.rate]];
+   const key=id==='rail'?'coils':MugenGear.usesAmmo(this.h,id)?'rounds':
+     id==='side'&&this.h.system==='bow'?'arrows':null;
+   const ammo=key?MugenGear.read(this.h,id).label+'/'+MugenGear.limits(this.h)[key]:'';
    const disabled=held;
    const title=held?pick('手持中','In hand'):disabled?pick('弹药耗尽','No ammo'):pick('立即手持','Draw now');
    return '<section class="pk-inventory">'+
@@ -347,7 +350,7 @@ class Pack {
      (this.cab.touch?pick('「换武」按顺序切换','Swap follows this order'):pick('F 按顺序切换','F cycles in slot order'))+'</span></div>'+
      '<div class="pk-reserve">'+(p.reserve.length?p.reserve.map(k=>this.item(p,k,-1)).join(''):
        '<p>'+pick('购入的武器存放在这里，拖入武器栏即可装备。','Purchased weapons appear here. Drag one into a slot.')+'</p>')+'</div></section>'+
-     '<section class="pk-detail"><h3>'+w.name+'　'+(MugenGear.usesAmmo(this.h,id)||id==='side'&&this.h.system==='bow'?MugenGear.read(this.h,id).label:'')+'</h3><p>'+w.description+'</p>'+
+     '<section class="pk-detail"><h3>'+w.name+'　'+ammo+'</h3><p>'+w.description+'</p>'+
      '<div class="pk-stats">'+values.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
      '<div class="pk-rank">'+pick('攻击 ','ATK ')+pct+'% · Lv.'+k.rank+
      (this.g.styles?'<b>'+pick('含全队 ×','Incl. team ×')+Number(growth.toFixed(2))+'</b>':'')+'</div>'+

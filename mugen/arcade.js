@@ -86,6 +86,23 @@ const icons=[
  '......23221......',
  '.......321.......',
  '........2........']],
+ ['#483086','#6379df','#75aaff','#a0e2ff','#ffffff',[
+ '........5........',
+ '.......454.......',
+ '......45554......',
+ '.....4444554.....',
+ '.....3322244.....',
+ '....433515234....',
+ '....433251234....',
+ '....433222334....',
+ '...34333333343...',
+ '..2443333333442..',
+ '.244433333334442.',
+ '.233422222224332.',
+ '.212.1111111.212.',
+ '.....443.344.....',
+ '......42.24......',
+ '......2...2......']],
  ['#4334a1','#7052db','#5584ec','#56baff','#a0f6fc',[
  '.......33344.....',
  '......34444......',
@@ -101,8 +118,43 @@ const icons=[
  '.....443.........',
  '....443..........',
  '...43............',
- '..3..............']]
+ '..3..............']],
+ ['#ae1745','#e22451','#ff4c60','#ff98a3','#ffedf0',[
+ '.................',
+ '...4444...4444...',
+ '..455554.455554..',
+ '.455544444445554.',
+ '.454433333334454.',
+ '.444433333333444.',
+ '.443333333333344.',
+ '.333333333333333.',
+ '..3333333333332..',
+ '...33333333332...',
+ '....333333322....',
+ '.....3333322.....',
+ '......33322......',
+ '.......322.......',
+ '........2........',
+ '.................']],
+ ['#006e74','#167c68','#5dbf5c','#bdee63','#f8ffce',[
+ '............5555.',
+ '.........5555444.',
+ '.......554444443.',
+ '.....55444445443.',
+ '....544444454443.',
+ '...544444454443..',
+ '...544444544433..',
+ '..544444544333...',
+ '..544445433333...',
+ '..54445433333....',
+ '..5445433332.....',
+ '..545333332......',
+ '...532222........',
+ '..53.............',
+ '.53..............',
+ '.................']]
 ];
+const back=4;
 function motif(c,x,y,id,z){
  const icon=icons[id],rows=icon[5];
  for(const oy of [z,0])rows.forEach((row,j)=>{
@@ -142,7 +194,7 @@ function plaque(c,face,done,lit,t){
        box(c,'#776fe6',-w-1,side*j,1,1);box(c,'#776fe6',w+1,side*j,1,1);
      }
    }
-   motif(c,0,1,3,2);
+   motif(c,0,1,back,2);
  }else{
    c.save();c.globalAlpha=.47;glow(c,0,0,34,color);c.restore();
    for(let j=0;j<12;j++){
@@ -160,19 +212,20 @@ function plaque(c,face,done,lit,t){
    box(c,gold,44*a,53*b,-a*14,-b*3);box(c,gold,44*a,53*b,-a*3,-b*14);
  }
 }
-function background(flight){
+function background(flight,rule){
  const el=document.createElement('canvas');
  el.width=W;el.height=H;
- const c=el.getContext('2d'),r=rng(flight?82:91);
+ const c=el.getContext('2d'),r=rng((flight?82:91)+rule*13);
  const bg=c.createLinearGradient(0,0,0,H);
- bg.addColorStop(0,'#0d1234');bg.addColorStop(.53,flight?'#50317c':'#30195d');bg.addColorStop(1,flight?'#fb7060':'#171039');
+ bg.addColorStop(0,'#0d1234');bg.addColorStop(.53,['#50317c','#153b77','#371365'][rule]);
+ bg.addColorStop(1,flight?['#fb7060','#4dd8cb','#e35ea2'][rule]:'#171039');
  box(c,bg,0,0,W,H);
  for(let i=0;i<235;i++)box(c,['#b194eb','#646396','#e1cdfa'][i%3],r()*W,r()*H,1,1);
  if(flight){
-   glow(c,204,84,97,'#fc746a');
+   glow(c,204,84,97,['#fc746a','#58daff','#fa71be'][rule]);
    const x=208,y=90,radius=58;
    const sun=c.createLinearGradient(0,32,0,148);
-   sun.addColorStop(0,'#ff9761');sun.addColorStop(.12,'#925bc2');sun.addColorStop(.7,'#452e84');sun.addColorStop(1,'#633483');
+   sun.addColorStop(0,['#ff9761','#4df6e9','#ff9be4'][rule]);sun.addColorStop(.12,['#925bc2','#227cc2','#b948a9'][rule]);sun.addColorStop(.7,'#452e84');sun.addColorStop(1,'#633483');
    disk(c,'#feae76',x-1,y-1,radius+1);disk(c,sun,x,y,radius);
    for(let i=-48;i<50;i+=2){
      const w=floor(sqrt(radius*radius-i*i));
@@ -197,7 +250,7 @@ function background(flight){
      }
    });
  }else{
-   glow(c,170,127,145,'#532378');
+   glow(c,170,127,145,['#532378','#165d69','#832864'][rule]);
    for(let i=-H;i<W;i+=16)line(c,'#8169ba26',i,0,i+H,H);
  }
  return el;
@@ -245,31 +298,55 @@ function token(c,x,y,good,t){
  c.restore();
 }
 
+function shuffle(cards,r){
+ for(let i=cards.length-1;i>0;i--){
+   const j=floor(r()*(i+1));
+   [cards[i],cards[j]]=[cards[j],cards[i]];
+ }
+ return cards;
+}
+// Gold arrivals are staggered in time with enough travel between consecutive
+// centres. There is a reachable route even during a storm, without powerups.
+function waves(r,rule){
+ let prev=2;
+ const items=[];
+ for(let row=0;row<12;row++){
+   const lanes=[0,1,2,3,4];
+   const valid=lanes.filter(l=>l!==prev&&abs(l-prev)<=2);
+   prev=valid[floor(r()*valid.length)];
+   lanes.splice(prev,1);shuffle(lanes,r);
+   const at=91+row*49+floor(r()*11)-5;
+   const drift=rule===1?12:0,offset=r()*PI*2;
+   const add=(l,good)=>items.push({home:48+l*60,x:48+l*60,y:200-at*2.98,good,row,at,offset,drift});
+   add(prev,true);
+   if(row%3===1)add(lanes.pop(),true);
+   for(let n=0;n<(row>=4?3:2);n++)add(lanes.pop(),false);
+ }
+ return items;
+}
+const names=[
+ [['星纹翻牌','Star Pairs'],['移形换位','Shell Swap'],['星图顺序','Star Order']],
+ [['护盾穿梭','Shield Run'],['磁力风暴','Magnet Run'],['双倍冲刺','Gold Rush']]
+];
+const moves=[['护盾','Shield'],['磁吸','Magnet'],['双倍','Double']];
+const ruleColor=[sky,'#85ffc4','#ff98e1'];
 const button=(name,text)=>'<button type="button" data-arc="'+name+'">'+text+'</button>';
 const stars=n=>[0,1,2].map(i=>'<span class="'+(i<n?'arc-lit':'')+'">★</span>').join('');
 class Arcade {
  constructor(root,{kind,seed=1,reduce=false,onFinish,onResult}){
    this.root=root;this.flight=kind===1;this.finish=onFinish;this.result=onResult;this.reduce=reduce;
-   this.ac=new AbortController();this.bg=background(this.flight);
-   const r=rng(seed);this.time=this.frame=this.acc=this.score=this.turns=this.lock=0;
+   this.ac=new AbortController();
+   const r=rng(seed);
+   // Warm up the generator so neighbouring seeds don't always give one rule.
+   r();r();this.rule=floor(r()*3);
+   this.bg=background(this.flight,this.rule);
+   this.time=this.frame=this.acc=this.score=this.turns=this.lock=0;
    this.keys=new Set();this.effects=[];this.cursor=0;this.first=-1;this.pointer=null;
-   const deck=[0,0,1,1,2,2];
-   for(let i=5;i>0;i--){
-     const j=floor(r()*(i+1));
-     [deck[i],deck[j]]=[deck[j],deck[i]];
-   }
-   this.cards=deck.map(value=>({value,face:1,open:true,done:false}));
-   this.x=168;this.vx=this.blink=0;this.items=[];
-   let prev=2;
-   for(let i=0;i<12;i++){
-     const lanes=[0,1,2,3,4];
-     const valid=lanes.filter(l=>l!==prev&&abs(l-prev)<=3);
-     prev=valid[floor(r()*valid.length)];
-     lanes.splice(prev,1);
-     const add=(l,good)=>this.items.push({x:48+l*60,y:200-(94+i*49)*2.98,good,row:i});
-     add(prev,true);
-     for(let n=0;n<(i>=4?3:2);n++)add(lanes.splice(floor(r()*lanes.length),1)[0],false);
-   }
+   this.order=shuffle(icons.map((_,i)=>i).filter(i=>i!==back),r).slice(0,3);
+   this.cards=shuffle([...this.order,...this.order],r).map(value=>({value,face:1,open:true,done:false}));
+   this.swapOrder=Array.from({length:4},()=>shuffle([0,1,2,3,4,5],r));
+   this.x=168;this.vx=this.blink=0;this.items=waves(r,this.rule);
+   this.cool=this.active=this.reveal=this.lastPoint=0;
    this.mode='intro';
    root.innerHTML=`<section class="arc-shell" aria-label="${pick('补给街机','Supply arcade')}">
     <div class="arc-board">
@@ -290,6 +367,7 @@ class Arcade {
     </div>
    </section>`;
    this.find=k=>root.querySelector('.arc-'+k);
+   this.find('shell').style.setProperty('--pulse',ruleColor[this.rule]);
    this.canvas=root.querySelector('canvas');this.c=this.canvas.getContext('2d');this.c.imageSmoothingEnabled=false;
    if(!this.flight){
      this.find('controls').innerHTML=this.cards.map((_,i)=>`<button type="button" tabindex="-1" aria-label="${pick('牌 ','Card ')}${i+1}" data-slot="${i+1}" data-arc="${i}"></button>`).join('');
@@ -320,9 +398,25 @@ class Arcade {
    this.to=clamp((e.clientX-b.left)/b.width*W,20,W-20);
  }
  get stars(){return this.flight?Number(this.score>=5)+Number(this.score>=8)+Number(this.score>=11):this.score}
- get title(){return this.flight?pick('星轨捕手','Star Catcher'):pick('星纹翻牌','Star Pairs')}
+ get title(){return pick(...names[+this.flight][this.rule])}
+ tool(){
+   if(this.flight)return pick(...moves[this.rule])+' · J';
+   if(this.rule===0)return pick('透视 · H','Peek · H');
+   return '';
+ }
+ special(){
+   if(this.mode!=='play')return;
+   if(this.flight){
+     if(this.cool)return;
+     this.active=68;this.cool=168;
+     this.explode(this.x,194,ruleColor[this.rule]);sound.play('charge');
+   }else if(this.rule===0&&!this.peeked&&this.frame>=62&&!this.lock){
+     this.peeked=true;this.reveal=56;sound.play('charge');
+   }
+   this.hud();
+ }
  hud(){
-   const count=this.flight?this.score+' / 12':(4-this.turns)+' / 4';
+   const count=this.flight?'× '+this.score:(4-this.turns)+' / 4';
    const label=pick('剩余','Moves');
    const pct=this.flight?1-this.frame/660:1-this.turns/4;
    this.find('track').style.setProperty('--ar',max(0,pct)*100+'%');
@@ -334,8 +428,16 @@ class Arcade {
      }
      this.stamp=s;
    }
-   const notice=this.mode!=='play'?'':!this.flight?
-     this.frame<50?pick('记住位置！','Memorize!'):'':this.frame<47?pick('准备起飞','Ready'):'';
+   const tool=this.find('actions').querySelector('[data-arc=tool]');
+   if(tool){
+     const wait=Math.ceil(this.cool/6)/10;
+     const status=this.flight?wait>0?wait.toFixed(1)+' s':this.tool():this.peeked?pick('已透视','Used'):this.tool();
+     if(tool.textContent!==status)tool.textContent=status;
+     tool.disabled=this.flight?!!this.cool:this.peeked||this.frame<62||!!this.lock;
+     tool.style.setProperty('--ready',(1-this.cool/168)*100+'%');
+   }
+   const notice=this.mode!=='play'?'':this.warningUntil>this.frame?pick('顺序错误','Out of order'):!this.flight?
+     this.frame<50?pick('记住位置！','Memorize!'):this.reveal?pick('透视','Peek'):'':this.frame<47?pick('准备起飞','Ready'):'';
    if(notice!==this.last){
      this.last=notice;this.find('notice').textContent=notice;
    }
@@ -348,9 +450,15 @@ class Arcade {
     this.stars?pick('挑战成功','Cleared!'):pick('挑战结束','Run over'):this.title;
    this.find('panel').querySelector('h2').textContent=title;
    const instruction=this.flight?
-      pick('触摸画面左右滑动，或用 A / D 驾驶。接住金卡，碰红雷会丢 2 张。','Drag on the field or use A / D. Catch gold cards. Red mines cost 2 cards.'):
-      pick('记住牌面，再点两张相同的卡。4 次机会，每配成一对得 1 星。','Memorize the cards, then flip pairs. Four tries. Each match earns one star.');
-   const payout=this.flight?pick('11 秒内收集 5 / 8 / 11 张得 1 / 2 / 3 星。','11 seconds. Catch 5 / 8 / 11 for 1 / 2 / 3 stars.'):
+      pick('拖动或 A/D 接金卡，撞雷丢 2 张。','Drag or A/D to catch gold. Mines cost 2.')+' '+
+       [pick('点护盾或按 J 挡雷。','Tap Shield or J to block mines.'),
+        pick('航道会摆动。点磁吸或按 J 吸邻道金卡。','Lanes drift. Tap Magnet or J to pull nearby cards.'),
+        pick('点双倍或按 J，短暂让金卡翻倍。','Tap Double or J to briefly double each catch.')][this.rule]:
+      pick('记住牌面。4 次机会，配对得星。','Match pairs in 4 tries. One star per pair.')+' '+
+       [pick('可点透视或按 H 偷看一次。','Tap Peek or H once to peek.'),
+        pick('每回合两张暗牌会交换位置，盯住金框。','Watch the gold frames. Two cards trade places each turn.'),
+        pick('按中间图案从左到右配对。','Match in the order shown, left to right.')][this.rule];
+   const payout=this.flight?pick('11 秒内收集 5 / 8 / 11 张得 1 / 2 / 3 星。','11s. Catch 5 / 8 / 11 for 1 / 2 / 3 stars.'):
       pick('点牌或按 1–6 翻牌。','Tap cards or press 1–6.');
    const prize=pick('每星 +$200。通关选卡并得 1 金币，三星得 3 金币。','$200 per star. Clear for a card and 1 gold, or 3 gold for 3 stars.');
    this.find('how').textContent=exit?pick('放弃后无法领取本次奖励。','Leaving forfeits this reward.'):done?
@@ -360,7 +468,7 @@ class Arcade {
    this.find('pay').textContent=exit||done?'':payout+(play?'':' '+prize);
    const actions=done?button('claim',this.stars?pick('领取奖励','Claim'):pick('返回','Return')):
       exit?button('stay',pick('继续挑战','Stay'))+button('quit',pick('确认放弃','Give up')):
-      play?button('pause',pick('暂停','Pause')):
+      play?(this.tool()?button('tool',this.tool()):'')+button('pause',pick('暂停','Pause')):
       button(pause?'resume':'go',pause?pick('继续','Resume'):pick('开始挑战','Play'))+button('skip',pick('放弃','Skip'));
    this.find('actions').innerHTML=actions;
    this.hud();
@@ -376,6 +484,7 @@ class Arcade {
    if(this.dead)return;
    if(this.mode==='play'){
      if(key==='pause'){this.show('pause');sound.play('back');return}
+     if(key==='tool')this.special();
      if(!this.flight&&/^[0-5]$/.test(key))this.flip(+key);
      return;
    }
@@ -408,7 +517,8 @@ class Arcade {
      }
      return true;
    }
-   if(enter&&this.find('actions').contains(document.activeElement)){this.act('pause');return true}
+   if(s==='Enter'&&this.find('actions').contains(document.activeElement)){document.activeElement.click();return true}
+   if(this.flight&&enter||!this.flight&&s==='KeyH'){this.special();return true}
    if(this.flight){
      this.keys.add(s);
      if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(s))this.to=null;
@@ -428,10 +538,11 @@ class Arcade {
  }
  flip(i){
    const b=this.cards[i];
-   if(this.lock||this.frame<62||b.open)return;
+   if(this.lock||this.reveal||this.swap||this.frame<62||b.open)return;
    this.cursor=i;b.open=true;sound.play('move');
    if(this.first===-1){this.first=i;return}
    this.second=i;this.turns++;this.lock=40;
+   this.match=this.cards[this.first].value===b.value&&(this.rule!==2||b.value===this.order[this.score]);
  }
  explode(x,y,col){
    for(let i=0;i<18;i++){
@@ -441,19 +552,35 @@ class Arcade {
  }
  pairs(){
    if(this.frame===50){for(const b of this.cards)b.open=false;sound.play('reload')}
-   for(const b of this.cards)b.face=clamp(b.face+(b.open?.095:-.095),0,1);
+   if(this.reveal)this.reveal--;
+   for(const b of this.cards)b.face=clamp(b.face+(b.open||this.reveal>11?.095:-.095),0,1);
+   if(this.swap&&++this.swap.age===45){
+     const {a,b}=this.swap;
+     [this.cards[a],this.cards[b]]=[this.cards[b],this.cards[a]];
+     this.swap=null;
+     sound.play('move');
+   }
    if(!this.lock)return;
-   const a=this.cards[this.first],b=this.cards[this.second],match=a.value===b.value;
+   const a=this.cards[this.first],b=this.cards[this.second];
    if(--this.lock===28){
-     if(match){
+     if(this.match){
        a.done=b.done=true;this.score++;sound.play('charge');
        for(const i of [this.first,this.second])this.explode(72+i%3*96,i>2?176:64,gold);
-     }else sound.play('back');
+     }else{
+       if(a.value===b.value)this.warningUntil=this.frame+28;
+       sound.play('back');
+     }
    }
    if(!this.lock){
-     if(!match)a.open=b.open=false;
+     if(!this.match)a.open=b.open=false;
      this.first=-1;
      if(this.score===3||this.turns>=4)this.show('done');
+     else if(this.rule===1){
+       // Move only hidden unmatched cards, and never exchange identical faces.
+       const next=this.swapOrder[this.turns-1].filter(j=>!this.cards[j].done);
+       const i=next[0],j=next.find(k=>this.cards[k].value!==this.cards[i].value);
+       if(j!=null)this.swap={a:i,b:j,age:0};
+     }
    }
  }
  fly(){
@@ -462,13 +589,22 @@ class Arcade {
    this.vx+=(dx-this.vx)*.6;
    this.x=clamp(this.x+this.vx,20,316);
    if(this.blink)this.blink--;
+   if(this.cool)this.cool--;
+   if(this.active)this.active--;
    for(const m of this.items){
-     m.y+=2.98;
-     if(m.hit||m.row===this.caughtRow||abs(m.y-200)>19||abs(m.x-this.x)>20)continue;
+     m.y=200+(this.frame-m.at)*2.98;
+     m.x=m.home+m.drift*sin(this.frame*.052+m.offset);
+     const magnet=this.active&&this.rule===1&&m.good;
+     if(m.hit||m.row===this.caughtRow||abs(m.y-200)>19||abs(m.x-this.x)>(magnet?81:20))continue;
      // Sliding straight to the next card can't trigger a second hit on the same row.
      m.hit=true;this.caughtRow=m.row;
      if(m.good){
-       this.explode(m.x,m.y,gold);this.score++;sound.play('heal');
+       this.explode(m.x,m.y,gold);
+       const bonus=this.active&&this.rule===2;
+       this.score+=bonus?2:1;this.lastPoint=this.frame+23;this.points=bonus?'+2':'+1';
+       sound.play('heal');
+     }else if(this.active&&this.rule===0){
+       this.explode(m.x,m.y,sky);sound.play('block');
      }else{
        this.explode(m.x,m.y,red);this.score=max(0,this.score-2);this.blink=16;sound.play('hit');
      }
@@ -512,21 +648,69 @@ class Arcade {
        token(c,48,50+shift,true,t);token(c,108,120-shift,false,t);
        token(c,228,130+shift,true,t);token(c,288,51-shift,false,t);
      }else for(const m of this.items)if(!m.hit&&m.y>-18&&m.y<260)token(c,m.x,m.y,m.good,t);
+     if(this.active){
+       const r=this.rule===1?81:30,col=ruleColor[this.rule];
+       glow(c,this.x,198,42,col);
+       for(let i=0;i<48;i++){
+         const a=PI*i/24+t*.025;
+         box(c,i%4?col:white,this.x+r*cos(a),198+30*sin(a),3,2);
+       }
+       if(this.rule===1)for(const dx of [-1,1])for(let k=0;k<4;k++){
+         const x=this.x+dx*(20+(t*.95+15*k)%60);
+         line(c,col,x,198,x+dx*5,193,2);line(c,col,x,198,x+dx*5,203,2);
+       }
+     }
      vessel(c,this.x,200+(demo?sin(t*.08)*3:0),round(this.vx*.65),t);
+     if(this.lastPoint>this.frame){
+       const y=this.reduce?153:132+this.lastPoint-this.frame;
+       const x=round(this.x);
+       tile(c,ink,x-12,y-9,24,17,3);
+       c.fillStyle=gold;c.textAlign='center';c.textBaseline='middle';c.font='13px Pixel,monospace';
+       c.fillText(this.points,x,y);
+     }
      if(!this.reduce&&this.blink>0&&this.blink%4<2)box(c,'#e122452c',0,0,W,H);
    }else{
-     for(const [i,b] of this.cards.entries()){
-       const x=72+i%3*96,y=i>2?176:64;
-       const face=demo?(i%2===0?i/2: -1):b.face>.5?b.value:-1;
-       c.save();c.translate(x,y+(demo?round(2*sin(t*.046+i)):0));
+     const drawCard=i=>{
+       const b=this.cards[i],swap=this.swap;
+       let x=72+i%3*96,y=i>2?176:64;
+       const moving=swap&&(i===swap.a||i===swap.b);
+       if(moving){
+         const j=i===swap.a?swap.b:swap.a;
+         const u=clamp((swap.age-10)/34,0,1),v=(1-cos(PI*u))/2;
+         const dx=(j%3-i%3)*96,dy=(floor(j/3)-floor(i/3))*112;
+         const lean=this.reduce?0:sin(PI*u)*.2;
+         x+=dx*v-dy*lean;y+=dy*v+clamp(dx*lean,-12,12);
+       }
+       const face=demo?(i%2===0?this.order[i/2]: -1):b.face>.5?b.value:-1;
+       c.save();c.translate(round(x),round(y+(demo?round(2*sin(t*.046+i)):0)));
        c.scale(this.reduce||demo?1:max(.05,abs(cos(PI*b.face))),1);
-       plaque(c,face,b.done,play&&this.cursor===i&&this.frame>=62,t);
+       plaque(c,face,b.done,moving||play&&!swap&&this.cursor===i&&this.frame>=62,t);
+       if(moving){
+         const a=swap.a===i;
+         disk(c,ink,0,0,15);disk(c,a?sky:gold,0,0,12);
+         c.font='17px Pixel,monospace';c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';
+         c.fillText(a?'A':'B',0,0);
+       }
        c.restore();
+     };
+     for(let i=0;i<6;i++)if(!this.swap||this.swap.a!==i&&this.swap.b!==i)drawCard(i);
+     if(this.swap){drawCard(this.swap.a);drawCard(this.swap.b)}
+     if(this.rule===2){
+       tile(c,ink,110,106,116,28,5);
+       for(const [i,value] of this.order.entries()){
+         const x=132+i*36;
+         if(i===this.score)tile(c,'#9f3163',x-13,109,26,22);
+         motif(c,x,120,value,1);
+         if(i<this.score){
+           line(c,white,x-6,119,x-2,123,2);line(c,white,x-2,123,x+7,114,2);
+         }
+         if(i<2){line(c,sky,x+15,117,x+18,120);line(c,sky,x+18,120,x+15,123)}
+       }
      }
    }
    if(!this.reduce)for(const e of this.effects)box(c,e.col,e.x,e.y,3,2);
    if(this.mode==='done'||this.mode==='pause'||this.mode==='exit'){
-     box(c,'#04041a83',0,0,W,H);
+     box(c,this.mode==='done'?'#04041a83':'#080921',0,0,W,H);
      for(let i=0;i<3;i++){
        const b=this.stars>i;
        const y=120+(b?round(sin(t*.073+i)*4):0);

@@ -13,9 +13,9 @@ const stock={};
 function add(id,group,price,tier,color,z,e,desc,english,extra={}){
  stock[id]={id,group,price,tier,color,z,e,desc,english,...extra};
 }
-add('ammo','ammo',24,1,'#ffe25b','通用弹 ×18','Rounds ×18','个人备用弹药 +18。R 装填到手中枪械。','18 spare rounds. R reloads the gun in hand.',{count:18});
-add('coil','ammo',45,2,'#65eaff','替换线圈','Spare coil','备用线圈 +1。线圈耗尽后按 R 更换。','One spare coil. Press R to replace a burned coil.',{count:1});
-add('arrow','ammo',26,1,'#9effab','箭袋 ×9','Arrows ×9','补充 9 支箭。弓箭手的 L 每次消耗一支。','Nine arrows. An archer spends one per L shot.',{count:9});
+add('ammo','ammo',24,1,'#ffe25b','通用弹 ×18','Rounds ×18','空匣自动装填，按 R 提前换弹。','Reloads on empty. Press R for an early reload.',{count:18});
+add('coil','ammo',45,2,'#65eaff','替换线圈','Spare coil','线圈耗尽后自动更换。','Auto-replaces a spent coil.',{count:1});
+add('arrow','ammo',26,1,'#9effab','箭袋 ×9','Arrows ×9','弓箭手的 L 每次消耗一支。','L consumes one arrow.',{count:9});
 add('grenade','items',35,1,'#f7b451','破片手雷','Frag grenade','炸伤最近敌人及周围目标，威力 85。','Blast the nearest target and nearby enemies for 85 base damage.');
 add('cryo','items',42,2,'#83ebff','冰爆弹','Cryo bomb','最近一群敌人受到 42 点伤害并冰冻 3 秒。','Hit a group for 42 damage. Freeze for 3s.');
 add('flare','items',49,2,'#ff7759','燃烧弹','Firebomb','最近一群敌人受到 55 点伤害并燃烧 5 秒。','Hit a group for 55 damage. Burn for 5s.');
@@ -146,16 +146,32 @@ class Locker {
          capped:[...this.d.pack(i).slots,...this.d.pack(i).reserve].includes(id)};
      return this.d.info(i,id);
    }
-   const a=this.g.heroes[i].armory;
-   const capped=c.group==='ammo'?a[{ammo:'rounds',coil:'coils',arrow:'arrows'}[id]]+c.count>(id==='ammo'?999:99):
-     gear.includes(id)?k.owned.includes(id):relics.includes(id)?this.collection.includes(id):
+   if(c.group==='ammo'){
+     const {count,value,cap,compatible}=MugenGear.allocation(this.g.heroes[i],id,c.count);
+     const reason=count?'':compatible?T('已满','Full'):id==='ammo'?T('需枪械','Needs gun'):
+       id==='coil'?T('需线圈步枪','Needs coil rifle'):T('仅弓手','Archer only');
+     const name=T(c.z,c.e).replace('×'+c.count,'×'+(count||c.count));
+     const description=(compatible?T('携带','Stock')+' '+value+'/'+cap:reason)+' · '+T(c.desc,c.english);
+     return {...c,name,count,capped:!count,description,reason};
+   }
+   const capped=gear.includes(id)?k.owned.includes(id):relics.includes(id)?this.collection.includes(id):
      items.includes(id)?(k.stacks[id]||0)>=99:false;
    return {...c,name:T(c.z,c.e),description:T(c.desc,c.english),capped};
  }
+ // A partly filled pouch buys only the units that fit. The shared
+ // shelf retains its original price for the other squad members.
+ priceFor(i,offer){
+   const c=stock[offer.id];
+   if(c?.group!=='ammo')return offer.price;
+   const {count}=this.info(i,offer.id);
+   return count?Math.ceil(offer.price*count/c.count):offer.price;
+ }
  grant(i,id){
    const c=stock[id],k=this.kits[i];
-   if(!k||this.info(i,id).capped)return false;
-   if(models[id]||c?.group==='ammo')return this.d.give(i,id,c?.count??1);
+   if(!k)return false;
+   const info=this.info(i,id);
+   if(info.capped)return false;
+   if(models[id]||c?.group==='ammo')return this.d.give(i,id,info.count??1);
    if(!c){this.d.install(i,id);return true}
    if(items.includes(id)){
      k.stacks[id]=(k.stacks[id]||0)+1;
@@ -173,9 +189,9 @@ class Locker {
    return true;
  }
  buy(i,offer){
-   if(!this.store?.offers.includes(offer)||offer.sold||this.d.gift||this.d.ticket||this.d[offer.currency]<offer.price)return false;
-   if(this.info(i,offer.id).capped)return false;
-   const {id,currency,price}=offer;
+   if(!this.store?.offers.includes(offer)||offer.sold||this.d.gift||this.d.ticket)return false;
+   const {id,currency}=offer,price=this.priceFor(i,offer);
+   if(this.d[currency]<price||this.info(i,id).capped)return false;
    this.d[currency]-=price;offer.sold=!offer.unlimited;
    if(!this.grant(i,id)){
      this.d[currency]+=price;offer.sold=false;return false;

@@ -19,7 +19,8 @@ for(const {id,faction} of endlessCast.filter(h=>h.id!=='x')) {
     g.mobs=[];g.objects=[];
     const m=g.spawn(0,h.x+dx,h.y+dy);
     m.hp=m.maxHp=10000;m.awake=true;
-    for(let i=0;i<120;i++){
+    // Include post-ultimate auto reload (Fei needs 45 more frames).
+    for(let i=0;i<150;i++){
       MugenSquad.tick(g,h,{[key]:key==='k'?i<38:i===0});
       h.x+=h.drive*h.face;
       g.missiles();

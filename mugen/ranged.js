@@ -64,7 +64,7 @@ MugenStyles.register('bow',{
   const d=Math.abs(m.x-h.x);
   if(d<93||d>360)return;
   k.j=k.weapon=false;
-  k.l=!h.charging&&!h.cd&&!!h.armory.arrows;
+  k.l=k.arrowShot&&!h.charging&&!h.cd&&!!h.armory.arrows;
   k.k=!k.u&&!k.l&&(!h.charging||h.charge<1);
   if(!k.jump&&!k.drop)k.dir=d>318?k.face:0;
  },

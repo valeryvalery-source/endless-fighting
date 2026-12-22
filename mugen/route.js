@@ -57,9 +57,60 @@ const layouts=[
  [[.17,230,142],[.30,155,154],[.46,230,230],[.62,155,192],[.76,230,189]],
  [[.24,226,158],[.34,153,226],[.52,226,166],[.70,226,172],[.81,153,160]],
  [[.18,233,146],[.31,156,178],[.49,156,180],[.63,233,172],[.78,156,173]],
- [[.25,230,200],[.42,154,230],[.62,154,170],[.76,230,170]]
+ [[.25,230,200],[.42,154,230],[.62,154,170],[.76,230,170]],
+ [[.16,226,156],[.27,154,208],[.42,233,169],[.57,155,208],[.71,228,178],[.85,157,138]],
+ [[.17,231,158],[.30,157,165],[.46,155,160],[.59,229,159],[.78,230,190]],
+ [[.18,230,163],[.32,156,155],[.45,227,194],[.61,229,166],[.72,153,195],[.84,230,145]],
+ [[.16,228,158],[.30,154,182],[.48,227,202],[.66,156,184],[.79,230,178]]
 ];
 const base=[0,1,2,3,4,5,6,7];
+// Draw objectives without replacement, counting only platform rooms.
+// Car chases, sorties and the order of combat rolls never consume this bag.
+function mission(level,index,node){
+ const order=['relay','rush','hold','hunt','sweep'];
+ if(!index)return 'sweep';
+ if(!node?.scenes)return order[(index-1+(level-1)*2)%5];
+ const rand=random(node.seed^0x3329ef),bag=order.slice(0,4);
+ for(let j=bag.length-1;j>0;j--){
+   const k=Math.floor(rand()*(j+1));
+   [bag[j],bag[k]]=[bag[k],bag[j]];
+ }
+ const n=node.scenes.slice(1,index).filter(s=>s==='fight').length;
+ return bag[n%bag.length];
+}
+// Each port has a preferred pair of machines. Leave the central walk lane
+// clear of their footprints, the full saw track and the beacon capture zone.
+const fittings=[['mirror','tide'],['gravity','tide'],['tide','beat'],['beat','gravity'],
+ ['gravity','mirror'],['tide','mirror'],['beat','mirror'],['gravity','beat']];
+const fieldInfo={
+ mirror:['折光盾 · 反弹子弹','Reflect shots','#61f4ff'],
+ gravity:['引力锚 · 聚怪冰封','Pull + freeze','#c296ff'],
+ tide:['热浪 · 点燃敌人','Fire wave','#ff9846'],
+ beat:['共鸣台 · 金区回能','Gold +30 U','#ffe975']
+};
+function fit(objects,width,theme,seed,task){
+ const rand=random(seed^0x7b01ea),kind=fittings[theme][rand()<.5?0:1];
+ const left=task==='rush'?.25:.18,right=task==='hold'?.69:.54;
+ const free=[],clear=x=>objects.every(o=>o.y!==308||Math.abs(x-o.x)>=(
+   o.kind==='saw'?146:o.kind==='belt'?116:o.kind==='beacon'?125:87));
+ for(let x=240;x<width-155;x+=16)if(clear(x))free.push(x);
+ // Dense rooms may fill the lane. Offer the device by the entrance instead.
+ if(!free.length)for(let x=239;x>=72;x--)if(clear(x)){free.push(x);break}
+ // If the third hazard closes off the entrance as well, omit that hazard.
+ if(!free.length){
+   if(!objects[objects.length-1]?.origin)return;
+   objects.pop();
+   return fit(objects,width,theme,seed,task);
+ }
+ // Keep the oil drum within the reach of a fire wave whenever possible.
+ const barrel=kind==='tide'&&objects.find(o=>o.kind==='barrel');
+ const near=barrel&&free.filter(x=>Math.abs(barrel.x-x)<=350);
+ const area=near?.length?near:free;
+ const lane=area.filter(x=>x>=width*left&&x<width*right);
+ const choices=lane.length?lane:area;
+ const x=choices[Math.floor(rand()*choices.length)];
+ objects.push({kind,x,y:308,field:true,active:false,offset:Math.floor(rand()*120),pulse:0});
+}
 // Each district leads to an adjacent location with an appropriate vehicle.
 function make(level,index,node){
  const rank=1+Math.floor((level-1)/10),major=level%10===0;
@@ -69,8 +120,8 @@ function make(level,index,node){
  const start=(level-1)*3+Math.floor((level-1)/8);
  const theme=base[((node?.theme??start)+index)%8];
  const gate=boss?5:[level%2?1:0,3,0,2,4,4,5,2][theme];
- const order=['relay','rush','hold','hunt','sweep'];
- const task=boss?'boss':!index?'sweep':order[(index-1+(level-1)*2)%5];
+ const task=boss?'boss':mission(level,index,node);
+ const scene=node?.scenes?.[index]||'fight',intro=level===1&&!index&&(!node||node.depth===0);
  const width=boss?1040:task==='rush'?1152:task==='hold'?1240:level===1&&!index?1260:1320+Math.floor(rand()*7)*80;
  const platforms=[],objects=[],waves=[];
  const put=(kind,x,y=308,props={})=>{const o={kind,x:Math.round(x),y,active:false,pulse:0,dir:1,...props};objects.push(o);return o};
@@ -78,8 +129,9 @@ function make(level,index,node){
  if(boss){
    platform(220,226,172);platform(width-220,226,172);
  }else{
-   const pattern=!index&&level===1?layouts[0]:pick(layouts);
-   for(const [f,y,w] of pattern)platform(width*f,y,Math.min(w,Math.floor(width*.136)));
+   const pattern=intro?layouts[0]:pick(layouts),mirror=!intro&&rand()<.5;
+   for(const [f,y,w] of pattern)platform(width*(mirror?1-f:f),y,Math.min(w,Math.floor(width*.136)));
+   if(mirror)platforms.reverse();
  }
  const atop=(p,kind)=>put(kind,p.x+p.w/2,p.y);
  const high=platforms.filter(p=>p.y<195);
@@ -111,15 +163,23 @@ function make(level,index,node){
    if(objects.some(o=>o.y===308&&Math.abs(x-o.x)<Math.max(87,(o.w||48)/2+(kind==='belt'?65:32)+4)))continue;
    put(kind,x,308,{origin:x,w:kind==='belt'?130:56,dir:rand()<.5?1:-1,offset:Math.floor(rand()*150)});
  }
+ if(!boss&&scene==='fight')fit(objects,width,theme,seed,task);
  const slots=task==='rush'?[3,3,2]:task==='hold'?[3,2]:[boss?1:!index&&level===1?4:5];
+ const formation=random(seed^0x1926ba);
  for(let wave=0;wave<slots.length;wave++){
    const group=[];
+   const roll=formation(),startType=intro?0:Math.floor(formation()*4);
+   const flank=formation()<.5?0:1;
    let amount=slots[wave]+(boss?Number(major)*2:Math.min(3,Math.floor(level/4)));
    for(let i=0;i<amount;i++){
      const leader=boss&&!i,elite=!leader&&((task==='hunt'&&i===2)||major&&i===1);
-     const type=leader?32+theme:(i%4===3&&level>1?pick(base)*4:theme*4)+(i+wave+level-1)%4;
-     const fraction=.32+(.56*i)/Math.max(1,amount-1);
-     const x=leader?width*.68:boss?width*(.4+i*.15):wave?(i%2?.83:.18)*width+i*13:width*fraction;
+     const type=leader?32+theme:(i%4===3&&level>1?pick(base)*4:theme*4)+(startType+i+wave+level-1)%4;
+     // Stagger the opening line, pair up a vanguard or keep a rear guard.
+     const spread=i/Math.max(1,amount-1);
+     const fraction=.32+.56*(intro?spread:roll<.33?spread**1.32:roll<.67?spread:spread**.78);
+     const fromRight=(i+flank)%2;
+     const x=leader?width*.68:boss?width*(.4+i*.15):wave?
+       width*(fromRight?.85:.15)+Math.floor(i/2)*39*(fromRight?-1:1):width*fraction;
      const p=platforms.find(p=>x>=p.x+14&&x<=p.x+p.w-14);
      group.push({type,x:Math.round(x),y:!boss&&p&&i%2?p.y:308,elite});
    }
@@ -127,8 +187,78 @@ function make(level,index,node){
  }
  const shift=rank<2?0:1+((level*7+index+rank)%4);
  return {level,index,count,seed,rank,major,shift,width,theme,task,boss,gate,platforms,objects,waves,exit:width-76,
-   rival:boss&&node?.boss||null,scene:node?.scenes?.[index]||'fight'};
+   rival:boss&&node?.boss||null,scene};
 
 }
-window.MugenRoute={make,random,places,tasks,traits,deal,shifts};
+// The interaction consumes a single charge. The timer uses simulation frames,
+// so pausing, hit-stop and a reduced motion display all have identical timing.
+function field(g,o,k){
+ const h=g.player,[zh,en,color]=fieldInfo[o.kind],english=window.I18n?.en;
+ if(!o.active){
+   o.pulse=((g.t+o.offset)%114)/114;
+   o.perfect=o.pulse>=.4&&o.pulse<.66;
+   if(Math.abs(h.x-o.x)>48||Math.abs(h.y-o.y)>34||!h.ground)return;
+   if(g.heroes.some(a=>!a.hp&&Math.hypot(a.x-h.x,1.35*(a.y-h.y))<49))return;
+   g.prompt={text:english?en:zh,x:o.x,y:o.y-83,station:o};
+   if(!k.use||h.stun)return;
+   g.prompt=null;o.active=true;
+   g.ring(o.x,o.y-24,color,46);g.burst(o.x,o.y-21,color);
+   g.sfx('charge');
+   if(o.kind==='beat'){
+     const full=o.perfect;
+     for(const a of g.heroes)if(a.hp){
+       g.gain(a,full?30:15);
+       if(full)a.cd=0;
+       g.ring(a.x,a.y-21,color,38);
+     }
+     if(full)g.sfx('chargedRelease');
+     g.notice(full?(english?'Perfect! Squad U +30 · L ready':'共鸣！全队 U +30 · L 就绪'):
+       (english?'Squad U +15':'全队 U +15'),color);
+     return;
+   }
+   o.duration=o.remaining={gravity:96,tide:70,mirror:240}[o.kind];
+   o.touched=[];
+   if(o.kind==='mirror')g.notice(english?'Reflect · 4s · Follows tags':'折光盾 4 秒 · 换人继承',color);
+ }
+ if(!o.remaining)return;
+ const end=!--o.remaining;
+ if(o.kind==='mirror'){
+   // Catch only hostile fire. Returned rounds consume neither ammo nor
+   // player weapon procs, and never reflect for a second time.
+   o.cx=h.x;o.cy=h.y-31;
+   const back=[];
+   g.shots=g.shots.filter(p=>{
+     if(!p.m||Math.hypot(p.x-o.cx,p.y-o.cy)>64+p.r)return true;
+     const dx=p.m.x-p.x,dy=p.m.y-24-p.y;
+     const a=Math.atan2(dy,dx);
+     back.push([p.x,p.y,Math.cos(a)*8,Math.sin(a)*8,Math.max(12,p.damage*1.5)]);
+     return false;
+   });
+   for(const [x,y,vx,vy,power] of back){
+     g.shoot(h,x,y,vx,vy,power,{color,environment:true,r:6});
+     g.burst(x,y,color,5);g.sfx('parry');
+   }
+ }else if(o.kind==='gravity'){
+   for(const m of g.mobs){
+     if(m.boss||!m.awake||!m.hp||Math.hypot(m.x-o.x,m.y-o.y)>210)continue;
+     const dx=o.x-m.x;
+     m.x+=Math.sign(dx)*Math.min(Math.abs(dx)*.13,4);
+     if(Math.abs(dx)<43)m.stun=Math.max(3,m.stun);
+     if(end)g.damage(h,m,18,{environment:true,freeze:78,color});
+   }
+   if(end){
+     g.ring(o.x,o.y-24,color,170);g.burst(o.x,o.y-36,color,18);
+     g.sfx('pulse');
+   }
+ }else if(o.kind==='tide'){
+   o.reach=(o.duration-o.remaining)*5;
+   const meets=a=>Math.abs(Math.abs(a.x-o.x)-o.reach)<21;
+   for(const m of g.mobs)if(m.hp&&meets(m)&&m.y>=o.y-93&&!o.touched.includes(m.serial)){
+     o.touched.push(m.serial);
+     g.damage(h,m,19,{environment:true,burn:90,push:4,color});
+   }
+   for(const other of g.objects)if(other.kind==='barrel'&&!other.active&&meets(other))g.explode(other,h);
+ }
+}
+window.MugenRoute={make,random,places,tasks,traits,deal,shifts,field,fieldInfo};
 })();

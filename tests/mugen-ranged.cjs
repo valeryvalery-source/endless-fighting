@@ -90,7 +90,7 @@ for(const id of ['leo','nikolaos','sample']){
  assert.equal(salvo.h.style.salvo,0);
  assert(salvo.loss()>=40);
  const finale=arena(id,175,'lastshot');
- finale.h.armory.mags.side=1;MugenGear.sync(finale.h);
+ finale.h.armory.mags.side=1;finale.h.armory.rounds=0;MugenGear.sync(finale.h);
  finale.press('j');
  assert.equal(finale.h.ammo,0);
  assert(finale.m.burn);assert(finale.loss()>=28);
