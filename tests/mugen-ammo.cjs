@@ -56,7 +56,7 @@ for(const [id,key,count,pellets] of [
  ['leo','l',8,1],['sample','l',3,1],['nikolaos','l',3,1],
  ['pan','u',6,1],['leo','u',7,1],['nikolaos','u',3,1],['fei','u',9,3]
 ]){
- for(const rounds of [0,1,2,count])for(const slot of ['court','side','knife']){
+ for(const rounds of [0,1,2,count])for(const slot of ['court',id==='pan'?'tb7':'side','knife']){
    const {g,h,d}=scenario(id,rounds);
    h.armory.rounds=0; // Isolate partial volleys from automatic reloads.
    if(slot==='court')assert(d.give(0,slot));

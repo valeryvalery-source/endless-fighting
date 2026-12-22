@@ -22,24 +22,65 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   const g=game(id),h=g.player,d=g.depot;
   const cash=d.cash,mags={...h.armory.mags};
   assert(!d.armBlade(0,'constructor'));
-  assert.equal(h.meleeId,'knife');
+  const initial=id==='pan'?'plasma':'knife',other=g.heroes[1].meleeId;
+  assert.equal(h.meleeId,initial);
   for(const b of choices){
     assert(d.armBlade(0,b.id));
     assert(h.knife&&!h.rulerMode&&!h.primary);
     assert.equal(MugenGear.read(h).name,b.zh);
     assert.equal(g.quickStep,b.id==='knife');
     assert.equal(h.slots.length,3);
-    assert.equal(new Set(h.slots).size,3);
+    const fitted=h.slots.filter(k=>k!=='empty');
+    assert.equal(new Set(fitted).size,fitted.length);
+    assert.equal(fitted.length,id==='leoni'?1:['sample','fei'].includes(id)?3:2);
     assert.equal(d.cash,cash);
     assert.deepEqual(h.armory.mags,mags);
-    assert.equal(g.heroes[1].meleeId,'knife');
+    assert.equal(g.heroes[1].meleeId,other);
     assert.equal(d.weapon(0,'knife').range,b.range);
     const loaded=new MugenRun(g.ids,structuredClone(g.entry));
     assert.equal(loaded.player.meleeId,b.id);
     assert.equal(MugenGear.current(loaded.player),'knife');
   }
   delete g.entry.depot.kits[0].meleeId;
-  assert.equal(new MugenRun(g.ids,g.entry).player.meleeId,'knife');
+  assert.equal(new MugenRun(g.ids,g.entry).player.meleeId,initial);
+}
+{
+  // Import real slot arrangements from before the two blades were unified.
+  const ids=['pan','leoni','yang'];
+  const old=new MugenRun(ids).snapshot();
+  const [pan,leoni]=old.depot.kits;
+  Object.assign(pan,{slots:['side','tb7','empty'],owned:['side','knife','tb7'],meleeId:'knife',book:{panCut:1,blade:2}});
+  Object.assign(pan.armory,{held:'side',rounds:4,mags:{tb7:3}});
+  Object.assign(leoni,{slots:['side','knife','empty'],owned:['side','knife'],meleeId:'knife'});
+  leoni.armory.held='side';
+  const first=new MugenRun(ids,old);
+  assert.deepEqual(first.heroes.map(h=>h.slots),[
+    ['knife','tb7','empty'],['knife','empty','empty'],['side','knife','empty']
+  ]);
+  assert.equal(first.player.meleeId,'plasma');
+  assert.deepEqual(first.player.book,pan.book);
+  assert.equal(first.player.armory.mags.tb7,3);
+  assert.equal(first.player.armory.rounds,4);
+  assert.equal(first.depot.pack(1).reserve.length,0);
+  assert(first.depot.move(1,'knife',2));
+  const resumed=new MugenRun(ids,structuredClone(first.entry));
+  assert.deepEqual(resumed.heroes[1].slots,['empty','empty','knife']);
+  assert.equal(MugenGear.current(resumed.heroes[1]),'knife');
+  assert(!MugenGear.next(resumed.heroes[1]));
+  // Preserve a purchased firearm's binding and a deliberately selected axe.
+  Object.assign(pan,{slots:['tb7','side','knife'],meleeId:'axe'});
+  pan.armory.held='knife';
+  Object.assign(leoni,{slots:['rail','knife','side'],meleeId:'great',owned:['rail','side','knife']});
+  Object.assign(leoni.armory,{held:'rail',mags:{rail:48},coils:2});
+  const custom=new MugenRun(ids,old);
+  assert.deepEqual(custom.player.slots,['tb7','empty','knife']);
+  assert.equal(custom.player.meleeId,'axe');
+  assert.deepEqual(custom.heroes[1].slots,['rail','knife','empty']);
+  assert.equal(custom.heroes[1].meleeId,'great');
+  assert.equal(custom.heroes[1].ammo,48);
+  assert.equal(custom.heroes[1].armory.coils,2);
+  for(let i=0;i<2;i++)assert(!custom.depot.kits[i].owned.includes('side'));
+  assert.deepEqual(new MugenRun(ids,custom.snapshot()).depot.snapshot(),custom.depot.snapshot());
 }
 {
   const g=game('fei'),h=g.player,d=g.depot;

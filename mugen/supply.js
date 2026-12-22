@@ -56,6 +56,11 @@ const elements={
 // coils and a separate quiver. Empty holsters are never selected.
 const sizes={tb7:8,nova:2,rail:100,command:6,court:12};
 const second=id=>({pan:'tb7',sample:'ruler',fei:'nova'})[id]||'knife';
+// Pan's old light sword and Leoni's short blade duplicated the adjustable
+// melee slot. Their chosen blade now carries their signature upgrades.
+const signatureBlade=h=>h.id==='pan'||h.id==='leoni';
+const bladeBoost=(h,preview=0)=>(h.system==='blade'?1.25:1)*
+ (signatureBlade(h)?1+((h.book?.blade||0)+preview)*.18:1);
 const nativeGun=h=>h.system==='gun'?'side':h.id==='fei'?'nova':h.id==='pan'?'tb7':null;
 const capacity=(h,id)=>id==='side'?(h.system==='gun'?h.s.mag:0):
  id==='nova'&&h.id==='fei'?9:sizes[id]||0;
@@ -168,12 +173,14 @@ function next(h,cpu=false){
  return !!id&&wield(h,id);
 }
 function standard(h){
- const holster=second(h.id);h.meleeId='knife';
- h.slots=['side',holster,'empty'];h.armory=armory(h,h.slots,null,'side');
- wield(h,'side');
+ const first=signatureBlade(h)?'knife':'side',holster=second(h.id);
+ h.meleeId=h.id==='pan'?'plasma':'knife';
+ h.slots=[first,holster===first?'empty':holster,'empty'];
+ h.armory=armory(h,h.slots,null,first);
+ wield(h,first);
  return h;
 }
-window.MugenGear={blades,limits,allocation,capacity,current,usesAmmo,wield,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
+window.MugenGear={blades,signatureBlade,bladeBoost,limits,allocation,capacity,current,usesAmmo,wield,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
 for(const [id,[color,zh,en,desc,english]] of Object.entries(elements)){
  const k='core-'+id;
  cards[k]={id:k,core:id,type:'element',cost:2,tier:3,max:1,zh:zh+'核心',en:en+' core',effect:()=>[desc,english]};
@@ -186,22 +193,36 @@ function buildKit(id,saved){
  // Restore purchases from the older three-slot backpack, where the first
  // two firearms came with the class and were not recorded in its book.
  const legacy=saved&&!saved.armory;
- const owned=new Set(['side','knife',second(id)]);
+ const owned=new Set([...h.slots,'knife']);
+ owned.delete('empty');
  if(Array.isArray(saved?.owned))for(const m of saved.owned)if(models[m])owned.add(m);
  if(legacy)for(const m of [start,start==='tb7'?'command':'tb7',saved.model])
    if(models[m])owned.add(m);
  for(const k of Object.keys(models))
    if(book[k]||saved?.owned?.includes(k))owned.add(k);
  const model=models[saved?.model]?saved.model:models[second(id)]?second(id):start;
- const old=Array.isArray(saved?.slots)?saved.slots:[];
+ const old=Array.isArray(saved?.slots)?saved.slots.slice():[];
+ let active=saved?.armory?.held;
+ let meleeId=Object.hasOwn(blades,saved?.meleeId)?saved.meleeId:h.meleeId;
+ if(signatureBlade(h)&&old.includes('side')){
+   // Collapse old duplicates without shifting a player's assigned gun keys.
+   // An unequipped generic knife was in Pan's reserve even in untouched saves.
+   const prev=old.indexOf('side'),blade=old.indexOf('knife');
+   if(blade<0&&meleeId==='knife')meleeId=h.meleeId;
+   if(blade<0||active==='side'||(h.id==='leoni'&&prev===0&&blade===1&&old[2]==='empty')){
+     if(blade>=0)old[blade]='empty';
+     old[prev]='knife';
+   }else old[prev]='empty';
+   if(active==='side')active='knife';
+ }
  const fitted=old.filter(k=>owned.has(k));
- const valid=!legacy&&[2,3].includes(old.length)&&fitted.length>=2&&
+ const valid=!legacy&&[2,3].includes(old.length)&&fitted.length>0&&
    new Set(fitted).size===fitted.length&&old.every(k=>owned.has(k)||k==='empty');
- const slots=valid?old.slice():['side',legacy&&owned.has(model)?model:second(id)];
+ const slots=valid?old:h.slots.slice();
+ if(legacy&&owned.has(model))slots[1]=model;
  if(slots.length===2)slots.push('empty');
- const held=slots.includes(saved?.armory?.held)&&saved.armory.held!=='empty'?saved.armory.held:slots.find(k=>k!=='empty');
+ const held=slots.includes(active)&&active!=='empty'?active:slots.find(k=>k!=='empty');
  const element=elements[saved?.element]&&book['core-'+saved.element]?saved.element:core;
- const meleeId=Object.hasOwn(blades,saved?.meleeId)?saved.meleeId:'knife';
  return {system,book,model,slots,element,meleeId,owned:[...owned],armory:armory(h,owned,saved?.armory,held,book)};
 }
 function owns(kit,k){
@@ -361,7 +382,7 @@ class Depot {
    const h=this.g.heroes[i],name=weaponName(h,id);
    if(id==='knife'||id==='ruler'){
      const ruler=id==='ruler',s=ruler?MugenSquad.ruler:blades[h.meleeId];
-     const scale=(1+this.g.perks[0]*.15)*(!ruler&&h.system==='blade'?1.25:1);
+     const scale=(1+this.g.perks[0]*.15)*(ruler?1:bladeBoost(h));
      return {...s,light:Math.round(s.light*scale),heavy:Math.round(s.heavy*scale),rate:round(60/s.interval),name,
        description:ruler?pick('挥动钢尺横扫前方，蓄力劈砍可击退。','Sweep the steel ruler. Charge for knockback.'):
        pick(...s.note)};
@@ -452,8 +473,9 @@ class Depot {
  }
  // Same calculations for the comparison panel and the real hit.
  stats(i,main,model,preview=0){
-   const h=this.g.heroes[i],s=main?MugenSquad.arms(h,model||h.model):MugenSquad.signature(h);
-   const key=main?'gun':'blade',mul=(1+.15*this.g.perks[0])*(1+(amount(h.book,key)+preview)*(main?.14:.18));
+   const h=this.g.heroes[i],blade=!main&&signatureBlade(h);
+   const s=main?MugenSquad.arms(h,model||h.model):MugenSquad.signature(h);
+   const key=main?'gun':'blade',mul=(1+.15*this.g.perks[0])*(blade?bladeBoost(h,preview):1+(amount(h.book,key)+preview)*(main?.14:.18));
    const total=(n,hits=1)=>hits*Math.round(n/hits*mul);
    return {...s,light:total(s.light,s.lightHits),heavy:total(s.heavy,s.heavyHits),rate:round(60/s.interval)};
  }
@@ -461,10 +483,10 @@ class Depot {
 function stamp(h,opt){
  if(!h.book||opt.environment||opt.proc)return opt;
  const k=h.action?.key;
- const channel=opt.knife?'knife':opt.primary?'gun':opt.super||k==='U'?'ult':k==='L'?'skill':k==='J'||k==='K'?'blade':'';
+ const channel=opt.knife?(signatureBlade(h)?'blade':'knife'):opt.primary?'gun':opt.super||k==='U'?'ult':k==='L'?'skill':k==='J'||k==='K'?'blade':'';
  if(!channel)return opt;
  const book=h.book,rank=amount(book,channel);
- const out={...opt,channel,boost:channel==='knife'?(h.system==='blade'?1.25:1):1+rank*({gun:.14,blade:.18,ult:.15,skill:.20})[channel]};
+ const out={...opt,channel,boost:opt.knife?bladeBoost(h):1+rank*({gun:.14,blade:.18,ult:.15,skill:.20})[channel]};
  if(h.element&&h.action)out.coreHit=h.action.coreHit??={used:false,element:h.element};
  if(channel==='gun'){
    if(book.burn){out.burn=(opt.burn||0)+60*book.burn;out.color='#ff914c'}

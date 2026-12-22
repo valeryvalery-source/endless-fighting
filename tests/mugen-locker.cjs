@@ -27,7 +27,7 @@ function shop(g){
  assert(old.sold&&!l.buy(1,old)&&d.cash===balance);
  assert(d.move(0,'rail',1));
  assert(d.draw(0,'rail'));
- assert.deepEqual(d.pack(0).slots,['side','rail','empty']);
+ assert.deepEqual(d.pack(0).slots,['knife','rail','empty']);
  assert(l.buy(1,q('arrow')));assert(l.buy(0,q('coil')));
  assert(l.buy(0,q('ammo')));
  const replay=reload(g);

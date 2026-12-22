@@ -108,7 +108,7 @@ for(const model of models){
   advance(g,h,{weapon:true},20);
   assert.equal(MugenGear.current(h),'tb7'); // holding is a single switch
   tick(g,h);tick(g,h,{weapon:true});
-  assert.equal(MugenGear.current(h),'side');
+  assert.equal(MugenGear.current(h),'knife');assert.equal(h.meleeId,'plasma');
   tick(g,h);tick(g,h,{weapon:true});
   assert(h.primary);
   advance(g,h,{k:true},35);
@@ -172,13 +172,15 @@ for(const upgraded of [false,true]){
 }
 for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   const g=game(id),h=g.player;
-  const second={sample:'ruler',pan:'tb7',fei:'nova'}[id]||'knife';
-  assert.equal(MugenGear.current(h),'side');
-  assert.deepEqual(h.slots,['side',second,'empty']);
-  if(second!=='knife')assert(g.depot.move(0,'knife',1));
+  const second={sample:'ruler',pan:'tb7',fei:'nova',leoni:'empty'}[id]||'knife';
+  const first=id==='pan'||id==='leoni'?'knife':'side';
+  assert.equal(MugenGear.current(h),first);
+  assert.deepEqual(h.slots,[first,second,'empty']);
+  if(first==='side'&&second!=='knife')assert(g.depot.move(0,'knife',1));
   const native=MugenGear.nativeGun(h);
   const cap=native?h.armory.mags[native]:0;
-  tick(g,h,{weapon:true});
+  if(first==='side')tick(g,h,{weapon:true});
+  else assert(g.depot.armBlade(0,'knife'));
   assert(h.knife&&!h.primary);
   const spec=g.depot.weapon(0,'knife');
   const m=g.spawn(0,h.x+spec.range,h.y);
@@ -200,7 +202,8 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   advance(g,h,{},140);
   assert(h.knife);
   if(native)assert.equal(h.ammo,Math.max(0,cap-(skillCost[id]||0)-(superCost[id]||0)),id+' knife skills');
-  tick(g,h,{weapon:true});assert.equal(MugenGear.current(h),'side');
+  tick(g,h,{weapon:true});
+  assert.equal(MugenGear.current(h),first==='side'?'side':id==='pan'?'tb7':'knife');
   tick(g,h);tick(g,h,{weapon:true});assert(h.knife);
 }
 // Samplè's second weapon is a long ruler. Both attacks reach farther

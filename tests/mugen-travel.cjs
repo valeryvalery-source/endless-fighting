@@ -50,7 +50,7 @@ function exit(g){
  step(1);assert(!h.sprinting);
  for(let n=0;n<18;n++)step(0);
  assert.equal(step(1),walking);
- assert(g.depot.draw(0,'side'));
+ assert(g.depot.draw(0,'knife'));
  assert(step(1)>walking);
  const k=step(1);
  assert.equal(step(1),k);

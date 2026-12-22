@@ -95,7 +95,9 @@
   const jabPower=(id,beast)=>beast?1.5:id==='x'?1.28:id==='steve'?0.91:1;
   const jabCap=(id,finisher)=>id==='x'?23:finisher?21:18;
   const heavyPower=q=>Math.round(14+q*19);
-  function signature({id,system}) {
+  function signature(h) {
+    if(MugenGear.signatureBlade(h))return {...blades[h.meleeId],lightHits:1,heavyHits:1};
+    const {id,system}=h;
     const lightHits=system==='orbit'&&id!=='steve'?3:1;
     const heavyHits=id==='steve'?5:id==='jessie'?3:1;
     return {light:Math.round(9*jabPower(id)),heavy:heavyHits*Math.round(heavyPower(1)/heavyHits),

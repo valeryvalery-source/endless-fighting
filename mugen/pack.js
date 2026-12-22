@@ -393,8 +393,16 @@ class Pack {
        'pk-switch'+(fitted?' fitted':''),
        'style="--edge:'+b.color+'" data-pk-blade="'+b.id+'" aria-pressed="'+fitted+'"');
    };
-   return '<div class="pk-instruction"><b>'+pick('近战快换','Melee')+'</b><span>'+hint+'</span></div>'+
+   const title=MugenGear.signatureBlade(this.h)?pick('专属近战','Signature'):pick('近战快换','Melee');
+   return '<div class="pk-instruction"><b>'+title+'</b><span>'+hint+'</span></div>'+
      '<div class="pk-quick">'+Object.values(MugenGear.blades).map(tile).join('')+'</div>';
+ }
+ // Apply both multipliers to the raw swing before rounding. The inventory
+ // and the moves tab must agree even at the starting 50% attack level.
+ bladeDamage(b){
+   const h=this.h,power=h.load.attack*(this.g.styles?.growth??1);
+   const mult=MugenGear.bladeBoost(h)*(1+this.g.perks[0]*.15);
+   return [b.light,b.heavy].map(n=>Math.max(1,Math.round(n*power*mult)));
  }
  arms(p){
    const id=this.pending||p.current,w=this.d.weapon(this.i,id);
@@ -403,7 +411,8 @@ class Pack {
    const growth=this.g.styles?.growth??1,attack=this.h.load.attack*growth;
    const pct=Math.round(attack*100),damage=v=>Math.max(1,Math.round(v*attack));
    const mult=w.pellets>1?'×'+w.pellets:'';
-   const values=[[pick('轻击','Light'),damage(w.light)+mult],[pick('满蓄','Heavy'),damage(w.heavy)+mult],[pick('距离','Reach'),w.range],[pick('次/秒','Hits/s'),w.rate]];
+   const [light,heavy]=id==='knife'?this.bladeDamage(MugenGear.blades[this.h.meleeId]):[damage(w.light),damage(w.heavy)];
+   const values=[[pick('轻击','Light'),light+mult],[pick('满蓄','Heavy'),heavy+mult],[pick('距离','Reach'),w.range],[pick('次/秒','Hits/s'),w.rate]];
    const key=id==='rail'?'coils':MugenGear.usesAmmo(this.h,id)?'rounds':
      id==='side'&&this.h.system==='bow'?'arrows':null;
    const ammo=key?MugenGear.read(this.h,id).label+'/'+MugenGear.limits(this.h)[key]:'';
@@ -427,11 +436,9 @@ class Pack {
  melee(){
    const h=this.h,b=MugenGear.blades[this.focus||h.meleeId];
    const active=b.id===h.meleeId&&h.knife&&!h.rulerMode;
-   const mult=(1+this.g.perks[0]*.15)*(h.system==='blade'?1.25:1);
-   const power=h.load.attack*(this.g.styles?.growth??1);
-   const damage=n=>Math.max(1,Math.round(n*mult*power));
+   const [light,heavy]=this.bladeDamage(b);
    const rows=[
-     [pick('伤害','Damage'),damage(b.light),damage(b.heavy)],
+     [pick('伤害','Damage'),light,heavy],
      [pick('削韧 / 硬直','Poise / Stun'),b.poise+' / '+b.stun,b.heavyPoise+' / '+b.heavyStun],
      [pick('耐力消耗','Stamina'),b.cost,b.heavyCost],
      [pick('距离','Reach'),b.range,b.range+b.extension],

@@ -93,7 +93,7 @@ function buy(d,k,i=0,shop='sam'){
  const g=new MugenRun(ids,old),d=g.depot;
  assert.equal(g.score,920);
  assert.equal(g.perks[0],1);
- assert(g.heroes.every(h=>MugenGear.current(h)==='side'));
+ assert.deepEqual(g.heroes.map(h=>MugenGear.current(h)),['knife','side','side']);
  assert.deepEqual(g.heroes.map(h=>h.ammo),[8,9,8]);
  assert.deepEqual(g.heroes.map(h=>h.model),['tb7','rail','court']);
  let saved;
@@ -190,11 +190,12 @@ function buy(d,k,i=0,shop='sam'){
  const g=game(),d=g.depot;
  assert.deepEqual([d.cash,d.coins],[360,0]);
  assert.equal(new Set(ids.map((_,i)=>d.pack(i).role)).size,3);
- assert.deepEqual(d.pack(0).reserve,['knife']);
+ assert.deepEqual(d.pack(0).reserve,[]);
+ assert(!d.draw(0,'side')&&!d.move(0,'side',2));
  assert.deepEqual(d.pack(1).reserve,[]);
  assert.deepEqual(d.pack(2).reserve,['knife']);
  assert(!d.move(0,'rail',2)&&!d.move(0,'side',3)&&!d.draw(0,'nova'));
- assert(d.give(0,'command')&&d.move(0,'knife',0)&&d.move(0,'command',1));
+ assert(d.give(0,'command')&&d.move(0,'command',1));
  assert.deepEqual(d.pack(0).slots,['knife','command','empty']);
  assert.equal(d.pack(0).current,'knife');
  assert.deepEqual(d.pack(1).slots,['side','knife','empty'],'other kits stay independent');
@@ -202,9 +203,9 @@ function buy(d,k,i=0,shop='sam'){
  assert.deepEqual(reloaded.depot.pack(0),d.pack(0));
  assert(reloaded.player.knife&&!reloaded.player.primary);
  const ammo=g.player.ammo;
- assert(d.draw(0,'side')&&d.draw(0,'tb7'));
+ assert(d.draw(0,'tb7')&&d.move(0,'tb7',1));
  assert.equal(g.player.ammo,ammo,'no refill from switching weapons');
- assert.deepEqual(d.pack(0).slots,['knife','tb7','side']);
+ assert.deepEqual(d.pack(0).slots,['knife','tb7','command']);
  assert(d.draw(0,'knife')&&d.draw(0,'command'));
  assert.equal(d.pack(0).current,'command');
  assert.equal(g.player.ammo,6);
@@ -298,7 +299,7 @@ function attack(g,key){
 }
 {
  const {g,h,m,add}=training('pan',['gun','burn','pierce','blade','ice']);
- const rear=add(96);
+ const rear=add(125);
  assert(g.depot.draw(0,'tb7'));
  attack(g,'j');
  assert.equal(h.ammo,7);
@@ -306,7 +307,7 @@ function attack(g,key){
  assert.equal(m.hp,rear.hp,'penetration');
  assert.equal(m.burn,60);
  const before=m.hp;
- h.primary=false;
+ assert(g.depot.draw(0,'knife'));
  attack(g,'k');
  assert.equal(m.freeze,24);
  assert.equal(m.burn,0);
@@ -359,19 +360,19 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
 }
 {
  const {g,h,m,add}=training('pan',['panCut','yangRapier','jessieBolt']);
- const next=add(96);
+ const next=add(120);
  assert(g.depot.draw(0,'tb7'));
  attack(g,'j');
  assert(h.cutReady);
- h.primary=false;
+ assert(g.depot.draw(0,'knife'));
  const before=m.hp;
  attack(g,'j');
- assert.equal(before-m.hp,9+13);
+ assert.equal(before-m.hp,19+13);
  assert.equal(1000-next.hp,13);
  assert.equal(h.cutReady,false);
  const start=m.hp;
  attack(g,'k');
- assert.equal(start-m.hp,33+3*4);
+ assert.equal(start-m.hp,54+3*4);
  attack(g,'j');
  assert.equal(h.boltHits,0);
  assert.equal(1000-next.hp,13+14);
@@ -390,7 +391,7 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
  assert(g.depot.supplies(0,'ammo'));
  assert.equal(p.armory.rounds,27);
  MugenSquad.tick(g,p,{weapon:true});
- assert(!p.knife&&!p.primary);
+ assert(p.knife&&p.meleeId==='plasma'&&!p.primary);
  MugenSquad.tick(g,p,{});
  MugenSquad.tick(g,p,{weapon:true});
  assert(p.primary&&!p.knife);
@@ -430,7 +431,7 @@ for(const id of ['fire','ice','void','toxin','volt']){
  const {g,h,m,add}=training('pan',[]),d=g.depot;
  d.coins=2;
  if(id!=='fire')buy(d,'core-'+id,0,'mystery');
- const neighbor=add(104);
+ const neighbor=add(127);
  h.hp-=10;
  attack(g,'j');attack(g,'j');
  assert.equal(h.elementHits,2);
@@ -452,10 +453,10 @@ for(const id of ['fire','ice','void','toxin','volt']){
 }
 {
  const {g,h,m,add}=training('pan',['blade','blade','blade','pierce']);
- const second=add(81);
- assert(g.depot.draw(0,'knife'));
+ const second=add(115);
+ assert(g.depot.armBlade(0,'knife'));
  attack(g,'j');
- assert.equal(1000-m.hp,10,'knife uses class bonus but not signature mastery');
+ assert.equal(1000-m.hp,15,'Pan’s melee slot combines class bonus with signature mastery');
  assert.equal(h.elementHits,1);
  assert(g.depot.draw(0,'tb7'));
  attack(g,'j');
@@ -465,6 +466,17 @@ for(const id of ['fire','ice','void','toxin','volt']){
  assert.equal(h.elementHits,0);
  assert.equal(m.burn,120);
  assert(!second.burn);
+}
+{
+ // Only merged blades inherit the signature card channel.
+ for(const id of ['leoni','pan','yang']){
+  const {g,m}=training(id,['blade','blade','blade','ice']);
+  assert(g.depot.armBlade(0,'knife'));
+  attack(g,'j');
+  assert.equal(1000-m.hp,id==='yang'?10:15);
+  attack(g,'k');
+  assert.equal(m.freeze,id==='yang'?0:24);
+ }
 }
 {
  const {g,h,m}=training('lee',[]);
