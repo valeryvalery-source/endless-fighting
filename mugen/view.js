@@ -127,11 +127,12 @@ function vitals(el,h){
 }
 const weaponIcons=new Map();
 function weapon(c,p,active,touch){
- const id=p.primary?p.model:p.knife?'knife':p.id,accent=p.primary?cyan:p.knife?gold:mint;
+ const id=p.primary?p.model:p.rulerMode?'ruler':p.knife?p.meleeId:p.id,accent=p.primary?cyan:p.knife?gold:mint;
  if(!weaponIcons.has(id)){
    const icon=document.createElement('canvas');
    icon.width=112;icon.height=56;
-   MugenInk.card(icon.getContext('2d'),id,0);
+   if(p.knife&&window.MugenPack)MugenPack.drawItem(icon.getContext('2d'),id,0);
+   else MugenInk.card(icon.getContext('2d'),id,0);
    weaponIcons.set(id,icon);
  }
  plate(c,7,325,56,31,'#1c2040',accent);
@@ -199,11 +200,19 @@ function panel(c,g,touch,compact){
    bar(c,558,79,70,2,g.comboTime/96,gold);
  }
  const meter=styleGauge(c,g,p,compact);
+ const sx=compact?315:8,sy=compact?4:79,bw=compact?170:132;
+ const color=p.tired||p.stamina<19?red:p.hyper?gold:mint;
+ plate(c,sx,sy,bw,compact?26:17,'#080925f4');
+ text(c,p.hyper?pick('霸体','ARMOR')+' '+Math.ceil(p.hyper/60):pick('耐力','STA'),sx+5,sy+(compact?13:8),compact?16:11,color,'left',p.hyper?48:34);
+ const left=p.hyper?57:39;
+ bar(c,sx+left,sy+(compact?10:6),bw-left-6,compact?7:5,p.stamina/100,color);
+ if(p.hyper)rect(c,gold,sx+1,sy+(compact?24:16),(bw-2)*p.hyper/300,1);
  const b=g.mobs.find(m=>m.boss);
  if(b){
    plate(c,145,48,348,28,'#080925d9');
    text(c,(r.major?pick('阶主  ','GATE  '):'BOSS  ')+pick(b.zh,b.en),319,55,12,b.enraged?red:gold);
    bar(c,155,64,327,6,b.hp/b.maxHp,b.venom?'#b5fc53':b.enraged?'#ff5148':'#f34485');
+   bar(c,155,71,327,3,b.broken?b.stun/61:b.poise/b.maxPoise,b.broken?mint:gold);
  }else if(!compact){
    const goal=g.objective;
    let target=goal&&!goal.active?goal:g.open?{x:r.exit}:g.nearest(p)||g.mobs[0];
@@ -249,7 +258,7 @@ function panel(c,g,touch,compact){
  rect(c,'#535186',0,320,640,1);
  weapon(c,p,active,touch);
  for(const [i,[key,name,v,col,stamp]] of [
-   ['Q',pick('闪避','Dash'),1-p.dashCD/44,cyan,''],
+   ['Q',g.quickStep?pick('滑步','Quickstep'):pick('翻滚','Roll'),1-p.dashCD/(p.recover||44),cyan,''],
    ['L',active.skill,1-p.cd/p.cdMax,mint,p.cd>0?Math.ceil(p.cd/60)+'s':''],
    ['U',active.ult,p.energy/100,gold,floor(p.energy)+'%']
  ].entries()){
@@ -310,6 +319,10 @@ function drawField(c,g,touch,reduce,compact=false){
    if(!reduce)rect(c,'#05071b',0,0,640,round(360*Math.max(0,1-u*16,(u-.94)*17)));
    c.restore();return;
  }
+ if(g.arena){
+   MugenArenaView.draw(c,g,reduce,compact);
+   panel(c,g,touch,compact);c.restore();return;
+ }
  MugenScene.draw(c,r,cam,reduce?0:t);
  c.save();c.translate(-cam,0);
  if(g.shake>0&&!reduce)c.translate(round(sin(t*2)*g.shake*.58),round(cos(t*3)*g.shake*.39));
@@ -318,7 +331,9 @@ function drawField(c,g,touch,reduce,compact=false){
  for(const o of g.objects){
    if(o.x<cam-95||o.x>cam+735||o.active&&['barrel','coin','cell','med','ammo'].includes(o.kind))continue;
    c.save();c.translate(round(o.x),o.y);
-   MugenDevices.draw(c,o,t);
+   if(o.kind==='valor'){
+     if(!o.active)MugenArenaView.core(c,reduce?0:t);
+   }else MugenDevices.draw(c,o,t);
    if(o.kind==='beacon'&&!o.active){
      rect(c,'#66faff46',-69,-6,138,6);
      bar(c,-32,-64,64,5,o.pulse,mint);
@@ -374,6 +389,10 @@ function drawField(c,g,touch,reduce,compact=false){
    if(h.hp&&h.blink%3===1)c.globalAlpha=.45;
    if(!h.hp)c.globalAlpha=.53;
    c.scale(h.face*.73,.73);
+   if(h.rollT!=null){
+     c.translate(0,-32-9*sin(h.rollT*Math.PI));c.rotate(h.rollT*Math.PI*2);c.translate(0,34);
+   }
+   if(h.hyper)MugenArenaView.armor(c,t);
    MugenSquad.draw(c,h,t);c.restore();
    if(h.hp&&h.poison){
      for(let j=0;j<4;j++)rect(c,'#aaff50',x-12+j*8,y-6-((reduce?8:t+j*9)%32),2,3);

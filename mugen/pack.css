@@ -249,3 +249,59 @@
  .pk-detail{gap:.32em;padding:.65em}
  .pk-instruction{min-height:1.85em}
 }
+/* Armory shares the member selector with the rest of the field pack. */
+.pk-tools nav button{min-width:5.2em}
+.pk-tools nav [data-pack="tab:6"]{color:#89fcd4}
+.pk-pane6{grid-template-columns:minmax(0,1.07fr) minmax(0,1fr)}
+.pk-blades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.58em}
+#mugen .pk-melee{
+ display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;
+ gap:.35em;position:relative;min-height:8.7em;border:.13em solid #454978;
+ background:repeating-linear-gradient(-40deg,#15173635 0 1.32em,#42487126 1.32em 1.44em),#14152f;
+ color:#e5ebff;padding:.55em .35em;
+}
+#mugen .pk-melee.picked{border-color:var(--edge);color:var(--edge);background:linear-gradient(145deg,#2e4661,#1a1f40);box-shadow:inset 0 -.25em #06072266}
+.pk-melee canvas{width:min(100%,9.9em)}
+.pk-melee small{font-size:.87em;color:#bbc6e8}
+.pk-melee.picked small{color:#fff7d8}
+.pk-blade-detail{border:.12em solid #525883;padding:.68em;display:flex;gap:.6em;flex-direction:column;background:#171938}
+.pk-blade-sample{display:flex;align-items:center;gap:.56em}
+.pk-blade-sample canvas{width:42%;background:radial-gradient(ellipse at 35% 70%,#344067,#111432 73%);border-bottom:.12em solid var(--edge)}
+.pk-blade-sample p{font-size:.92em;line-height:1.35;color:#bbc7ee}
+.pk-blade-sample h3{color:var(--edge);margin-bottom:.33em}
+.pk-blade-detail table{flex:1;font-size:.93em;text-align:center;width:100%;border-collapse:collapse}
+.pk-blade-detail table tr:nth-child(odd){background:#111432}
+.pk-blade-detail th{color:#c5ccec;font-weight:400}
+.pk-blade-detail td,.pk-blade-detail th{padding:.24em}
+.pk-blade-detail th:first-child{text-align:left;padding-left:.64em}
+.pk-blade-detail td{color:var(--edge)}
+.pk-blade-detail button{margin-top:auto}
+@media (max-aspect-ratio:6/5){
+ .pk-tools nav{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .pk-tools nav button{min-width:0}
+ html[lang=en] .pk-tools nav button{font-size:.72em;letter-spacing:0;padding-inline:0}
+ .pk-pane6{grid-template-columns:minmax(0,1fr);gap:.5em}
+ #mugen .pk-melee{min-height:6.65em;gap:.1em;padding:.3em}
+ .pk-melee canvas{width:6.1em}
+ .pk-blade-detail{gap:.44em}
+ .pk-blade-detail table td,.pk-blade-detail table th{padding-block:.14em}
+}
+@media (min-aspect-ratio:6/5) and (max-height:520px){
+ .pk-blade-detail{gap:.34em;padding:.42em}
+ .pk-blade-detail td,.pk-blade-detail th{padding:.12em}
+ .pk-blade-sample canvas{width:35%}
+ #mugen .pk-melee{min-height:7.45em;gap:.2em}
+ .pk-melee canvas{width:8.4em}
+}
+@media (max-height:600px) and (max-aspect-ratio:6/5){
+ .pk-blade-sample canvas{width:33%}
+ #mugen .pk-melee{min-height:6em;padding:.17em}
+ .pk-melee canvas{width:5.4em}
+ .pk-pane6{gap:.32em}
+}
+@media (max-height:335px) and (min-aspect-ratio:6/5){
+ .pk-blade-sample canvas{width:28%}
+ .pk-blade-detail{gap:.2em}
+ .pk-blade-sample p{font-size:.86em;line-height:1.2}
+ .pk-blade-detail table td,.pk-blade-detail table th{padding-block:.08em}
+}

@@ -283,7 +283,8 @@ function training(id,cards){
  for(const k of cards)buy(g.depot,k);
  const add=dx=>{
   const m=g.spawn(0,g.player.x+dx,g.player.y);
-  return Object.assign(m,{hp:1000,maxHp:1000});
+  // Measure weapon card base damage on a target that won't break stance.
+  return Object.assign(m,{hp:1000,maxHp:1000,poise:1000,maxPoise:1000});
  };
  return {g,h:g.player,m:add(37),add};
 }
@@ -335,7 +336,9 @@ function attack(g,key){
  h.hp-=12;h.primary=false;
  g.move(h,{dash:true});
  assert.equal(m.hp,992);
- for(let i=0;i<12;i++)g.move(h,{});
+ const recovery=h.evasion;
+ assert(recovery>=24);
+ for(let i=0;i<recovery;i++)g.move(h,{});
  h.x=160;h.face=1;m.hp=1;
  attack(g,'j');
  assert.equal(h.hp,h.maxHp-9);

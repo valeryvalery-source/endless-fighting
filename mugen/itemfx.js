@@ -112,5 +112,12 @@ function draw(c,g,reduce){
    }
  });
 }
-window.MugenItemFX={draw};
+function single(c,e,t,reduce){
+ const age=t-e.start;
+ c.globalAlpha=min(1,(e.duration-age)/36);
+ if(e.id==='dart')trail(c,{...e,fromX:-46,fromY:0,x:0,y:0},reduce?24:age);
+ else if(e.follow)potion(c,e.id,e.color,reduce?24:age);
+ else blast(c,e.id,e.color,reduce?24:age);
+}
+window.MugenItemFX={draw,single};
 })();

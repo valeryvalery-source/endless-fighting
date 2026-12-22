@@ -45,14 +45,14 @@ function draw(c,g,t=g.f){
  const pan=id==='pan',yang=id==='yang',lily=id==='lily',james=id==='james';
  const bow=lily||id==='jessie';
  const glow=g.inv>0&&g.inv%9<4;
- const time=g.f,phase=2*PI*(time+time*time/7800)/period;
+ const time=g.f,phase=2*PI*(g.duel?time:time+time*time/7800)/period;
  const wave=sin(phase),aisle=g.bank||0;
  const crouch=g.slide>0;
  const air=g.air>0?sin(PI*g.air/34):0;
  const lead=['river','nikolaos','lily','zenith','fei','tony','james'].includes(id)?1:-1;
  const landing=g.land?sin(PI*g.land/7):0;
  const bump=g.impact?sin(PI*(g.impact+.5)/14):0;
- const step=(1-air)*wave;
+ const step=g.duel&&!g.duel.marching?0:(1-air)*wave;
  const hip=round(crouch?-6:-18+abs(step)*2+landing*4+bump*2);
  const sway=round((crouch?1.5:2.5)*aisle+step*1.2);
  const spine=sway+round(aisle*3.5-step*1.7+(crouch?3:bump*5)+air*lead);
@@ -158,8 +158,20 @@ function draw(c,g,t=g.f){
    const span=drive?1:bow&&d===1?-3:id==='zoe'||id==='scarlett7'?6:4;
    const ex=x+round(d*(3+air*span+bump*2+(crouch?2:0)));
    const ey=y+round(crouch?3:5-ahead*5-air*lift-bump*7);
-   const px=crouch?spine+d*(d<0?18:10):ex+round(d*(air*(span+1)+ahead*2+bump*3));
-   const py=crouch?(d<0?-3:-9):ey+round(1-ahead*6-air*(lift-2)+bump*2);
+   let px=crouch?spine+d*(d<0?18:10):ex+round(d*(air*(span+1)+ahead*2+bump*3));
+   let py=crouch?(d<0?-3:-9):ey+round(1-ahead*6-air*(lift-2)+bump*2);
+   if(g.duel&&!crouch){
+     const h=g.duel,a=h.action;
+     const cut=a?min(1,a.time/max(1,a.start)):0;
+     const pull=h.charging?1:sin(PI*cut);
+     const force=sin(PI/2*cut)*(a?min(1,(a.length-a.time)/8):1);
+     if(h.guard){px=x+4*d;py=y-7}
+     else if(d>0){
+       px=x+6+round(4*pull-9*force);py=y+round(9-16*pull-9*force);
+       if(h.primary||h.system==='gun'&&!h.knife&&!h.rulerMode){px=x+5;py=y+1-round(3*force)}
+     }else if(a||h.charging){px=x-6;py=y-round(6*force)}
+     if(d===1&&g.weapon)g.weapon(c,px,py,h);
+   }
    const cuff=id==='tony'?ruby:bow?steel:coal;
    limb(x,y,ex,ey,2+Number(bulk>2),coat);limb(ex,ey,px,py,james?4:2,cuff);
    rod(x+3*d,y-2,ex+3*d,ey,coat[3]);

@@ -195,7 +195,8 @@ function deckShots(g,fire,target){
 function swarm(opt){
  const g=common(opt,24,5);
  Object.assign(g,{mobs:[],bullets:[],kills:0,next:12,serial:0,attack:0,cd:0,pulse:0,dash:0,jMax:162,qMax:96});
- g.system=deckCopy[opt.system]?opt.system:null;
+ g.system=deckCopy[opt.system]?opt.system:null;g.quickStep=!!opt.quickStep;
+ if(g.quickStep)g.qMax=68;
  g.traits=new Set(opt.traits||[]);
  g.pips=g.system==='orbit'?2:0;g.traces=[];g.volley=0;g.beat=0;g.trail=[];
  const speed=g.system==='gun'?2:1.74;
@@ -214,13 +215,14 @@ function swarm(opt){
    this.walk=n>.1;
    if(dx)this.face=Math.sign(dx);
    if(q&&!this.q){
-     this.q=this.qMax;this.dash=10;this.trail.length=0;this.inv=max(this.inv,20);
+     this.q=this.qMax;this.dash=10;this.trail.length=0;this.inv=max(this.inv,this.quickStep?8:14);
      this.sx=n?dx:this.face;this.sy=dy;this.sound('blink');
    }
    if(this.dash){
      this.trail.push({x:this.x,y:this.y});
      this.dash--;this.burst(this.x,this.y,cyan,2);
-     dx=this.sx*3;dy=this.sy*3;
+     const speed=this.quickStep?4.1:2+1.6*sin(PI*this.dash/10);
+     dx=this.sx*speed;dy=this.sy*speed;
    }
    this.x=clamp(this.x+dx*speed,15,W-15);
    this.y=clamp(this.y+dy*speed,31,H-18);
@@ -662,7 +664,9 @@ function deckPose(g,t){
  if(hit){pose='hurt';progress=(13-g.impact)/8}
  else if(dash){
    progress=1-g.dash/10;frame=floor(progress*14);
-   if(s==='gun'||s==='fist'){
+   actor.hp=1;
+   if(g.quickStep)actor.slideT=progress;else actor.rollT=progress;
+   if(g.quickStep){
      actor.vx=face*4;actor.sprinting=true;pose='walk';
    }else{
      actor.ground=false;pose='jump';
@@ -704,6 +708,7 @@ function deckPilot(c,g,t,color,reduce){
    c.save();
    c.translate(round(u),round(v+13-hop));
    c.scale(face*.46,.46);
+   if(actor.rollT!=null){c.translate(0,-33);c.rotate(actor.rollT*2*PI);c.translate(0,34)}
    c.globalAlpha=alpha;
    drawFighter(c,g.hero,pose,frame,progress,actor);
    c.restore();
@@ -1176,7 +1181,7 @@ const copy={
  swarm:[
   ['四面来袭','Hold the Deck'],
   ['坚持 24 秒，避开红圈。自动近战，每击败 18 只怪物回一格血。','Survive 24s. Dodge red rings. Auto-attack nearby foes. Heal every 18 kills.'],
-  ['震退','Burst'],['闪避','Dash'],['甲板已守住','Deck secured']],
+  ['震退','Burst'],['翻滚','Roll'],['甲板已守住','Deck secured']],
  maze:[
   ['断电迷宫','Grid Blackout'],
   ['拿到两枚金色电芯，赶到右下角出口。红色电网会伤人，扫描可指路。','Grab both gold cells and reach the exit at bottom right. Scan for a route. Phase through red beams.'],
@@ -1193,6 +1198,7 @@ class Sortie{
    this.g.sound=cue=>sound.play(cue);
    const {hero,kind}=this.g;
    const info=this.info=copy[kind].map(pair=>pick(...pair));
+   if(kind==='swarm'&&this.g.quickStep)info[3]=pick('滑步','Quickstep');
    if(kind==='swarm'&&deckCopy[this.g.system])info[1]=pick('坚持 24 秒，避开红圈。','Survive 24s. Dodge red rings. ')+pick(...deckCopy[this.g.system]);
    if(kind==='maze'&&this.g.responders.length)info[1]=pick(
      '集齐两枚电芯，从右下角撤离。扫描指路，相移穿电网。9 秒没靠近目标就会失联，队友须沿黄线经过 1、2 号站赶到 SOS。',

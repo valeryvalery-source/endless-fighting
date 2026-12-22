@@ -209,4 +209,37 @@ function snapshot(seed){
 }
 assert.deepEqual(snapshot(8),snapshot(8));
 assert.notDeepEqual(snapshot(8),snapshot(9));
-console.log('Continuous road and flight, shorter pursuits, gunship locks, raiders, flight resupply, fleet modules and bosses passed.');
+// In both layouts the camera pushes in on the last approach without
+// resetting the crew. Reduced motion skips the moving blend, not the view.
+const {follow,at}=MugenVehicle.projection;
+for(const kind of ['car','flight'])for(const [w,h] of [[400,244],[288,332]]){
+ const g=new Convoy({kind,count:2});
+ Object.assign(g,{w,h,bend:0});
+ const p=g.p;
+ assert.equal(follow(g,false),null);
+ g.f=g.duration-21;
+ assert.equal(follow(g,false).mix,.5);
+ assert.equal(follow(g,true),null);
+ g.f=g.duration-1;
+ g.step();
+ assert(g.final);assert.equal(g.p,p);
+ assert.equal(follow(g,true).mix,1);
+ for(const x of [17,150,283])for(const y of [g.car?141:91,194,218]){
+   Object.assign(p,{x,y});
+   g.camera=follow(g,false);
+   assert.equal(g.camera.mix,1);
+   const pilot=at(g,x,y);
+   assert(pilot.x>.30*w&&pilot.x<.70*w&&pilot.y>.65*h&&pilot.y<.85*h);
+   for(const edge of [81-45,219+45]){
+     const enemy=at(g,edge,57);
+     assert(enemy.x>0&&enemy.x<w&&enemy.y>0&&enemy.y<pilot.y&&enemy.k<pilot.k);
+   }
+   // At the pilot depth a 22-unit strike has exactly the collision width.
+   // Each oblique beam edge remains collinear across the whole grid.
+   const line=z=>at(g,x+.52*(z-y)-11,z);
+   const a=line(0),b=line(y),c=line(y+12);
+   assert(Math.abs(at(g,x+11,y).x-b.x-22*pilot.k)<1e-8);
+   assert(Math.abs((b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y))<1e-8);
+ }
+}
+console.log('Continuous road and flight, shorter pursuits, gunship locks, raiders, flight resupply, fleet modules and rear-view boss projection passed.');

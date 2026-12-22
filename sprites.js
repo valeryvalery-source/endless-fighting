@@ -6255,7 +6255,118 @@
     return {walk,air,run,step,bob,bx,by,fx,fy};
   }
 
+  // The outer camera handles somersault rotation. Contract the shoulders,
+  // lift the heels and tuck the hands toward the knees inside that rotation.
+  function fieldEvade(id,pose,tick,p,f,rig) {
+    const slide=f.slideT!=null&&f.slideT>=0;
+    const t=slide?f.slideT:f.rollT;
+    const tuck=ease(t/.19)*(1-ease((t-.71)/.29));
+    const hips=rig.hips||37,w=rig.stride||15;
+    const k=(a,b)=>round(mix(a,b,tuck));
+    const a=slide?
+      {hx:k(0,-4),hy:k(-hips,-20),cx:k(3,15),cy:k(-hips-19,-34),
+       bx:k(-w,-32),by:-5,fx:k(w,25),fy:-5,
+       x:k(15,-12),y:k(-40,-27),u:k(22,36),v:k(-49,-29),wind:1.9}:
+      {hx:k(0,-11),hy:k(-hips,-31),cx:k(3,5),cy:k(-hips-19,-44),
+       bx:k(-w,-13),by:k(-5,-17),fx:k(w,2),fy:k(-5,-13),
+       x:k(10,7),y:k(-40,-23),u:k(22,12),v:k(-49,-27),wind:.65};
+    unarmed(id,pose,tick,p,f,rig,a);
+    if(slide){
+      at(a.x,a.y);
+      const tip=-29,edge=aqua[3];
+      span(ink,-3,0,tip,7,4);span(edge,-3,0,tip,7,2);
+      line(white,-4,0,tip,7);line(gold[4],-6,-4,-4,5);
+      tile(white,tip,7,2,1);
+    }
+  }
+
+  // Two-handed grips pivot around a shared axis. The heavy weapons use a
+  // longer windup and distinct follow-through before both feet settle.
+  function fieldBlade(id,pose,tick,p,f,rig,mode) {
+    const {walk,air,run,step,bob,bx,by,fx,fy}=fieldStride(rig,tick,f);
+    const beam=mode==='plasma',axe=mode==='axe',great=mode==='great';
+    const a=f.action,heavy=a?.key==='K',reverse=a?.reverse;
+    const t=a?.time||0,impact=a?.start||1;
+    const approach=t/impact,after=(t-impact)/max(1,(a?.length||2)-impact);
+    const pull=f.charging?.28+.72*f.charge:a?(heavy?1:ease(approach/.5))*(1-ease((approach-.53)/.47)):0;
+    const strike=a?ease((approach-.48)/.52)*(1-ease((after-.06)/.68)):0;
+    const finish=a?ease(after/.18)*(1-ease((after-.32)/.61)):0;
+    const blocking=pose==='guard',hurt=pose==='hurt';
+    const swing=blocking?-1.35:hurt?.26:
+      (run?-.18:great?-1.07:axe?-.92:-.67)+.04*bob+
+      pull*(beam?(heavy?.43:reverse?.91:-1.22):great?-1.35:-1.19)+
+      strike*(beam?(heavy?.6:.58):great?.96:.81)+
+      finish*(beam?heavy?.18:reverse?-.75:1.08:axe?1.25:1.19);
+    const hx=round(7*strike-5*pull+4*finish),hy=round(-(rig.hips||38)+bob+abs(step)*3+5*finish+(blocking?8:air?4:run?4:0));
+    const cx=hx+round((run?12:walk?5:3)+5*strike+8*finish-6*pull-(hurt?11:0));
+    const cy=hy-(id==='james'?26:21)+(blocking?3:0);
+    // Leave room for the point flare within the native pixel buffer.
+    const x=min(great?35:beam?38:51,cx+round(18+step*2+10*strike-9*pull));
+    const y=cy+round(16+step*2+finish*7-strike*5-pull*(beam&&heavy?-4:18));
+    const tip=beam?63+round(17*strike*f.charge):axe?55:83;
+    const clearance=axe?21:beam?6:11;
+    const angle=min(swing,Math.asin(clamp((-y-clearance)/tip)));
+    const c=cos(angle),s=sin(angle);
+    const u=beam?cx+round(15-28*strike+6*pull-step*4):round(x-13*c);
+    const v=beam?cy+round(8+15*strike+5*pull):round(y-13*s);
+    unarmed(id,pose,tick,p,f,rig,{hx,hy,cx,cy,bx,by,fx:fx+round(strike*7),fy,x,y,u,v,wind:run?1.55:walk?.8:.15});
+    at(x,y);
+    const b=axis(0,0,c,s),edge=rgba(f.fieldKnife.slice(1));
+    const hilt=beam?-11:-22;
+    b(ink,hilt,-4,-4,-4,-4,4,hilt,4);
+    b(steel[3],hilt+1,-2,-5,-2,-5,2,hilt+1,2);
+    b(edge,hilt+1,-3,hilt+3,-3,hilt+3,3,hilt+1,3);
+    if(axe){
+      b(ink,4,-4,tip+2,-5,tip+2,4,4,4);
+      b(steel[3],5,-2,tip,-3,tip,1,5,1);
+      b(steel[5],6,-2,tip,-2,tip,-1,6,-1);
+      b(edge,11,1,30,1,28,3,11,3);
+      b(ink,40,-6,32,-14,38,-16,58,-11,59,-5,51,-3,53,6,66,13,52,22,35,23,24,16,37,10,40,5);
+      b(steel[3],42,-5,36,-13,55,-9,57,-6,49,-3,51,7,62,13,52,19,36,21,28,16,39,11,42,5);
+      b(steel[1],43,2,48,2,50,10,55,12,47,16,35,15,42,10);
+      b(edge,28,16,39,16,53,13,62,11,65,13,52,21,36,22);
+      b(white,31,18,44,19,57,15,63,12,59,16,51,20,37,21);
+      b(edge,36,-14,54,-10,57,-8,41,-10);
+      b(gold[4],41,0,45,-4,49,0,45,4);
+      b(white,43,0,45,-2,47,0,45,2);
+    }else if(beam){
+      b(ink,5,-10,10,-8,13,-5,tip-4,-4,tip+1,0,tip-3,4,13,5,10,8,5,10);
+      b(edge,10,-4,tip-4,-3,tip,0,tip-4,3,10,4);
+      b(white,12,-1,tip-2,-1,tip-1,1,12,2);
+      b(steel[4],4,-10,8,-9,12,0,7,9,4,10,6,0);
+      b(edge,7,-3,11,0,7,3,5,0);
+      for(let n=0;n<3;n++){
+        const v=15+((tick+n*13)%(tip-18));
+        b(white,v,-5,v+3,-5,v+2,-4,v,-4);
+      }
+    }else{
+      b(ink,4,-13,11,-15,16,-10,tip-14,-10,tip+1,5,tip-10,11,12,11,5,15);
+      b(steel[3],8,-10,tip-17,-9,tip-9,-4,tip-7,4,tip-15,9,10,8);
+      b(black[2],11,-7,tip-20,-7,tip-10,2,tip-18,5,11,5);
+      b(edge,13,6,tip-12,6,tip-20,-5,tip-13,-8,tip,5,tip-10,10,12,10);
+      b(white,15,8,tip-11,8,tip-2,4,tip-10,9,15,9);
+      b(steel[5],10,-9,tip-16,-9,tip-20,-7,12,-7);
+      b(edge,15,-2,47,-2,54,0,47,2,15,2);
+      for(let i=0;i<3;i++){
+        const z=13+i*7;
+        b(steel[4],z,-8,z+2,-8,z+6,4,z+4,4);
+      }
+      b(ink,4,-15,10,-16,15,-5,14,9,7,16,3,12);
+      b(steel[3],5,-13,9,-14,13,-5,12,8,7,14,5,10);
+      b(edge,4,0,9,-5,14,0,9,5);
+      b(white,7,0,9,-2,11,0,9,2);
+    }
+    if(f.charging||strike>.8){
+      const z=round(3+3*f.charge+sin(tick*.8));
+      const tx=round(tip*c),ty=round(tip*s);
+      line(edge,tx-z,ty,tx+z,ty);line(edge,tx,ty-z,tx,ty+z);
+      tile(white,tx,ty,1);
+    }
+  }
+
   function fieldKnife(id,pose,tick,p,f,rig) {
+    const mode=f.action?.meleeId||f.meleeId;
+    if(mode&&mode!=='knife')return fieldBlade(id,pose,tick,p,f,rig,mode);
     const {walk,air,run,step,bob,bx,by,fx,fy}=fieldStride(rig,tick,f);
     const k=f.action?.time??0,down=f.action?.reverse,thrust=f.action?.key==='K';
     const block=pose==='guard',hurt=pose==='hurt';
@@ -6269,7 +6380,7 @@
     const hy=round(-(rig.hips||38)+bob+abs(step)*3+(block?8:air?4:run?3:0)+draw*5+strike*2);
     const cx=hx+round((run?11:walk?6:3)+strike*(thrust?9:7)-5*draw-(hurt?10:0));
     const cy=hy-(id==='james'?26:22)+(block?4:0);
-    const x=cx+round(15+reach*strike-11*draw+step*3+(block?4:0));
+    const x=min(46,cx+round(15+reach*strike-11*draw+step*3+(block?4:0)));
     const y=cy+round((block?4:run?22:18)+pull*12-pivot*21-strike*5+draw*4);
     const u=cx+round(19-strike*31+draw*11-step*(run?13:4));
     const v=cy+round(6+strike*13+draw*6+abs(step)*6);
@@ -6510,6 +6621,8 @@
   function drawRig(id,pose,tick,p,f,rig) {
     // Keep the phase local to this fighter, even in a mirror match.
     if(f.chargeWalking)rig={...rig,chargeWalking:true,chargeStep:f.chargeStep};
+    if(f.hp>0&&((f.rollT!=null&&f.rollT>=0)||(f.slideT!=null&&f.slideT>=0)))
+      return fieldEvade(id,pose,tick,p,f,rig);
     if(f.fieldKnife)return fieldKnife(id,pose,tick,p,f,rig);
     if(f.fieldGun)return fieldGunner(id,pose,tick,p,f,rig);
     if(f.haulFrame)return unarmed(id,'grabbed',tick,p,f,rig);
@@ -7022,7 +7135,7 @@
     const skinKey=rig.escort||f.phantom?'':window.Skins?.active(id,f.costume);
     const key=[frame,pose,progress,f.variant,f.route,!!f.phantom,skinKey,
       kit?.head,kit?.body,kit?.arms,kit?.legs,kit?.feet,
-      f.sprinting,f.fieldKnife&&[f.fieldKnife,f.ground,Math.sign(f.vx)],
+      f.sprinting,f.rollT,f.slideT,f.fieldKnife&&[f.fieldKnife,f.action?.meleeId||f.meleeId,f.ground,Math.sign(f.vx)],
       f.fieldGun&&[f.fieldGun,f.charging?f.barrelPitch:f.action?.pitch,f.action?.sustained,f.ground,Math.sign(f.vx),f.maxAmmo],
       f.gunMode,f.rulerMode,f.paint,f.action?.def?.greatsword,f.switchCD,f.parry,f.charge,f.ammo,f.mag,f.reload,
       f.chargeWalking?f.chargeStep:'',f.action?.def?.tier,f.action?.def?.laser,

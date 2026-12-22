@@ -143,7 +143,7 @@ for(const id of ['river','james','lee']){
  const f=new MugenRun([id,'zoe','leo']),d=f.depot,h=f.player;
  assert.deepEqual(h.slots,['side','knife','empty']);
  assert.equal(d.weapon(0,'side').name,'手套');
- assert.equal(d.weapon(0,'knife').name,'激光短刀');
+ assert.equal(d.weapon(0,'knife').name,'短激光刃');
  assert.equal(d.weapon(1,'side').name,'核心');
  assert(!d.draw(0,'empty')&&!d.move(0,'empty',0));
  assert(d.move(0,'side',2));

@@ -90,7 +90,8 @@ for(const [type,spec] of list.entries())if(spec.style==='heal'){
   assert.equal(ally.hp,0);
 }
 
-// Freeze pauses an active warning. A clean stun cancels a normal windup.
+// Freeze pauses a tell. Chip damage alone can't interrupt a committed strike,
+// but breaking the attacker's posture does.
 {
   const {g,m,h,until,tick,attack}=setup(actor('bite'));
   until(()=>m.tell>0,'missing warning');
@@ -101,9 +102,13 @@ for(const [type,spec] of list.entries())if(spec.style==='heal'){
   m.freeze=0;
   g.damage(h,m,1,{stun:1});
   tick();
+  assert.equal(m.tell,left-1);
+  g.damage(h,m,1,{poiseDamage:m.maxPoise});
+  assert(m.broken&&m.stun>0);
+  tick();
   assert(!m.tell&&!m.swing);
   assert.equal(h.hp,h.maxHp);
-  m.stun=0;
+  m.stun=0;m.broken=false;m.poise=m.maxPoise;
   attack();
 }
 

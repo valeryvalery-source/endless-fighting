@@ -278,7 +278,7 @@ class Locker {
    g.label(h.x,h.y-73,T(c.z,c.e),c.color);
    // Long-lived item animations use a separate budget from the hit sparks.
    const duration=id==='flare'?300:id==='cryo'?180:150;
-   g.itemEffects.push({id,h,x:target.x,y:target.y,fromX:h.x,fromY:h.y,
+   g.itemEffects.push({id,h,x:target.x,y:target.y,z:target.z,fromX:h.x,fromY:h.y,
      color:c.color,start:g.t,duration,follow:target===h});
    if(g.itemEffects.length>9)g.itemEffects.shift();
    delete k.stacks[id];k.quick[slot]=null;

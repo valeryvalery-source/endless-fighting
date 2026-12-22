@@ -12,6 +12,8 @@ function arena(id,...traits){
  for(const k of traits)h.traits.add(k);
  const m=g.spawn(0,285,h.y);
  m.hp=m.maxHp=5000;m.awake=true;
+ // Isolate talent math from the stance-break damage window tested in mugen-arena.
+ m.poise=m.maxPoise=5000;
  function hit(key='J',damage=10){
   h.action={key};h.charge=1;
   g.strike(h,h.x,h.y-26,140,60,damage);

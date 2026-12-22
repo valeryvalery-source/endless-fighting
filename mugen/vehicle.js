@@ -1,5 +1,5 @@
-// The two convoy routes use the same 300×240 airspace. Road runs project
-// that space into a chase camera. Targeting and collisions stay in world units.
+// Both routes share a 300×240 arena. Their last leg follows the vehicle
+// from behind. Targeting and collisions stay in world units.
 (()=>{
 'use strict';
 const {min,max,floor,round,sin,cos,abs,atan2,hypot,PI}=Math;
@@ -485,11 +485,158 @@ function city(w,h,theme){
  }
  return tile;
 }
-function at(g,x,y){
+function approach(g,x,y){
  if(!g.car)return {x:x*g.w/300,y:y*g.h/240,k:1};
  const z=clamp(y/240,0,1.1),k=.19+z*.86;
  return {x:g.w*.5+g.bend*(1-z)+(x-150)*g.w/300*k,
          y:g.h*(.28+.72*z**1.32),k};
+}
+// The final pursuit puts the camera behind the crew. The same perspective
+// projection places every tyre, laser edge and shot, even while steering or
+// pushing forward. World y increases towards the camera.
+function follow(g,reduce){
+ const blend=g.final?1:reduce||g.index!==g.count-2?0:clamp(1-g.remaining/42,0,1);
+ if(!blend)return null;
+ const {w,h,p}=g,near=p.y*.72;
+ // Widen the field of view at close range to keep both boss hardpoints
+ // on screen even when the pilot is steering along the opposite rail.
+ const zoom=1.36-.20*clamp((141-p.y)/50,0,1);
+ return {
+   mix:blend*blend*(3-2*blend),near,
+   x:w*(.5+(p.x-150)*.39/300),y:h*.09,
+   drop:h*(.70+(p.y-194)*.0008),
+   depth:p.y+near,width:w*zoom/300
+ };
+}
+function chase(g,x,y){
+ const a=g.camera;
+ // Clip things that have passed the vehicle before reaching the near plane.
+ const perspective=a.near/max(a.depth-y,a.near*.42),k=a.width*perspective;
+ return {x:a.x+(x-g.p.x)*k,y:a.y+perspective*a.drop,k};
+}
+function at(g,x,y){
+ const mix=g.camera?.mix||0;
+ if(mix===1)return chase(g,x,y);
+ const a=approach(g,x,y);
+ if(!mix)return a;
+ const b=chase(g,x,y);
+ return {x:a.x+(b.x-a.x)*mix,y:a.y+(b.y-a.y)*mix,k:a.k+(b.k-a.k)*mix};
+}
+// A distant planet rises behind the flight lanes. Cache all the still
+// scenery; only the parallax, rails and gate lights change each frame.
+function skyline(g){
+ const {w,h,theme}=g;
+ if(g.car)return city(w+96,h,theme);
+ const tile=document.createElement('canvas'),width=w+96,top=floor(h*.28);
+ tile.width=width;tile.height=top+1;
+ const c=tile.getContext('2d'),[sky,mid,haze,sun,far,,rim]=palette[theme];
+ const b=(...a)=>box(c,...a),fill=c.createLinearGradient(0,0,0,top);
+ fill.addColorStop(0,'#070821');fill.addColorStop(.65,sky);fill.addColorStop(1,mid);
+ b(fill,0,0,width,top+1);
+ for(let i=0;i<134;i++){
+   const x=(i*103+11)%width,y=(i*39+i*i*7+23)%top;
+   b(i%3?rim+'92':white,x,y);
+   if(!(i%32)){b(rim,x-1,y,3);b(white,x,y-1,1,3)}
+ }
+ const x=width*.5+w*(theme%2?-.22:.22),y=top*.72,r=floor(top*.50);
+ disk(c,rim+'1d',x,y,r+5);disk(c,sun+'2d',x,y,r+2);
+ disk(c,white,x,y,r);
+ for(let i=-r+1;i<r;i++){
+   const d=floor(Math.sqrt(r*r-i*i));
+   b(i<-r*.75?sun:i<-r*.53?haze:i>r*.23?far:mid,x-d+1,y+i,2*d-1);
+   if(i%7===0)b(haze+'75',x-d+1,y+i,d*(1.2+sin(i*.25)*.7));
+   b(sky+'8c',x+d*.12-i*.23,y+i,d*.84+i*.23);
+ }
+ for(let i=-r*2;i<=r*2;i++){
+   const v=round(y-i*.23+r*.17*Math.sqrt(4-(i/r)**2));
+   b(rim+'84',x+i,v-2,1,6);b(white,x+i,v,1,2);
+ }
+ for(let j=0;j<2;j++)for(let i=0;i<width;i+=9){
+   const height=round((.5+sin(i*.64)*.3+sin(i*.22+j)*.19)*(j?6:12));
+   b(j?navy:far,i,top-height,10,height+1);
+   if(j&&i%5===0){
+     b(navy,i,top-10,2,11);b(haze,i,top-10,2,2);
+   }
+ }
+ return tile;
+}
+function pursuit(c,g,t){
+ const {car,w,h,camera:a,theme,p}=g;
+ const top=floor(h*.28),col=palette[theme],light=car?col[6]:'#63d8ff';
+ const b=(...args)=>box(c,...args);
+ if(!g.skyline)g.skyline=skyline(g);
+ c.drawImage(g.skyline,round(-48-(p.x-150)*.16),0);
+ const travel=t*(car?2.4:3.2);
+ // Cast one ray per scanline onto the lane surface. Changes of pace and
+ // steering move the entire road under the vehicle, including its verges.
+ for(let y=top;y<h;y++){
+   const q=(y-a.y)/a.drop,k=q*a.width;
+   const z=a.depth-a.near/q;
+   const row=floor(z-travel),stripe=(row%72+72)%72;
+   const x=a.x+(150-p.x)*k,d=150*k;
+   const lit=stripe<32;
+   if(car){
+     b(lit?col[5]:col[4],0,y,w);
+     b(lit?'#292842':'#2b2c46',x-d,y,2*d);
+     b('#322f4d',x-d*.65,y,d*1.3);
+     b('#3a3553',x-d*.22,y,d*.44);
+   }else{
+     b('#080c27',0,y,w);
+     b(lit?'#101837':'#121a3b',x-d,y,2*d);
+     if(stripe===0||stripe===36)b('#304573',x-d,y,2*d);
+   }
+   for(const side of [-1,1]){
+     const edge=x+side*d;
+     b(navy,edge-7*k,y,14*k);
+     b(lit?light:car?gold:'#374e8c',edge-3*k,y,6*k);
+     b(lit?white:light,edge-k,y,max(1,2*k));
+     b(car?'#756d8c':'#1d3559',x+side*d*.85,y,max(1,k));
+     if(!car||lit)b(car?'#b8b8ca':'#253967',x+side*d*.34,y,max(1,2*k));
+     if(!car)b('#253967',x+side*d*.68,y,max(1,k));
+   }
+ }
+ b(light+'5c',0,top,w,1);
+ // Towers pass on both sides. Each row shares the roadway's perspective.
+ for(let j=8;j>=0;j--){
+   const z=210+(travel%68)-j*68;
+   for(const side of [-1,1]){
+     const {x,y,k}=chase(g,150+side*164,z);
+     if(y<top||y>h+50||x<-40||x>w+40)continue;
+     const d=max(1,round(4*k)),u=round((car?45:62)*k);
+     b(navy,x-d,y-u,d*2,u+1);b('#544e75',x,y-u,d,u);
+     b(light,x-d*.5,y-u,d,u*.48);
+     if(car){
+       const start=side>0?x-17*k:x;
+       b(navy,start,y-u,17*k+1,5*k);
+       b(light,start,y-u+2*k,17*k,2*k);b(white,start,y-u+2*k,15*k);
+     }else{
+       for(let n=0;n<3;n++)b(n?light:white,x-2*d,y-u+n*3*k,4*d,max(1,k));
+     }
+   }
+ }
+}
+// Render a laser as the projection of the same two boundaries used by
+// collision, including oblique crossfire and the final 20 damaging frames.
+function warning(c,g,l,t){
+ const hot=l.t<=20,a=g.camera;
+ const far=a.mix===1?a.depth-a.near*a.drop/(g.h*.28-a.y):0;
+ const near=a.mix===1?a.depth-a.near*a.drop/(g.h-a.y):240;
+ const edge=(d,y)=>at(g,laserX(l,y)+d,y),b=(...args)=>box(c,...args);
+ const ribbon=(d,col)=>{
+   c.fillStyle=col;c.beginPath();
+   for(const p of [edge(-d,far),edge(d,far),edge(d,near),edge(-d,near)])c.lineTo(p.x,p.y);
+   c.fill();
+ };
+ ribbon(11,hot?'#ff326cbc':'#ff446548');
+ if(hot){ribbon(5,'#ffd34d');ribbon(2,white)}
+ for(const sign of [-1,1]){
+   const end=edge(sign*11,near),start=edge(sign*11,far);
+   for(let y=round(start.y);y<end.y;y++){
+     const u=(y-start.y)/(end.y-start.y);
+     if(!hot&&((y-t)%13+13)%13>8)continue;
+     b(hot?white:red,start.x+(end.x-start.x)*u,y,2);
+   }
+ }
 }
 function mileposts(c,g){
  // An odometer across the skyline replaces per-room countdowns.
@@ -550,7 +697,7 @@ function road(c,g,t){
  for(let n=0;n<12;n++){
    const u=((n+t*.044)%12)/12,z=u**2;
    for(const side of [-1,1]){
-     const {x,y,k}=at(g,150+side*160,z*240);
+     const {x,y,k}=approach(g,150+side*160,z*240);
      const scale=round(3*k)+1,height=round((n%3?13:53)*k);
      b(navy,x-scale,y-height,scale*2,height+1);
      b('#626078',x-scale,y-height,1,height);
@@ -715,22 +862,37 @@ function boss(c,car,t,e){
  q(navy,-36,-13,73,27);q('#512d56',-34,-11,69,21);q('#ca404b',-33,-10,67,4);
  for(const i of [-1,1]){
    const x=i*32,y=car?0:round(3*sin(t/17));
+   if(!car){
+     // Swept fins and twin iris engines distinguish the Red Giant from
+     // the wheeled fortress, while retaining the common vulnerable core.
+     c.save();c.scale(i,1);
+     for(let j=0;j<=27;j++){
+       const v=y-7-round(j*.76),h=round((27-j)*.67)+4;
+       q(navy,17+j,v,2,h+3);q('#942d5f',17+j,v+1,1,h);
+       q(j%6?accent:pale,17+j,v+1,1,2);
+     }
+     q(navy,35,y-9,10,24);q(accent,36,y-7,7,20);
+     q(pale,40,y+1,2,12);q(white,38,y+11,4,3);
+     disk(c,navy,30,y,13);disk(c,'#bd4678',30,y,11);
+     disk(c,'#3a214c',30,y,9);disk(c,accent,30,y,6);
+     disk(c,pale,30,y,4);disk(c,white,30,y,round(2+sin(t*.38)));
+     for(let j=0;j<6;j++){
+       const a=j*PI/3+t*.06;
+       q(pale,29+10*cos(a),y+10*sin(a)-1,3,3);
+     }
+     c.restore();
+     continue;
+   }
    q(navy,x-11,-18+y,23,33);q('#d7444d',x-9,-16+y,19,28);
    q('#753353',x-9,-9+y,19,14);q(pale,x-9,-15+y,19,3);
    q(navy,x-6,-13+y,13,19);q('#442f52',x-4,-12+y,9,16);
    for(let j=0;j<4;j++)q(accent,x-3,-10+y+j*4,7,2);
    q(navy,x-8,6+y,17,5);q(accent,x-7,7+y,15,2);
    q(white,x-4,7+y,9);
-   if(car){
-     q(navy,x-8,11,17,11);
-     for(let j=0;j<4;j++)q('#564667',x-7,11+(t+j*3)%11,15);
-     q(navy,x-4,-29,9,13);q('#7b6680',x-3,-27,7,11);
-     q('#fffddba6',x-2,-27,2,11);
-   }else{
-     q('#bd4678',x-7,-20+y,15,-9);
-     q(white,x-3,-19+y,7,-17*(.8+sin(t*.4)*.2));
-     q(navy,i*47-3,-5+y,7,16);q(pale,i*47-1,-5+y,3,13);
-   }
+   q(navy,x-8,11,17,11);
+   for(let j=0;j<4;j++)q('#564667',x-7,11+(t+j*3)%11,15);
+   q(navy,x-4,-29,9,13);q('#7b6680',x-3,-27,7,11);
+   q('#fffddba6',x-2,-27,2,11);
    q(navy,i*17-3,-9,7,27);q('#786583',i*17-2,-7,5,23);
    q('#e7ca96',i*17-1,11,3,7);
  }
@@ -741,7 +903,16 @@ function boss(c,car,t,e){
  }
  disk(c,accent,0,0,10);disk(c,'#932643',0,0,8);
  disk(c,e.next<=16?white:gold,0,0,4);q(white,-2,-2,5,4);
- if(!car)MugenSquadron.drone(c,0,t,clamp(1-e.next/26,0,1));
+ // Aperture opens before the next volley. Orange lugs signal the
+ // high-pressure second half of the fight.
+ if(e.next<=29){
+   const radius=round(19+10*e.next/29);
+   for(let i=0;i<28;i++){
+     const a=i*PI/14+t*.06;
+     q(i%2?gold:white,radius*cos(a)-1,radius*sin(a)-1,3,2);
+   }
+   q(white,-1,-8,3,17);q(white,-8,-1,17,3);
+ }
 }
 
 
@@ -812,21 +983,97 @@ function interceptor(c,g,t){
  // The white dot always indicates the vulnerable center of the fighter.
  b(navy,-3,-3,7,7);b(wing.color,-2,-2,5,5);b(white,-1,-1,3,3);
 }
+// Aft view of the five squad hulls. Tail geometry, hardpoints and thruster
+// positions are distinct, with the white engine core marking the hurtbox.
+function stern(c,g,t){
+ const {p,wing,faction:i}=g,[hull,metal,dark,mark]=bodies[i];
+ const b=(...args)=>box(c,...args),bank=p.lean;
+ const jet=(x,y,size)=>{
+   const u=(p.dash?14:5)+round(2*sin(t*.46+x));
+   b(navy,x-size-1,y-2,2*size+3,6);
+   b(wing.color,x-size,y,2*size+1,3);b(white,x-size+1,y+1,2*size-1);
+   b(wing.color+'76',x-size+1,y+3,2*size-1,u);
+   b(wing.color,x-1,y+3,3,u*.62);b(white,x,y+3,1,u*.46);
+ };
+ c.save();c.rotate(bank*.19);
+ for(const d of [-1,1]){
+   c.save();c.scale(d,1);
+   for(let n=4;n<=22;n++){
+     const y=i===4?3-abs(sin(n*.21))*7:i===3?1+sin(n*.16)*3:round((n-10)*.16);
+     const h=round(3+(22-n)*.23);
+     b(navy,n,y-h+1,2,h+2);b(dark,n,y-h+2,1,h);
+     b(metal,n,y-h+2,1,2);b(hull,n,y-h+2);
+     if(n>16)b(mark,n,y,1,2);
+   }
+   if(i===0){
+     for(let j=0;j<10;j++){
+       b(navy,11+floor(j*.45),-3-j,7-floor(j*.36),2);
+       b(j<4?metal:red,12+floor(j*.45),-3-j,5-floor(j*.36));
+     }
+     if(p.shield)for(let n=-19;n<20;n++)b(n%3?white:aqua,28*cos(n*.08),18*sin(n*.08),1,2);
+   }else if(i===1){
+     b(navy,15,-13,6,20);b(gold,16,-12,4,16);b(white,17,-11,1,14);
+     b(p.pierce?white:red,15,-5,6,3);jet(18,3,2);
+   }else if(i===2){
+     const x=p.wingTime?26:16,y=round(sin(t*.14)*2)-(p.wingTime?6:1);
+     b(navy,x-4,y-4,9,8);b(metal,x-3,y-3,7,6);
+     b(navy,x-1,y-7,3,6);b(white,x,y-5,1,4);jet(x,y+1,2);
+   }else if(i===3){
+     for(let n=0;n<=26;n++){
+       const a=(n-13)*.106,x=23*cos(a),y=10*sin(a);
+       b(navy,x-2,y-2,5,5);b('#f97838',x-1,y-1,3,3);b(n%5?gold:white,x,y);
+     }
+   }else{
+     for(let n=0;n<13;n++){
+       const y=round(n*(.79+sin(t*.14)*.13)),h=round(2+4*sin(n*.27));
+       b(navy,10+n,-y-h,2,h+2);b(wing.color,10+n,-y-h+1,1,h);
+       b(hull,10+n,-y-1);b('#9853d7',11+n,y*.8,2,3);
+     }
+   }
+   jet(9,3,3);c.restore();
+ }
+ b(navy,-6,-6,13,14);b(navy,-4,-10,9,19);
+ b(hull,-5,-5,11,9);b(metal,-3,-9,7,11);
+ b(navy,-3,-7,7,6);b('#367b9c',-2,-6,5,3);b(aqua,-2,-6,3);
+ b(navy,-3,0,7,7);b(dark,-3,3,7,3);b(mark,-1,3,3,3);
+ disk(c,navy,0,0,4);disk(c,wing.color,0,0,3);disk(c,white,0,0,1);
+ c.restore();
+}
 function render(c,g,t,reduce=false){
  const {w,h,p,car}=g;
  const scale=min(w/300,h/230);
  g.bend=reduce||!car?0:w*.078*sin(t/147+g.variant);
- if(car)road(c,g,reduce?0:t);
- else MugenFlyover.draw(c,w,h,t,g.theme,reduce);
+ const camera=g.camera=follow(g,reduce),mix=camera?.mix||0;
  c.imageSmoothingEnabled=false;
+ if(mix<1){
+   if(car)road(c,g,reduce?0:t);
+   else MugenFlyover.draw(c,w,h,t,g.theme,reduce);
+ }
+ if(mix===1)pursuit(c,g,reduce?0:t);
+ else if(mix){
+   // Continuous camera push-in, with no input or simulation interruption.
+   if(!g.backdrop){
+     const tile=document.createElement('canvas');
+     tile.width=w;tile.height=h;g.backdrop=tile.getContext('2d');
+   }
+   pursuit(g.backdrop,g,reduce?0:t);
+   c.save();c.globalAlpha=mix;c.drawImage(g.backdrop.canvas,0,0);c.restore();
+ }
  const b=(...args)=>box(c,...args),point=o=>at(g,o.x,o.y);
  const sprite=(o,fn)=>{
-   const a=point(o),k=car?(a.k*.79+.21)*scale:scale;
-   c.save();c.translate(round(a.x),round(a.y));c.scale(k,k);fn();c.restore();
+   const a=point(o);
+   // Only the approach sprites have a minimum size. Blend out the
+   // correction as the perspective projection takes over.
+   let size=a.k;
+   if(mix<1){
+     const base=car?((mix?approach(g,o.x,o.y):a).k*.79+.21)*scale:scale;
+     size=mix?base+(chase(g,o.x,o.y).k-base)*mix:base;
+   }
+   c.save();c.translate(round(a.x),round(a.y));c.scale(size,size);fn();c.restore();
  };
  for(const r of g.ramps){
    const a=point(r);
-   const width=round(a.k*w/300*19);
+   const width=round(a.k*(1+(w/300-1)*(1-mix))*(19+6*mix));
    b(r.repair?'#155449':'#045d78',a.x-width,a.y-width*.6,width*2,width*1.2);
    if(r.repair){
      b('#7bff7c',a.x-width*.9,a.y-width*.08,width*1.8,width*.16+1);
@@ -854,6 +1101,7 @@ function render(c,g,t,reduce=false){
    }
  }
  for(const l of g.lasers){
+   if(camera){warning(c,g,l,t);continue}
    const hot=l.t<=20;
    for(let i=0;i<240;i++){
      const {x,y,k}=at(g,laserX(l,i),i);
@@ -899,7 +1147,14 @@ function render(c,g,t,reduce=false){
      if(!reduce&&p.inv%8<4)c.globalAlpha=.58;
    }
    if(car)coupe(c,g,t);
-   else interceptor(c,g,t);
+   else if(mix===1)stern(c,g,reduce?0:t);
+   else if(!mix)interceptor(c,g,t);
+   else{
+     const alpha=c.globalAlpha;
+     c.globalAlpha=alpha*(1-mix);interceptor(c,g,t);
+     c.globalAlpha=alpha*mix;stern(c,g,t);
+     c.globalAlpha=alpha;
+   }
    if(p.fire>=4){
      const x=p.barrel*4,y=car?-19:-12;
      b(gold,x-1,y-5,3,8);b(white,x-2,y,5);b(white,x,y-6,1,9);
@@ -1007,7 +1262,7 @@ class Vehicle{
    this.el.classList.toggle('vh-tall',portrait);
    g.w=this.canvas.width=portrait?288:400;
    g.h=this.canvas.height=portrait?332:244;
-   g.sky=null;this.dx=this.dy=0;
+   g.sky=g.skyline=g.backdrop=null;this.dx=this.dy=0;
  }
  overlay(){
    const {mode,g,panel}=this,end=mode==='result',ready=mode==='ready';
@@ -1128,5 +1383,6 @@ class Vehicle{
  }
 }
 Vehicle.Convoy=Convoy;
+Vehicle.projection={follow,at};
 window.MugenVehicle=Vehicle;
 })();

@@ -129,7 +129,7 @@ require('../roster.js');require('../combat.js');
 global.MugenBeasts={draw(){}};
 const canvas={
  drawImage(){},save(){},restore(){},fillRect(...args){assert(args.every(Number.isFinite))},
- translate(x,y){assert(Number.isFinite(x+y))},scale(){}
+ translate(x,y){assert(Number.isFinite(x+y))},scale(){},rotate(a){assert(Number.isFinite(a))}
 };
 const panel=Object.create(MugenSortie.prototype);
 Object.assign(panel,{ctx:canvas,mode:'play',opt:{reduce:false},hp:{},timer:{classList:{toggle(){}}},

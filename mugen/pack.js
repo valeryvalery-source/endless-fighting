@@ -155,8 +155,56 @@ function element(c,id,t=0){
  star(-x,-8,t%42<12?3:1,b);star(x,7,t%54<8?3:1,a);c.restore();
 }
 
+// Render on the same 56 × 28 grid as the consumables, even in the tiny HUD.
+function meleeIcon(c,id,t){
+ const spec=MugenGear.blades[id],edge=spec.color;
+ const metal='#556393',lit='#badaff',dark='#282d59';
+ c.save();c.scale(2,2);
+ const {box:b,line:l,star:s}=brush(c);
+ const sword=(lo,hi,w)=>{
+   const hilt=id==='knife'?16:13,y=18;
+   l(lo,y+2,hilt,y,ink,5);l(lo+1,y+3,hilt,y+1,metal,3);
+   for(let x=lo+1;x<hilt;x+=3)b(x,y+3-Math.floor((x-lo)*.22),1,3,lit);
+   const top=hi-hilt;
+   for(let j=0;j<=top;j++){
+     const x=hilt+j,v=y-Math.round(13*j/top);
+     const u=Math.round(w*Math.min(1,(top-j)/7));
+     b(x,v-u-1,1,2*u+3,ink);
+     b(x,v-u,1,2*u+1,edge);
+     if(u>1)b(x,v-u+1,1,u,id==='great'?dark:white);
+     if(u>2)b(x,v-u,1,1,lit);
+     if(id==='great'&&u>2){
+       b(x,v,1,2,metal);b(x,v+u-1,1,1,white);
+       if(j%5<2)b(x,v-u+1,1,3,edge);
+     }
+   }
+   l(hilt-3,12,hilt+2,23,ink,4);l(hilt-2,13,hilt+2,23,lit,2);
+   l(hilt-1,13,hilt+3,23,metal,1);b(hilt-1,17,5,5,dark);b(hilt,18,3,3,edge);
+   b(hilt,18,2,1,white);b(lo,21,2,2,gold);
+   s(hi-2,4,t%54<13?3:1,edge);
+ };
+ if(id==='axe'){
+   l(5,21,41,5,ink,5);l(6,22,42,6,metal,3);l(7,22,42,6,white);
+   l(22,16,39,8,edge);l(4,21,6,24,gold,2);
+   for(let x=10;x<=19;x+=3)b(x,22-Math.round((x-8)*.45),2,4,dark);
+   for(let n=0;n<24;n++){
+     const x=n+26,k=(n-12)/12,tip=23-Math.round(k*k*8);
+     const y=5+Math.floor(Math.abs(k)*11);
+     b(x,y-1,1,tip-y+3,ink);b(x,y,1,tip-y,metal);
+     b(x,y,1,2,lit);b(x,tip-6,1,3,dark);
+     b(x,tip-3,1,4,edge);b(x,tip-1,1,1,white);
+   }
+   l(28,1,45,3,ink,4);l(29,2,44,4,edge,2);
+   b(34,5,8,7,dark);b(35,6,6,5,metal);b(36,7,4,3,gold);s(38,8,t%50<12?4:1,white);
+ }else if(id==='great')sword(2,52,6);
+ else if(id==='plasma')sword(4,50,3);
+ else sword(7,42,3);
+ c.restore();
+}
+
 // A small icon alphabet for the pack and merchants, drawn at 2× native pixels.
 function drawItem(c,id,t){
+ if(Object.hasOwn(MugenGear.blades,id)){meleeIcon(c,id,t);return}
  const row=MugenLocker.stock[id];
  if(!row&&id!=='ruler'||id==='ammo'){MugenInk.card(c,id,t);return}
  const a=row?.color||'#94e4ff',dark='#0b0a24',mid='#45527e',lit='#cde5ff',low='#272542';
@@ -258,8 +306,8 @@ function drawItem(c,id,t){
 const roster=h=>I18n.cast.find(a=>a.id===h.id);
 const btn=(key,text,cls='',props='')=>'<button type="button" data-pack="'+key+'" class="'+cls+'" '+props+'>'+text+'</button>';
 const art=id=>'<canvas data-pk-ink="'+id+'" width="112" height="56"></canvas>';
-const weaponArt=(h,id)=>art(id==='side'?h.id:id);
-const tabs=[['武器','Weapons'],['元素','Elements'],['技能','Skills'],['道具','Items'],['护甲','Armor'],['永恒','Relics']];
+const weaponArt=(h,id)=>art(id==='side'?h.id:id==='knife'?h.meleeId:id);
+const tabs=[['武器','Weapons'],['元素','Elements'],['技能','Skills'],['道具','Items'],['护甲','Armor'],['永恒','Relics'],['近战','Melee']];
 const ammoIcon='<i class="pk-ammo" aria-hidden="true"></i>';
 const tone=ok=>sound.play(ok?'charge':'back');
 class Pack {
@@ -310,7 +358,7 @@ class Pack {
      '<aside><span>$ '+this.d.cash+'</span><span><i></i>'+this.d.coins+'</span></aside>'+
      btn('leave','<span>'+pick('返回','Return')+'</span> ×','pk-close','aria-label="'+pick('关闭背包','Close pack')+'"')+'</div>'+
      '<div class="pk-party">'+this.g.heroes.map((h,n)=>this.portrait(h,n)).join('')+'</div>'+
-     '<div class="pk-tools"><nav>'+tabs.map((a,n)=>btn('tab:'+n,pick(...a),n===this.tab?'chosen':'','aria-pressed="'+(n===this.tab)+'"')).join('')+'</nav>'+
+     '<div class="pk-tools"><nav>'+[0,6,1,2,3,4,5].map(n=>btn('tab:'+n,pick(...tabs[n]),n===this.tab?'chosen':'','aria-pressed="'+(n===this.tab)+'"')).join('')+'</nav>'+
      (e?'<span style="color:'+e.color+'">'+art('e-'+e.id)+e.name+'</span>':'')+'</div>';
  }
  item(p,id,n){
@@ -356,6 +404,44 @@ class Pack {
      (this.g.styles?'<b>'+pick('含全队 ×','Incl. team ×')+Number(growth.toFixed(2))+'</b>':'')+'</div>'+
      btn('upgrade',cost==null?pick('强化已满','Max power'):pick('强化伤害 ','Boost ')+Math.round(attack*(.5+.2*(k.rank+1))/(.5+.2*k.rank)*100)+'% · $'+cost,'pk-up',cost==null||cost>this.d.cash?'disabled':'')+
      '<div class="pk-note" role="status">'+this.msg+'</div>'+btn('draw',title,'pk-use',disabled?'disabled':'')+'</section>';
+ }
+ melee(){
+   const h=this.h,b=MugenGear.blades[this.focus||h.meleeId];
+   const active=b.id===h.meleeId&&h.knife&&!h.rulerMode;
+   const mult=(1+this.g.perks[0]*.15)*(h.system==='blade'?1.25:1);
+   const power=h.load.attack*(this.g.styles?.growth??1);
+   const damage=n=>Math.max(1,Math.round(n*mult*power));
+   const rows=[
+     [pick('伤害','Damage'),damage(b.light),damage(b.heavy)],
+     [pick('削韧 / 硬直','Poise / Stun'),b.poise+' / '+b.stun,b.heavyPoise+' / '+b.heavyStun],
+     [pick('耐力消耗','Stamina'),b.cost,b.heavyCost],
+     [pick('距离','Reach'),b.range,b.range+b.extension],
+     [pick('起手 / 收招','Start / End'),b.start+' / '+(b.interval-b.start-1),b.heavyStart+' / '+(b.heavyInterval-b.heavyStart-1)]
+   ];
+   const tile=k=>btn('blade:'+k.id,
+     '<span>'+pick(k.zh,k.en)+'</span>'+art(k.id)+
+     '<small>'+pick('配重 ','Weight ')+k.weight+'　'+(k.id===h.meleeId?pick('已选','Fitted'):pick(k.id==='knife'?'滑步':'翻滚',k.id==='knife'?'Step':'Roll'))+'</small>',
+     'pk-melee'+(k===b?' picked':''),'aria-pressed="'+(k===b)+'" style="--edge:'+k.color+'"');
+   return '<section class="pk-blades">'+Object.values(MugenGear.blades).map(tile).join('')+'</section>'+
+     '<section class="pk-blade-detail" style="--edge:'+b.color+'">'+
+       '<div class="pk-blade-sample"><canvas width="242" height="156" data-pk-ink="swing"></canvas>'+
+       '<div><h3>'+pick(b.zh,b.en)+'</h3><p>'+pick(...b.note)+'</p></div></div>'+
+       '<table><thead><tr><th>'+pick('动作帧','Frames')+'</th><th>'+pick('轻击','Light')+'</th><th>'+pick('满蓄','Heavy')+'</th></tr></thead><tbody>'+
+       rows.map(([k,a,d])=>'<tr><th>'+k+'</th><td>'+a+'</td><td>'+d+'</td></tr>').join('')+'</tbody></table>'+
+       btn('equip:'+b.id,active?pick('已装备 · 手持中','Equipped'):pick('免费装备并手持','Equip free'),'pk-use',active?'disabled':'')+
+     '</section>';
+ }
+ preview(c,frame){
+   const b=MugenGear.blades[this.focus||this.h.meleeId];
+   const loop=frame%(b.heavyInterval+44),n=loop-27;
+   const move=n>=0&&n<b.heavyInterval,charging=loop<27;
+   const action=move?{key:'K',knife:true,meleeId:b.id,time:n,start:b.heavyStart,length:b.heavyInterval}:null;
+   const hero={...this.h,hp:1,face:1,action,charge:charging?loop/27:move?1:0,charging,ground:true,
+     fieldKnife:b.color,meleeId:b.id,fieldGun:false,sprinting:false,rollT:null,slideT:null,
+     route:action?'K':'',chargeWalking:false,vx:0,rulerMode:false};
+   c.save();c.translate(92,151);
+   drawFighter(c,hero.id,move||charging?'heavy':'idle',frame,move?n/b.heavyInterval:0,hero);
+   c.restore();
  }
  supplies(){
    const i=this.i,l=this.g.locker,k=l.kits[i];
@@ -424,7 +510,7 @@ class Pack {
    const p=this.data;
    this.el.style.setProperty('--class',p.color);
    this.el.innerHTML='<div class="pk-board">'+this.head(p)+'<div class="pk-body pk-pane'+this.tab+'">'+
-     (this.tab===0?this.arms(p):this.tab===1?this.elements(p):this.tab===2?this.skills():this.tab===3?this.supplies():this.tab===4?this.armor():this.archive())+'</div></div>';
+     (this.tab===0?this.arms(p):this.tab===1?this.elements(p):this.tab===2?this.skills():this.tab===3?this.supplies():this.tab===4?this.armor():this.tab===6?this.melee():this.archive())+'</div></div>';
    this.inks=[...this.el.querySelectorAll('[data-pk-ink]')].map(a=>[a.getContext('2d'),a.dataset.pkInk]);
    this.paint(this.frame||0);
    if(top)this.el.scrollTop=0;
@@ -435,6 +521,7 @@ class Pack {
    for(const [c,id] of this.inks){
      c.clearRect(0,0,c.canvas.width,c.canvas.height);
      if(id==='bag')bag(c,this.h.system,this.data.color,frame);
+     else if(id==='swing')this.preview(c,frame);
      else if(id.startsWith('e-'))element(c,id.slice(2),frame);
      else drawItem(c,id,frame);
    }
@@ -455,7 +542,10 @@ class Pack {
      this.pending=this.focus='';this.vacant=-1;sound.play('select');
      this.render(key,true);return;
    }
-   if(action==='upgrade'){
+   if(action==='blade'){this.focus=id;sound.play('move')}
+   else if(action==='equip'){
+     const ok=this.d.armBlade(this.i,id);tone(ok);key='blade:'+id;
+   }else if(action==='upgrade'){
      const ok=l.upgrade(this.i);
      this.msg=ok?pick('强化成功','Upgraded'):pick('无法强化','Cannot upgrade');
      tone(ok);

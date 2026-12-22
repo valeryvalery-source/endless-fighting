@@ -1,4 +1,4 @@
-// One two-slot loadout per fighter, one wallet per run. Attack effects
+// One three-slot loadout per fighter, one wallet per run. Attack effects
 // are stamped on contact volumes at launch, before a possible weapon swap.
 (() => {
 'use strict';
@@ -27,7 +27,7 @@ const entries=[
  ['echo','skill',90,3,3,'脉冲回响','Aftershock',n=>['L 首次命中追加 '+n*12+' 点范围伤害。','First L hit deals '+n*12+' area damage.']],
  ['ult','ult',80,2,3,'极限突破','Limit break',n=>['必杀伤害 +'+n*15+'%，施放回复 '+n*5+' 生命。','Super +'+n*15+'%. Heal '+n*5+' on cast.']],
  ['relay','tech',56,1,3,'接力上膛','Hot swap',n=>['切入战场装填 '+n*2+' 发，间隔 6 秒。','Tag in to load '+n*2+' rounds every 6s.']],
- ['shock','tech',68,2,3,'闪步震波','Dash burst',n=>['闪避时对周围造成 '+n*8+' 伤害。','Dodge deals '+n*8+' area damage.']],
+ ['shock','tech',68,2,3,'回避震波','Evasive burst',n=>['翻滚或滑步时对周围造成 '+n*8+' 伤害。','Dodge deals '+n*8+' area damage.']],
  ['shield','tech',72,2,3,'反应装甲','Reactive plate',n=>['每区首次受击减免 '+n*30+'% 伤害。','First hit each room deals '+n*30+'% less.']],
  ['luck','tech',46,1,3,'赏金猎人','Bounty',n=>['该角色击杀额外获得 '+n*2+' 现金。','Earn $'+n*2+' extra per kill.']],
  ['ammo','item',20,1,0,'弹药包','Ammo pack',()=>['增加 15 发备弹。','Add 15 spare rounds.']],
@@ -39,8 +39,8 @@ const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number.isFinite(v)?Math.floor
 const amount=(set,k)=>set[k]||0;
 const round=n=>Math.round(n*100)/100;
 const classes={
- blade:['tb7','fire','#ff8969','剑士','Swordsman','激光短刀伤害 +25%','Laser knife damage +25%'],
- fist:['nova','void','#ffcf60','拳斗家','Brawler','冲刺闪避冷却 −20%','Dodge cooldown −20%'],
+ blade:['tb7','fire','#ff8969','剑士','Swordsman','近战兵器伤害 +25%','Melee armament damage +25%'],
+ fist:['nova','void','#ffcf60','拳斗家','Brawler','翻滚与滑步冷却 −20%','Roll and quickstep cooldown −20%'],
  gun:['court','volt','#5cecff','枪炮手','Gunner','射速加快 · 备弹 24 发','Faster fire · 24 spare rounds'],
  bow:['rail','toxin','#a4ef7d','弓箭手','Archer','初始 9 支箭 · 每次 L 耗一支','9 arrows · L uses one'],
  orbit:['command','ice','#dd9eff','异能者','Psion','技能冷却 −15%','Skill cooldown −15%']
@@ -59,10 +59,15 @@ const second=id=>({pan:'tb7',sample:'ruler',fei:'nova'})[id]||'knife';
 const nativeGun=h=>h.system==='gun'?'side':h.id==='fei'?'nova':h.id==='pan'?'tb7':null;
 const capacity=(h,id)=>id==='side'?(h.system==='gun'?h.s.mag:0):
  id==='nova'&&h.id==='fei'?9:sizes[id]||0;
-const names={knife:['激光短刀','Laser knife'],ruler:['长钢尺','Steel ruler'],...models};
+const blades=MugenSquad.blades;
+const names={ruler:['长钢尺','Steel ruler'],...models};
 const current=h=>h.primary?h.model:h.rulerMode?'ruler':h.knife?'knife':'side';
 const usesAmmo=(h,id=current(h))=>capacity(h,id)>0;
 function weaponName(h,id){
+ if(id==='knife'){
+   const b=blades[h.meleeId]||blades.knife;
+   return pick(b.zh,b.en);
+ }
  if(id==='side'){
    if(h.system==='orbit')return pick('核心','Core');
    if(h.system==='fist')return pick('手套','Gloves');
@@ -163,12 +168,12 @@ function next(h,cpu=false){
  return !!id&&wield(h,id);
 }
 function standard(h){
- const holster=second(h.id);
+ const holster=second(h.id);h.meleeId='knife';
  h.slots=['side',holster,'empty'];h.armory=armory(h,h.slots,null,'side');
  wield(h,'side');
  return h;
 }
-window.MugenGear={limits,allocation,capacity,current,usesAmmo,wield,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
+window.MugenGear={blades,limits,allocation,capacity,current,usesAmmo,wield,next,nextId,classes,elements,read,canReload,refill,usable,relay,standard,sync,nativeGun};
 for(const [id,[color,zh,en,desc,english]] of Object.entries(elements)){
  const k='core-'+id;
  cards[k]={id:k,core:id,type:'element',cost:2,tier:3,max:1,zh:zh+'核心',en:en+' core',effect:()=>[desc,english]};
@@ -196,7 +201,8 @@ function buildKit(id,saved){
  if(slots.length===2)slots.push('empty');
  const held=slots.includes(saved?.armory?.held)&&saved.armory.held!=='empty'?saved.armory.held:slots.find(k=>k!=='empty');
  const element=elements[saved?.element]&&book['core-'+saved.element]?saved.element:core;
- return {system,book,model,slots,element,owned:[...owned],armory:armory(h,owned,saved?.armory,held,book)};
+ const meleeId=Object.hasOwn(blades,saved?.meleeId)?saved.meleeId:'knife';
+ return {system,book,model,slots,element,meleeId,owned:[...owned],armory:armory(h,owned,saved?.armory,held,book)};
 }
 function owns(kit,k){
  return !!kit.book[k]||kit.owned.includes(k)||k==='core-'+classes[kit.system][1];
@@ -220,14 +226,14 @@ class Depot {
  snapshot(){
    return {cash:this.cash,coins:this.coins,shop:this.shop,receipt:this.receipt,ticket:this.ticket,
     stock:this.stock.map(row=>row.map(o=>({...o}))),
-    kits:this.kits.map(k=>({model:k.model,slots:k.slots.slice(),element:k.element,book:{...k.book},
+    kits:this.kits.map(k=>({model:k.model,meleeId:k.meleeId,slots:k.slots.slice(),element:k.element,book:{...k.book},
       owned:k.owned.slice(),armory:{...k.armory,mags:{...k.armory.mags}}})),
     seed:this.seed,visit:this.visit,used:[...this.used],gift:this.gift,paid:[...this.paid]};
  }
  bind(h,i){
    const kit=this.kits[i];
    h.kit=i;h.book=kit.book;h.model=kit.model;h.armory=kit.armory;
-   h.slots=kit.slots;h.element=kit.element;
+   h.slots=kit.slots;h.element=kit.element;h.meleeId=kit.meleeId;
    h.elementColor=elements[kit.element][0];h.elementName=pick(...elements[kit.element].slice(1,3));
    wield(h,kit.armory.held);
    h.cdMax=Math.round(MugenSquad.stats(h.id).cool*(h.system==='orbit'?.85:1)*(1-.12*(h.book.focus||0)));
@@ -354,11 +360,11 @@ class Depot {
  weapon(i,id){
    const h=this.g.heroes[i],name=weaponName(h,id);
    if(id==='knife'||id==='ruler'){
-     const ruler=id==='ruler',s=ruler?MugenSquad.ruler:MugenSquad.knife;
+     const ruler=id==='ruler',s=ruler?MugenSquad.ruler:blades[h.meleeId];
      const scale=(1+this.g.perks[0]*.15)*(!ruler&&h.system==='blade'?1.25:1);
      return {...s,light:Math.round(s.light*scale),heavy:Math.round(s.heavy*scale),rate:round(60/s.interval),name,
        description:ruler?pick('挥动钢尺横扫前方，蓄力劈砍可击退。','Sweep the steel ruler. Charge for knockback.'):
-       pick('激光近斩，蓄力时延长光刃。','Quick laser cuts. Charge to extend the blade.')};
+       pick(...s.note)};
    }
    if(id==='side')return {...this.stats(i,false),name,
      description:usesAmmo(h,id)?pick('空匣自动装填，按 R 提前换弹。','Reloads on empty. Press R for an early reload.'):
@@ -388,6 +394,16 @@ class Depot {
    }
    if(!wield(h,id))return false;
    this.g.bankKit();return true;
+ }
+ // The melee slot is shared by all four free weapons. The displaced
+ // holster stays in reserve, with its magazine and supply untouched.
+ armBlade(i,id){
+   const kit=this.kits[i],h=this.g.heroes[i];
+   if(!h||!kit||!Object.hasOwn(blades,id))return false;
+   if(h.charging)MugenSquad.cancelCharge(h);
+   kit.meleeId=h.meleeId=id;
+   h.chain=h.chainLeft=0;
+   return this.draw(i,'knife');
  }
  attune(i,id){
    const kit=this.kits[i];

@@ -40,7 +40,7 @@ for(const id of ['jessie','lily']){
  assert(bright.loss()>=standard.loss()*1.9);
  assert.equal(bright.h.armory.arrows,9);
  const frost=arena(id,80,'froststep');
- frost.press('dash',12);
+ frost.press('dash',25);
  frost.m.x=frost.h.x+80;frost.press('l',38);
  assert.equal(frost.loss(),3*base);
  assert(frost.m.freeze>60);assert.equal(frost.h.cd,0);

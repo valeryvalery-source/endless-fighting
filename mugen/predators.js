@@ -73,12 +73,28 @@ const rivals={
 };
 for(const k of Object.keys(rivals))rivals[k]=rivals[k].map(a=>a.split(' '));
 const closeCombat=style=>['bite','shield','dash','bomb','nova','pull'].includes(style);
-function choose(g,m) {
+const duel=skill=>closeCombat(skill)||skill==='leap';
+// One committed close attacker per target. A gunner may cover a partner,
+// but two telegraphs of the same kind should never stack on one fighter.
+// A broken stance or a freeze releases the attacker's place immediately.
+function occupied(g,m,h,melee){
+  if(m.boss)return false;
+  return g.mobs.some(b=>b!==m&&b.hp>0&&b.prey===h&&!b.stun&&!b.freeze&&
+    (b.tell||b.travel||b.gunBurst||b.swing>9)&&duel(b.skill)===melee);
+}
+function choose(g,m,h) {
   if(m.boss){
     const sequence=(rivals[m.rival]||patterns[m.type-32])[+m.enraged];
     return sequence[m.cycle%sequence.length];
   }
   if(firearm(m))return m.weapon;
+  // Keep each species' opening move. Once engaged, adapt the follow-up to
+  // the player's actual spacing instead of repeating a long charge point-blank.
+  if(m.cycle){
+    const gap=abs(m.x-h.x);
+    if(gap<54 && m.cycle%2 && ['dash','leap','pull'].includes(m.style))return 'bite';
+    if(gap>112 && (m.type===0||m.style==='shield')&&m.cycle%2)return 'dash';
+  }
   // Two beasts of the same family have different follow-up patterns.
   if(m.style==='summon' && (m.brood>=2 || g.mobs.filter(b=>b.hp>0).length>=8))return 'lob';
   if(m.type===28 && m.cycle%3===1)return 'pull';  // Star Leech
@@ -91,13 +107,16 @@ function choose(g,m) {
 }
 function victim(g,m) {
   let target,score=Infinity;
+  const melee=!firearm(m)&&duel(m.style);
   for(const h of g.heroes)if(h.hp>0){
     // Stay on a moving target through small crossovers. Given two equally
     // close fighters, prefer the one not blocking or blinking through a hit.
     const guarded=h.guard&&(m.x-h.x)*h.face>=0;
-    const cover=h.inv>8||h.dash?38:guarded?30:0;
+    const cover=h.inv>8?38:guarded?30:0;
+    const crowded=occupied(g,m,h,melee)?134:0;
+    const exposed=h.reload||h.stun||h.stamina<16?21:0;
     const cost=abs(h.x-m.x)+abs(h.y-m.y)*.78+(h===g.player?0:20)+(screen(g,h.x)?0:400)
-      +(m.prey===h?-14:0)+cover;
+      +(m.prey===h?-19:0)+cover+crowded-exposed;
     if(cost<score){score=cost;target=h}
   }
   m.prey=target;
@@ -128,12 +147,34 @@ function walk(g,m,h,skill){
   // Commit on approach. Slow down in weapon range so a hound cannot just
   // follow a fighter through a dodge while biting.
   const pace=m.speed*(m.boss?2.1:1.8)*(1+.43*heat)*(range>reach?1.16:1);
-  const want=melee?min(40,reach*.64):leap?69:reach*.59;
+  const supporting=skill==='heal'&&!!patient(g,m)||skill==='summon';
+  const yielding=!supporting&&occupied(g,m,h,duel(skill));
+  const want=yielding?(duel(skill)?92+18*(m.serial%3):reach*.77):
+    melee?min(40,reach*.64):leap?69:reach*.59;
   // Never kite offscreen. Ranged enemies backpedal briefly after shooting.
   const climbing=lane && abs(gap)>40;
   let dir=range>(climbing?4:want)?1:0;
-  if(!climbing && !melee && !leap && range<106 && m.wait>10 && m.x>g.cam+72 && m.x<g.cam+568)dir=-.76;
-  if(range>1)m.face=d>0?1:-1;
+  const canRetreat=d>0?m.x>g.cam+48:m.x<g.cam+592;
+  if(!climbing && canRetreat){
+    if(yielding){
+      // Hold the second rank. Step back when the front rank is attacking.
+      dir=range<want-16?-.64:range>want+16?.68:0;
+    }else if(!melee&&!leap&&range<106&&m.wait>10)dir=-.76;
+    else if(!m.boss&&duel(skill)&&m.wait>8&&range<71)dir=-.68;
+    // A duelist gets one defensive read per exchange, never during a tell.
+    // Baiting the retreat commits it to several steps, leaving room to close.
+    if(!m.boss&&!off&&!yielding&&duel(skill)&&!m.rest&&range<94&&
+       m.readCycle!==m.cycle&&(h.charging||h.action?.key==='K')){
+      m.readCycle=m.cycle;
+      m.face=d>0?1:-1;
+      m.evade=m.style==='shield'||m.elite?0:12;
+      if(!m.evade)m.shield=18;
+      m.wait=max(m.wait,14);
+    }
+    if(m.evade){dir=-1.23;m.evade--}
+  }
+  if(!canRetreat||off||climbing)m.evade=0;
+  if(range>1&&!m.exposed&&!m.evade)m.face=d>0?1:-1;
   m.vx=off?Math.sign(g.player.x-m.x)*max(3.65,pace):dir*m.face*pace;
   if(m.rest>0 && !off)m.vx=0;
   m.x=edge(g,m,m.x+m.vx);
@@ -154,7 +195,7 @@ function walk(g,m,h,skill){
   const aligned=abs(head(m)-(h.y-30))<=(skill==='beam'?23:42);
   const inRange=range<=reach || (m.boss && range<280 && ['dash','leap'].includes(skill));
   if(!firearm(m) && m.shield===0 && !m.wait && m.style==='shield' && range<145)m.shield=42;
-  if(!off && !m.wait && inRange && (m.fly || !m.vy) && (!lane || aligned))
+  if(!off && !m.wait && !m.exposed && !yielding && inRange && (m.fly || !m.vy) && (!lane || aligned))
     prepare(g,m,h,skill);
 }
 
@@ -163,6 +204,9 @@ function prepare(g,m,h,skill){
   if(skill==='summon' && (m.brood>=3 || g.mobs.filter(b=>b.hp>0).length>=8))skill='fan';
   m.skill=skill;m.aimFace=m.face;m.cycle++;
   m.wind=m.tell=max(17,round(moves[skill][1]*(.96-.12*pressure(g))*(m.enraged?.93:1)));
+  m.heavy=!m.boss&&duel(skill)&&(m.cycle%3===0||h.guard&&h.guardAge>12||m.elite&&m.cycle%2===0);
+  if(m.heavy){m.wind+=17;m.tell=m.wind}
+  m.connected=false;m.evade=0;
   m.vx=m.vy=0;m.hitMask=0;
   m.fromX=m.x;m.fromY=m.y;
   m.mx=m.x;m.my=firearm(m)?mountY(m):head(m);
@@ -209,7 +253,18 @@ function prepare(g,m,h,skill){
   if(m.boss || skill==='sniper')g.sfx('chargeStart');
 }
 function connect(g,m,h,damage,push=3,stun=10){
-  return g.hurt(h,damage+(m.boss?2:0),m.mx,{push,stun,attacker:m});
+  const hit=g.hurt(h,m.heavy?round(damage*1.45):damage+(m.boss?2:0),m.mx,
+    {push:m.heavy?push+2:push,stun:m.heavy?stun+6:stun,heavy:m.heavy,attacker:m});
+  if(hit)m.connected=true;
+  return hit;
+}
+// Recover from the END of a charge or leap. Missing a committed attack
+// leaves the flank unprotected for longer than landing it.
+function recover(m){
+  if(m.boss||!duel(m.skill))return;
+  m.exposed=m.rest=(m.heavy?24:13)+(m.connected?0:15);
+  m.wait=max(m.wait,m.rest+7);
+  m.shield=0;
 }
 function spread(g,m,n,angle,spacing,speed,power,r=5){
   for(let i=0;i<n;i++){
@@ -294,8 +349,8 @@ function fire(g,m){
         const a=h.x-x,b=h.y-30-y,along=(a*dx+b*dy)/length;
         if(along< -9 || along>length+9 || abs(a*dy-b*dx)/length>(skill==='pull'?32:24))continue;
         const hook=skill==='pull'&&!h.guard&&!h.inv;
-        connect(g,m,h,skill==='pull'?4:skill==='sniper'?9:7,hook?0:4,hook?13:9);
-        if(hook && h.hp>0)h.drift=-m.face*min(17,abs(a)*.15);
+        const hit=connect(g,m,h,skill==='pull'?4:skill==='sniper'?9:7,hook?0:4,hook?13:9);
+        if(hit && hook && !h.hyper && h.hp>0)h.drift=-m.face*min(17,abs(a)*.15);
       }
       g.sfx(skill==='pull'?'chain':'laserCut');break;
     }
@@ -330,6 +385,7 @@ function fire(g,m){
       g.ring(tx,ty-18,m.color,50);g.sfx('blink');break;
     }
   }
+  if(!m.travel)recover(m);
 }
 function travel(g,m){
   const leap=m.skill==='leap',u=1-(--m.travel)/m.travelTime;
@@ -355,6 +411,7 @@ function travel(g,m){
     if(m.rival==='x'&&m.travel%3===0)g.ring(m.x,m.y-37,m.color,24);
   }
   m.swing=m.travel?15:8;
+  if(!m.travel)recover(m);
 }
 function tick(g,m){
   if(m.hp<=0)return;
@@ -372,6 +429,7 @@ function tick(g,m){
     }
   }
   if(m.freeze)return;
+  if(m.exposed)m.exposed--;
   if(m.shield>0)m.shield--;
   if(m.boss && !m.enraged && m.hp<=m.maxHp*.5){
     m.enraged=true;m.cycle=0;m.wait=6;
@@ -389,7 +447,7 @@ function tick(g,m){
       m.gunBurst=m.gunFlash=0;
       if(m.gunReload)m.gunReload=firearm(m).reload;
     }
-    m.tell=m.swing=m.travel=m.shield=0;
+    m.tell=m.swing=m.travel=m.shield=m.evade=0;
     m.x=edge(g,m,m.x+m.vx);m.vx*=.78;
     if(!m.fly)fall(g,m);
     return;
@@ -423,7 +481,7 @@ function tick(g,m){
   if(m.wait)m.wait--;
   if(m.jumpWait)m.jumpWait--;
   const h=victim(g,m);
-  if(h)walk(g,m,h,choose(g,m));
+  if(h)walk(g,m,h,choose(g,m,h));
 }
 
 // Shoulder-mounted weapons use world coordinates, including the clip
@@ -500,7 +558,36 @@ function weapon(c,m,t){
 // Low-contrast area fills are behind the cast. The leading edge, reticle
 // and final strike are painted above it so melee crowds can't hide them.
 function draw(c,g,m,front){
-  if(m.hp<=0 || !(m.tell || m.swing || m.shield || m.freeze || m.enraged))return;
+  if(m.hp<=0)return;
+  if(front&&!m.boss){
+    const x=round(m.x),y=round(m.y),ink='#130b29',mint='#64ffce';
+    const px=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+    // Keep the posture pips clear of the weapon's magazine and the HP bar.
+    if(m.maxPoise&&m.poise<m.maxPoise){
+      const top=y-(m.elite?75:60)+(m.weapon?6:0);
+      px(x-19,top,38,3,ink);
+      px(x-18,top+1,round(36*m.poise/m.maxPoise),1,hot);
+      for(const n of [-9,0,9])px(x+n,top,1,3,ink);
+    }
+    if(m.stun&&m.poise===0){
+      // Two broken halves of an amber diamond signal a stance break.
+      for(const d of [-1,1])for(let i=0;i<5;i++){
+        const xx=x+d*(i+2),yy=y-47+abs(i-2)*2;
+        px(xx-1,yy-1,4,4,ink);px(xx,yy,2,2,hot);
+      }
+    }else if(m.exposed&&!m.stun&&!m.freeze){
+      // An open flank. Keep this narrow so it never covers the creature.
+      const sx=x-23*m.face,sy=y-18+round(2*cos(m.exposed*.27));
+      for(let i=-4;i<=4;i++){
+        px(sx+i-1,sy-abs(i)-1,4,5,ink);
+        px(sx+i,sy-abs(i),2,3,mint);
+      }
+    }
+    if(m.evade){
+      for(let i=0;i<3;i++)px(x+m.face*(13+i*3),y-5-i*8,7,1,'#aeedf9');
+    }
+  }
+  if(!(m.tell || m.swing || m.shield || m.freeze || m.enraged))return;
   const {mx:x,my:y,tx,ty,skill,radius:r}=m;
   const tick=g.t, ready=m.tell>0,u=ready?1-m.tell/m.wind:1-m.swing/16;
   const tint=m.tell<9?hot:danger;
@@ -555,10 +642,17 @@ function draw(c,g,m,front){
   if(!ready && !m.swing){c.restore();return}
   const beneficial=skill==='summon'||skill==='heal';
   if(front && ready){
-    const mark=beneficial?'#72ffda':tint;
+    const mark=beneficial?'#72ffda':m.heavy?'#ff983e':tint;
     const cx=x+(m.boss?32:20)*m.face,cy=y-(m.boss?40:25);
     rect(cx-4,cy-8,9,17,'#23132bcf');
-    rect(cx-1,cy-6,3,8,mark);rect(cx-1,cy+4,3,3,white);
+    if(m.heavy){
+      for(const v of [-5,1])for(let i=-4;i<=4;i++)
+        rect(cx+i,cy+v+abs(i),1,3,m.tell<=9?white:mark);
+      // Delayed strikes get a separate, stationary double edge in the last beat.
+      if(m.tell<=9)for(const d of [-1,1])rect(cx+d*6,cy-5,2,11,hot);
+    }else{
+      rect(cx-1,cy-6,3,8,mark);rect(cx-1,cy+4,3,3,white);
+    }
     rect(cx-4,cy+9,round(9*u),1,mark);
   }
   if(!ready)c.globalAlpha*=min(1,m.swing/9);

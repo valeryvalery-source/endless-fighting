@@ -70,9 +70,28 @@
     const {light,heavy,range,interval,pellets}=guns[model]||guns.tb7;
     return {light,heavy,range,interval:h.system==='gun'?Math.round(interval*.84):interval,pellets};
   }
-  const knife=Object.freeze({light:8,heavy:29,range:52,interval:12,pellets:1});
+  // Timing is measured in 60 Hz simulation ticks, including the contact tick.
+  // The same specs drive the pack comparison, action windows and actual hit.
+  const blades={
+    knife:{zh:'短激光刃',en:'Laser knife',color:'#69f7ff',cue:'laserKnife',weight:1,cost:9,heavyCost:18,
+      light:8,heavy:29,range:52,interval:12,heavyInterval:21,start:3,heavyStart:6,poise:9,heavyPoise:24,
+      stun:7,heavyStun:16,extension:28,note:['滑步闪身，蓄力突刺时延长光刃。','Quickstep. Charge to extend the thrust.']},
+    plasma:{zh:'等离子束剑',en:'Beam saber',color:'#93fc93',cue:'laserCut',weight:4,cost:15,heavyCost:25,
+      light:15,heavy:43,range:80,interval:19,heavyInterval:29,start:6,heavyStart:10,poise:19,heavyPoise:40,
+      stun:11,heavyStun:21,extension:20,note:['翻滚。交替斜斩，蓄力直刺距离更远。','Roll. Alternating cuts and a long charged thrust.']},
+    axe:{zh:'等离子斧',en:'Plasma axe',color:'#ff935e',cue:'heavy',weight:7,cost:21,heavyCost:32,
+      light:24,heavy:55,range:69,interval:26,heavyInterval:36,start:10,heavyStart:15,poise:34,heavyPoise:66,
+      stun:16,heavyStun:28,extension:8,note:['翻滚。重劈擅破盾，能震退近处的敌人。','Roll. Overhead blows break guards and push foes back.']},
+    great:{zh:'电浆大剑',en:'Arc greatsword',color:'#cb93ff',cue:'cleave',weight:10,cost:28,heavyCost:40,
+      light:34,heavy:68,range:98,interval:34,heavyInterval:46,start:14,heavyStart:20,poise:44,heavyPoise:86,
+      stun:20,heavyStun:34,extension:0,note:['翻滚。起手慢，蓄力横扫可同时攻击身后。','Roll. Slow windup. Charged sweeps hit behind you too.']}
+  };
+  for(const [id,blade] of Object.entries(blades))Object.freeze(Object.assign(blade,{id,pellets:1}));
+  Object.freeze(blades);
+  const knife=blades.knife;
+  const steelOf=h=>blades[h.action?.meleeId||h.meleeId]||knife;
   const ruler=Object.freeze({light:10,heavy:34,range:84,interval:17,pellets:1});
-  const edgeColor=h=>h.elementColor||'#76f2ff';
+  const edgeColor=h=>steelOf(h).color;
   const jabPower=(id,beast)=>beast?1.5:id==='x'?1.28:id==='steve'?0.91:1;
   const jabCap=(id,finisher)=>id==='x'?23:finisher?21:18;
   const heavyPower=q=>Math.round(14+q*19);
@@ -185,12 +204,14 @@
       g.damage(h,m,8,{pull:true,stun:30,color:'#8ffbff'});
       m.stun=Math.max(30,m.stun||0);m.freeze=Math.max(30,m.freeze||0);
       z.to=clamp(h.x+z.face*43,23,g.room.width-23);
+      if(g.arena){z.to=h.x+43*Math.cos(h.heading);z.toZ=h.z+43*Math.sin(h.heading);g.arena.cancel(m)}
       g.sfx('bottleBreak');
       g.burst(m.x,m.y-22,'#67fcf1',18);g.burst(m.x,m.y-24,'#ffe69b',13);
       g.ring(m.x,m.y-25,'#fdffff',52);g.shake=Math.max(g.shake,5);
     }
     if(t>=27&&t<39){
       m.x+=(z.to-m.x)/(39-t);m.vx=0;
+      if(g.arena)m.z+=(z.toZ-m.z)/(39-t);
       g.fx('spark',m.x,m.y-24,'#94fcff',9,{vx:-z.face*3,vy:-.8});
     }
     if(t===39)z.target=null;
@@ -217,7 +238,12 @@
 
   // Slight vertical aim assistance lets a ground shot meet a hovering foe. Do
   // not redirect behind the shooter or lock to an enemy on another floor.
+  function distance(h,m){return Math.hypot(m.x-h.x,(m.z||0)-(h.z||0))}
   function target(g,h,dir=h.face,max=360) {
+    if(g.arena){
+      const m=g.arena.target(h);
+      return m&&dir===h.face&&distance(h,m)<=max?m:null;
+    }
     let best,dist=Infinity;
     for(const m of g.mobs) {
       const dx=(m.x-h.x)*dir, dy=Math.abs(m.y-h.y);
@@ -241,10 +267,10 @@
     }
     // The first collision check follows a full tick of travel. Start the
     // path half a tick earlier when a monster is already inside the muzzle.
-    const y=h.y-30,x=h.x+dir*(m&&Math.abs(m.x-h.x)<38?-speed*.5:13);
+    const y=h.y-30,x=h.x+dir*(m&&distance(h,m)<38?-speed*.5:13);
     let vy=0;
     if(m) {
-      const dt=Math.max(3,Math.abs(m.x-x)/speed);
+      const dt=Math.max(3,(g.arena?distance(h,m)-(x-h.x)*dir:Math.abs(m.x-x))/speed);
       const dy=m.y-(m.boss?36:23)-y;
       vy=clamp(dy/dt,-speed*.72,speed*.72)-(options.gravity||0)*dt/2;
     }
@@ -254,7 +280,7 @@
 
   function trajectory(g,h,model) {
     const {speed,range}=guns[model];
-    const m=target(g,h,h.face,range),dx=m?Math.abs(m.x-h.x):range;
+    const m=target(g,h,h.face,range),dx=m?distance(h,m):range;
     // Shots are advanced before collision testing. At grappling distance
     // begin inside the muzzle, so that a fast rail shot cannot skip a foe.
     const near=m&&dx<13+speed;
@@ -292,8 +318,10 @@
   function sweep(g,h,reach,damage,opt={},shape='cut') {
     const {color}=stats(h.id),c=opt.color||color;
     const back=shape==='spin'?reach:14;
+    const physical=h.action?.key==='J'||h.action?.key==='K';
+    const poiseDamage=physical?(h.action.key==='K'?22+Math.round(h.charge*17):h.route==='JJJ'?20:13):undefined;
     const hit=g.strike(h,h.x+h.face*(reach-back)/2,h.y-26,reach+back,shape==='slam'?108:86,
-      damage,{color:c,super:h.route==='U',push:1.5,stun:10,...opt});
+      damage,{color:c,super:h.route==='U',push:1.5,stun:10,poiseDamage,...opt});
     h.trail={shape,reach,age:0,color:c};
     if(hit)g.burst(h.x+h.face*reach*.7,h.y-28,c,5);
   }
@@ -357,7 +385,7 @@
     const t=n-h.action.start;
     if(dash&&t>=-7&&t<2){
       const m=target(g,h);
-      if(!m||(m.x-h.x)*face>34)h.drive=7;
+      if(!m||distance(h,m)>34)h.drive=7;
       h.inv=Math.max(h.inv,4);
       if(!(n%3))g.burst(h.x-face*9,h.y-10,color,3);
     }
@@ -422,8 +450,8 @@
   function centre(g,h) {
     const a=h.action;
     if(!a.mark){
-      const m=g.mobs.find(m=>m.hp>0&&m.boss&&Math.abs(m.x-h.x)<310)||target(g,h)||g.nearest(h);
-      a.mark=m&&Math.abs(m.x-h.x)<360?{x:m.x,y:m.y-24}:{x:h.x+h.face*84,y:h.y-24};
+      const m=g.mobs.find(m=>m.hp>0&&m.boss&&distance(h,m)<310)||target(g,h)||g.nearest(h);
+      a.mark=m&&distance(h,m)<360?{x:m.x,y:m.y-24,z:m.z}:{x:h.x+h.face*84,y:h.y-24,z:h.z};
     }
     return a.mark;
   }
@@ -440,6 +468,7 @@
   function barX(bar){return bar.x+Math.sin((600-bar.left)*.075)*72}
   function disrupt(m){
     m.tell=m.swing=m.travel=m.gunBurst=0;
+    if(m.plan)m.plan=null;
     m.wait=Math.max(m.wait||0,8);
   }
   function aftermath(g,h){
@@ -452,7 +481,7 @@
     }
     if(h.orbitBlade&&!--h.orbitCooldown){
       const m=g.nearest(h);
-      if(m&&Math.hypot(h.x-m.x,h.y-m.y)<170){
+      if(m&&Math.hypot(distance(h,m),h.y-m.y)<170){
         const color=styles.yang.color;
         g.fx('arc',h.x,h.y-45,color,8,{tx:m.x,ty:m.y-23});
         g.fx('crosscut',m.x,m.y-24,color,9,{dir:h.face});
@@ -466,7 +495,7 @@
     if(bar){
       const x=barX(bar);
       for(const m of g.mobs){
-        if(!m.hp||Math.abs(m.x-x)>91||Math.abs(m.y-24-bar.y)>90)continue;
+        if(!m.hp||distance(m,{x,z:bar.z})>91||Math.abs(m.y-24-bar.y)>90)continue;
         if(m.tell||m.gunBurst||m.travel)g.burst(m.x,m.y-48,white,5);
         disrupt(m);
         if(bar.left%60===0){
@@ -479,7 +508,7 @@
     }
   }
   function nearby(g,p,r){
-    return g.mobs.filter(m=>m.hp>0&&Math.abs(m.x-p.x)<=r&&Math.abs(m.y-24-p.y)<103);
+    return g.mobs.filter(m=>m.hp>0&&(p.z==null?Math.abs(m.x-p.x):distance(m,p))<=r&&Math.abs(m.y-24-p.y)<103);
   }
   function clearShots(g,p,r,color){
     for(const s of g.shots)if(s.m&&s.life&&Math.hypot(s.x-p.x,s.y-p.y)<=r){
@@ -498,7 +527,7 @@
     };
     const pulse=(at,damage,r,opts={})=>{
       const {x,y}=at;
-      g.strike(h,x,y,r*2,Math.min(186,r*1.7),damage,{color,super:true,stun:15,push:1,...opts});
+      g.strike(h,x,y,r*2,Math.min(186,r*1.7),damage,{color,fieldZ:at.z,super:true,stun:15,push:1,...opts});
       g.ring(x,y,opts.color||color,r);
       g.burst(x,y,opts.color||color,9);
     };
@@ -534,7 +563,7 @@
         if(n===8){
           a.squad=[];
           for(const f of g.heroes)if(f.hp){
-            a.squad.push({x:f.x,y:f.y});
+            a.squad.push({x:f.x,y:f.y,z:f.z});
             f.poison=f.dizzy=0;
             f.inv=Math.max(f.inv,40);g.heal(f,17);
           }
@@ -611,7 +640,7 @@
           g.sfx('arrow');
         }
         if(n===47){
-          const d=Math.abs((target(g,h)?.x??x)-x);
+          const d=distance(h,target(g,h)||h);
           salvo(45+Math.min(29,Math.floor(d/10)),'arrow',22,{freeze:45,art:'lance'});
           g.sfx('railBow');
         }
@@ -712,9 +741,24 @@
   }
 
   const poses={J:'light',K:'heavy',L:'special',U:'ultimate'};
+  function meleeCost(h,key,butt){
+    if(key!=='J'&&key!=='K')return 0;
+    const heavy=key==='K';
+    if(butt)return 8;
+    if(h.rulerMode)return heavy?23:13;
+    if(h.knife)return heavy?steelOf(h).heavyCost:steelOf(h).cost;
+    if(h.primary)return 0;
+    const ranged=heavy?h.system==='orbit'||h.id==='jessie'||h.id==='sample':
+      h.system==='gun'||h.system==='orbit'&&h.id!=='steve';
+    return ranged?0:heavy?22:11;
+  }
   function begin(g,h,key) {
     const dryGun=MugenGear.usesAmmo(h)&&!h.ammo;
-    if(dryGun&&(key==='J'||key==='K'&&(h.primary||h.id==='sample'))){
+    const butt=dryGun&&(key==='J'||key==='K'&&(h.primary||h.id==='sample'));
+    // Spend once at commitment (on release for K), even if the strike misses.
+    const cost=meleeCost(h,key,butt);
+    if(cost&&g.spend?.(h,cost)===false){reset(h);h.pose='idle';return}
+    if(butt){
       // Neither empty barrels nor a double-gun loadout can soft-lock a room.
       // The emergency stock strike is deliberately short and weak.
       h.action={key,butt:true,arm:h.primary?h.model:null,def:{length:20},length:20,
@@ -726,10 +770,14 @@
       return;
     }
     if(h.knife&&(key==='J'||key==='K')){
-      const heavy=key==='K',length=h.rulerMode?(heavy?26:ruler.interval):heavy?21:knife.interval;
+      const heavy=key==='K',blade=steelOf(h);
+      const length=h.rulerMode?(heavy?26:ruler.interval):heavy?blade.heavyInterval:blade.interval;
+      const start=h.rulerMode?(heavy?6:3):heavy?blade.heavyStart:blade.start;
       const reverse=!heavy&&!!h.chain;
-      h.action={key,knife:true,ruler:h.rulerMode,reverse,def:{length},length,start:heavy?6:3,time:0,elapsed:0};
-      h.pose=poses[key];h.route=key;h.variant=h.rulerMode?(heavy?'sweep':reverse?'cross':'jab'):heavy?'lunge':reverse?'fall':'rise';
+      h.action={key,knife:true,ruler:h.rulerMode,meleeId:blade.id,reverse,def:{length},length,start,time:0,elapsed:0};
+      h.pose=poses[key];h.route=key;
+      h.variant=h.rulerMode?(heavy?'sweep':reverse?'cross':'jab'):
+        blade.id==='axe'?'slam':blade.id==='great'?(heavy?'spin':'cut'):heavy?'lunge':reverse?'fall':'rise';
       h.busy=true;h.charging=h.chargeWalking=false;
       h.chain=!heavy&&!reverse?1:0;h.chainLeft=32;
       return;
@@ -863,12 +911,21 @@
           sweep(g,h,ruler.range+(heavy?14:0),damage,{color:'#e8d6ff',stun:heavy?23:11,push:heavy?5:1},'cut');
           g.sfx('blade');return;
         }
-        const damage=heavy?Math.round(12+(knife.heavy-12)*q):knife.light;
-        g.sfx('laserKnife');
-        const extension=heavy?Math.round(q*28):0;
-        if(extension)g.burst(h.x+h.face*(knife.range+extension),h.y-32,'#88ffff',8);
-        sweep(g,h,knife.range+extension,damage,
-          {knife:true,color:edgeColor(h),stun:heavy?16:7,push:heavy?3+q*2:.7},h.variant);
+        const b=steelOf(h),axe=b.id==='axe',massive=b.id==='great';
+        const damage=heavy?Math.round(b.light+4+(b.heavy-b.light-4)*q):b.light;
+        const reach=b.range+(heavy?Math.round(q*b.extension):0);
+        g.sfx(b.cue);
+        if(heavy&&q>.35)g.burst(h.x+h.face*reach,h.y-(axe?6:32),b.color,8);
+        sweep(g,h,reach,damage,{
+          knife:true,color:b.color,stun:heavy?b.heavyStun:b.stun,
+          poiseDamage:heavy?b.poise+Math.round((b.heavyPoise-b.poise)*q):b.poise,
+          vsShield:axe?(heavy?1.7+1.1*q:1.7):massive?1.5:1,
+          push:heavy?(axe?6:3)+q*2:.55+b.weight*.15
+        },h.variant);
+        if(heavy&&(axe||massive)){
+          g.ring(h.x+h.face*(axe?reach*.85:reach*.55),h.y-7,b.color,axe?33:51);
+          if(h===g.player)g.shake=Math.max(g.shake,axe?4:5);
+        }
       }
       return;
     }
@@ -1315,5 +1372,5 @@
     if(h.buffer==='k')h.buffer='';
     if(h.charging)reset(h);
   }
-  window.MugenSquad={make,tick,draw,stats,drawShot,arms,signature,knife,ruler,cancelCharge,requiresAmmo,dry,callSteve,guest,intercept};
+  window.MugenSquad={make,tick,draw,stats,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,callSteve,guest,intercept};
 })();

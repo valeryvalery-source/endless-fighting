@@ -33,7 +33,7 @@ function paintBelt(buttons,g){
  const h=g.player,held=MugenGear.current(h),kit=g.locker.kits[g.slot];
  for(let i=0;i<buttons.length;i++){
    const b=buttons[i],item=i>=3,j=i%3,id=item?kit.quick[j]:h.slots[j],empty=!id||id==='empty';
-   const sprite=empty?'':id==='side'?h.id:id;
+   const sprite=empty?'':id==='side'?h.id:id==='knife'?h.meleeId:id;
    if(b.dataset.sprite!==sprite){
      const c=b.querySelector('canvas').getContext('2d');
      c.clearRect(0,0,112,56);
@@ -142,7 +142,7 @@ class Cabinet {
        b.classList.add('pressed');
        return;
      }
-     if(k==='left'||k==='right')this.arrows.add(e.pointerId);
+     if(k==='left'||k==='right'||this.run?.arena&&(k==='jump'||k==='drop'))this.arrows.add(e.pointerId);
      this.point(e.pointerId,k);
    });
    const gesture=e=>{
@@ -160,7 +160,8 @@ class Cabinet {
        this.arrows.delete(id);this.point(id,null,e.type!=='pointerup');
      }else if(this.arrows.has(id)){
        const dir=hit(e)?.dataset.key;
-       this.point(id,dir==='left'||dir==='right'?dir:null,true);
+       const move=dir==='left'||dir==='right'||this.run?.arena&&(dir==='jump'||dir==='drop');
+       this.point(id,move?dir:null,true);
      }
    };
    for(const event of ['pointermove','pointerup','pointercancel','lostpointercapture'])on(root,event,gesture);
@@ -280,6 +281,7 @@ class Cabinet {
      end:record=>this.finish(record)
    });
    this.run.checkpoint();
+   delete this.root.dataset.control;
    this.root.className='mg-play'+(this.touch?' touch':'');
    this.root.innerHTML=`<div class="mg-compact">
      <div class="mg-stage"><b></b><span></span>${btn('pause',icon('pause'))}</div>
@@ -295,7 +297,7 @@ class Cabinet {
     <div class="mg-reads"></div></div>
     ${quickBelt()}
     <div class="mg-pad">${[
-     ['left','◀'],['right','▶'],['jump','▲',pick('跳跃','Jump')],['drop','▼',pick('下落','Drop through platform')],['guard',pick('防','Guard')],['dash',pick('闪','Dash')],
+     ['left','◀'],['right','▶'],['jump','▲',pick('跳跃','Jump')],['drop','▼',pick('下落','Drop through platform')],['guard',pick('防','Guard')],['dash',pick('翻滚','Roll')],
      ['weapon',pick('换武','Swap')],['reload',pick('换弹','R'),pick('装弹或换线圈','Reload or replace coil')],['use',pick('互动','Use')],['tag',pick('换人','Tag')],['j',pick('轻','J')],['k',pick('重','K')],['l',pick('技','L')],['u',pick('必','U')]
     ].map(([k,n,label=n])=>'<button data-key="'+k+'" aria-label="'+label+'">'+n+'</button>').join('')}</div></div>`;
    this.c=this.root.querySelector('.mg-view canvas').getContext('2d');
@@ -382,7 +384,7 @@ class Cabinet {
      sound.scene('battle',h.id);
      this.sceneClock=0;
      this.panel=new Mode(this.root,{
-       kind:g.stop,hero:h.id,system:h.system,traits:[...h.traits],power:h.load.attack*(1+g.perks[0]*.15)*g.styles.growth,faction:this.faction,
+       kind:g.stop,hero:h.id,system:h.system,quickStep:g.quickStep,traits:[...h.traits],power:h.load.attack*(1+g.perks[0]*.15)*g.styles.growth,faction:this.faction,
        squad:g.heroes.filter(a=>a.hp>0).map(a=>a.id),
        stage:g.level,seed:g.room.seed,theme:g.room.theme,index:g.index,count:n.count,reduce:this.io.reduce,
        onSegment:score=>{
@@ -394,7 +396,7 @@ class Cabinet {
        onExit:exit,onFinish:(won,score)=>{
          this.release();g.finishScene(won,score,this.sceneClock);
          if(g.state==='over')return;
-         if(!won)this.io.toast(vehicle?pick('载具受损 · 全队 −16 HP','Vehicle damaged · Squad −16 HP'):pick('突围受阻 · −24 HP','Repelled · −24 HP'));
+         if(!won)this.io.toast(vehicle?pick('载具受损 · 你 −16 / 队友 −13 HP','Hull down · You −16 / Allies −13 HP'):pick('突围受阻 · −24 HP','Repelled · −24 HP'));
          this.resume();
        }
      });
@@ -420,10 +422,19 @@ class Cabinet {
    const g=this.run,small=this.compact?.matches&&g.state!=='transit';
    MugenView.draw(this.c,g,this.touch,this.io.reduce,small);
    this.root.classList.toggle('sprinting',!!g.player.sprinting);
+   const controls=[g.quickStep,!!g.arena,I18n.en].join('/');
+   if(this.root.dataset.control!==controls){
+     this.root.dataset.control=controls;
+     const button=k=>this.root.querySelector('.mg-pad [data-key="'+k+'"]');
+     const q=button('dash');q.ariaLabel=q.textContent=g.quickStep?pick('滑步','Step'):pick('翻滚','Roll');
+     button('jump').ariaLabel=g.arena?pick('前进','Advance'):pick('跳跃','Jump');
+     button('drop').ariaLabel=g.arena?pick('后退','Retreat'):pick('下落','Drop through platform');
+     this.root.classList.toggle('mg-duel',!!g.arena);
+   }
    if(g.state==='run')paintBelt(this.belt,g);
    if(!small)return;
    const r=g.room,o=g.objective;
-   const info=g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
+   const info=g.arena?g.open?pick('首领击破','Boss down'):pick('▲▼ 进退　◀▶ 绕行','▲▼ Move　◀▶ Circle'):g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
      o&&!o.active?pick(...R.tasks[r.task])+(o.kind==='beacon'?' '+Math.round(o.pulse*100)+'%':''):
      g.mobs.length?pick('清除敌人 × ','Enemies × ')+g.mobs.length:pick('等待增援','Incoming');
    const a=cast(g.player.id),p=g.player,weapon=MugenGear.read(p),id=MugenGear.current(p);
@@ -506,7 +517,9 @@ class Cabinet {
     [pick('天赋','Talents'),pick('击败战斗、车战或空战的关底首领后，点头像比较天赋。每次三选一，重复选择可升级，没有等级上限。点背包内的天赋查看详情。','Defeat the final boss of a combat, road or air route. Tap a portrait to compare rolls. Pick one of three talents or level one up without a cap. Inspect talents in your pack.')],
     [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。每人每种道具限一件。穿任一重甲无法疾跑。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. One of each item per hero. Any heavy piece disables sprinting. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
     [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 1.2 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars pay 1.2 gold.')],
-    [pick('出招','Strikes'),pick('按住 J 连击，K 蓄力松开，L 技能，U 必杀。Q 闪避，C 防御，精准防御可弹反。','Hold J to chain hits. Hold and release K. L skill, U super, Q dodge. Tap C to parry or hold to guard.')],
+    [pick('出招','Strikes'),pick('J 连击，K 蓄力，L 技能，U 必杀。Q 翻滚，手持短激光刃时滑步。C 防御，精准防御能弹反并恢复耐力。','Hold J to chain hits. Hold and release K. L skill, U super, Q rolls or quicksteps with a laser knife. Tap C to parry for stamina, hold to guard.')],
+    [pick('近战','Melee'),pick('背包的「近战」可选四把武器。耐力耗尽时松开攻击和防御回气。打空敌人韧性后追击，伤害提高 35%。拾取金色核心可获得 5 秒霸体，受伤但不会被打断。','Choose a blade in Pack → Melee. Rest between attacks. Break enemy poise for +35% damage. Gold cores prevent stagger for 5s. Damage still applies.')],
+    [pick('首领','Boss'),pick('自动锁定目标。W / S 前进后退，A / D 绕行。避开红色攻击区，趁敌人收招时还击。','Automatic lock. W / S move forward and back, A / D circle. Escape the red area and punish the recovery.')],
     [pick('配合','Team'),pick('Tab 或 E 轮换，点头像指定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','Tab or E cycles heroes. Tap a portrait to tag a specific hero. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
     [pick('战绩','Scores'),pick('通关数优先，再比区域数、得分和用时。连击中换人命中加 100，三人接力再加 400。暂停可提前结算。','Stages first, then rooms, score and time. Land a tag combo for 100, all three for another 400. Pause to bank a score.')]
    ];
