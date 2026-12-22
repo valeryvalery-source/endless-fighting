@@ -14,9 +14,22 @@ const pressure=g=>bound(g.heat,0,1)+(g.risk ? .18 : 0);
 const lockTime=m=>max(18,round(m.wind*.42));
 const lobLanes=[0],bossLanes=[-58,0,58];
 
+// The room seed selects the weapon. A fixed magazine, cadence and aim lock
+// make each silhouette a cue the player can read even in a crowded wave.
+const guns={
+  rifle:{mag:6,reload:78,barrel:31,color:'#ffae45',cue:'rifle',speed:5.9,power:4,r:4,life:62},
+  shotgun:{mag:2,reload:86,barrel:26,color:'#ff5e79',cue:'scatter',speed:6.3,power:6,r:4,life:29},
+  cannon:{mag:1,reload:98,barrel:32,color:'#ff8654',cue:'heavy',speed:3.55,power:9,r:9,life:106}
+};
+const firearm=m=>!m.boss&&guns[m.weapon];
+const mountY=m=>m.y-(m.fly?19:22)*(m.elite?1.17:1);
+const bearing=m=>Math.atan2(m.ty-m.my,m.tx-m.mx);
+const cone=.165,burstGap=7;
+
 // Trigger distance, telegraph, recovery. Distances don't increase with rank:
 // a successful sidestep on floor one still works a hundred floors later.
 const moves={
+  rifle:[282,32,75], shotgun:[154,37,82], cannon:[314,48,94],
   bite:[48,20,44], dash:[176,31,59], gun:[234,25,62], fan:[252,34,76],
   shell:[290,37,82], lob:[265,35,80], leap:[175,23,49], beam:[318,46,87],
   heal:[300,39,120], summon:[285,56,161], sniper:[354,53,85], nova:[90,37,70],
@@ -65,6 +78,7 @@ function choose(g,m) {
     const sequence=(rivals[m.rival]||patterns[m.type-32])[+m.enraged];
     return sequence[m.cycle%sequence.length];
   }
+  if(firearm(m))return m.weapon;
   // Two beasts of the same family have different follow-up patterns.
   if(m.style==='summon' && (m.brood>=2 || g.mobs.filter(b=>b.hp>0).length>=8))return 'lob';
   if(m.type===28 && m.cycle%3===1)return 'pull';  // Star Leech
@@ -139,7 +153,7 @@ function walk(g,m,h,skill){
   }
   const aligned=abs(head(m)-(h.y-30))<=(skill==='beam'?23:42);
   const inRange=range<=reach || (m.boss && range<280 && ['dash','leap'].includes(skill));
-  if(m.shield===0 && !m.wait && m.style==='shield' && range<145)m.shield=42;
+  if(!firearm(m) && m.shield===0 && !m.wait && m.style==='shield' && range<145)m.shield=42;
   if(!off && !m.wait && inRange && (m.fly || !m.vy) && (!lane || aligned))
     prepare(g,m,h,skill);
 }
@@ -151,12 +165,13 @@ function prepare(g,m,h,skill){
   m.wind=m.tell=max(17,round(moves[skill][1]*(.96-.12*pressure(g))*(m.enraged?.93:1)));
   m.vx=m.vy=0;m.hitMask=0;
   m.fromX=m.x;m.fromY=m.y;
-  m.mx=m.x;m.my=head(m);
+  m.mx=m.x;m.my=firearm(m)?mountY(m):head(m);
   m.tx=h.x;m.ty=h.y-30;
   m.radius=(m.boss?22:0)+({bomb:84,nova:99,leap:46,drop:23,bite:31,shield:43}[skill]||0);
   switch(skill){
     // Lead movement only at the start of a windup. The warning and strike
     // use the same point; stopping or turning can still bait a miss.
+    case 'rifle': case 'shotgun': case 'cannon':
     case 'gun': case 'fan': case 'shell': {
       const lead=min(38,abs(h.x-m.x)*.5);
       m.tx=edge(g,m,h.x+bound(h.vx*(8+5*pressure(g)),-lead,lead));
@@ -208,6 +223,30 @@ function shock(g,m,x,y,r,damage) {
   for(const h of g.heroes)if(h.hp>0 && hypot(h.x-x,h.y-30-y)<=r+9)
     connect(g,m,h,damage,5,12);
 }
+function discharge(g,m){
+  const gun=firearm(m);
+  // Do not let a rifle keep shooting from outside the camera after a dash.
+  if(!screen(g,m.x)){m.gunBurst=0;m.swing=0;return}
+  const a=bearing(m),heat=pressure(g);
+  const speed=gun.speed*(1+heat*.16);
+  // Pull the hit origin back at point-blank range. An enemy barrel can
+  // overlap the fighter without projectiles spawning behind their guard.
+  const offset=min(gun.barrel,hypot(m.tx-m.mx,m.ty-m.my)*.48);
+  const x=m.mx+offset*cos(a),y=m.my+offset*sin(a);
+  const scatter=m.weapon==='shotgun';
+  for(let i=scatter?-2:0;i<=(scatter?2:0);i++){
+    const angle=a+i*cone;
+    g.enemyShot(m,x,y,cos(angle)*speed,sin(angle)*speed,gun.power,{
+      firearm:m.weapon,r:gun.r,life:gun.life,color:gun.color,
+      stun:scatter?12:m.weapon==='rifle'?5:13,push:scatter?5:3
+    });
+  }
+  g.sfx(gun.cue);
+  m.gunFlash=7;m.swing=16;m.gunMag--;
+  if(m.gunBurst)m.burstDelay=burstGap;
+  if(!m.gunMag)m.gunReload=gun.reload;
+}
+
 function fire(g,m){
   const {mx:x,my:y,tx,ty,boss,skill}=m;
   const heat=pressure(g);
@@ -217,6 +256,11 @@ function fire(g,m){
   // enraged guardians. A new attack never covers the previous hit animation.
   m.wait=max(17,round((boss?min(wait,40):wait)*(.73-.24*heat)*(m.enraged?.78:1)))+Math.floor(g.rand()*5);
   m.rest=boss?5:8;m.swing=16;m.shield=0;
+  if(firearm(m)){
+    m.gunBurst=m.weapon==='rifle'?min(2,m.gunMag-1):0;
+    discharge(g,m);
+    return;
+  }
   switch(skill){
     case 'bite':case 'shield':
       for(const h of g.heroes)if(h.hp>0 && abs(h.x-tx)<=m.radius+9 && abs(h.y-30-ty)<41)
@@ -317,6 +361,10 @@ function tick(g,m){
   if(m.wait===undefined){
     m.wait=3+Math.floor(g.rand()*10);m.jumpWait=m.rest=m.travel=m.brood=m.cycle=0;
     m.shield=0;m.enraged=false;
+    if(firearm(m)){
+      m.gunMag=firearm(m).mag;
+      m.gunBurst=m.gunReload=m.gunFlash=0;
+    }
     if(m.rival){
       m.wait=33;
       g.ring(m.x,head(m),m.color,72);
@@ -334,11 +382,27 @@ function tick(g,m){
     }
   }
   if(m.swing>0)m.swing--;
+  if(m.gunFlash)m.gunFlash--;
   if(m.stun && !m.boss){
-    if(m.tell || m.travel)m.wait=10;
+    if(m.tell || m.travel || m.gunBurst)m.wait=10;
+    if(firearm(m)){
+      m.gunBurst=m.gunFlash=0;
+      if(m.gunReload)m.gunReload=firearm(m).reload;
+    }
     m.tell=m.swing=m.travel=m.shield=0;
     m.x=edge(g,m,m.x+m.vx);m.vx*=.78;
     if(!m.fly)fall(g,m);
+    return;
+  }
+  if(m.gunBurst){
+    if(!--m.burstDelay){m.gunBurst--;discharge(g,m)}
+    return;
+  }
+  if(m.gunReload){
+    // The shooter is committed to the reload. Knockback makes it start over.
+    if(m.gunReload===firearm(m).reload)g.sfx('reload');
+    if(!m.fly)fall(g,m);
+    if(!--m.gunReload){m.gunMag=firearm(m).mag;m.wait=8;m.rest=0}
     return;
   }
   if(m.travel){travel(g,m);return}
@@ -360,6 +424,76 @@ function tick(g,m){
   if(m.jumpWait)m.jumpWait--;
   const h=victim(g,m);
   if(h)walk(g,m,h,choose(g,m));
+}
+
+// Shoulder-mounted weapons use world coordinates, including the clip
+// display. The same angle drives the warning ray, barrel and projectile.
+function weapon(c,m,t){
+  const gun=firearm(m);
+  if(!gun||m.hp<=0)return;
+  const wind=m.tell?1-m.tell/m.wind:0;
+  const recoil=m.gunFlash||0,load=m.gunReload?1-m.gunReload/gun.reload:0;
+  const aimed=m.tell||m.swing||m.gunBurst;
+  const angle=aimed?Math.atan2(m.ty-m.my,(m.tx-m.mx)*m.face):
+    m.stun?.54:m.gunReload?-.67*sin(load*PI):.17+.055*sin(t*.15+m.type);
+  const ink='#100f24',metal='#66779b',shine='#c4d8ec',shade='#333551',glow=gun.color;
+  const b=(color,x,y,w=1,h=1)=>{
+    c.fillStyle=color;c.fillRect(round(x),round(y),w,h);
+  };
+  c.save();
+  c.translate(round(m.x),round(mountY(m)));c.scale(m.face,1);c.rotate(angle);
+  // Stock, magazine, gauntlet and the moving foregrip.
+  c.translate(-round(recoil*(m.weapon==='cannon'?.76:.43)),0);
+  b(ink,-4,-3,12,7);b(metal,-3,-2,10,3);b(shine,-3,-2,4);
+  b(ink,3,0,5,9);b(shade,4,3,3,4);
+  b(ink,0,1,7,6);b(metal,1,2,5,3);b(shine,2,2,4);
+  if(m.weapon==='rifle'){
+    b(ink,11,1+7*sin(PI*load),6,8);b(glow,12,2+7*sin(PI*load),4,6);
+    b(ink,7,-6,9,5);b('#7eddfa',8,-5,6,2);b(white,13,-5);
+    b(ink,13,-2,18,5);b(metal,17,-1,13,2);b(shine,17,-1,13);
+    b(ink,6,-4,15,9);b(shade,7,-3,12,6);b(glow,8,-2,10,2);
+    for(let i=0;i<3;i++)b(shine,10+i*3,1,2);
+    b(ink,27,-3,5,7);b(glow,28,-2,2,5);
+  }else if(m.weapon==='shotgun'){
+    b(ink,9,-4,18,8);b(shine,10,-3,16,2);b(metal,10,0,16,2);
+    b(ink,5,-5,9,10);b(glow,6,-4,7,8);b(white,7,-4,4);
+    const slide=round(2*sin(load*PI))+(recoil?2:0);
+    b(ink,14-slide,1,9,6);b(shade,15-slide,2,7,4);
+    for(let i=0;i<3;i++)b(shine,16-slide+i*2,2,1,3);
+    b(ink,23,-4,2,8);
+  }else{
+    b(ink,4,-7,20,14);b(metal,5,-6,18,11);
+    b(shade,6,-4,16,8);b(shine,5,-6,13,2);
+    b(ink,20,-5,11,10);b(metal,21,-4,10,8);
+    b(shine,21,-3,9,2);b(shade,21,1,9,3);
+    for(let i=0;i<3;i++)b(wind>.22*i?hot:glow,8+i*4,-2,2,4);
+    b(ink,26,-7,7,14);b(glow,27,-6,3,12);b(white,27,-5,1,9);
+  }
+  const end=gun.barrel;
+  if(m.tell){
+    const r=1+round(wind*2);
+    b(glow,end,-r,2*r,2*r);
+    b(white,end+1,-1,2,2);
+  }
+  if(recoil){
+    const r=m.weapon==='cannon'?9:m.weapon==='shotgun'?7:4;
+    const size=round(r*recoil/7);
+    b(glow,end,-size,2*size+1,2*size+1);
+    b(hot,end+2,-2,3*size+1,5);
+    b(white,end+2,-1,2*size+1,3);
+    b(white,end+3,-size,2,2*size);
+    b(glow,8+recoil,-13+recoil,3,2);
+  }
+  c.restore();
+  // Pips go dark as the clip empties. The green bar exposes a punish window.
+  const y=round(m.y)-(m.elite?74:59),x=round(m.x);
+  if(m.gunReload){
+    b(ink,x-17,y,34,5);b('#79ffc1',x-16,y+1,round(32*load),3);
+  }else{
+    const w=gun.mag===6?5:10,n=gun.mag;
+    b(ink,x-w*n/2-1,y,w*n+1,4);
+    for(let j=0;j<n;j++)b(j<(m.gunMag??n)?glow:shade,x-w*n/2+j*w,y+1,w-1,2);
+  }
 }
 
 // Telegraphs are anchored to locked world coordinates, not to the camera.
@@ -429,6 +563,20 @@ function draw(c,g,m,front){
   }
   if(!ready)c.globalAlpha*=min(1,m.swing/9);
   switch(skill){
+    case 'rifle':case 'shotgun':case 'cannon': {
+      if(!ready)break;
+      const a=bearing(m),gun=firearm(m),shell=skill==='cannon',scatter=skill==='shotgun';
+      const reach=scatter?gun.speed*(gun.life-1):max(60,hypot(tx-x,ty-y));
+      for(const d of scatter?[-2,0,2]:[0]){
+        const angle=a+d*cone,dx=cos(angle),dy=sin(angle);
+        const px=x+dx*gun.barrel,py=y+dy*gun.barrel;
+        const ex=x+dx*reach,ey=y+dy*reach;
+        if(!front)line(px,py,ex,ey,shell?'#ff583310':'#170c2250',shell?12:3);
+        else line(px,py,ex,ey,m.tell<9?white:tint,1,m.tell<9?0:10);
+      }
+      if(front&&!scatter)reticle(tx,ty,(shell?13:9)-4*u);
+      break;
+    }
     case 'bite':case 'shield':
       if(!front && ready)rect(tx-r,ty-26,r*2,50,'#fb554333');
       if(front)for(let i=0;i<=24;i++){
@@ -531,5 +679,5 @@ function draw(c,g,m,front){
   }
   c.restore();
 }
-window.MugenAI={tick,draw};
+window.MugenAI={tick,draw,weapon};
 })();

@@ -10,6 +10,9 @@ const magazine=12,charge=38,cooldown=96;
 const name=car=>car?pick('公路突袭','Road Raid'):pick('深空截击','Star Intercept');
 const rival=car=>car?pick('装甲堡垒 · 山崩','LANDSLIDE'):pick('母舰 · 红巨星','RED GIANT');
 const pad=n=>String(n).padStart(2,'0');
+const legFrames=i=>960+60*(i%4);
+// 25% longer gaps = 80% of the former road encounter / volley rate.
+const roadGap=frames=>round(frames*1.25);
 
 // The carrier supplies its squad with a local interceptor. Q always grants
 // the same invulnerable dash, but the module it powers belongs to the hull.
@@ -24,28 +27,49 @@ const factionName=i=>I18n.t(Factions.fullNames[i]);
 const patterns=[['追猎','Pursuit'],['夹击','Pincer'],['横扫','Crossfire']];
 const laserX=(l,y)=>l.x+(l.slope||0)*(y-170);
 class Convoy {
- constructor({kind,stage=1,index=0,count=5,theme=0,seed=0,faction=0}){
+ constructor({kind,stage=1,index=0,count=5,theme=0,seed=0,faction=0,onSegment}){
    this.car=kind==='car';
    this.faction=wings[faction]?faction:0;
    this.wing=wings[this.faction];
    this.pattern=((seed>>>0)+stage+index+theme)%3;
-   this.final=index+1===count;
+   this.stage=stage;this.count=count;this.onSegment=onSegment;
+   this.f=0;this.bank=0;
+   this.startLeg(index);
+   if(this.car){
+     // A single odometer for the whole highway. A continued run starts at
+     // the last checkpoint, including its original position on the route.
+     this.highway=0;
+     for(let i=0;i<count-1;i++){
+       this.highway+=legFrames(i);
+       if(i<index)this.f+=legFrames(i);
+     }
+     this.start=this.f;
+   }
    this.theme=(theme+index)&7;
    this.variant=(index*3+theme+(seed>>>0))%5;
-   this.heat=min(8,index*.56+max(0,stage-1)*.95);
-   this.duration=this.final?2340:960+60*(index%4);
-   this.quota=this.final?1:min(this.car?9:12,(this.car?5:7)+floor(index/2)+floor((stage-1)/3));
-   // One stream per room makes restarts and seeded route replays reproducible.
+   // Seed the encounter independently of cosmetic effects and frame rate.
    let state=((seed>>>0)^Math.imul(index+1,1597334677)^Math.imul(stage,3266489917))>>>0;
    this.roll=n=>floor((state=(Math.imul(state,1664525)+1013904223)>>>0)*n/4294967296);
-   this.p={x:150,y:194,hp:5,inv:0,mag:magazine,reserve:magazine*(this.final?15:8),
+   this.p={x:150,y:194,hp:5,inv:0,barrel:-1,
+    mag:this.car?Infinity:magazine,reserve:this.car?Infinity:magazine*(this.final?15:8),
     reload:0,fire:0,lean:0,cd:0,dash:0,power:1,wingTime:0,pierce:0,shield:0};
    this.beacons=0;this.rings=[];this.flare=null;this.strike=0;
    this.ramps=[];
    this.enemies=[];this.bullets=[];this.fx=[];this.lasers=[];
-   this.lock=null;this.f=0;this.kills=0;this.score=0;
+   this.lock=null;this.kills=0;this.score=0;
    this.done=false;this.won=false;this.serial=0;this.cue=()=>{};
  }
+ startLeg(index){
+   this.index=index;this.start=this.f;
+   this.final=index+1===this.count;
+   this.heat=min(8,index*.56+max(0,this.stage-1)*.95);
+   this.duration=this.final?2340:legFrames(index);
+   this.quota=this.car?0:this.final?1:min(12,7+floor(index/2)+floor((this.stage-1)/3));
+ }
+ get legTime(){return this.f-this.start}
+ get remaining(){return this.duration-this.legTime}
+ get meters(){return max(0,Math.ceil((this.highway-this.f)*.5))}
+ get payout(){return this.score-this.bank}
  spawn(type,lane){
    const boss=type===3,id=++this.serial;
    const health=boss?round((108+round(this.heat*4))/3):[3,5,8][type]+floor(this.heat*.28);
@@ -55,17 +79,17 @@ class Convoy {
    if(boss)this.boss=e;
  }
  wave(){
-   const {f,final,variant:v}=this;
+   const {legTime:f,final,variant:v}=this;
    if(final){
      if(f===1)this.spawn(3,150);
      if(this.car){
-       if(f%228===40)for(const x of [28,272])this.spawn(f<800?0:1,x);
+       if(f%roadGap(228)===40)for(const x of [28,272])this.spawn(f<800?0:1,x);
      }else if(f%177===32)for(const x of [36,264])this.spawn(this.roll(2),x);
      return;
    }
    // Each route shuffles formations from a distinct pool. Early convoys
    // have a center lead so the player can learn the lock cue immediately.
-   const beat=(this.car?135:119)-floor(this.heat*4);
+   const beat=this.car?roadGap(135-floor(this.heat*4)):119-floor(this.heat*4);
    if((f-1)%beat||this.duration-f<95)return;
    const i=floor(f/beat),dir=i%2===0?1:-1;
    const lines=[
@@ -92,7 +116,7 @@ class Convoy {
  }
  reload(){
    const p=this.p;
-   if(p.reload||p.mag===magazine||!p.reserve)return;
+   if(this.car||p.reload||p.mag===magazine||!p.reserve)return;
    p.reload=charge;this.cue('reload');
  }
  hurt(){
@@ -127,8 +151,10 @@ class Convoy {
  }
  shoot(){
    const p=this.p;
-   p.mag--;p.fire=6;
-   const side=p.mag%2?1:-1,v=7;
+   if(!this.car)p.mag--;
+   p.fire=6;
+   p.barrel=this.car?-p.barrel:p.mag%2?1:-1;
+   const side=p.barrel,v=7;
    const x=p.x+side*5,y=p.y-8,e=this.lock;
    // The turret tracks in a narrow arc. The driver has to line up first.
    const vx=e?clamp((e.x-x)*v/max(16,y-e.y),-2.9,2.9):0;
@@ -169,7 +195,8 @@ class Convoy {
      bullet(a,1.2);
      if(!this.car&&this.heat>=2)bullet(a+.23*(e.id%2===1?1:-1),1.08);
    }
-   e.next=e.boss?(e.hp>e.health*.5?68:50)-floor(heat)-(this.car?0:10):(this.car?112:92)-round(heat*3);
+   const gap=e.boss?(e.hp>e.health*.5?68:50)-floor(heat)-(this.car?0:10):(this.car?112:92)-round(heat*3);
+   e.next=this.car?roadGap(gap):gap;
  }
  advance(){
    for(const e of this.enemies){
@@ -227,7 +254,10 @@ class Convoy {
        for(const e of this.enemies){
          if(e.hp&&abs(e.x-a.x)<=e.size+3&&abs(e.y-a.y)<(e.boss?14:e.size)){
            if(a.pierced?.has(e.id))continue;
-           this.damage(e,a.damage);
+           // Carry the upgraded guns all the way through the escort waves.
+           // The armoured road boss takes base bullet damage so it still
+           // has time to show its pattern against a fully upgraded car.
+           this.damage(e,this.car&&e.boss?min(1,a.damage):a.damage);
            if(!a.pierced)return false;
            a.pierced.add(e.id);
          }
@@ -337,9 +367,21 @@ class Convoy {
      if(!p.mag)this.reload();
    }
    this.impacts();
-   this.won=!!p.hp&&(this.final?!this.boss.hp:this.f>=this.duration&&this.kills>=this.quota);
-   this.done=this.won||!p.hp||this.f>=this.duration;
-   if(this.done&&this.won)this.score+=p.hp*40+floor((this.duration-this.f)/12);
+   if(this.car&&!this.final&&p.hp&&this.remaining<=0){
+     // No panel changes here. Steering, shots, traffic, boosts and repairs
+     // all keep moving while the run records this section in the background.
+     this.score+=p.hp*40;
+     this.startLeg(this.index+1);
+     if(this.onSegment){
+       this.onSegment(this.payout);
+       this.bank=this.score;
+     }
+     this.cue(this.final?'chargeStart':'beacon');
+     return;
+   }
+   this.won=!!p.hp&&(this.final?!this.boss.hp:this.remaining<=0&&this.kills>=this.quota);
+   this.done=this.won||!p.hp||this.remaining<=0;
+   if(this.won)this.score+=p.hp*40+floor(this.remaining/12);
  }
 }
 
@@ -405,6 +447,29 @@ function at(g,x,y){
  const z=clamp(y/240,0,1.1),k=.19+z*.86;
  return {x:g.w*.5+g.bend*(1-z)+(x-150)*g.w/300*k,
          y:g.h*(.28+.72*z**1.32),k};
+}
+function mileposts(c,g){
+ // An odometer across the skyline replaces per-room countdowns.
+ const b=(...args)=>box(c,...args),span=round(g.w*.58);
+ const x=floor((g.w-span)/2),y=10,car=x+round(span*g.f/g.highway);
+ b(navy,x-5,y-3,span+11,7);b('#47577d',x-3,y-1,span+6,3);
+ b(aqua,x,y-1,car-x,3);b(white,x,y,car-x);
+ let at=0;
+ for(let i=0;i<g.count-2;i++){
+   at+=legFrames(i);
+   const post=x+round(span*at/g.highway);
+   b(navy,post-2,y-4,5,9);b(at<=g.f?aqua:gold,post-1,y-2,3,5);
+ }
+ // Checker flag at the end and an amber coupe tracked to the current metre.
+ b(navy,x+span-1,y-9,11,8);b(navy,x+span-1,y-3,3,7);
+ for(let i=0;i<4;i++)for(let j=0;j<3;j++)
+   if((i+j)%2===0)b(g.meters<160?red:white,x+span+i*2,y-8+j*2,2,2);
+ b(navy,car-7,y-2,15,7);b(navy,car-4,y-5,8,5);
+ b(gold,car-3,y-4,6,4);b('#554875',car-1,y-3,3,2);
+ b(gold,car-6,y-1,13,4);b(white,car+4,y,3,2);b(red,car-6,y,2,2);
+ for(const side of [-1,1]){
+   b(navy,car-2+side*4,y+2,5,4);b('#adbbe1',car-1+side*4,y+3,3,2);
+ }
 }
 function road(c,g,t){
  const {theme,w,h}=g,top=floor(h*.28),col=palette[theme],light=col[6];
@@ -679,6 +744,7 @@ function render(c,g,t,reduce=false){
      }
    });
  }
+ if(g.car&&!g.final)mileposts(c,g);
  if(g.boss){
    const span=round(w*.58),x=floor((w-span)/2);
    b(navy,x,6,span,6);b(red,x+1,7,(span-2)*g.boss.hp/g.boss.health,4);
@@ -697,7 +763,7 @@ function render(c,g,t,reduce=false){
    if(car)coupe(c,g,t);
    else interceptor(c,g,t);
    if(p.fire>=4){
-     const x=p.mag%2?4:-4,y=car?-19:-12;
+     const x=p.barrel*4,y=car?-19:-12;
      b(gold,x-1,y-5,3,8);b(white,x-2,y,5);b(white,x,y-6,1,9);
    }
    if(p.reload){
@@ -741,7 +807,7 @@ class Vehicle{
     <header><span class="vh-hull"></span><span class="vh-quota"></span><span class="vh-timer"></span>${button('pause','Ⅱ')}</header>
     <canvas></canvas>
     <div class="vh-dash"><span class="vh-mag"></span><span class="vh-level"></span><span class="vh-score"></span></div>
-    <footer>${button('reload',pick('换弹','Reload'),'R')}${button('dash',pick('闪避','Dash'),'Q')}${button('fire',pick('扫射','Fire'),'J')}</footer>
+    <footer>${g.car?'':button('reload',pick('换弹','Reload'),'R')}${button('dash',pick('闪避','Dash'),'Q')}${button('fire',pick('扫射','Fire'),'J')}</footer>
    </div><div class="vh-overlay"></div>`;
    parent.append(el);
    const q=k=>el.querySelector(k);
@@ -797,25 +863,27 @@ class Vehicle{
    g.sky=null;this.dx=this.dy=0;
  }
  overlay(){
-   const {mode,g,opt,panel}=this,end=mode==='result',ready=mode==='ready';
+   const {mode,g,panel}=this,end=mode==='result',ready=mode==='ready';
    const title=end?g.won?pick('突破封锁','Sector clear'):pick('拦截失败','Intercept failed'):
      ready?name(g.car):pick('已暂停','Paused');
-   const goal=g.final?pick('击毁','Destroy ')+rival(g.car):
+   const goal=g.car||g.final?pick('击毁','Destroy ')+rival(g.car):
      pick('击毁至少 '+g.quota+' 个目标，坚持到终点','Destroy '+g.quota+' targets and survive the run');
    const objective=end?pick('击毁 ','Kills ')+g.kills+'　·　'+g.score+' PTS':goal;
    const info=end?g.won?pick('航道畅通，下一程准备出发。','Route clear. Ready to move on.'):
      g.p.hp?pick('目标逃脱。对准青色锁定框开火。','Target escaped. Fire when the cyan lock appears.'):
      pick('装甲损毁。用闪避穿过弹幕。','Hull down. Dash through enemy fire.'):
+     g.car?pick('一路直达首领，弹药无限。拖动驾驶并开火。','Drive straight to the boss with unlimited ammo. Drag to steer and fire.'):
      pick('拖动扫射，或方向键移动、按住 J 开火。','Drag to fire, or steer and hold J.');
    const tip=g.car?pick('压过蓝色加速带能无敌撞车，绿色加速带额外修复一格。','Ram traffic safely on blue strips. Green also restores one hull.'):
      pick('躲开红线。穿过青环刷新 Q，拿到两环额外得 300 分。','Evade red beams. Cyan gates reset Q. Pass two for +300.');
    const wing=g.car?'':`<div class="vh-craft" style="--paint:${g.wing.color}"><canvas width="54" height="48"></canvas>
      <div><b>${factionName(g.faction)}　·　${pick(...g.wing.name)}</b>
      <span>Q　${pick(...g.wing.tip)}</span></div></div>`;
+   const keys=g.car?pick('方向键 驾驶 · J 扫射 · Q 闪避','Arrows steer · J fire · Q dash'):'R '+pick('换弹','Reload')+'　·　Q '+pick('闪避','Dash');
    panel.hidden=false;
-   panel.innerHTML=`<section><small>${g.car?'HIGHWAY':'ORBIT　·　'+pick(...patterns[g.pattern])}　//　${pad(opt.index+1)} – ${pad(opt.count)}</small>
+   panel.innerHTML=`<section><small>${g.car?'HIGHWAY':'ORBIT　·　'+pick(...patterns[g.pattern])}　//　${pad(g.index+1)} – ${pad(g.count)}</small>
      <h2>${title}</h2>${wing}<strong>${objective}</strong>
-     <p>${info}${end?'':' '+tip}</p>${end?'':'<div>R '+pick('换弹','Reload')+'　·　Q '+pick('闪避','Dash')+'</div>'}
+     <p>${info}${end?'':' '+tip}</p>${end?'':'<div class="vh-keys">'+keys+'</div>'}
      <nav>${end?'':'<button data-vh="exit">'+pick('退出','Exit')+'</button>'}
       <button data-vh="go">${ready?pick('出发','Launch'):pick('继续','Continue')} ▶</button></nav></section>`;
    this.preview=panel.querySelector('canvas')?.getContext('2d');
@@ -834,7 +902,7 @@ class Vehicle{
    if(this.mode==='play'||this.closed)return;
    if(this.mode==='result'){
      this.closed=true;
-     this.opt.onFinish(this.g.won,this.g.score);return;
+     this.opt.onFinish(this.g.won,this.g.payout);return;
    }
    sound.play(this.mode==='ready'?'flightLaunch':'select');
    this.mode='play';this.acc=0;this.panel.hidden=true;
@@ -857,7 +925,7 @@ class Vehicle{
    if(this.mode==='play'){
      if(k==='Escape'||k==='KeyP')this.pause();
      else if(k==='KeyQ')this.dash=true;
-     else if(k==='KeyR')this.reload=true;
+     else if(k==='KeyR'&&!this.g.car)this.reload=true;
      else{this.keys.add(k);if(k==='KeyJ'||k==='Space')this.tapFire=true}
    }else if(['Enter','NumpadEnter','Space'].includes(k)){
      if(document.activeElement===this.panel.querySelector('[data-vh=exit]'))this.exit();
@@ -891,9 +959,9 @@ class Vehicle{
    const stats=[
      '◆'.repeat(p.hp)+'◇'.repeat(5-p.hp),
      g.final?pick('首领 ','BOSS ')+round((g.boss?g.boss.hp/g.boss.health:1)*100)+'%':
-       pick('击毁 ','K.O. ')+g.kills+'/'+g.quota,
-     ((g.duration-g.f)/60).toFixed(1)+'s',
-     p.reload?pick('装填中','Reloading'):pad(p.mag)+' / '+pad(p.reserve),
+       pick('击毁 ','K.O. ')+g.kills+(g.car?'':'/'+g.quota),
+     g.car&&!g.final?g.meters+' m':(g.remaining/60).toFixed(1)+'s',
+     g.car?pick('无限弹药','∞ AMMO'):p.reload?pick('装填中','Reloading'):pad(p.mag)+' / '+pad(p.reserve),
      'MG '+['','I','II','III'][p.power]+(g.car?'':'   ◎ '+g.beacons),g.score+' PTS'
    ];
    this.fields.forEach((el,i)=>{if(stats[i]!==el.textContent)el.textContent=stats[i]});

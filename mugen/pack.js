@@ -302,9 +302,9 @@ class Pack {
  head(p){
    const e=p.elements.find(a=>a.id===p.element);
    const style=this.g.styles&&window.MugenStyles?.get(this.h);
-   const details=style?btn('style','<kbd>T</kbd>'+pick(...style.name)+
-    '<b>'+(this.h.traits?.size||0)+'/'+style.cards.length+'</b>'+icon('next'),'pk-style',
-    'style="--flow:'+style.color+'" aria-keyshortcuts="T" title="'+pick('查看流派与词条','View build and traits')+'"'):'<p>'+p.perk+'</p>';
+   const details=style?btn('style',pick('天赋','Talents')+' · '+pick(...style.name)+
+    '<b>'+this.g.styles.total(this.i)+'</b>'+icon('next'),'pk-style',
+    'style="--flow:'+style.color+'" aria-keyshortcuts="T" title="'+pick('查看流派与天赋','View build and talents')+'"'):'<p>'+p.perk+'</p>';
    return '<div class="pk-band"><canvas width="88" height="64" data-pk-ink="bag"></canvas>'+
      '<div><h2>'+pick('战术背包','Field pack')+'<b>'+p.role+'</b></h2>'+details+'</div>'+
      '<aside><span>$ '+this.d.cash+'</span><span><i></i>'+this.d.coins+'</span></aside>'+

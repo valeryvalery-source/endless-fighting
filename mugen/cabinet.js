@@ -385,6 +385,12 @@ class Cabinet {
        kind:g.stop,hero:h.id,system:h.system,traits:[...h.traits],power:h.load.attack*(1+g.perks[0]*.15)*g.styles.growth,faction:this.faction,
        squad:g.heroes.filter(a=>a.hp>0).map(a=>a.id),
        stage:g.level,seed:g.room.seed,theme:g.room.theme,index:g.index,count:n.count,reduce:this.io.reduce,
+       onSegment:score=>{
+         // The road keeps its live canvas, vehicle and music across checkpoints.
+         if(g.stop!=='car'||g.room.boss)return;
+         g.finishScene(true,score,this.sceneClock);this.sceneClock=0;
+         g.arrive();
+       },
        onExit:exit,onFinish:(won,score)=>{
          this.release();g.finishScene(won,score,this.sceneClock);
          if(g.state==='over')return;
@@ -493,11 +499,11 @@ class Cabinet {
  }
  rules(){
    const tips=[
-    [pick('星图','Chart'),pick('沿航线选择下一站。走完四条路线通过一个阶段，战斗区和载具区各有 5–10 幕。','Pick a connected node. Clear four routes per stage, with 5–10 scenes in combat and vehicle zones.')],
+    [pick('星图','Chart'),pick('沿航线选择下一站。走完四条路线通过一个阶段，车战不限弹药，沿公路直达首领。','Pick a connected node. Clear four routes per stage, with infinite ammo and a continuous road in Convoy.')],
     [pick('移动','Move'),pick('AD 移动，双击疾跑。W 二段跳，S 或 ↓ 下穿平台，C 防御。','AD move, double-tap to sprint. W jumps twice, S or ↓ drops through, C guards.')],
     [pick('整备','Refit'),pick('星图可进超市。三人共用货架。战斗中不掉弹药或宝箱，出发前备好弹匣、箭和线圈。','Visit the shared supermarket on the map. Stock up on ammo, arrows and coils before departure. No ammo or chest drops in fights.')],
     [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。打空自动装弹，R 提前装弹或更换线圈。备弹有上限，弓手开局 9 支 L 箭。','Tap a weapon or press F to cycle. Auto-reload on empty. R tops up or fits a coil. Reserves are capped. Archers start with 9 L arrows.')],
-    [pick('流派','Styles'),pick('首航第 2 幕后、战斗首领前和每阶段第 2、4 站后全队成长。任选一人学习词条，背包里按 T 查看。','Gain squad power and pick one hero’s trait after room 2 of your first run, before combat bosses and after nodes 2 and 4. Press T in the pack to inspect.')],
+    [pick('天赋','Talents'),pick('击败带金色标记的精英后，点头像比较天赋。每次三选一，重复选择可升级，没有等级上限。点背包内的天赋查看详情。','Defeat a gold-marked elite. Tap a portrait to compare rolls. Pick one of three talents or level one up without a cap. Inspect talents in your pack.')],
     [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。重甲抗伤抗硬直，移动更慢。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. Heavy armor resists damage and stagger but slows movement. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
     [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 3 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars give 3 gold.')],
     [pick('出招','Strikes'),pick('按住 J 连击，K 蓄力松开，L 技能，U 必杀。Q 闪避，C 防御，精准防御可弹反。','Hold J to chain hits. Hold and release K. L skill, U super, Q dodge. Tap C to parry or hold to guard.')],
@@ -654,7 +660,7 @@ class Cabinet {
      // Keep short taps made during hit stop for the first playable frame.
      g.step(g.state==='run'&&g.freeze?{}:this.sample());
      this.acc-=1000/60;
-     if(g.styles?.pending){this.resume();return}
+     if(g.styles?.pending&&g.state!=='over'){this.resume();return}
      if(g.state==='upgrade'){this.upgrade();break}
      if(g.stop){this.resume();return}
      if(last!==g.state){

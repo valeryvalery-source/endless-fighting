@@ -183,6 +183,13 @@ function make(level,index,node){
      const p=platforms.find(p=>x>=p.x+14&&x<=p.x+p.w-14);
      group.push({type,x:Math.round(x),y:!boss&&p&&i%2?p.y:308,elite});
    }
+   if(!boss&&scene==='fight'&&wave===slots.length-1&&node?.event==='battle'&&
+      !waves.some(w=>w.some(m=>m.elite))&&!group.some(m=>m.elite)){
+     // One marked guard in the opening and final side-scrolling rooms.
+     // Others still depend on the hunt objective or a seeded reinforcement.
+     const lastFight=!node.scenes.slice(index+1,-1).includes('fight');
+     if(index===0||lastFight||formation()<.4)group[group.length-1].elite=true;
+   }
    waves.push(group);
  }
  const shift=rank<2?0:1+((level*7+index+rank)%4);

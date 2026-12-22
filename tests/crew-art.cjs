@@ -59,24 +59,46 @@ global.I18n={pick:zh=>zh};
 require('../voyage/cabin.js');
 const stack=[],ctx={
  globalAlpha:.1,save(){stack.push(this.globalAlpha)},restore(){this.globalAlpha=stack.pop()},
- drawImage(){assert.equal(this.globalAlpha,1)},
+ drawImage(){assert.equal(this.globalAlpha,1)},beginPath(){},rect(){},clip(){},
  scale(){assert.equal(this.globalAlpha,1)},translate(){},fillRect(){}
 };
-const person={h:{id:'pan',name:'Pan'},x:19,y:82,n:0,look:1,seed:0,pose:'pour'};
+const person={h:{id:'pan',name:'Pan'},look:1,seed:0,n:0,variant:0};
+const buddy={h:{id:'lee',name:'Lee'},look:1,seed:1,n:1,variant:1};
 const cabin=Object.assign(Object.create(Cabin.prototype),{
- canvas:{getContext:()=>ctx},root:{querySelector:()=>({})},m:{skin:()=>''},
- faction:0,deck:0,cols:3,time:0,people:[person],active:person
+ canvas:{getContext:()=>ctx,style:{}},root:{querySelector:()=>({})},backdrop(){},
+ m:{skin:()=>'',unlocked:id=>id==='pan'},time:0,people:[person,buddy],active:person
 });
-for(const deck of [0,1]){
- cabin.deck=deck;
- cabin.send(deck?0:4,87);
- for(let i=0;i<60;i++){
-  cabin.time+=1/30;
-  cabin.step(person,1/30);
-  cabin.render();
-  assert.equal(ctx.globalAlpha,1);
-  assert.equal(stack.length,0);
+const visible=new Set();
+for(let faction=0;faction<6;faction++){
+ cabin.faction=faction;cabin.marks=null;
+ for(const [w,h] of [[1040,538],[312,420],[680,520]]){
+  cabin.stage={clientWidth:w,clientHeight:h};cabin.resize();
+  assert.equal(cabin.marks.filter(m=>!m.floor).length,12);
+  const width=cabin.canvas.width,height=cabin.canvas.height;
+  for(const [i,m] of cabin.marks.entries()){
+   if(!m.floor)assert(m.x>=0&&m.y>=0&&m.x+m.w<=width&&m.y+m.h<=height);
+   assert(m.tx>=22&&m.tx<width-22&&m.ty>=60&&m.ty<=height-9);
+   for(let variant=0;variant<4;variant++)visible.add(cabin.pose({n:i,variant}));
+  }
+  for(const n of [1,8,4,7,10,3,9,0,2,11,6,5,12,13]){
+   cabin.send(n);
+   assert.equal(person.n,n);
+   assert.notEqual(person.n,buddy.n,'occupants must swap marks');
+   for(let i=0;i<170;i++){
+    const {x,y}=person;
+    cabin.time+=1/30;
+    for(const a of cabin.people)cabin.step(a,1/30);
+    assert(person.y<=height-40||Math.abs(person.x-width/2)>35,'never cross the console');
+    assert(Math.hypot(x-person.x,y-person.y)<2.1,'crew should walk, never teleport');
+    if(i===0||i===29||i===32||i===169){
+     cabin.render();
+     assert.equal(ctx.globalAlpha,1);assert.equal(stack.length,0);
+    }
+   }
+   assert.equal(person.pose,cabin.pose(person));
+   assert.equal(person.x,cabin.marks[n].tx);assert.equal(person.y,cabin.marks[n].ty);
+  }
  }
- assert.equal(person.pose,deck?'cook':'fix');
 }
-console.log('Deck transfers • clear crew and backdrop after waypoint fade');
+assert.deepEqual([...visible].sort(),poses.filter(x=>x!=='walk'&&x!=='wave').sort());
+console.log('Six ships • one connected floor • all activities reachable at three aspect ratios');

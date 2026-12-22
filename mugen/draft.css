@@ -106,3 +106,47 @@ html[lang=en] .dr-shelf span{font-size:.925em}
  .dr-shelf canvas{height:41%}
  .dr-owned{gap:.31em}
 }
+
+/* Keep the action, new level and confirm button separate on narrow screens. */
+.dr-shelf>button i{
+ position:absolute;top:.6em;right:.6em;font-size:.87em;width:auto;height:auto;white-space:nowrap;
+ background:#101330ed;color:#9bffdb;line-height:1.2;padding:.13em .36em;font-style:normal
+}
+.dr-shelf>button em{font-size:.83em;color:#cbe2ff;background:#141539ed}
+.dr-shelf>button strong{max-width:100%}
+.dr-pages{display:flex;align-items:center;justify-content:space-between;gap:.4em}
+#mugen .dr-owned .dr-pages button{padding:0 .5em;justify-content:center;min-width:4em;height:2.76em}
+.dr-main .dr-pages span{padding:0;white-space:nowrap}
+.dr-shelf.details{align-items:center}
+#mugen .dr-shelf.details .dr-zoom{align-self:stretch;justify-content:center}
+.dr-zoom span{font-size:.9em}
+.dr-main header small{color:#96ffce}
+.dr-owned{gap:.38em}
+.dr-shelf strong,.dr-rule b,.dr-main nav small{color:color-mix(in srgb,var(--dc) 70%,white)}
+@media(max-aspect-ratio:11/10){
+ .dr-shelf>button i{top:auto;right:auto;bottom:.65em;left:.65em;font-size:.82em}
+ .dr-shelf>button em{left:.65em;top:.6em}
+ .dr-shelf canvas{max-height:6.1em}
+ .dr-shelf.details{display:grid;grid-template-rows:minmax(0,1fr) 34%;gap:.4em}
+ #mugen .dr-shelf.details .dr-zoom{height:100%;max-height:none}
+ .dr-owned{display:grid;grid-template-columns:1fr 1fr;gap:.62em}
+ #mugen .dr-owned>button{display:grid;gap:.12em;text-align:center;justify-content:center;align-content:center;padding:.2em;height:4.1em;font-size:1em}
+ html[lang=en] #mugen .dr-owned>button{font-size:.91em}
+ .dr-main .dr-pages{grid-column:span 2}
+ #mugen .dr-owned .dr-pages button{min-width:6em;height:3.15em}
+ .dr-shelf>button canvas{max-width:86%;justify-self:center}
+}
+@media(max-height:480px) and (min-aspect-ratio:11/10){
+ .dr-shelf>button em,.dr-shelf>button i{font-size:1em;top:.42em}
+ #mugen .dr-owned>button{height:2.51em}
+ .dr-main nav b{font-size:1.18em}
+ .dr-shelf span,html[lang=en] .dr-shelf span{font-size:1.08em;line-height:1.17}
+ #mugen .dr-shelf>button,.dr-zoom{gap:.38em}
+ .dr-shelf canvas{height:38%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .dr-shelf>button{animation:dr-reveal .23s ease-out backwards}
+ .dr-shelf>button:nth-child(2){animation-delay:.045s}
+ .dr-shelf>button:nth-child(3){animation-delay:.09s}
+ @keyframes dr-reveal{from{transform:scale(.955);opacity:.4}}
+}

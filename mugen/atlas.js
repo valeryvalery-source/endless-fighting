@@ -65,7 +65,7 @@ function choices(rows,path=[]){
 
 const types={
  battle:['战斗','Combat','#ff856f','突破封锁，击败区域首领。','Break the blockade and defeat the boss.'],
- car:['公路追击','Convoy','#ffcd5d','驾驶战车突围，用机枪击退追兵。','Steer through traffic and fire on the pursuit.'],
+ car:['公路追击','Convoy','#ffcd5d','无限机枪，一路冲到公路首领。','Unlimited fire. Drive straight to the boss.'],
  flight:['星际空战','Air raid','#67ecff','驾驶飞船闪避弹幕，击落拦截机。','Pilot your ship through enemy fire.'],
  mystery:['未知信号','Unknown','#dc9cff','信号源未明。可能是挑战，也可能是埋伏。','This signal may hide a challenge or an ambush.'],
  chest:['漂流宝箱','Treasure','#ffd36a','回收漂流中的物资，充实小队库存。','Salvage supplies from a drifting cache.'],

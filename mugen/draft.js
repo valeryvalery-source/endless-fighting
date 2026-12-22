@@ -1,4 +1,4 @@
-// A run's keyword draft and read-only loadout viewer share the same panel.
+// A run's elite talent draft and read-only loadout viewer share the same panel.
 // Card art is generated on a fixed pixel grid, including the skyline and trails.
 (() => {
 'use strict';
@@ -11,7 +11,7 @@ const palettes={
  fist:['#ffcb4c','#fff6a6','#ff7c21','#78353e']
 };
 const ink='#100f2e',light='#fffde9',blue='#6dedff';
-function illustrate(c,system,id,t){
+function illustrate(c,system,id,t,family){
  const [a,glow,mid,shade]=palettes[system];
  const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
  const line=(x,y,X,Y,col,w=1)=>{
@@ -72,7 +72,57 @@ function illustrate(c,system,id,t){
  if(['ironBreak','bloodOath','lastshot','corePhase','heartmark'].includes(id))impact();
  if(id==='ironEcho'){ring(17,t,a);ring(14,t,glow)}
  c.save();c.translate(0,Math.round(Math.sin(t*.16)));
- if(system==='blade'){
+ if(family&&family!=='signature'){
+  // Four families use distinct animated silhouettes and a secondary motif.
+  if(family==='sustain'){
+   const beat=Math.abs(Math.round(Math.sin(t*.15)*3));
+   gem(48,28,18+beat,mid);gem(48,28,16,ink);
+   box(44,16,8,24,'#65ffaf');box(36,24,24,8,'#65ffaf');
+   box(44,16,8,2,light);box(36,24,8,2,light);star(56,22,2);
+   if(id==='reserve'||id==='coreSurge')ring(19,t,light);
+   if(id==='fieldAid'||id==='ironHeal')for(let j=0;j<3;j++)star(23+j*21,42-((j*11+t)%31),2);
+  }else if(family==='relay'){
+   for(const sign of [-1,1]){
+    for(let j=0;j<2;j++){
+     const x=48+sign*(9+j*10+(t>>2)%4);
+     line(x+sign*8,17,x,28,ink,6);line(x,28,x+sign*8,39,ink,6);
+     line(x+sign*8,17,x,28,blue,3);line(x,28,x+sign*8,39,blue,3);
+    }
+   }
+   gem(48,29,9,mid);gem(48,29,6,glow);star(48,29,4);
+  }else if(family==='chain'){
+   for(let j=-1;j<=1;j++){
+    const x=47+j*12,y=28-j*5;
+    gem(x,y,10,ink);gem(x,y,8,j===0?glow:a);gem(x,y,5,shade);
+   }
+   line(19,41,76,15,light,2);star(30+t%37,36-(t%37)*.45,4);
+  }else{
+   impact();gem(48,28,13,ink);gem(48,28,10,a);gem(48,28,7,shade);
+   ring(14,t,light);line(48,9,48,47,glow);line(29,28,67,28,glow);star(48,28,3,light);
+  }
+  if(id==='rebound'||id==='cover'||id==='breacher')shield();
+  if(id==='breacher'){
+   line(53,9,42,24,ink,4);line(42,24,52,24,ink,4);line(52,24,45,40,ink,4);
+   line(54,10,43,25,light,2);line(43,25,53,25,light,2);line(53,25,46,40,light,2);
+  }
+  if(id==='avenger'||id==='bladeTithe'){
+   gem(43,26,10,'#cf2f5a');gem(54,26,10,'#cf2f5a');gem(48,32,10,'#ec4165');
+   box(41,22,5,3,'#ffdda8');box(52,22,5,3,'#ffdda8');
+   line(25,32,38,32,light,2);line(38,32,47,26,light,2);
+   line(47,26,52,33,light,2);line(52,33,70,26,light,2);
+  }
+  if(id==='ironHeal')for(const s of [-1,1])gem(48+s*14,30,4,glow);
+  if(id==='bowSpark'||id==='corePulse'||id==='relayArc'){
+   line(55,8,43,27,ink,6);line(43,27,55,27,ink,6);line(55,27,42,44,ink,6);
+   line(56,8,44,27,light,3);line(44,27,56,27,light,3);line(56,27,43,44,light,3);
+  }
+  if(id==='redline'||id==='gunBurst'||id==='runner')for(let j=0;j<4;j++)
+   line(17+j*11,33+j*3,31+j*11,9+j*3,a,2);
+  if(id==='bladeDraw'||id==='bladeRend'||id==='farShot')line(24,43,71,12,light,3);
+  if(id==='ironRoar'||id==='ironRally')ring(19,t*2,blue);
+  if(id==='gunStock'||id==='gunStride')drone(30,16);
+  if(id==='coreShare'||id==='bowRemedy')for(let j=-1;j<=1;j++)gem(48+j*10,43,3,light);
+ }else if(system==='blade'){
   const sword=(x,col)=>{
    line(x-16,43,x+12,15,ink,6);
    line(x-10,37,x+12,15,mid,5);
@@ -171,6 +221,16 @@ const btn=(k,s,attr='')=>'<button type="button" data-draft="'+k+'" '+attr+'>'+s+
 const actor=h=>I18n.cast.find(q=>q.id===h.id);
 const picture='<canvas aria-hidden="true" width="96" height="56"></canvas>';
 const text=pair=>pick(...pair);
+const branches={chain:['连击','Combo'],relay:['协同','Support'],assault:['强攻','Assault'],sustain:['续航','Sustain']};
+const level=(h,c)=>h.talents[c.id]||0;
+function describe(h,c,owned){
+ const n=level(h,c);
+ if(!c.up)return (n?pick('每级 · ','Per level · '):'')+text(c.desc);
+ if(!n)return text(c.desc);
+ const up=text(c.up);
+ if(owned)return text(c.desc)+(n>1?' · '+up+' ×'+(n-1):'');
+ return pick('本次升级 · ','Upgrade · ')+up+pick('。','.');
+}
 window.MugenDraft=class Draft{
  constructor(cab,inspect=false,index=cab.run.slot){
   this.cab=cab;
@@ -180,10 +240,10 @@ window.MugenDraft=class Draft{
   this.detail=inspect;
   this.i=index;
   if(!this.detail&&!this.s.offers(index).length)this.i=this.g.heroes.findIndex((_,i)=>this.s.offers(i).length);
-  this.sel=0;
+  this.page=this.sel=0;
   this.el=document.createElement('section');
   this.el.className='dr-shell';
-  this.el.setAttribute('aria-label',pick('战斗流派','Combat styles'));
+  this.el.setAttribute('aria-label',pick('战斗天赋','Combat talents'));
   this.el.onclick=e=>{
    const b=e.target.closest('[data-draft]');
    if(!b||b.disabled||e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-draft]')!==b)return;
@@ -195,30 +255,38 @@ window.MugenDraft=class Draft{
   const {el,g,i,detail,inspect,s}=this;
   const hero=g.heroes[i],spec=MugenStyles.get(hero);
   const owned=spec.cards.filter(c=>hero.traits.has(c.id));
-  this.list=detail?owned:s.offers(i);
+  this.pages=Math.max(1,Math.ceil(owned.length/4));
+  this.page=Math.min(this.page,this.pages-1);
+  this.list=detail?owned.slice(4*this.page,4*this.page+4):s.offers(i);
   this.sel=Math.max(0,Math.min(this.sel,this.list.length-1));
   const empty=!this.list.length;
   el.style.setProperty('--dc',spec.color);
-  const title=pick(detail?'流派档案':'选择词条',detail?'Combat styles':'Pick a trait');
+  const title=pick(detail?'天赋一览':'选择天赋',detail?'Talents':'Pick a talent');
   const count=g.heroes.map((h,j)=>{
    const style=MugenStyles.get(h),a=actor(h);
-   return btn('hero:'+j,this.cab.io.portrait(a.i)+'<span><b>'+a.name+'</b><small>'+text(style.name)+'　'+h.traits.size+'/'+style.cards.length+'</small></span>',
+   return btn('hero:'+j,this.cab.io.portrait(a.i)+'<span><b>'+a.name+'</b><small>'+text(style.name)+'　'+'◆'+s.total(j)+'</small></span>',
     'style="--dc:'+style.color+'" aria-pressed="'+(i===j)+'"');
   }).join('');
-  const card=(v,j)=>btn('pick:'+j,'<em>0'+(1+j)+'</em>'+picture+'<strong>'+text(v.name)+'</strong><span>'+text(v.desc)+'</span>');
-  const shelf=detail?'<div class="dr-owned">'+this.list.map((v,j)=>btn('pick:'+j,'<em>0'+(j+1)+'</em>'+text(v.name))).join('')+
+  const card=(v,j)=>{
+   const n=level(hero,v);
+   const title=v.family==='signature'?text(spec.name):text(branches[v.family]);
+   const next=n?'Lv.'+n+' → '+(n+1):pick('新天赋','New');
+   return btn('pick:'+j,'<em>'+title+'</em><i>'+next+'</i>'+picture+'<strong>'+text(v.name)+'</strong><span>'+describe(hero,v,false)+'</span>');
+  };
+  const pages=this.pages>1?'<div class="dr-pages">'+btn('prev','◀')+'<span>'+(this.page+1)+' / '+this.pages+'</span>'+btn('next','▶')+'</div>':'';
+  const shelf=detail?'<div class="dr-owned">'+this.list.map((v,j)=>btn('pick:'+j,'<em>Lv.'+level(hero,v)+'</em>'+text(v.name))).join('')+pages+
    '</div><div class="dr-zoom" aria-live="polite">'+picture+'<strong></strong><span></span></div>':this.list.map(card).join('');
   const close=inspect?pick('返回','Back'):pick('保存退出','Save & exit');
-  const msg=detail?pick('已生效的词条','Active traits'):pick('全队伤害已提升。任选一人为本次挑战学习一项词条。','Squad powered up. Pick one trait for this run.');
-  const none=detail?pick('尚未获得词条','No traits yet'):pick('词条已集齐，请选择其他队员','All traits learned. Select another fighter.');
+  const msg=detail?pick('效果持续至本次挑战结束','Active for this run'):pick('换人看天赋 · 每次全队伤害 +2%','Compare heroes · +2% squad damage');
+  const none=pick('击败精英后可学习天赋','Defeat an elite to learn a talent');
   const back=detail?inspect?'exit':'back':'owned';
-  el.innerHTML='<div class="dr-main"><header><div><small>M U G E N　/　'+String(s.rank).padStart(2,'0')+'</small><strong role="heading" aria-level="2">'+title+'</strong></div>'+
+  el.innerHTML='<div class="dr-main"><header><div><small>'+ (detail?'M U G E N':pick('精英已击败','ELITE DOWN'))+'　/　'+String(s.rank).padStart(2,'0')+'</small><strong role="heading" aria-level="2">'+title+'</strong></div>'+
    '<span>'+pick('全队伤害','Squad damage')+'<b> ×'+s.growth.toFixed(2)+'</b></span>'+btn('exit',close)+'</header>'+
    '<nav aria-label="'+pick('选择队员','Choose a fighter')+'">'+count+'</nav>'+
    '<div class="dr-rule"><b>'+text(spec.name)+'</b><span>'+text(spec.base)+'</span></div>'+
    '<div class="dr-shelf'+(detail?' details':'')+'">'+(empty?'<div class="dr-empty">'+picture+none+'</div>':shelf)+'</div>'+
-   '<footer>'+(!inspect?btn(back,detail?pick('继续选择','Back to draft'):pick('已学词条','Learned')):'')+
-   '<span>'+msg+'</span>'+(detail?inspect?btn('exit',pick('返回背包','Return')):'':btn('apply',pick('确认选择','Confirm'),empty?'disabled':''))+'</footer></div>';
+   '<footer>'+(!inspect?btn(back,detail?pick('继续选择','Back to draft'):pick('已学天赋','Learned')):'')+
+   '<span>'+msg+'</span>'+(detail?inspect?btn('exit',pick('返回背包','Return')):'':btn('apply',pick('学习天赋','Learn'),empty?'disabled':''))+'</footer></div>';
   this.art=[...el.querySelectorAll('canvas')].map(c=>c.getContext('2d'));
   this.mark();
  }
@@ -228,7 +296,10 @@ window.MugenDraft=class Draft{
   const v=this.list[this.sel];
   if(this.detail&&v){
    this.el.querySelector('.dr-zoom strong').textContent=text(v.name);
-   this.el.querySelector('.dr-zoom span').textContent=text(v.desc);
+   this.el.querySelector('.dr-zoom span').textContent=describe(this.g.heroes[this.i],v,true);
+  }else if(!this.detail&&v){
+   const action=this.el.querySelector('[data-draft=apply]');
+   action.textContent=level(this.g.heroes[this.i],v)?pick('升级天赋','Upgrade'):pick('学习天赋','Learn');
   }
   this.last=-1;this.tick(performance.now());
  }
@@ -245,8 +316,11 @@ window.MugenDraft=class Draft{
    if(v&&!this.detail&&this.s.choose(this.i,v.id))this.cab.closeDraft();
    return;
   }
-  if(kind==='hero'){this.i=+n;this.sel=0}
-  if(kind==='back'||kind==='owned'){this.detail=kind==='owned';this.sel=0}
+  if(kind==='hero'){this.i=+n;this.page=this.sel=0}
+  if(kind==='next'||kind==='prev'){
+   this.page=(this.page+(kind==='next'?1:-1)+this.pages)%this.pages;this.sel=0;
+  }
+  if(kind==='back'||kind==='owned'){this.detail=kind==='owned';this.page=this.sel=0}
   sound.play('move');
   if(kind==='pick'){
    if(!this.list[n])return;
@@ -264,7 +338,10 @@ window.MugenDraft=class Draft{
   else if(c==='KeyT')this.act(this.inspect?'exit':this.detail?'back':'owned');
   else if(c.startsWith('Arrow')&&this.list.length){
    const delta=['ArrowLeft','ArrowUp'].includes(c)?-1:1;
-   this.act('pick:'+(this.sel+delta+this.list.length)%this.list.length);
+   if(this.detail&&this.pages>1&&(this.sel+delta<0||this.sel+delta>=this.list.length)){
+    this.act(delta>0?'next':'prev');
+    if(delta<0)this.act('pick:'+(this.list.length-1));
+   }else this.act('pick:'+(this.sel+delta+this.list.length)%this.list.length);
   }else if(/^Digit[1-5]$/.test(c))this.act('pick:'+(Number(c.slice(-1))-1));
   else if(['Enter','Space','KeyJ','NumpadEnter'].includes(c)){
    const b=document.activeElement;
@@ -279,7 +356,7 @@ window.MugenDraft=class Draft{
   this.last=n;
   this.art.forEach((c,j)=>{
    const v=this.list[this.detail?this.sel:j];
-   illustrate(c,this.g.heroes[this.i].system,v?.id,n+j*11);
+   illustrate(c,this.g.heroes[this.i].system,v?.id,n+j*11,v?.family);
   });
  }
  up(){}

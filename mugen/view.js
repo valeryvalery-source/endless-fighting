@@ -174,11 +174,7 @@ function styleGauge(c,g,h,compact){
  rect(c,col,9,y+4,2,compact?18:20);
  text(c,pick(...style.name),17,y+(compact?13:7),compact?17:11,col,'left',compact?113:83);
  text(c,value,compact?300:17,y+(compact?13:20),compact?18:12,white,compact?'right':'left',compact?119:116);
- const n=h.traits?.size||0;
- for(let j=0;j<style.cards.length;j++){
-   const x=compact?137+j*8:104+j*6;
-   rect(c,j<n?col:'#444967',x,y+(compact?10:5),compact?6:4,compact?7:5);
- }
+ text(c,'◆'+g.styles.total(h.kit),compact?174:134,y+(compact?13:7),compact?15:10,gold,'right',compact?44:36);
  return true;
 }
 function panel(c,g,touch,compact){
@@ -349,6 +345,7 @@ function drawField(c,g,touch,reduce,compact=false){
    if(!m.fly)rect(c,'#05081d91',-20,-3,40,4);
    if(m.elite)c.scale(1.17,1.17);
    MugenBeasts.draw(c,m,t);c.restore();
+   if(m.weapon)MugenAI.weapon?.(c,m,t);
    if(m.burn)flames(c,x,y-3,reduce?0:t);
    if(m.venom){
      for(let i=0;i<3;i++){
@@ -409,6 +406,22 @@ function drawField(c,g,touch,reduce,compact=false){
        rect(c,white,x-r*.5,y-r*.5,r,r);
      }
      continue;
+   }
+   if(p.opt?.firearm){
+     const heavy=p.opt.firearm==='cannon',shell=p.opt.firearm==='shotgun';
+     c.save();c.translate(x,y);c.rotate(Math.atan2(p.vy,p.vx));
+     const len=heavy?12:shell?5:9,col=heavy?'#ff673e':shell?'#fe617c':'#ffbd41';
+     rect(c,col+'66',-len*3,-2,len*3,4);
+     rect(c,col,-len*2,-1,len*2,2);
+     rect(c,ink,-len,-r,len+r,2*r);
+     rect(c,col,1-len,1-r,len+r-2,2*r-2);
+     rect(c,white,-len+2,-1,len+r-2,2);
+     if(heavy){
+       rect(c,gold,-len,-r+1,3,2*r-2);
+       rect(c,white,0,2-r,r-1,2*r-4);
+       for(const s of [-1,1])rect(c,col,-len-7,6*s-2,7,4);
+     }
+     c.restore();continue;
    }
    for(let i=3;i>=1;i--){
      c.globalAlpha=.55-i*.13;

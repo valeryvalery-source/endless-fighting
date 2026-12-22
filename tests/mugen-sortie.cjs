@@ -122,3 +122,48 @@ for(const system of ['blade','bow','gun','orbit','fist']){
  assert(g.won&&g.kills>20,system);
 }
 console.log('Mugen swarm classes, maze paths and runner lanes passed.');
+
+// Deck poses should retain the character's weapon. Exercise the rendering
+// path without sampling the gameplay RNG or adding phantom hit events.
+require('../roster.js');require('../combat.js');
+global.MugenBeasts={draw(){}};
+const canvas={
+ drawImage(){},save(){},restore(){},fillRect(...args){assert(args.every(Number.isFinite))},
+ translate(x,y){assert(Number.isFinite(x+y))},scale(){}
+};
+const panel=Object.create(MugenSortie.prototype);
+Object.assign(panel,{ctx:canvas,mode:'play',opt:{reduce:false},hp:{},timer:{classList:{toggle(){}}},
+ infoLine:{},progress:{style:{}},score:{},controls:{j:{},q:{}}});
+for(const key of ['j','q'])panel.controls[key]={style:{setProperty(){}},classList:{toggle(){}}};
+const poses=[];
+global.drawFighter=(ctx,id,pose,t,p,actor)=>poses.push({id,pose,p,actor});
+function render(reduce=false){
+ poses.length=0;
+ panel.opt.reduce=reduce;
+ const before=JSON.stringify(panel.g);
+ panel.render();
+ assert.equal(JSON.stringify(panel.g),before);
+ return poses.at(-1);
+}
+for(const {id} of endlessCast.filter(h=>h.id!=='x')){
+ const system=new Duel(id,'pan').fighters[0].system;
+ const g=panel.g=duel(system);g.hero=id;
+ for(let strike=1;strike<=3;strike++){
+  g.cd=0;Object.assign(g.mobs[0],{x:g.x-32,y:g.y-12});
+  g.step({dx:1});
+  const {pose,actor}=render();
+  assert.equal(actor.fieldKnife,undefined);
+  assert.equal(actor.face,-1);
+  assert.equal(g.beat,strike);
+  if(system==='gun')assert(actor.fieldGun);
+  if(system==='bow')assert.equal(actor.variant,'shot');
+  if(system==='fist'||system==='blade')assert.equal(pose,strike===3?'heavy':'light');
+ }
+ for(let n=0;n<5;n++)g.step({q:true,dx:1});
+ render();assert.equal(poses.length,4);
+ render(true);assert.equal(poses.length,1);
+ assert.equal(g.trail.length,5);
+ g.step({j:true});render();
+ g.inv=0;g.hurt();assert.equal(render().pose,'hurt');
+}
+console.log('Deck rig, combo, ghost trail and reduced motion checks passed.');

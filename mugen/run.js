@@ -82,13 +82,30 @@ class Run {
    this.waveIn();
    if(room.boss&&room.scene==='fight'){
      const b=this.mobs[0];
-     this.notice(pick(b.zh+'   ·   B 背包强化',b.en+'   ·   B for upgrades'),gold);
+     this.notice(pick(b.zh+'   ·   背包强化',b.en+'   ·   Backpack upgrades'),gold);
      this.banner.life=138;
    }
    this.entry=this.snapshot();
  }
  waveIn(){
-   for(const a of this.room.waves[this.wave++])this.spawn(a.type,a.x,a.y,a.elite);
+   const wave=this.room.waves[this.wave++],normal=!this.room.boss&&this.room.scene==='fight';
+   const rand=R.random(this.room.seed^Math.imul(1777,this.wave));
+   const squad=wave.map((a,i)=>{
+     const m=this.spawn(a.type,a.x,a.y,a.elite);
+     // Summoned minions can change serials on replay. Rewards belong to
+     // the original wave slot, not the order in which the AI spawned them.
+     m.rewardID=this.wave+'-'+i;
+     return m;
+   });
+   if(normal){
+     const count=wave.length>4&&rand()<.58?2:1;
+     const arms=['rifle','shotgun','cannon'];
+     for(let k=0;k<count&&squad.length;k++){
+       const pick=Math.floor(rand()*squad.length);
+       const m=squad.splice(pick,1)[0];
+       m.weapon=arms.splice(Math.floor(rand()*arms.length),1)[0];
+     }
+   }
    if(this.wave>1){
      this.notice(pick('增援抵达','Reinforcements'),red);
      this.sfx('round');
@@ -97,7 +114,8 @@ class Run {
  spawn(type,x,y,elite=false){
    const boss=type>=32,def=boss&&this.room.rival?MugenBeasts.rival(this.room.rival):MugenBeasts.list[type];
    const scale=1+Math.min(1.2,(this.level-1)*.069)+Math.sqrt(this.rank-1)*.42+Math.max(0,this.rank-2)*.26;
-   const hp=Math.round(def.hp*scale*(boss?3*(this.room.major?665:448):elite?95:36));
+   const ordinary=!boss&&!this.room.boss&&this.room.scene==='fight';
+   const hp=Math.round(def.hp*scale*(boss?3*(this.room.major?665:448):elite?95:36)*(ordinary?1.5:1));
    const m={...def,serial:++this.serial,type,boss,x,y,elite,face:-1,hp,maxHp:hp,vx:0,vy:0,age:0,freeze:0,
      tell:0,swing:0,flash:0,stun:0,burn:0,awake:this.wave>1,shield:0};
    this.mobs.push(m);
@@ -154,6 +172,13 @@ class Run {
    h.stun=h.dash=0;h.prev={};
    this.ring(h.x,h.y-28,cyan,56);this.sfx('switch');this.sfx('blink');
    this.label(h.x,h.y-73,'1P',cyan);
+   if(!forced&&h.talents){
+     h.style.draw=!!h.talents.bladeDraw;
+     if(h.talents.relayArc){
+       this.ring(h.x,h.y-26,cyan,102);
+       this.strike(h,h.x,h.y-26,204,108,8*h.talents.relayArc,{proc:true,super:true,color:cyan});
+     }
+   }
    if(!forced&&this.perks[7]){
      this.ring(h.x,h.y-25,gold,93);this.strike(h,h.x,h.y-25,178,115,11*this.perks[7],{color:gold,stun:7,push:3});
    }
@@ -178,7 +203,8 @@ class Run {
      if(counter){
        this.label(h.x,h.y-57,pick('弹反','PARRY'),cyan);
        this.gain(h,14);this.ring(h.x,h.y-32,cyan,68);
-       this.strike(h,h.x,h.y-26,134,78,14,{stun:35,push:4,color:cyan});
+       if(h.talents?.ironHeal)this.heal(h,4*h.talents.ironHeal);
+       this.strike(h,h.x,h.y-26,134,78,14+6*(h.talents?.rebound||0),{stun:35,push:4,color:cyan});
      }
      return false;
    }
@@ -218,7 +244,8 @@ class Run {
    const direct=this.styles&&!opt.proc&&!opt.environment&&!opt.dot;
    const before=m.hp,stylePower=direct?this.styles.on(h,'power',m,opt)??1:1;
    const growth=!opt.environment&&this.styles?this.styles.growth:1;
-   const n=Math.max(1,Math.round(base*stylePower*growth*(opt.environment?1:h.load?.attack??1)*(m.venom?1.25:1)*(opt.boost||1)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
+   const flat=direct?this.styles.bonus(h,m,opt):0;
+   const n=Math.max(1,Math.round((base*stylePower*growth+flat)*(opt.environment?1:h.load?.attack??1)*(m.venom?1.25:1)*(opt.boost||1)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
    const direction=sgn(m.x-h.x);
    m.hp=Math.max(0,m.hp-n);m.flash=5;m.awake=true;
    if(!m.boss&&!guard&&!opt.dot){
@@ -254,6 +281,9 @@ class Run {
    this.burst(m.x,y,opt.color||gold,opt.dot?2:7);
    if(!m.hp){
      this.kills++;
+     if(m.elite)this.styles?.earn(m);
+     if(h.talents?.reserve)this.gain(h,3*h.talents.reserve);
+     if(h.talents?.bladeTithe&&Math.abs(h.x-m.x)<=120)this.heal(h,4*h.talents.bladeTithe);
      const cash=(m.boss?75:m.elite?22:6)+2*(h.book.luck||0);
      if(this.depot.credit('k'+m.serial,cash,m.boss?1:0))
        this.label(m.x,y-31,'+$'+cash+(m.boss?'  +1 ◆':''),gold);
@@ -596,13 +626,13 @@ class Run {
    }else this.door=0;
  }
  depart(){
-   if(this.state!=='run'||this.stop||!this.open)return;
+   if(this.state!=='run'||this.stop||this.styles?.pending||!this.open)return;
    this.state='transit';this.travel=0;this.skipTrip=false;
    this.roomPoints=500+(this.roomHits?0:300)+Math.max(0,300-Math.floor(this.t/6))+(this.room.boss?2500:0);
    this.score+=this.roomPoints;this.rooms++;
    this.depot.credit('clear',this.room.boss?190:72);
    if(this.risk)this.depot.credit('risk',240,2);
-   this.sfx('launch');
+   if(this.room.scene!=='car'||this.room.boss)this.sfx('launch');
  }
  // The map, events and combat each have a separate random stream. Reloads
  // retain the chosen lane, the encounter roster and the result of a '?' roll.
@@ -692,7 +722,6 @@ class Run {
    if(cleared){this.level++;this.path=[]}
    this.stop='atlas';
    this.enter(party);
-   if(cleared||this.path.length===2)this.styles?.earn();
    if(cleared)this.reward();
    this.checkpoint();
    if(cleared||combat)this.events.credits?.((cleared?500:0)+(combat?600:0));
@@ -710,7 +739,7 @@ class Run {
    const party=this.party();
    for(const [i,a] of party.entries()){
      if(!a.hp&&boss)a.hp=Math.round(this.heroes[i].maxHp*.35);
-     if(a.hp)a.hp=Math.min(this.heroes[i].maxHp,a.hp+7+this.perks[2]*5+(boss?18:0));
+     if(a.hp)a.hp=Math.min(this.heroes[i].maxHp,a.hp+7+this.perks[2]*5+3*(this.heroes[i].talents?.fieldAid||0)+(boss?18:0));
      a.cd=Math.max(0,a.cd-120);
    }
    if(this.node&&boss){this.completeNode(party);return}
@@ -718,9 +747,6 @@ class Run {
    this.enter(party);
    if(this.node){
      this.nextScene();
-     // A first build after room two, then a pick before each combat boss.
-     const opener=this.level===1&&!this.path.length&&this.index===2;
-     if(opener||(this.room.boss&&this.room.scene==='fight'))this.styles?.earn();
    }else{this.risk=0;if(boss)this.reward()}
    this.checkpoint();
  }

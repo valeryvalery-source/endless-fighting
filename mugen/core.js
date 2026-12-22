@@ -25,6 +25,7 @@ function fill(g,h,n){
 function end(g,h,m){
   const s=h.style;
   s.left=0;s.target=null;
+  if(h.talents.coreShare)for(const a of g.heroes)if(a.hp)g.heal(a,2*h.talents.coreShare);
   if(!h.traits.has('coreCollapse'))return;
   const y=middle(m);
   g.ring(m.x,y,rose,116);g.ring(m.x,y,violet,64);
@@ -33,7 +34,7 @@ function end(g,h,m){
   if(m.hp)around.push(m);
   for(const b of around){
     beam(g,m.x,y,b,rose);
-    g.damage(h,b,30,{color:rose,proc:true,super:true,stun:20});
+    g.damage(h,b,30+5*h.extra('coreCollapse'),{color:rose,proc:true,super:true,stun:20});
     if(!b.boss)b.vx=Math.max(-8,Math.min(8,(m.x-b.x)*.1));
   }
 }
@@ -42,12 +43,12 @@ function pulse(g,h,m){
   const y=middle(m);
   beam(g,h.x,h.y-35,m,violet);
   g.ring(m.x,y,violet,28);
-  drain(g,h,m,14,violet);
+  drain(g,h,m,14+2*(h.talents.corePulse||0),violet);
   g.heal(h,2);
   if(h.traits.has('coreLink')){
     for(const b of targets(g,m,155).slice(0,2)){
       beam(g,m.x,y,b,violet);
-      drain(g,h,b,10,violet);
+      drain(g,h,b,10+2*h.extra('coreLink'),violet);
     }
   }
   if(h.traits.has('coreReflux')){
@@ -56,7 +57,7 @@ function pulse(g,h,m){
     h.poison=0;
     if(ally){
       beam(g,h.x,h.y-33,ally,aqua);
-      ally.poison=0;g.heal(ally,2);
+      ally.poison=0;g.heal(ally,2+h.extra('coreReflux'));
     }
   }
   if(!--s.left)end(g,h,m);
@@ -75,15 +76,15 @@ function sentry(g,h,s){
   if(t%30===0){
     const m=g.nearest(h);
     if(m&&distance(m,h)<=300){
-      beam(g,x,y,m,aqua);drain(g,h,m,10,aqua);
+      beam(g,x,y,m,aqua);drain(g,h,m,10+2*h.extra('coreEcho'),aqua);
     }
   }
   s.echo--;
 }
 window.MugenStyles.register('orbit',{
   name:['核心虹吸','Core Siphon'],color:violet,
-  base:['核心 J 命中充一格，U 充满。K 或 L 命中消耗所有格，每格吸血两次。虹吸期间可充能。',
-    'Core J hits charge one cell. U fills all three. K or L spends all on hit to drain HP twice per cell.'],
+  base:['核心轻击充一格，必杀充满。重击或技能耗尽能量，每格吸血两次。虹吸期间可充能。',
+    'Light hits fill a cell, supers fill all three. A heavy or skill spends all cells to drain twice per cell.'],
   cards:[
     {id:'coreLink',name:['扩散','Chain Drain'],
       desc:['每次虹吸额外电击附近两名敌人。','Each pulse arcs to two more enemies near the drain target.']},
@@ -110,7 +111,10 @@ window.MugenStyles.register('orbit',{
   hit(g,h,m,opt){
     const cast=opt.coreCast,s=h.style;
     if(!cast||cast.used||!h.hp)return;
-    if(cast.key==='J'){cast.used=true;fill(g,h,1);return}
+    if(cast.key==='J'){
+      if(s.cells===3&&h.talents.coreSurge)g.gain(h,2*h.talents.coreSurge);
+      cast.used=true;fill(g,h,1);return
+    }
     if(!m.hp||s.left||!s.cells)return;
     cast.used=true;
     s.left=s.cells*2;s.target=m;s.delay=1;
@@ -137,7 +141,7 @@ window.MugenStyles.register('orbit',{
     if(!s.left||!s.target.hp||!h.traits.has('corePhase'))return;
     const m=s.target;
     beam(g,h.x,h.y-32,m,rose);g.ring(m.x,middle(m),rose,62);
-    drain(g,h,m,s.left*14,rose);fill(g,h,1);
+    drain(g,h,m,s.left*(14+2*h.extra('corePhase')+2*(h.talents.corePulse||0)),rose);fill(g,h,1);
     end(g,h,m);
   },
   hud(g,h){

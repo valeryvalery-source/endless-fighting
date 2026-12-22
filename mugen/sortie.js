@@ -56,10 +56,10 @@ function common(opt,seconds,hp){
 // its secondary effects must not grant a second KO on the same target.
 const deckCopy={
  blade:['近战三连吸血并爆发血环。','Three melee hits drain a heart and release a nova.'],
- fist:['出拳、闪避蓄劲，满劲按 J 震飞全场近敌。','Hits and dashes build force. Use J at three for a shockwave.'],
+ fist:['出拳、闪避蓄劲，满劲时用震退击飞近敌。','Hits and dashes build force. Burst at three for a shockwave.'],
  gun:['边跑边射，移动时射速翻倍。','Keep moving for double fire rate.'],
- bow:['拉开距离，远射伤害翻倍并刷新 J。','Long shots deal double damage and refresh J.'],
- orbit:['自动攻击补充核心，J 消耗储能虹吸回血。','Auto hits charge your Core. Spend cells with J to siphon HP.']
+ bow:['拉开距离，远射伤害翻倍并刷新震退。','Long shots deal double damage and refresh Burst.'],
+ orbit:['自动攻击补充核心，震退消耗储能虹吸回血。','Auto hits charge your Core. Burst spends cells to siphon HP.']
 };
 const deckColor={blade:'#ff6496',fist:gold,gun:'#ffba49',bow:green,orbit:'#d798ff'};
 function deckShots(g,fire,target){
@@ -73,7 +73,7 @@ function deckShots(g,fire,target){
  };
  function beam(m,v,col=color,o=g){
    hit(m,v);
-   g.traces.push({x:o.x,y:o.y,X:m.x,Y:m.y,color:col,life:7});
+   g.traces.push({x:o.x,y:o.y,X:m.x,Y:m.y,color:col,life:7,direct:o===g});
  }
  function wave(o,r,v,pull=false,col=color){
    g.traces.push({x:o.x,y:o.y,r,color:col,life:13});
@@ -197,7 +197,7 @@ function swarm(opt){
  Object.assign(g,{mobs:[],bullets:[],kills:0,next:12,serial:0,attack:0,cd:0,pulse:0,dash:0,jMax:162,qMax:96});
  g.system=deckCopy[opt.system]?opt.system:null;
  g.traits=new Set(opt.traits||[]);
- g.pips=g.system==='orbit'?2:0;g.traces=[];g.volley=0;
+ g.pips=g.system==='orbit'?2:0;g.traces=[];g.volley=0;g.beat=0;g.trail=[];
  const speed=g.system==='gun'?2:1.74;
  const reach={gun:111,orbit:106,bow:182}[g.system]||50;
  g.spawn=function(){
@@ -214,10 +214,11 @@ function swarm(opt){
    this.walk=n>.1;
    if(dx)this.face=Math.sign(dx);
    if(q&&!this.q){
-     this.q=this.qMax;this.dash=10;this.inv=max(this.inv,20);
+     this.q=this.qMax;this.dash=10;this.trail.length=0;this.inv=max(this.inv,20);
      this.sx=n?dx:this.face;this.sy=dy;this.sound('blink');
    }
    if(this.dash){
+     this.trail.push({x:this.x,y:this.y});
      this.dash--;this.burst(this.x,this.y,cyan,2);
      dx=this.sx*3;dy=this.sy*3;
    }
@@ -248,7 +249,7 @@ function swarm(opt){
    if(nearest&&!this.cd){
      this.angle=atan2(nearest.y-this.y,nearest.x-this.x);this.face=cos(this.angle)<0?-1:1;
      const gap={gun:this.walk?10:20,bow:30,orbit:18,fist:16};
-     this.cd=gap[this.system]||21;this.attack=12;
+     this.cd=gap[this.system]||21;this.attack=12;this.beat=this.beat%3+1;
      this.sound(({gun:'rifle',bow:'railBow',orbit:'pulse',fist:'light'})[this.system]||'blade');
    }
    if(j&&!this.j){
@@ -641,7 +642,224 @@ function ring(c,g,t){
  const r=g.kind==='runner'?22:14,color=g.impact?red:cyan;
  for(let k=0;k<4;k++)arc(c,color,g.x,g.y,r,k*PI/2+t*.04,1.15);
 }
-function drawSwarm(c,g,t,p){
+
+// The deck uses each hero's own duel rig. A hit resolves on the first
+// simulation tick, so the animation opens on contact and follows through.
+// These are render samples only, with no extra damage or gameplay RNG.
+function deckPose(g,t){
+ const {hero:id,system:s}=g;
+ const attack=g.attack>0,cast=g.pulse>4,dash=g.dash>0,hit=g.impact>5;
+ const side=attack?cos(g.angle)<0?-1:1:g.face;
+ const face=dash?Math.sign(g.sx)||g.face:side;
+ const a=attack?atan2(sin(g.angle),abs(cos(g.angle))):0;
+ const actor={id,face,ground:true,vx:g.walk?face*2:0,y:308,charge:0};
+ let pose=g.walk?'walk':'idle',progress=0,hop=0;
+ let frame=pose==='walk'?floor(t*1.5):floor(t);
+ if(s==='gun'){
+   actor.fieldGun=({sample:'command',leo:'court'})[id]||'tb7';
+   actor.maxAmmo=8;actor.ammo=8-(g.rounds||0);
+ }
+ if(hit){pose='hurt';progress=(13-g.impact)/8}
+ else if(dash){
+   progress=1-g.dash/10;frame=floor(progress*14);
+   if(s==='gun'||s==='fist'){
+     actor.vx=face*4;actor.sprinting=true;pose='walk';
+   }else{
+     actor.ground=false;pose='jump';
+     hop=round(sin(progress*PI)*5);
+   }
+ }else if(cast||attack){
+   const heavy=cast||g.beat===3;
+   progress=cast?(20-g.pulse)/16:(12-g.attack)/12;
+   pose=heavy?'heavy':'light';
+   actor.route=heavy?'K':'J';
+   actor.variant=heavy?'sweep':g.beat===2?'cross':'jab';
+   if(s==='blade'){
+     if(id==='fei'&&heavy)actor.variant='hookHeavy';
+     if(id==='zenith')actor.variant=heavy?'poleThrust':'twirl';
+   }else if(s==='fist'){
+     if(heavy)actor.variant='rising';
+     if(cast)hop=round(sin(progress*PI)*5);
+   }else if(s==='gun'){
+     if(cast)pose='guard';
+     else actor.action={time:15-g.attack,start:3,pitch:a};
+   }else if(s==='bow'){
+     actor.variant='shot';actor.route='L';actor.aim=a;pose='special';
+   }else if(s==='orbit'){
+     actor.variant=id==='steve'?(heavy?'pour':'snap'):heavy?'cast':'particle';
+     if(cast)hop=round(sin(progress*PI)*6);
+   }
+   if(!cast)progress=.25+.75*progress;
+ }
+ return {pose,face,progress,actor,hop,frame};
+}
+function deckPilot(c,g,t,color,reduce){
+ const {pose,face,progress,actor,hop,frame}=deckPose(g,t);
+ const x=g.x,y=g.y;
+ const shadow=hop?7:10;
+ tile(c,ink,x-shadow-2,y+9,shadow*2+4,6);
+ tile(c,color,x-shadow,y+10,shadow*2,4,1);
+ tile(c,ink,x-shadow+2,y+10,shadow*2-4,3,1);
+ const draw=(u,v,alpha)=>{
+   c.save();
+   c.translate(round(u),round(v+13-hop));
+   c.scale(face*.46,.46);
+   c.globalAlpha=alpha;
+   drawFighter(c,g.hero,pose,frame,progress,actor);
+   c.restore();
+ };
+ if(g.dash&&!reduce){
+   const {sx,sy}=g;
+   for(const i of [-12,-4,7,11]){
+     const length=17+(abs(i)*5)%16,dist=8+abs(i)*.6;
+     const X=x-sx*dist-sy*i,Y=y-sy*dist+sx*i;
+     line(c,abs(i)>9?cyan:color,X,Y,X-sx*length,Y-sy*length);
+   }
+   for(const age of [5,3,1]){
+     const prev=g.trail.at(-age);
+     if(prev)draw(prev.x,prev.y,.43-age*.06);
+   }
+ }
+ draw(x,y,1);
+ if(g.sentry){
+   const X=x+25*cos(g.f*.08),Y=y+25*sin(g.f*.08);
+   diamond(c,ink,X,Y,6);diamond(c,purple,X,Y,4);diamond(c,white,X,Y,2);
+ }
+ if(g.inv){
+   const col=g.impact?red:cyan;
+   for(let k=0;k<4;k++)arc(c,col,x,y-5,20,k*PI/2+t*.04,1.12);
+ }
+ if(g.ward)arc(c,g.system==='blade'?deckColor.blade:gold,x,y-5,22,0,T,1,2);
+ if(['blade','fist','orbit'].includes(g.system)){
+   for(let i=0;i<3;i++){
+     b(c,ink,x-9+i*6,y+15,6,4);
+     b(c,i<g.pips?deckColor[g.system]:'#493f63',x-8+i*6,y+16,4,2);
+   }
+ }
+ const marker=max(1,y-39-hop);
+ for(let i=0;i<5;i++)b(c,i===0?white:i===4?ink:cyan,x-5+i,marker+i,11-2*i);
+}
+function meleeArc(c,g,color,reduce){
+ if(!g.attack)return;
+ const {angle:a,x,y}=g,u=1-g.attack/12;
+ const side=g.beat===2?-1:1;
+ if(g.system==='fist'){
+   // Stagger three distinct knuckle smears behind the impact star.
+   const reach=22+21*sin((.3+.7*u)*PI);
+   const headX=x+reach*cos(a),headY=y+reach*sin(a);
+   for(let i=-1;i<=1;i++){
+     const Y=headY+cos(a)*i*4,X=headX-sin(a)*i*4;
+     line(c,color,X,Y,X-20*cos(a),Y-20*sin(a),i?1:3);
+   }
+   if(u<.6)spark(c,headX,headY,round(8-8*u),white);
+   const r=16+14*u;
+   arc(c,gold,x,y,r,a-.6,1.2,2);
+   return;
+ }
+ if(g.system&&g.system!=='blade')return;
+ const d=a+side*(reduce?.92:-1.75+min(1,u*1.42)*3.54);
+ const r=g.beat===3?48:43;
+ for(let i=0;i<24;i++){
+   const angle=d-side*i*.117,w=sin(PI*i/24);
+   const col=i<8?white:i<16?color:color+'ad';
+   arc(c,col,x,y,r-round(w*4),angle,-side*.14,1+round(w*2));
+   arc(c,color,x,y,r+1,angle,-side*.13);
+   if(i<13)arc(c,white,x,y,r-7,angle,-side*.12);
+ }
+ if(!reduce&&u<.77){
+   const X=x+r*cos(d),Y=y+r*sin(d);
+   spark(c,X,Y,4,white);
+   if(g.hero==='fei'){
+     line(c,gold,x+18*cos(d),y+18*sin(d),X,Y);
+     arc(c,gold,X,Y,4,d-2,4.4,2);
+   }else if(g.hero==='yang'){
+     arc(c,white,x,y,38,a-(d-a),side*1.74,2);
+   }
+ }
+}
+function deckBurst(c,g,color,reduce){
+ const {x,y,pulse}=g;
+ if(!pulse)return;
+ const k=pulse/20,r=84*(1-k**3);
+ if(r<8)return;
+ const alpha=clamp(k*2,0,1);
+ c.save();c.globalAlpha=alpha;
+ arc(c,cyan,x,y,r,0,T,2,2);
+ arc(c,white,x,y,r*.94,0,T,1,3);
+ if(!reduce)for(let i=0;i<8;i++){
+   const a=T*i/8,dx=cos(a),dy=sin(a);
+   const X=x+r*dx,Y=y+r*dy;
+   switch(g.system){
+    case 'fist':{
+     const len=r*.52;
+     const m=X-dx*len*.6+dy*6,n=Y-dy*len*.6-dx*6;
+     for(const offset of [2,0]){
+       const col=offset?ink:gold;
+       line(c,col,X,Y+offset,m,n+offset,2);
+       line(c,col,m,n+offset,X-dx*len,Y-dy*len+offset);
+     }
+     break;
+    }
+    case 'bow':
+     line(c,color,X-dx*17,Y-dy*17,X,Y,2);
+     for(const d of [-1,1])line(c,white,X,Y,X-dx*7+dy*d*4,Y-dy*7-dx*d*4,2);
+     break;
+    case 'orbit':
+     line(c,color+'ac',X,Y,x+r*cos(a+3*PI/4),y+r*sin(a+3*PI/4));
+     diamond(c,color,X,Y,4);diamond(c,white,X,Y,2);
+     break;
+    case 'gun':
+     arc(c,gold,x,y,r-4,a-.21,.42,3);
+     line(c,white,X,Y,X-dx*8,Y-dy*8,2);
+     break;
+    default:
+     arc(c,color,x,y,r*.78,a-3*k,.47,3);
+     arc(c,white,x,y,r*.78-2,a-3*k,.36);
+     spark(c,X,Y,3,color);
+   }
+ }
+ c.restore();
+}
+function deckBeams(c,g,color,reduce){
+ for(const z of g.traces){
+   if(z.r){
+     const r=z.r*(1-z.life/14);
+     arc(c,z.color,z.x,z.y,r,0,T,2,2);
+     if(!reduce)arc(c,white,z.x,z.y,r*.94,0,T,1,5);
+     continue;
+   }
+   // Aiming is measured centre-to-centre for collision. The visible
+   // tracer departs at shoulder height and strikes the raised enemy torso.
+   const base=z.y-(z.direct?(g.system==='gun'?10:8):0);
+   const end=z.Y-(z.direct?4:0);
+   const a=atan2(end-base,z.X-z.x),u=cos(a),v=sin(a);
+   const d=hypot(z.X-z.x,end-base);
+   const muzzle=g.system==='gun'?(g.hero==='leo'?24:18):14;
+   const start=max(z.direct?min(d,muzzle):0,d*(1-z.life/7));
+   const col=z.direct&&z.color===deckColor[g.system]?color:z.color;
+   const x=z.x+start*u,y=base+start*v;
+   line(c,col+'7f',x-1,y-1,z.X-1,end-1,3);
+   line(c,z.life>5?white:col,x,y,z.X,end);
+   if(!reduce&&z.direct){
+     if(g.system==='gun'&&z.life>4)spark(c,x,y,z.life-2,white);
+     if(g.system==='bow'){
+       for(const dir of [-1,1])line(c,white,z.X,end,z.X-6*u+dir*3*v,end-6*v-dir*3*u);
+       if(g.hero==='jessie')for(let i=9;i<d-start;i+=17){
+         line(c,cyan,x+i*u,y+i*v,x+i*u+4*v,y+i*v-4*u);
+         line(c,white,x+i*u+4*v,y+i*v-4*u,x+(i+6)*u,y+(i+6)*v);
+       }
+     }
+     if(g.system==='orbit')for(let i=0;i<4;i++){
+       const j=(d-start)*i/4,w=4*sin(i*1.4+z.life*.7);
+       diamond(c,col,x+j*u+w*v,y+j*v-w*u,4-i);
+       diamond(c,white,x+j*u+w*v,y+j*v-w*u,1);
+     }
+   }
+   spark(c,z.X,end,ceil(z.life*.67),white);
+ }
+}
+
+function drawSwarm(c,g,t,p,reduce){
  for(const d of [0,1,2,3]){
    const phase=d*PI/2+t*.007;
    arc(c,p[3],176,132,85,phase,.4,1,4);
@@ -668,32 +886,6 @@ function drawSwarm(c,g,t,p){
    const n=m.mode===1?156:67;
    for(let i=14;i<n;i+=7)b(c,m.tell<10?white:red,m.x+m.aimX*i,m.y+m.aimY*i,3,2);
  }
- const drawPlayer=()=>{
-   const a=g.x,z=g.y;
-   tile(c,ink,a-10,z+9,20,6);
-   tile(c,cyan,a-8,z+10,16,4,1);tile(c,ink,a-6,z+10,12,3,1);
-   fighter(c,g,t,a,z+12,.397);
-   for(let i=0;i<4;i++)b(c,i===0?white:cyan,a-5+i,z-31+i,11-2*i);
-   ring(c,g,t);
-   if(g.ward)arc(c,g.system==='blade'?red:gold,a,z,19,0,T,1,2);
-   if(g.sentry){
-     const x=a+25*cos(g.f*.08),y=z+25*sin(g.f*.08);
-     diamond(c,purple,x,y,4);diamond(c,white,x,y,2);
-   }
-   if(['blade','fist','orbit'].includes(g.system)){
-    for(let i=0;i<3;i++){
-     b(c,ink,a-9+i*6,z+15,6,4);
-     b(c,i<g.pips?deckColor[g.system]:'#493f63',a-8+i*6,z+16,4,2);
-    }
-   }
-   if(g.attack&&(!g.system||g.system==='blade'||g.system==='fist')){
-     const dir=g.angle-1.84+(1-g.attack/12)*3.35;
-     for(let k=0;k<20;k++){
-       const col=k<7?white:deckColor[g.system]||(k<14?cyan:'#18aff9');
-       arc(c,col,a,z,39+k*.47,dir-k*.083,.1,k<10?2:1);
-     }
-   }
- };
  const foe=(m)=>{
    tile(c,'#05051eaa',m.x-9,m.y+6,19,6);
    c.save();c.translate(round(m.x),round(m.y+8));
@@ -704,21 +896,12 @@ function drawSwarm(c,g,t,p){
      b(c,ink,m.x-9,m.y+11,18,4);b(c,m.mode===1?gold:red,m.x-8,m.y+12,16*m.hp/m.maxHp,2);
    }
  };
- for(const m of [...g.mobs,g].sort((a,b)=>a.y-b.y))if(m===g)drawPlayer();else foe(m);
- if(g.pulse){
-   const r=84*(1-(g.pulse/20)**3);
-   arc(c,cyan,g.x,g.y,r,0,T,2,2);
-   arc(c,white,g.x,g.y,r*.94,0,T,1,3);
-   for(let i=0;i<15;i++)spark(c,g.x+r*cos(T*i/15),g.y+r*sin(T*i/15),2,cyan);
- }
- for(const a of g.traces){
-   if(a.r)arc(c,a.color,a.x,a.y,a.r*(1-a.life/14),0,T,2,2);
-   else{
-     const k=1-a.life/7;
-     line(c,a.color,a.x+(a.X-a.x)*k,a.y+(a.Y-a.y)*k,a.X,a.Y,a.life>5?2:1);
-     spark(c,a.X,a.Y,a.life/2,white);
-   }
- }
+ const color=window.MugenSquad?.stats(g.hero)?.color||deckColor[g.system]||cyan;
+ deckBurst(c,g,color,reduce);
+ for(const m of g.mobs.slice().sort((a,b)=>a.y-b.y))foe(m);
+ deckBeams(c,g,color,reduce);
+ meleeArc(c,g,color,reduce);
+ deckPilot(c,g,t,color,reduce);
  for(const o of g.bullets){
    diamond(c,ink,o.x,o.y,6);diamond(c,red,o.x,o.y,5);diamond(c,white,o.x,o.y,2);
  }
@@ -976,7 +1159,7 @@ function plate(g){
 function paint(c,back,g,t,reduce){
  c.drawImage(back,0,0);
  const clock=reduce?0:t;
- ({runner:drawRoad,maze:drawMaze,swarm:drawSwarm})[g.kind](c,g,clock,themes[g.theme]);
+ ({runner:drawRoad,maze:drawMaze,swarm:drawSwarm})[g.kind](c,g,clock,themes[g.theme],reduce);
  for(const o of g.fx)b(c,o.color,o.x,o.y,o.life>10?3:1,2);
  if(!reduce&&g.impact){
    b(c,red,0,0,W,2);b(c,red,0,H-2,W,2);
@@ -1090,7 +1273,10 @@ class Sortie{
    const help=g.rescue?pick('沿黄线走，依次点亮 1、2 号中继站，再到 SOS 信标救回队友。','Follow the gold line to light relays 1 and 2 in order, then reach the SOS beacon.'):info[1];
    const title=end?g.won?info[4]:g.hp?pick('时间耗尽','Time up'):pick('失去联络','Signal lost'):
      mode==='ready'?info[0]:pick('已暂停','Paused');
-   const controls=this.runner?pick('A / D 换道　W 跳跃　S 下蹲','A / D lanes　W jump　S duck'):
+   const touch=matchMedia('(pointer:coarse)').matches;
+   const controls=touch?this.runner?pick('划动换道 · 点跳跃或按住下蹲','Swipe lanes. Tap Jump or hold Duck.'):
+     pick('左手移动，右手点','Move on left, tap ')+info[2]+pick('或',' or ')+info[3]:
+     this.runner?pick('A / D 换道　W 跳跃　S 下蹲','A / D lanes　W jump　S duck'):
      pick('方向键移动','Move with arrows')+'　J '+info[2]+'　Q '+info[3];
    shade.hidden=false;
    shade.innerHTML=`<section>

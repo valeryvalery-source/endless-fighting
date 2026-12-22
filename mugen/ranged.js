@@ -27,7 +27,7 @@ function split(g,h,m){
  if(!targets.length)return;
  for(let i=0;i<2;i++){
    const t=targets[i%targets.length],sx=x+(i?29:-29);
-   tracer(g,h,sx,y-57,t,13,mint);
+   tracer(g,h,sx,y-57,t,13+2*h.extra('prism'),mint);
  }
  g.sfx('arrow');
 }
@@ -36,7 +36,7 @@ function shower(g,h,m){
  g.ring(x,y,mint,72);
  for(let j=-2;j<=2;j++){
    const tx=x+24*j,ty=y-120-Math.abs(j)*21;
-   g.shoot(h,tx-24,ty,2,11,16,{...secondary,life:22,kind:'arrow',r:10,color:sky,pierce:true});
+   g.shoot(h,tx-24,ty,2,11,16+2*h.extra('downpour'),{...secondary,life:22,kind:'arrow',r:10,color:sky,pierce:true});
    g.fx('arc',tx-24,ty,sky,12,{tx,ty:y});
  }
  g.sfx('railBow');
@@ -45,14 +45,14 @@ const tier=(x,m)=>Math.abs(x-m.x)>=280?3:Math.abs(x-m.x)>=180?2:1;
 const grade=(v,m)=>v.frost?3:tier(v.x,m);
 MugenStyles.register('bow',{
  name:['长弓','Longbow'],color:mint,
- base:['180像素外箭伤翻倍，L减2秒。280像素外三倍并刷新L。莉莉半蓄K追加灵箭。',
-  'Arrows at 180 px deal 2× and cut 2s off L. At 280 px, 3× and reset L. Lily fires a spirit arrow at half K.'],
+ base:['远射箭伤翻倍，技能冷却减 2 秒。超远射箭伤三倍并刷新技能。莉莉半蓄重击追加灵箭。',
+  'At 180 px, arrows deal 2× and cut skill cooldown by 2s. At 280 px, 3× and reset. Lily adds a spirit arrow at half charge.'],
  cards:[
   {id:'prism',name:['双生箭','Twin Fletching'],desc:['每轮弓箭首次命中分裂两支追击箭，优先追击附近的其他目标。','The first hit of each volley splits into two seekers, favoring nearby enemies.']},
   {id:'downpour',name:['暴雨弦','Cloudburst'],desc:['每轮远射首次命中从天落下五支贯穿箭，封锁目标两侧。','The first long-range hit of each volley calls down five piercing arrows.']},
   {id:'froststep',name:['踏冰弓','Glacier Step'],desc:['冲刺后的下一轮箭冰冻并贯穿，贴身也按最远距离结算。','Dash to prime your next volley. It freezes, pierces and counts as maximum range even up close.']},
   {id:'heartmark',name:['猎印','Hunter’s Seal'],desc:['连续三轮箭命中同一目标，引爆猎印，撕掉护盾并炸伤周围敌人。','Hit one enemy with three volleys to break its shield and detonate a blast around it.']},
-  {id:'sunpiercer',name:['贯日','Sunpiercer'],desc:['满蓄K的箭化为贯穿光矢，射程覆盖整屏，命中伤害翻倍。','A full K fires piercing light arrows across the screen for double damage.']}
+  {id:'sunpiercer',name:['贯日','Sunpiercer'],desc:['满蓄重击的箭化为贯穿光矢，射程覆盖整屏，命中伤害翻倍。','A charged heavy fires piercing light arrows across the screen for double damage.']}
  ],
  init(g,h){h.style.marks=new WeakMap()},
  tick(g,h,k){
@@ -106,10 +106,11 @@ MugenStyles.register('bow',{
   const r=grade(v,m);
   if(r>1&&v.refund<r){
     // Piercing a farther enemy may upgrade a partial refund to a full one.
-    v.refund=r;
+    if(!v.refund&&h.talents.bowRemedy)g.heal(h,3*h.talents.bowRemedy);
+   v.refund=r;
     h.cd=r===3?0:Math.max(0,h.cd-120);
     g.ring(m.x,eye(m),r===3?amber:mint,r===3?54:32);
-    if(h===g.player)g.label(m.x,eye(m)-44,'×'+r+(h.cd?'  L −2s':pick('  L 就绪','  L READY')),r===3?amber:mint);
+    if(h===g.player)g.label(m.x,eye(m)-44,'×'+r+(h.cd?pick('  技能 −2秒','  Skill −2s'):pick('  技能就绪','  Skill ready')),r===3?amber:mint);
     if(r===3)g.sfx('charge');
   }
   if(!v.split&&h.traits.has('prism')){v.split=true;split(g,h,m)}
@@ -121,7 +122,7 @@ MugenStyles.register('bow',{
     marks.set(m,{volley:v,count});
     if(count){g.label(m.x,eye(m)-32,'◆'.repeat(count),scarlet);return}
     m.shield=0;
-    explosion(g,h,m.x,eye(m),109,86,scarlet);
+    explosion(g,h,m.x,eye(m),109,86+10*h.extra('heartmark'),scarlet);
   }
  },
  hud(g,h){
@@ -132,9 +133,10 @@ MugenStyles.register('bow',{
 });
 
 function vent(g,h){
+ if(h.talents.gunStock)g.heal(h,2*h.talents.gunStock);
  if(!h.traits.has('vent'))return;
  for(const dir of [-1,1]){
-   g.shoot(h,h.x,h.y-30,dir*16,0,26,{...secondary,kind:'bullet',color:amber,r:13,life:15,pierce:true,stun:17,push:5});
+   g.shoot(h,h.x,h.y-30,dir*16,0,26+4*h.extra('vent'),{...secondary,kind:'bullet',color:amber,r:13,life:15,pierce:true,stun:17,push:5});
    g.fx('arc',h.x,h.y-30,amber,9,{tx:h.x+220*dir,ty:h.y-30});
  }
  g.ring(h.x,h.y-32,amber,72);g.sfx('scatter');
@@ -147,7 +149,7 @@ function guideMissiles(g,h){
    if(!b.m||!--b.life){list.splice(i,1);continue}
    const dx=b.m.x-b.x,dy=eye(b.m)-b.y,d=Math.hypot(dx,dy);
    if(d<20){
-     list.splice(i,1);explosion(g,h,b.m.x,eye(b.m),80,52,scarlet);continue;
+     list.splice(i,1);explosion(g,h,b.m.x,eye(b.m),80,52+6*h.extra('salvo'),scarlet);continue;
    }
    const nx=b.x+dx/d*17,ny=b.y+dy/d*17;
    g.fx('arc',b.x,b.y,scarlet,4,{tx:nx,ty:ny});b.x=nx;b.y=ny;
@@ -155,7 +157,7 @@ function guideMissiles(g,h){
 }
 MugenStyles.register('gun',{
  name:['游击','Gunner'],color:amber,
- base:['射击与换弹时全速移动，轻击连射加快，开火后可用冲刺取消收招。','Move at full speed while shooting or reloading. Faster J volleys. Dash out of recovery after firing.'],
+ base:['射击与换弹时全速移动，轻击连射加快，开火后可用冲刺取消收招。','Move at full speed while shooting or reloading. Faster light volleys. Dash out of recovery after firing.'],
  cards:[
   {id:'salvo',name:['蜂群导弹','Swarm Missile'],desc:['每消耗四次枪械弹药，向附近敌人发射一枚追踪爆破弹。','Every fourth ammo spend launches a homing rocket that explodes on impact.']},
   {id:'vent',name:['散热风暴','Heat Wave'],desc:['换弹或滑铲装填成功，向两侧喷出贯穿冲击波，击退敌人。','Each successful reload or slide reload fires piercing shockwaves in both directions.']},
@@ -187,6 +189,7 @@ MugenStyles.register('gun',{
  dash(g,h){
   const id=MugenGear.current(h);
   if(h.traits.has('slide')&&id!=='rail'&&MugenGear.refill(h,id)){
+    if(h.extra('slide'))g.gain(h,3*h.extra('slide'));
     g.sfx('drawGun');tell(g,h,pick('滑铲装填','SLIDE LOAD'),amber);vent(g,h);
   }
  },
@@ -210,8 +213,8 @@ MugenStyles.register('gun',{
     const m=nearest(g,x,y,340,v=>(v.x-h.x)*h.face>=0)[0];
     g.ring(x,y,sky,13);
     for(let i=-3;i<=3;i++)g.fx('spark',x+i*2,y-Math.abs(i),i?sky:'#fff',9,{vy:-.42});
-    if(m)tracer(g,h,x,y,m,11,sky,{pierce:true,kind:'bullet'});
-    else g.shoot(h,x,y,15*h.face,1,11,{...secondary,life:24,kind:'bullet',r:5,color:sky,pierce:true});
+    if(m)tracer(g,h,x,y,m,11+2*h.extra('wing'),sky,{pierce:true,kind:'bullet'});
+    else g.shoot(h,x,y,15*h.face,1,11+2*h.extra('wing'),{...secondary,life:24,kind:'bullet',r:5,color:sky,pierce:true});
   }
   if(!bullet||a.arm==='command'&&a.time>a.start)return;
   if(h.traits.has('salvo')&&!(s.salvo=(s.salvo+1)%4)){
@@ -220,7 +223,7 @@ MugenStyles.register('gun',{
   }
  },
  hit(g,h,m,o){
-  if(o.finale&&!o.finale.spent&&h.hp){o.finale.spent=true;explosion(g,h,m.x,eye(m),96,48,scarlet)}
+  if(o.finale&&!o.finale.spent&&h.hp){o.finale.spent=true;explosion(g,h,m.x,eye(m),96,48+6*h.extra('lastshot'),scarlet)}
  },
  hud(g,h){
   if(h.reload)return pick('装填','Loading');

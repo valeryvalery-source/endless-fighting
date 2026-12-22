@@ -31,37 +31,56 @@ for(const kind of ['car','flight']){
  while(!idle.done)idle.step();
  assert(!idle.won);
  const g=new Convoy({kind});
- g.step({fire:true});assert.equal(g.p.mag,11);
- const reserve=g.p.reserve;
- g.step({reload:true});assert(g.p.reload);
- for(let i=0;i<40;i++)g.step();
- assert.equal(g.p.mag,12);assert.equal(g.p.reserve,reserve-1);
  g.step({dash:true,x:1});assert(g.p.cd&&g.p.inv);
  const cd=g.p.cd;
  g.step({dash:true,x:-1});assert.equal(g.p.cd,cd-1);
- const lastClip=new Convoy({kind});
- lastClip.p.mag=1;lastClip.p.reserve=4;
- lastClip.step({fire:true});
- assert(lastClip.p.reload>0);
- while(lastClip.p.reload)lastClip.step();
- assert.equal(lastClip.p.mag,4);assert.equal(lastClip.p.reserve,0);
- const spent=new Convoy({kind});
- spent.p.reserve=0;spent.p.mag=1;
- for(let i=0;i<50;i++)spent.step({fire:true,reload:true});
- assert.equal(spent.p.mag,0);
- assert.equal(spent.p.reserve,0);
- assert.equal(spent.p.reload,0);
+ if(g.car){
+   // Gun can fire continuously across the first checkpoint. R is ignored
+   // and there is no hidden reserve or pause after the twelfth shot.
+   let shots=0;
+   g.cue=k=>{if(k==='rifle')shots++};
+   g.p.inv=1500;
+   for(let i=0;i<1200;i++)g.step({fire:true,reload:true});
+   assert.equal(shots,200);assert.equal(g.p.reload,0);
+   assert.equal(g.p.mag,Infinity);assert.equal(g.p.reserve,Infinity);
+   assert.equal(g.index,1);assert.equal(g.quota,0);
+ }else{
+   g.step({fire:true});assert.equal(g.p.mag,11);
+   const reserve=g.p.reserve;
+   g.step({reload:true});assert(g.p.reload);
+   for(let i=0;i<40;i++)g.step();
+   assert.equal(g.p.mag,12);assert.equal(g.p.reserve,reserve-1);
+   const lastClip=new Convoy({kind});
+   lastClip.p.mag=1;lastClip.p.reserve=4;
+   lastClip.step({fire:true});
+   assert(lastClip.p.reload>0);
+   while(lastClip.p.reload)lastClip.step();
+   assert.equal(lastClip.p.mag,4);assert.equal(lastClip.p.reserve,0);
+   const spent=new Convoy({kind});
+   spent.p.reserve=0;spent.p.mag=1;
+   for(let i=0;i<50;i++)spent.step({fire:true,reload:true});
+   assert.equal(spent.p.mag,0);
+   assert.equal(spent.p.reserve,0);
+   assert.equal(spent.p.reload,0);
+ }
  for(const count of [5,10])for(let index=0;index<count;index++){
-   const game=new Convoy({kind,index,count,stage:count-4,seed:index*23+45});
+   const paid=[];
+   const game=new Convoy({kind,index,count,stage:count-4,seed:index*23+45,onSegment:score=>paid.push(score)});
    assert.equal(game.final,index===count-1);
    let keys;
-   while(!game.done&&game.f<2500){
+   while(!game.done&&game.f<14000){
      if(game.f%4===0)keys=pilot(game);
      game.step(keys);
-     assert(game.p.mag>=0&&game.p.mag<=12&&game.p.reserve>=0);
+     if(game.car)assert(!game.p.reload&&game.p.mag===Infinity);
+     else assert(game.p.mag>=0&&game.p.mag<=12&&game.p.reserve>=0);
      assert(game.p.hp>=0&&game.p.hp<=5);
    }
    assert(game.done&&game.won&&game.score>0,kind+' '+index+' / '+count);
+   assert.equal(paid.length,game.car?count-index-1:0);
+   assert.equal(paid.reduce((sum,v)=>sum+v,game.payout),game.score);
+   if(game.car){
+     assert.equal(game.index,count-1);assert.equal(game.meters,0);
+   }
    if(game.final){
      assert.equal(game.boss.health,Math.round((108+Math.round(game.heat*4))/3));
      assert.equal(game.boss.hp,0);
@@ -96,6 +115,34 @@ assert.equal(sunlight.score,5);
 assert.equal(alliance.bullets.filter(a=>a.orb).length,4);
 
 const road=new Convoy({kind:'car'});
+assert.equal(road.meters,2100);
+// No kill gate. The same objects are still live immediately after the
+// segment change; none of the enemies, bullets, buffs or controls reset.
+const highway=new Convoy({kind:'car',count:5});
+highway.f=highway.duration-1;
+const player=highway.p;
+Object.assign(player,{hp:3,boost:28,cd:35,power:2});
+highway.spawn(0,45);
+const shot={x:120,y:125,vx:0,vy:-7,life:30,friend:true};
+highway.bullets.push(shot);
+highway.step();
+assert.equal(highway.p,player);
+assert(!highway.done&&!highway.won&&!highway.kills);
+assert.deepEqual([highway.index,highway.legTime,highway.f],[1,0,960]);
+assert.deepEqual([player.hp,player.boost,player.cd,player.power],[3,27,34,2]);
+assert.equal(highway.enemies.length,1);assert(highway.bullets.includes(shot));
+const resume=new Convoy({kind:'car',count:5,index:1});
+assert.equal(resume.meters,highway.meters);
+assert.equal(resume.f,highway.f);
+const stress=new Convoy({kind:'car'});
+stress.p.inv=999;
+for(let i=0;i<=135;i++)stress.step();
+assert.equal(stress.serial,3);
+for(let i=136;i<=169;i++)stress.step();
+assert(stress.serial>3);
+stress.enemyFire(stress.enemies[0]);
+assert.equal(stress.enemies[0].next,140);
+
 road.p.hp=3;
 road.ramps.push({x:150,y:194,repair:true});
 road.step({dash:true});
@@ -117,4 +164,4 @@ function snapshot(seed){
 }
 assert.deepEqual(snapshot(8),snapshot(8));
 assert.notDeepEqual(snapshot(8),snapshot(9));
-console.log('Road and air routes, finite magazines, fleet modules, gates, orbital strikes and bosses passed.');
+console.log('Continuous highway, unlimited vehicle gun, flight magazines, fleet modules, gates, orbital strikes and bosses passed.');

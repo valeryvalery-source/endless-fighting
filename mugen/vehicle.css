@@ -81,3 +81,8 @@
  .vh-air .vh-overlay nav{margin-top:.5em}
  .vh-air .vh-overlay p{max-width:33em;margin:.38em auto}
 }
+.vh-road.vh-tall .vh-panel footer{grid-template-columns:1fr 1.4fr}
+#game .vh-road:not(.vh-tall) .vh-panel [data-vh=fire]{min-height:5em}
+@media (pointer:coarse){
+ #game .vh-road .vh-panel footer small,.vh-road .vh-keys{display:none}
+}

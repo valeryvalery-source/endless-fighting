@@ -267,10 +267,6 @@ window.Hangar=class Hangar{
     if(!m.unlocked(this.id))this.select(m.routeIndex);
     this.skin=m.skin(this.id)==='dawn'?'dusk':'dawn';break;
    case 'ship':
-    if(i!==5&&!m.lit(i)){
-     this.popup(m.routes[i].name,'<p>'+p('招募该阵营任一英雄，即可登舰并开启远征航线。','Recruit a member to board and open this route.')+'</p>'+
-      button('store',p('前往信用商店','Open credit shop'),'h-gold'));return;
-    }
     this.select(i);break;
    case 'unit':this.select(this.index,value);break;
    case 'skin':this.skin=value;break;

@@ -1,10 +1,10 @@
-// Each ship has two cutaway decks. Rooms share a 144 x 118 grid and four
-// walkable marks. A small-screen layout stacks the same modules vertically.
+// One open floor per ship. Every station has a work surface and a walkable
+// mark. Resize reflows those marks without switching ships or losing visitors.
 (() => {
 'use strict';
 const {round,floor,sin,cos,PI,min,max,abs,sqrt}=Math;
 const {pick}=I18n;
-const W=144,H=118,ink='#21152d',rim='#573148',cream='#ffe5a5',brass='#e99452',peach='#ffb96c';
+const W=144,H=68,ink='#21152d',rim='#573148',cream='#ffe5a5',brass='#e99452',peach='#ffb96c';
 // Emblems, horizon, framing, trim, cabin lamp and berth materials are ship-specific.
 const ships=[
  {lit:'#94e2ff',wood:'#302b46',panel:'#4c4162',trim:'#a75652',accent:'#d1474d',mat:'#434b72',haze:'#69c6f3',sky:'#1b2a5a',water:'#3b649c'},
@@ -35,7 +35,9 @@ const rooms=[
  [['导航室','Bridge'],['radio','scope','radio','scope']],
  [['机库','Hangar'],['fix','drone','drone','fix']],
  [['街机厅','Arcade'],['game','game','game','game']],
- [['水族馆','Aquarium'],['read','feed','feed','work']]
+ [['水族馆','Aquarium'],['read','feed','feed','work']],
+ [['休息区','Common floor'],['drink','read','music','work']],
+ [['休息区','Common floor'],['read','drink','work','music']]
 ];
 const reports={
  cook:['颠锅炒饭','Frying rice'],chop:['切菜备餐','Chopping'],lift:['举哑铃','Lifting weights'],jab:['出拳练习','Boxing'],
@@ -46,7 +48,6 @@ const reports={
  work:['整理航行记录','Logging the flight'],fix:['在修设备','Tuning the gear'],water:['给植物浇水','Watering the plants'],
  wave:['向你打招呼','Waving hello'],walk:['散步中','Stretching their legs']
 };
-const seats=[19,53,88,124],depths=[82,101,81,101];
 function tools(c){
  const box=(col,x,y,w=1,h=1)=>{c.fillStyle=col;c.fillRect(round(x),round(y),round(w),round(h))};
  const panel=(col,x,y,w,h,border=ink)=>{
@@ -64,7 +65,7 @@ function tools(c){
  return {box,panel,oval,glow};
 }
 function room(c,i,night,faction){
- const {lit,wood:woodTone,panel,trim,accent,mat,haze,sky,water}=ships[faction];
+ const {lit,wood:woodTone,panel,trim,accent,haze,sky,water}=ships[faction];
  const {box:b,panel:p,oval:o,glow}=tools(c);
  let seed=i*631+487;
  const rand=n=>floor((seed=seed*16807%2147483647)*n/2147483647);
@@ -125,29 +126,12 @@ function room(c,i,night,faction){
   }
   b('#e18661',x-1,y+h+1,w+2,2);
  };
- // Warm timber floor with dark steel cross sections and inset mats.
  b(ink,0,0,W,H);b(woodTone,0,6,W,53);
  for(let j=0;j<9;j++){b(panel,j*16+1,7,15,50);b(trim,j*16+2,9,1,48)}
  b('#382236',0,55,W,8);b('#b4644c',0,57,W,2);
- for(let row=0;row<6;row++){
-  const y=62+row*8;
-  for(let j=-1;j<5;j++){
-   const x=j*36+(row%2?18:0);
-   b(trim,x,y,35,7);b(['#3a212540','#2c1a3666','#1f133358','#4d253258'][rand(4)],x,y,35,7);
-   b('#ffbc7a66',x+1,y,33);b('#6c3840',x+3,y+4);b('#ffe69f28',x+rand(13),y+2,15);
-  }
- }
- b('#2b1c35',0,108,W,10);b('#d57b56',0,108,W);b('#532e41',0,110,W,3);
- for(let j=1;j<144;j+=16)b('#28182d',j,110,2,5);
  b('#663745',0,1,W,2);b('#8e5249',0,5,W);b('#261830',0,7,W);
  for(let j=0;j<4;j++)b('#cb7750',55+j*9,2,5);
  for(const x of [0,138]){p('#714146',x,3,6,64);b('#ac5e4b',x+1,7,1,49);b(rim,x-1,18,8,3)}
- for(let j=0;j<21;j++){b('#efb16b',19+j*5,92,2,10)}
- p(mat,15,77,114,24,'#552c3c');
- for(let j=0;j<2;j++){
-  b(lit,18,79+j*19,108);b(lit,18+106*j,79,1,20);
-  for(let k=0;k<17;k++)b('#cc8862',23+k*6,82+j*13,2);
- }
  if(i===0){
   for(const x of [10,100]){
    p('#43243a',x,15,35,27);b('#c8754d',x,27,35,2);
@@ -375,7 +359,6 @@ function room(c,i,night,faction){
  b('#5426394d',0,62,W,6);
  if(night)b('#21185466',0,0,W,H);
  glow(72,42,75,night?'#ff995030':'#ffb54725');
- for(let z=0;z<8;z++)b(z%3?'#e5965d':'#ffdd87',4+z*18,113,6,1);
 }
 function details(c,i,t,lit){
  const {box:b}=tools(c);
@@ -431,18 +414,114 @@ function details(c,i,t,lit){
  }
 }
 
-// A party rides the lift together. Occupancy and activities stay independent
-// on the two decks and on every ship. No changes are made to campaign crews.
-const seat=(module,chair)=>module*4+chair;
-const mod=n=>floor(n/4);
-function place(n,cols){
- return {x:(mod(n)%cols)*W+seats[n%4],y:floor(mod(n)/cols)*H+depths[n%4]};
+
+// Each fleet has its own arrangement. The middle window is always visible.
+// Positions are logical pixels, independent of display zoom and sprite skin.
+const plans=[
+ [0,6,1,8,5, 3,2,7, 9,10,11, 4],
+ [3,0,1,11,4, 6,7,2, 8,10,5, 9],
+ [2,6,1,0,5, 3,11,4, 10,9,7, 8],
+ [6,0,1,5,8, 10,4,2, 7,3,9, 11],
+ [11,2,1,3,8, 6,0,10, 9,7,5, 4],
+ [9,8,1,2,11, 10,5,4, 0,3,6, 7]
+];
+function layout(faction,w,h){
+ const wide=w>=340,v=plans[faction],stations=[];
+ const span=wide?132:min(126,w-120),count=wide?2:1,unit=(w-span)/2/count;
+ const wall=wide?v.slice(0,5):[v[0],1,v[4]];
+ let at=0;
+ for(const [j,id] of wall.entries()){
+  const width=id===1?span:unit;
+  // Stand on the aisle, leaving the side displays and doors unobstructed.
+  const tx=w/2+(j-count)*(w/2-64)/count;
+  stations[id]={x:at,y:0,w:width,h:H,tx,ty:85,wall:true};
+  at+=width;
+ }
+ for(const side of [-1,1]){
+  const left=side<0,ids=left?v.slice(5,8):v.slice(8,11);
+  if(!wide)ids.unshift(left?v[1]:v[3]);
+  const height=floor((h-85)/ids.length);
+  ids.forEach((id,i)=>{
+   const top=74+i*height,base=top+height-4;
+   stations[id]={x:left?5:w-53,y:top,w:48,h:height-5,tx:left?68:w-68,ty:base+(ids.length-i-1)*6,side};
+  });
+ }
+ stations[v[11]]={x:w/2-34,y:h-40,w:68,h:32,tx:w/2,ty:h-48};
+ // Two spots on the rug let heroes stop to read or listen to the music.
+ for(const sign of [-1,1]){
+  stations.push({tx:w/2+sign*(w/2-95)*.62,ty:round((h+44)/2),floor:true});
+ }
+ return stations;
+}
+function floorboards(c,w,h,index,night){
+ const {lit,wood,mat,trim,accent}=ships[index],{box:b,panel:p,glow}=tools(c);
+ const cx=w/2,y1=84,y2=h-20;
+ b(ink,0,0,w,h);
+ // A continuous parquet floor connects all workstations.
+ c.save();c.beginPath();c.rect(0,64,w,h-64);c.clip();
+ for(let row=0;row*9<h-64;row++){
+  const y=64+row*9;
+  for(let j=-1;j<w/36;j++){
+   const x=j*36+row%2*18;
+   b(trim,x,y,35,8);
+   b(['#3a212540','#2c1a3666','#1f133358','#4d253258'][(j+row*7+4)%4],x,y,35,8);
+   b('#ffbc7a66',x+1,y,33);b('#6c3840',x+3,y+4);
+   b('#ffe69f28',x+(row*7+j*13)%15,y+3,15);
+  }
+ }
+ b('#251c3288',0,65,w,8);
+ for(const x of [0,w-54]){
+  b('#23172f99',x,63,54,h-72);
+  b(wood,x+1,65,52,h-72);
+  for(let y=66;y<h-8;y+=22){
+   b(trim,x+2,y,50);b('#ffefac36',x+3,y+1,48);
+  }
+ }
+ // Handwoven rug with the fleet crest worked into its centre.
+ const a=w>300?80:66,r=w-2*a;
+ for(let y=y1+3;y<y2;y+=4){b('#e8ad6b',a-3,y,5,2);b('#e8ad6b',w-a-2,y,5,2)}
+ p(mat,a,y1,r,y2-y1,wood);
+ for(const y of [y1+3,y2-4]){
+  b(lit,a+3,y,r-6);b(wood,a+6,y+(y>y1+4?-3:3),r-12);
+  for(let x=a+8;x<w-a-5;x+=8)b(brass,x,y+(y>y1+4?-3:3),3);
+ }
+ for(const x of [a+3,w-a-4]){
+  b(lit,x,y1+3,1,y2-y1-6);
+  for(let y=y1+10;y<y2-5;y+=8)b(brass,x+(x>cx?-3:3),y,1,3);
+ }
+ const cy=round((y1+h-40)/2),crest=min(39,r*.38);
+ c.save();c.globalAlpha=.37;
+ for(let i=-crest;i<=crest;i++){
+  const j=round((crest-abs(i))*.68);
+  for(const z of [-1,1])b(lit,cx+i,cy+z*j,1,2);
+ }
+ emblem(c,index,cx,cy,round(crest*.98));c.restore();
+ // Curved hull rim with amber running lights.
+ for(const x of [0,w-4])b(trim,x,62,4,h-62);
+ b(ink,0,h-9,w,9);b(trim,0,h-9,w,2);
+ for(let x=4;x<w;x+=19){
+  b(wood,x,h-6,14,3);b(x%3?accent:lit,x+2,h-5,8);
+ }
+ if(night)b('#21185466',0,0,w,h);
+ for(const x of [w*.17,cx,w*.83])glow(x,75,70,night?'#ff923730':'#ffbf5c42');
+ c.restore();
+}
+// Crop prop artwork at native resolution, retaining the central controls.
+function station(c,mark,i,paint){
+ const {x,y,w,h,wall}=mark;
+ const focus=[72,72,72,48,72,72,67,72,72,40,70,72][i];
+ const width=i===1||i===11?W:wall?max(w,86):i===9?65:min(107,w*1.6);
+ const left=max(0,min(W-width,round(focus-width/2)));
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+ c.translate(x,y);c.scale(w/width,h/H);c.translate(-left,0);
+ paint();c.restore();
 }
 const btn=(id,title)=>'<button type="button" data-hangar="'+id+'">'+title+'</button>';
-const deckNames=[['生活舱','Lounge'],['活动舱','Rec deck']];
 function crewList(m){
+ // Visiting a cabin is a preview only. Training, recruitment and expedition
+ // ownership still go through the manifest; X's outpost requires purchase.
  const fleet=m.routes.map((r,index)=>({
-  index,name:r.shortName||r.name,ship:r.ship,ids:r.members.filter(id=>m.unlocked(id))
+  index,name:r.shortName||r.name,ship:r.ship,ids:r.members.slice()
  }));
  if(m.unlocked('x'))fleet.push({index:5,name:'X',ship:pick('白洞前哨','Outpost X'),ids:['x']});
  return fleet;
@@ -451,88 +530,90 @@ window.Cabin=class Cabin{
  constructor(hangar){
   const m=hangar.m;
   this.hangar=hangar;this.root=hangar.root;this.m=m;this.night=!!hangar.night;
-  this.time=0;this.cols=0;this.reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  this.time=0;this.reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   this.fleet=crewList(m);this.bays=new Map();
-  const current=this.fleet.find(r=>r.ids.includes(hangar.id))||this.fleet.find(r=>r.ids.length);
-  if(!current){
-   this.root.innerHTML='<section class="cb-empty">'+btn('exit',icon('back')+pick('主菜单','Home'))+
-    '<h2>'+pick('等待首位舰员报到','Waiting for a crew')+'</h2>'+btn('store',pick('招募舰员','Recruit'))+'</section>';
-   return;
-  }
+  const current=this.fleet.find(s=>s.ids.includes(hangar.id))||this.fleet[0];
   const fleet=this.fleet.map(({index:i,name,ship,ids})=>{
-   const title=name+' · '+ship+' · '+(ids.length?pick('在舰 ','Aboard ')+ids.length:pick('未点亮','Locked'));
-   return '<button type="button" data-cabin="ship" data-index="'+i+'" aria-label="'+title+'" title="'+title+'" '+
-    (ids.length?'':'disabled')+'><canvas width="64" height="64"></canvas>'+(ids.length?'':icon('lock'))+'</button>';
+   const title=name+' · '+ship+' · '+pick('已招募 ','Recruited ')+ids.filter(id=>m.unlocked(id)).length+'/'+ids.length;
+   return '<button type="button" data-cabin="ship" data-index="'+i+'" aria-label="'+title+'" title="'+title+'">'+
+    '<canvas width="64" height="64"></canvas></button>';
   }).join('');
-  const decks=deckNames.map((name,i)=>'<button type="button" data-cabin="deck" data-index="'+i+'"><b>0'+(1+i)+'</b>'+pick(...name)+'</button>').join('');
   this.root.innerHTML='<section class="cb-deck"><header>'+btn('exit',icon('back')+pick('主菜单','Home'))+
    '<div class="cb-label"><strong></strong><span></span></div>'+
    '<div>'+btn('light','')+btn('store',pick('商城','Shop'))+'</div></header>'+
    '<div class="cb-world"><div class="cb-rail" role="group" aria-label="'+pick('切换阵营飞船','Switch ships')+'">'+fleet+'</div>'+
-   '<div class="cb-stage"><canvas role="img" aria-label="'+pick('舰员生活舱，选择舰员后点击房间移动','Select a crewmate and tap a room')+'"></canvas></div>'+
-   '<div class="cb-lift" role="group" aria-label="'+pick('切换甲板','Change decks')+'">'+decks+'</div></div>'+
+   '<div class="cb-stage"><canvas role="img" aria-label="'+pick('点选英雄，再点舱内设施','Select a hero, then tap a station')+'"></canvas></div>'+
+   '<div class="cb-rail cb-faces" role="group" aria-label="'+pick('查看英雄','View heroes')+'"></div></div>'+
    '<div class="cb-strip"><div class="cb-pass">'+btn('prev','◀')+'<div><strong></strong><small></small></div>'+btn('next','▶')+'</div>'+
-   '<div class="cb-help">'+pick('点选舰员，再点房间安排活动','Tap a crewmate, then a room')+'</div>'+
+   '<div class="cb-help">'+pick('点选英雄，再点设施安排活动','Tap a hero, then a station')+'</div>'+
    '<div class="cb-actions">'+btn('wave',pick('打招呼','Wave'))+btn('files',pick('档案与换装','Outfits & files'))+'</div></div></section>';
   this.stage=this.root.querySelector('.cb-stage');
   this.canvas=this.stage.firstChild;
   this.shell=this.root.querySelector('.cb-deck');
-  for(const b of this.shell.querySelectorAll('[data-cabin]')){
-   const i=+b.dataset.index;
-   if(b.dataset.cabin==='ship'){
-    const canvas=b.querySelector('canvas'),c=canvas.getContext('2d');
-    if(i===5)emblem(c,i,32,32,54);
-    else {
-     const stamp=ships[i].stamp??=document.createElement('canvas');
+  for(const b of this.shell.querySelectorAll('[data-cabin=ship]')){
+   const i=+b.dataset.index,c=b.querySelector('canvas').getContext('2d');
+   if(i===5)emblem(c,i,32,32,54);
+   else{
+    if(!ships[i].stamp){
+     const stamp=ships[i].stamp=document.createElement('canvas');
      stamp.width=stamp.height=64;
      Factions.draw(stamp.getContext('2d'),i);
-     c.drawImage(stamp,0,0);
     }
+    c.drawImage(ships[i].stamp,0,0);
    }
-   b.onclick=()=>{
-    sound.unlock();sound.play('select');
-    if(b.dataset.cabin==='deck')this.board(this.faction,i);
-    else this.board(i,this.deck);
-   };
+   b.onclick=()=>{sound.unlock();sound.play('select');this.board(i)};
   }
   this.canvas.onclick=e=>this.click(e);
   this.lightLabel();
-  this.board(current.index,hangar.lastDeck||0,hangar.id);
+  this.board(current.index,hangar.id);
  }
- board(index,deck,member){
+ board(index,member){
   const ship=this.fleet[index];
-  if(!ship?.ids.length||!deckNames[deck]||index===this.faction&&deck===this.deck)return;
-  const same=index===this.faction,was=member||(same?this.active.h.id:null);
-  this.deck=this.hangar.lastDeck=deck;this.faction=index;
-  this.hangar.index=index;this.beacon=null;
+  if(!ship?.ids.length||index===this.faction)return;
+  this.faction=this.hangar.index=index;this.beacon=null;
   const skin=ships[index];
   for(const key of ['lit','wood','trim','accent','mat'])this.shell.style.setProperty('--cb-'+key,skin[key]);
-  for(const b of this.shell.querySelectorAll('[data-cabin]')){
-   const selected=+b.dataset.index===(b.dataset.cabin==='ship'?index:deck);
-   b.setAttribute('aria-pressed',String(selected));
-  }
-  const k=deck*6+index;
-  if(!this.bays.has(k)){
+  for(const b of this.shell.querySelectorAll('[data-cabin=ship]'))b.setAttribute('aria-pressed',String(+b.dataset.index===index));
+  if(!this.bays.has(index)){
    const people=ship.ids.map((id,j)=>{
-    const i=(j+[0,1,2,4,2,1][index])%6;
-    const n=seat((deck?[0,3,2,1,4,5]:[0,5,2,1,4,3])[i],1+i%2);
-    return {h:this.m.hero(id),n,look:n%2?-1:1,until:this.time+3.8+j*1.6,seed:j*2.78,visits:0,pose:this.pose(n)};
+    const n=[1,plans[index][6],13,plans[index][0],plans[index][11]][j];
+    return {h:this.m.hero(id),n,variant:(j+index)%4,look:1,until:this.time+4+j*1.7,seed:j*2.78};
    });
-   this.bays.set(k,{people,active:people[0]});
+   this.bays.set(index,{people,active:people.find(a=>this.m.unlocked(a.h.id))||people[0]});
   }
-  this.bay=this.bays.get(k);
+  if(this.bay)this.bay.time=this.time;
+  this.bay=this.bays.get(index);this.time=this.bay.time||0;
   this.people=this.bay.people;
-  this.choose(this.people.find(a=>a.h.id===was)||this.bay.active);
+  this.faces();
+  this.choose(this.people.find(a=>a.h.id===member)||this.bay.active);
   this.shell.querySelector('.cb-label strong').textContent=ship.ship;
-  const aboard=document.createElement('span');
-  aboard.textContent=pick('在舰 ','Aboard ');
-  this.shell.querySelector('.cb-label > span').replaceChildren(ship.name+' · ',aboard,String(ship.ids.length));
-  this.cols=0;this.resize();this.render();
-  if(!this.reduced&&this.stage.animate)this.stage.animate([{opacity:.6,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:200,easing:'steps(5)'});
+  const recruited=document.createElement('span');
+  recruited.textContent=pick('已招募 ','Recruited ');
+  const count=this.people.filter(a=>this.m.unlocked(a.h.id)).length;
+  this.shell.querySelector('.cb-label > span').replaceChildren(ship.name+' · ',recruited,count+'/'+this.people.length);
+  this.marks=null;this.resize();this.render();
+  if(!this.reduced&&this.stage.animate)this.stage.animate([{translate:'0 5px'},{translate:'0 0'}],{duration:170,easing:'steps(5)'});
+ }
+ faces(){
+  const list=this.shell.querySelector('.cb-faces');
+  list.replaceChildren();
+  for(const a of this.people){
+   const b=document.createElement('button'),locked=!this.m.unlocked(a.h.id);
+   b.type='button';b.dataset.cabin='hero';b.dataset.id=a.h.id;
+   b.title=a.h.name+(locked?pick(' · 预览',' · Preview'):'');b.setAttribute('aria-label',b.title);
+   b.innerHTML='<canvas width="22" height="22"></canvas>'+(locked?icon('lock'):'');
+   const c=b.firstChild.getContext('2d');c.translate(11,34);
+   c.fillStyle=ships[this.faction].lit+'22';c.fillRect(-11,-34,22,22);
+   CabinCrew.draw(c,a.h.id,'idle',0,this.m.skin(a.h.id));
+   b.onclick=()=>{sound.unlock();sound.play('select');this.choose(a);this.hello(a);this.render()};
+   list.append(b);
+  }
  }
  choose(a){
   this.active=this.bay.active=a;
   this.hangar.id=a.h.id;
+  for(const b of this.shell.querySelectorAll('[data-cabin=hero]'))b.setAttribute('aria-pressed',String(b.dataset.id===a.h.id));
+  this.shell.querySelector('[data-hangar=files]').textContent=this.m.unlocked(a.h.id)?pick('档案与换装','Outfits & files'):pick('档案与招募','Files & recruit');
  }
  lightLabel(){
   const b=this.root.querySelector('[data-hangar=light]');
@@ -540,45 +621,46 @@ window.Cabin=class Cabin{
   b.setAttribute('aria-pressed',String(this.night));
  }
  key(code){
-  if(!this.active)return false;
-  if(code==='KeyQ'||code==='KeyE'){
-   const d=code==='KeyQ'?-1:1,opts=this.fleet.filter(f=>f.ids.length);
-   const current=opts.findIndex(f=>f.index===this.faction);
-   this.board(opts[(current+d+opts.length)%opts.length].index,this.deck);
-  }else if(code==='KeyW'||code==='ArrowUp')this.board(this.faction,0);
-  else if(code==='KeyS'||code==='ArrowDown')this.board(this.faction,1);
-  else return false;
+  const prev=['KeyQ','KeyW','ArrowUp'].includes(code);
+  if(!prev&&!['KeyE','KeyS','ArrowDown'].includes(code))return false;
+  const n=this.fleet.length;
+  this.board((this.faction+(prev?-1:1)+n)%n);
   sound.unlock();sound.play('select');return true;
  }
- pose(n){return rooms[this.deck*6+mod(n)][1][n%4]}
+ pose(a){return rooms[a.n][1][a.variant]}
  resize(){
-  const el=this.stage,w=el.clientWidth,h=el.clientHeight;
-  const cols=w/h<1.13?2:3;
-  if(cols!==this.cols){
-   this.cols=cols;
-   this.canvas.width=W*cols;this.canvas.height=H*6/cols;
-   this.beacon=null;
+  const el=this.stage,w=el.clientWidth,h=el.clientHeight,ratio=w/max(1,h);
+  const [width,height]=ratio<.97?[240,276]:ratio<1.55?[288,234]:[384,202];
+  if(!this.marks||width!==this.canvas.width){
+   this.canvas.width=width;this.canvas.height=height;this.beacon=null;
+   this.marks=layout(this.faction,width,height);
    for(const a of this.people){
-    Object.assign(a,place(a.n,cols));a.warp=0;a.pose=this.pose(a.n);
+    const p=this.marks[a.n];
+    a.path=[];a.x=p.tx;a.y=p.ty;a.look=p.side||(p.tx<width/2?1:-1);a.pose=this.pose(a);
    }
    this.backdrop();
   }
-  const scale=min(w/this.canvas.width,h/this.canvas.height);
-  this.canvas.style.width=floor(scale*this.canvas.width)+'px';
-  this.canvas.style.height=floor(scale*this.canvas.height)+'px';
+  const scale=min(w/width,h/height);
+  this.canvas.style.width=floor(scale*width)+'px';
+  this.canvas.style.height=floor(scale*height)+'px';
   this.width=w;this.height=h;
  }
  backdrop(){
   const bg=this.bg=document.createElement('canvas');bg.width=this.canvas.width;bg.height=this.canvas.height;
   const c=bg.getContext('2d');c.imageSmoothingEnabled=false;
-  for(let i=0;i<6;i++){
-   c.save();c.translate(i%this.cols*W,floor(i/this.cols)*H);
-   c.beginPath();c.rect(0,0,W,H);c.clip();room(c,this.deck*6+i,this.night,this.faction);c.restore();
-  }
+  floorboards(c,bg.width,bg.height,this.faction,this.night);
+  const {box:b,panel:p}=tools(c),skin=ships[this.faction];
+  this.marks.forEach((m,i)=>{
+   if(m.floor)return;
+   if(!m.wall){
+    b('#190b2477',m.x-1,m.y+3,m.w+2,m.h+1);
+    p(skin.trim,m.x-1,m.y-1,m.w+2,m.h+3);
+   }
+   station(c,m,i,()=>room(c,i,this.night,this.faction));
+  });
  }
  action(op){
   const a=this.active,list=this.people;
-  if(!a)return false;
   if(op==='light'){this.night=!this.night;this.lightLabel();this.backdrop()}
   else if(op==='next'||op==='prev'){
    this.choose(list[(list.indexOf(a)+list.length+(op==='next'?1:-1))%list.length]);
@@ -598,72 +680,76 @@ window.Cabin=class Cabin{
    .sort((a,b)=>Math.hypot(x-a.x,y-a.y+16)-Math.hypot(x-b.x,y-b.y+16))[0];
   sound.unlock();sound.play('select');
   if(nearest){this.choose(nearest);this.hello(nearest)}
-  else this.send(floor(x/W)+floor(y/H)*this.cols,x%W);
+  else{
+   let dist=Infinity,dest;
+   this.marks.forEach((m,i)=>{
+    const d=m.floor?Math.hypot(x-m.tx,y-m.ty)*.7:Math.hypot(max(m.x-x,0,x-m.x-m.w),max(m.y-y,0,y-m.y-m.h));
+    if(d<dist){dist=d;dest=i}
+   });
+   this.send(dest);
+  }
   this.render();
  }
- send(i,x){
-  if(i<0||i>=6||!this.active)return;
+ send(n){
   const a=this.active;
-  const order=seats.map((_,j)=>seat(i,j)).sort((u,v)=>abs(x-seats[u%4])-abs(x-seats[v%4]));
-  const open=order.find(n=>n!==a.n&&!this.people.some(b=>b.n===n));
-  const target=open??order.find(n=>n!==a.n),other=this.people.find(b=>b.n===target);
-  if(other)this.move(other,a.n);
-  this.move(a,target);a.until=this.time+14;
-  if(!this.reduced)this.beacon={...place(target,this.cols),end:this.time+1};
+  if(!this.marks[n])return;
+  if(n!==a.n){
+   const other=this.people.find(b=>b.n===n);
+   if(other)this.move(other,a.n);
+  }
+  this.move(a,n);a.until=this.time+14;
+  const {tx:x,ty:y}=this.marks[n];
+  if(!this.reduced)this.beacon={x,y,end:this.time+1};
  }
  move(a,n){
-  a.warp=floor(a.y/H)!==floor(mod(n)/this.cols)?.76:0;
-  a.n=n;a.wave=0;a.until=this.time+8+Math.random()*6;a.pose='walk';
+  a.n=n;a.wave=0;a.until=this.time+9+Math.random()*6;a.pose='walk';
+  a.variant=(a.variant+1)%4;
+  const p=this.marks[n],cx=this.canvas.width/2,aisle=this.canvas.height-48;
+  a.path=[];
   if(this.reduced){
-   Object.assign(a,place(n,this.cols));a.warp=0;a.pose=this.pose(n);a.look=n%2?-1:1;
+   a.x=p.tx;a.y=p.ty;a.pose=this.pose(a);a.look=p.side||(p.tx<cx?1:-1);
+  }else if((a.x-cx)*(p.tx-cx)<=0||abs(p.tx-cx)<44||abs(a.x-cx)<44){
+   // Walk around the foreground console, never over it.
+   if(a.y>aisle)a.path.push({tx:a.x,ty:aisle});
+   if(p.ty>aisle)a.path.push({tx:p.tx,ty:aisle});
   }
  }
  step(a,dt){
-  const stop=place(a.n,this.cols),dx=stop.x-a.x,dy=stop.y-a.y;
-  if(a.warp>0){
-   a.warp=max(0,a.warp-dt);
-   if(a.warp<.38)Object.assign(a,stop);
-  }else if(abs(dx)+abs(dy)>.01){
-   const speed=min(1,dt*36/Math.hypot(dx,dy));
+  const stop=a.path[0]||this.marks[a.n],cx=this.canvas.width/2;
+  const dx=stop.tx-a.x,dy=stop.ty-a.y,d=Math.hypot(dx,dy);
+  if(d>.01){
+   const speed=min(1,dt*61/d);
    a.x+=dx*speed;a.y+=dy*speed;
    if(abs(dx)>1)a.look=dx>0?1:-1;
    a.pose='walk';
+  }else if(a.path.length){
+   a.path.shift();
   }else if(a.until<this.time){
-   const vacant=[];
-   for(let n=0;n<24;n++)if(!this.people.some(b=>b.n===n))vacant.push(n);
-   const nearby=vacant.filter(n=>floor(mod(n)/this.cols)===floor(a.y/H)&&mod(n)!==mod(a.n));
-   const opts=nearby.length&&a.visits++%3!==2?nearby:vacant;
-   this.move(a,opts[floor(Math.random()*opts.length)]);
+   const vacant=this.marks.map((_,i)=>i).filter(n=>!this.people.some(b=>b.n===n));
+   this.move(a,vacant[floor(Math.random()*vacant.length)]);
   }else{
-   a.look=a.n%2?-1:1;
-   a.pose=this.pose(a.n);
+   a.look=stop.side||(a.x<cx?1:-1);
+   a.pose=this.pose(a);
    if(a.pose==='pour'&&a.until-this.time<2.3)a.pose='drink';
   }
  }
  render(){
   const c=this.canvas.getContext('2d'),t=this.time,{box:b,oval:o}=tools(c);
   // Never carry a fading waypoint's alpha into the next backdrop or crew.
-  c.globalAlpha=1;
-  c.drawImage(this.bg,0,0);
+  c.globalAlpha=1;c.imageSmoothingEnabled=false;c.drawImage(this.bg,0,0);
   const lit=ships[this.faction].lit;
-  for(let i=0;i<6;i++){
-   c.save();c.translate(i%this.cols*W,floor(i/this.cols)*H);
-   details(c,this.deck*6+i,t,lit);c.restore();
-  }
+  this.marks.forEach((m,i)=>{if(!m.floor)station(c,m,i,()=>details(c,i,t,lit))});
   for(const a of [...this.people].sort((a,b)=>a.y-b.y)){
    const x=round(a.x),y=round(a.y),pose=a.wave>t?'wave':a.pose;
    o('#28182f77',x,y,12,3);
-   if(a.warp>0){
-    const r=14+floor(4*sin(a.warp*PI/.76));
-    for(const side of [-1,1])for(let k=0;k<3;k++)b(lit,x+side*(r+k*2),y-10-((t*44+k*7)%23),1,5);
-   }
    c.save();c.translate(x,y);c.scale(a.look,1);
    CabinCrew.draw(c,a.h.id,pose,t+a.seed,this.m.skin(a.h.id));
    c.restore();
    if(a===this.active){
     const v=y-45+round(sin(t*3));
     for(let j=0;j<3;j++){b(ink,x-5+j,v+j*2,11-j*2,3);b('#ffe776',x-4+j,v+j*2,9-j*2,2)}
-    const name=a.h.name,caption=pick(...rooms[this.deck*6+mod(a.n)][0])+' · '+pick(...reports[pose]);
+    const name=a.h.name+(this.m.unlocked(a.h.id)?'':pick(' · 预览',' · Preview'));
+    const caption=pick(...rooms[a.n][0])+' · '+pick(...reports[pose]);
     if(this.label!==caption+name){
      this.root.querySelector('.cb-pass strong').textContent=name;
      this.root.querySelector('.cb-pass small').textContent=caption;
@@ -679,7 +765,7 @@ window.Cabin=class Cabin{
   }
  }
  frame(ms){
-  if(!this.active||ms&&ms-this.last<1000/30)return;
+  if(ms&&ms-this.last<1000/30)return;
   const dt=min(.09,max(0,(ms-(this.last||ms))/1000));
   this.last=ms;
   if(this.width!==this.stage.clientWidth||this.height!==this.stage.clientHeight){
