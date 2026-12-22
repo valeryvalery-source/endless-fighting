@@ -523,7 +523,7 @@ function station(c,mark,i,paint){
 const btn=(id,title)=>'<button type="button" data-hangar="'+id+'">'+title+'</button>';
 function crewList(m){
  // Visiting a cabin is a preview only. Training, recruitment and expedition
- // ownership still go through the manifest; X's outpost requires purchase.
+ // squads use the manifest. X's outpost opens on purchase or during all access.
  const fleet=m.routes.map((r,index)=>({
   index,name:r.shortName||r.name,ship:r.ship,ids:r.members.slice()
  }));

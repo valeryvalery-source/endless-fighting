@@ -51,7 +51,7 @@ function reward(v,card){
 function toggle(v){
  const missions=v.routes.reduce((n,r)=>n+r.chapters.length,0);
  return '<section class="d-free"><h3>'+pick('开启全解锁？','Enable all access?')+'</h3><p>'+
- pick('可体验 '+v.rosterSize+' 位队员和 '+missions+' 次远征任务，按阵营编队。X 不参与远征编队。','Try '+v.rosterSize+' fighters across '+missions+' missions. Squads stay in their factions. X cannot join a crew.')+
+ pick('可体验全部 '+v.cast.length+' 位英雄和 '+missions+' 次远征任务。X 自动解锁，不参与远征编队。','Try all '+v.cast.length+' fighters and '+missions+' missions. X unlocks automatically but cannot join an expedition.')+
  '</p><p>'+pick('体验期间暂停记录通关、招募和信用点。关闭后即可恢复原有队伍、进度和未开卡包。','Clears, recruitment and credits pause. Turn this off to restore your crews, progress and packs.')+
  '</p></section><div class="d-actions">'+button('packs',pick('暂不开启','Cancel'),'d-secondary')+button('unlock',pick('确认开启','Enable'),'v-go')+'</div>';
 }

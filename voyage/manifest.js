@@ -140,7 +140,7 @@ window.VoyageManifest=class VoyageManifest {
   this.routeIndex=Math.max(0,this.records.findIndex((_,i)=>this.lit(i)));
  }
  unlocked(id){
-  if(id==='x')return this.xOwned;
+  if(id==='x')return this.all||this.xOwned;
   return this.roster.some(h=>h.id===id)&&(this.all||this.records.some(r=>r.owned.includes(id)));
  }
  get pool(){return this.roster.filter(h=>!this.unlocked(h.id)).map(h=>h.id)}

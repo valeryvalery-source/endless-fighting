@@ -164,12 +164,13 @@ window.Hangar=class Hangar{
  }
  xLabel(){
   const m=this.m,n=m.routes.filter((route,i)=>m.records[i].wins>=route.stops.length).length;
+  if(m.all&&!m.xOwned)return p('全解锁期间可直接使用','Available during All Access');
   return m.unlocked('x')?p('已招募','Recruited'):m.xReady?p('招募 X','Recruit X')+'　'+price(100000):p('通关全部远征航线','Complete all routes')+'　'+n+' / '+m.routes.length;
  }
  market(){
   const m=this.m,can=m.all||m.pool.length>0;
   const card=(a,title,n,desc,art,color,disabled)=>'<article style="--h-tint:'+color+'"><div class="h-goods h-'+a+'">'+art+
-   '</div><strong>'+title+'</strong><p>'+desc+'</p>'+button(a,m.all&&a!=='x'?p('免费试抽','Try free'):price(n),'h-gold',disabled)+'</article>';
+   '</div><strong>'+title+'</strong><p>'+desc+'</p>'+button(a,a==='x'&&m.unlocked('x')?p('已解锁','Unlocked'):m.all?p('免费试抽','Try free'):price(n),'h-gold',disabled)+'</article>';
   return '<div class="h-market">'+
    '<div class="h-stock">'+
     card('random',p('随机卡包','Random pack'),10000,p('从五个阵营中随机招募一名新英雄。','Recruit a random new fighter from any faction.'),pack(0)+pack(2)+pack(3),'#ff936b',!can)+

@@ -49,7 +49,7 @@ window.Enlist=class Enlist {
   this.root.classList.add('enlist');
   this.root.innerHTML='<canvas class="en-horizon" width="360" height="260" aria-hidden="true"></canvas>'+
    '<section class="en-board"><header>'+
-    action('free',icon('flag')+pick('全解锁','All access'),'title="'+pick('体验全部普通英雄，暂停进度','Try all regular fighters with progress paused')+'"')+
+    action('free',icon('flag')+pick('全解锁','All access'),'title="'+pick('体验全部英雄（含 X），暂停进度','Try every fighter including X with progress paused')+'"')+
     '<canvas class="en-logo" width="202" height="42" aria-label="ENDLESS"></canvas>'+
     action('lang',pick('EN','中文'),'lang="'+pick('en','zh-CN')+'" aria-label="'+pick('Switch to English','切换到中文')+'"')+
    '</header><h2>'+pick('选择初始阵营','Choose a faction')+'</h2>'+

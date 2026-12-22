@@ -530,8 +530,8 @@ function help(){
    "<strong>星际信用点</strong>　远征胜利 +400，首领战 +800。教学每课 +400，终课 +600。自由对战整队胜利 +350，木桩修炼每次入场首次完成指定连招 +100。开启全解锁体验将暂停正式奖励。",
    "<strong>Credits</strong> Expedition wins grant 400 or 800 for a boss. Lessons pay 400, the final pays 600. A team victory earns 350. Complete a pinned combo once per training visit for 100. Unlock All pauses career rewards."),
   pick(
-   "<strong>远征</strong>　招募阵营第一位英雄后点亮该航线。第 4、7 站各首胜送一包。完成五条航线后可在商城购买 X。六课教学送一包自选英雄卡。卡包不会抽到 X。",
-   "<strong>Expedition</strong> Recruit a faction member to open its route. First wins at stops 4 and 7 award packs. Clear all five routes to buy X. Finish six lessons for a fighter of your choice. No pack includes X."),
+   "<strong>远征</strong>　招募阵营第一位英雄后点亮该航线。第 4、7 站各首胜送一包。全解锁模式自动开放 X，正式模式通关五条航线后可购买 X。六课教学送一包自选英雄卡。卡包不会抽到 X。",
+   "<strong>Expedition</strong> Recruit a faction member to open its route. First wins at stops 4 and 7 award packs. All Access includes X. Clear all five routes to buy X in Career. Finish six lessons for a fighter of your choice. No pack includes X."),
   pick(
    "<strong>连续弹反</strong>　第一次用刀剑、巨剪、钢尺、登船钩或长棍，受击前按 Q 或 5。成功后对手眩晕 0.5 秒，投掷物沿原路返回。从第二次起，所有人都能在回弹物抵达前按 Q 或 5 再弹回，即使还在弹反眩晕中。每次增加初速的 25% 和基础伤害的 20%，至少多 1 点伤害。",
    "<strong>Volley</strong> Press Q or 5 with a blade, shears, ruler, hook or staff just before impact. A parry stuns for 0.5s. Returning objects retrace their path. Any fighter can parry one back, even during parry stun. Each return adds 25% of base speed and 20% of base damage, at least 1 HP."),
@@ -741,7 +741,7 @@ function action(a){
  case 'readBio':case 'bioPrev':case 'bioNext':readBio(a==='readBio'?0:a==='bioNext'?1:-1);break;
  case 'free':{
   const m=fleet();m.toggleFree();to('home');
-  toast(m.all?pick('体验中 · 正式进度暂停，X 可在对战中使用','Practice · Progress paused, X available in Versus'):pick('已返回正式档案','Career restored'));
+  toast(m.all?pick('全解锁已开启 · X 已解锁 · 正式进度暂停','All access · X unlocked · Career paused'):pick('已返回正式档案','Career restored'));
   break;
  }
  case 'shop':case 'ship':case 'choice':openPortal(a);break;

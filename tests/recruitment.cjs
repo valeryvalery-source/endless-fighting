@@ -182,7 +182,11 @@ for(let start=0;start<5;start++){
  assert(v.xReady&&!v.unlocked('x'));
  assert.equal(v.buyHero('x').hero.id,'x');
  v=load();
- assert(v.unlocked('x'));
+ assert(v.unlocked('x')&&v.xOwned);
+ v.toggleFree();
+ assert(v.unlocked('x')&&v.xOwned);
+ v.toggleFree();
+ assert(load().unlocked('x')&&load().xOwned);
  assert.equal(v.credits,0);
  assert.equal(v.collectionSize,15);
  assert(!v.records.some(r=>r.owned.includes('x')));
@@ -270,16 +274,19 @@ for(let start=0;start<5;start++){
  assert.deepEqual(m.crew,['steve','zenith','lily']);
 }
 
-// Free access never grants X or spends real balances and can be started
+// Free access includes X without changing ownership and can be started
 // before enlistment. Return to a real ship when leaving a borrowed one.
 {
  const load=storage();
  let v=load();
  v.toggleFree();
- assert(!v.started&&v.all&&!v.unlocked('x'));
+ assert(!v.started&&v.all&&v.unlocked('x')&&!v.xOwned);
+ assert(load().unlocked('x')&&!load().xOwned);
+ assert(!v.pool.includes('x')&&!VoyageManifest.canDeploy('x'));
  assert.equal(v.startFaction(2),undefined);
  assert.equal(v.earn(10000),0);
  v.toggleFree();
+ assert(!load().unlocked('x'));
  assert.equal(load().collectionSize,0);
  v.startFaction(1);
  v.tutorialComplete();
@@ -300,7 +307,7 @@ for(let start=0;start<5;start++){
  v.crew=['river','leo','river','pan','tony','zoe'];
  v.persist();
  v=load();
- assert(v.all&&!v.unlocked('x'));
+ assert(v.all&&v.unlocked('x')&&!v.xOwned&&!v.xReady);
  assert.deepEqual(v.crew,['river','leo','tony']);
  v.routeIndex=4;v.target=6;
  v.crew=['x','yang','seer'];
@@ -310,6 +317,7 @@ for(let start=0;start<5;start++){
  assert.equal(v.target,4);
  v=load();
  assert.equal(VoyageManifest.free(v.get),false);
+ assert(!v.unlocked('x')&&!v.xOwned);
  assert.deepEqual(v.records,saved);
  assert.deepEqual(v.crew,saved[1].crew);
  assert.equal(v.packs,1);
@@ -404,7 +412,8 @@ for(const all of [false,true]){
  old.practiceTeams[4]=['x','yang','seer'];
  const load=storage(old);
  let v=load();
- assert(v.legacyX&&v.started&&!v.unlocked('x'));
+ assert(v.legacyX&&v.started&&!v.xOwned);
+ assert.equal(v.unlocked('x'),all);
  assert.equal(v.starter,'seer');
  assert.equal(v.packs,2);
  assert.equal(v.collectionSize,4);
