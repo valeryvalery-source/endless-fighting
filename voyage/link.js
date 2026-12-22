@@ -114,7 +114,6 @@ class RoomLink{
    this.lanes=new GameLanes(this.session,true,(_i,_seq,data)=>{
     this.lastSuccess=performance.now();this.consume(data);
    });
-   this.lanes.startRegions();
   }
   this.room.greet();
   if(window.EndlessWire&&window.RTCPeerConnection)this.native=new EndlessWire.Channel(
@@ -220,6 +219,7 @@ class RoomLink{
   if(!this.direct&&this.paired&&time-this.lastSuccess>15000){this.room.fail('signal');return}
   // Keep the registration alive during direct play. Pipeline short batches
   // during relayed play so a single slow HTTP response cannot block the next.
+  if(!this.direct)this.lanes?.startRegions();
   const regional=this.lanes?.best;
   const interval=this.direct?15000:regional?4000:!this.paired?900:playing?(this.lanes?.streaming?39:60):300;
   const due=time-this.lastRequest>=interval-2;

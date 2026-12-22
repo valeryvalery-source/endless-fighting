@@ -1,0 +1,134 @@
+// Run the real Worker and SQLite-backed Durable Object in local workerd.
+// Only the ticket exchange is simulated. Tests need no account or network.
+import assert from 'node:assert/strict';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {after, test} from 'node:test';
+import {Miniflare, Response, convertV4MiniflareOptions} from 'miniflare';
+
+const origin = 'https://valeryvalery-source.github.io';
+const base = 'https://relay.test';
+const grants = new Map();
+const service = new Miniflare(convertV4MiniflareOptions({
+  modules:true, scriptPath:'worker.js', compatibilityDate:'2026-03-01',
+  durableObjects:{ROOMS:{className:'GameRoom',useSQLite:true}},
+  async outboundService(request) {
+    assert.equal(request.method, 'POST');
+    assert.equal(request.url, 'https://endless-fighting-link.glisteningkingfisher512.chatgpt.site/ticket');
+    const payload = await request.json();
+    assert.deepEqual(payload, {op:'redeem', token:payload.token});
+    const seat = grants.get(payload.token);
+    grants.delete(payload.token);
+    if (!seat) return new Response(null,{status:410});
+    return Response.json(seat);
+  }
+}));
+after(() => service.dispose());
+
+let serial = 0;
+function grant(room, side, count = 2) {
+  const token = (++serial).toString(16).padStart(32,'0');
+  grants.set(token, {room:room.padStart(32,'0'),side,count});
+  return token;
+}
+function join(token, path = '/apac/play', source = origin) {
+  return service.dispatchFetch(base+path,{
+    headers:{Origin:source, Upgrade:'websocket','Sec-WebSocket-Protocol':'endless, ticket.'+token}
+  });
+}
+async function waitUntil(predicate) {
+  const until = Date.now()+3500;
+  while (!predicate()) {
+    if (Date.now() >= until) assert.fail('Timeout waiting for '+predicate);
+    await sleep(5);
+  }
+}
+async function connect(t, token, path) {
+  const response = await join(token,path);
+  assert.equal(response.status,101);
+  assert.equal(response.headers.get('Sec-WebSocket-Protocol'),'endless');
+  const ws = response.webSocket;
+  const received = [];
+  ws.addEventListener('message',e => {
+    const msg = JSON.parse(e.data);
+    received.push(msg);
+    if (msg[0] === 'probe') ws.send(JSON.stringify(['echo',msg[1]]));
+  });
+  ws.accept();
+  t.after(() => {if (ws.readyState === 1) ws.close(1000);});
+  return {ws, send:msg => ws.send(JSON.stringify(msg)), messages:kind => received.filter(m => m[0]===kind)};
+}
+
+test('health is public, other entry points require the game origin and single-use ticket',async t => {
+  const res = await service.dispatchFetch(base+'/health');
+  assert.deepEqual(await res.json(),{ok:true});
+  const token = grant('1',0);
+  assert.equal((await join(token,'/apac/play','https://example.com')).status,403);
+  assert.equal((await join(token,'/us/play')).status,404);
+  assert.equal((await join(token,'/apac/play?pin=1234')).status,400);
+  assert.equal((await join('1234')).status,403);
+  assert.equal((await join(grant('1',3))).status,403);
+  await connect(t,token);
+  assert.equal((await join(token)).status,403);
+  assert.equal((await join(grant('1',0))).status,409);
+});
+
+test('versus route, deduplication, private rooms, region isolation and disconnect',async t => {
+  const a = await connect(t,grant('2',0));
+  const foreign = await connect(t,grant('2',1),'/weur/play');
+  const other = await connect(t,grant('3',1));
+  await waitUntil(() => a.messages('offline').length && foreign.messages('offline').length);
+  const b = await connect(t,grant('2',1));
+  await waitUntil(() => a.messages('route').length && b.messages('route').length);
+  const ms = a.messages('route')[0][1];
+  assert(ms>=1 && ms<=10000);
+  const vs = {base:0,ack:0,packets:[['f',1,0]]};
+  for (const seq of [5,5,4,6]) a.send(['input',seq,vs]);
+  await waitUntil(() => b.messages('input').length>=2);
+  assert.deepEqual(b.messages('input'),[['input',0,5,vs],['input',0,6,vs]]);
+  for (const client of [a,foreign,other]) assert.equal(client.messages('input').length,0);
+  const before = a.messages('offline').length;
+  b.ws.close(1000);
+  await waitUntil(() => a.messages('offline').length>before);
+});
+
+test('three-person MUGEN waits for a full room, then broadcasts both ways',async t => {
+  const clients = [];
+  for (let seat=0;seat<3;seat++) {
+    if (seat===2) assert.equal(clients[0].messages('route').length,0);
+    clients.push(await connect(t,grant('4',seat,3),'/weur/play'));
+  }
+  await waitUntil(() => clients.every(c => c.messages('route').length));
+  const frame = {a:[0,0,0],b:0,q:[],f:0,h:'pan',r:true};
+  clients[2].send(['input',1,frame]);
+  await waitUntil(() => clients[0].messages('input').length && clients[1].messages('input').length);
+  assert.deepEqual(clients[0].messages('input'),[['input',2,1,frame]]);
+  assert.equal(clients[2].messages('input').length,0);
+  clients[0].send(['input',11,frame]);
+  await waitUntil(() => clients[2].messages('input').length);
+  assert.deepEqual(clients[2].messages('input'),[['input',0,11,frame]]);
+});
+
+test('rejects malformed frames, private credential fields and oversized payloads',async t => {
+  for (const [index,msg] of [
+    ['join','1234'], ['input',1,{ack:0,base:0,packets:[],key:'bogus'}],
+    ['input',1,{ack:0,base:0,packets:['x'.repeat(16384)]}]
+  ].entries()) {
+    const client = await connect(t,grant(String(5+index),0));
+    const closed = new Promise(resolve => client.ws.addEventListener('close',e => resolve(e.code)));
+    client.send(msg);
+    assert.equal(await closed,index===2?1009:1008);
+  }
+});
+
+test('route stays fresh on a quiet connection, then a replacement seat can rejoin',async t => {
+  const a = await connect(t,grant('8',0));
+  const b = await connect(t,grant('8',1));
+  await waitUntil(() => a.messages('route').length>=2 && b.messages('probe').length>=2);
+  const before = a.messages('offline').length;
+  b.ws.close(1000);
+  await waitUntil(() => a.messages('offline').length>before);
+  const c = await connect(t,grant('8',1));
+  await waitUntil(() => c.messages('route').length);
+  a.send(['input',1,{packets:[],ack:0,base:0}]);
+  await waitUntil(() => c.messages('input').length);
+});

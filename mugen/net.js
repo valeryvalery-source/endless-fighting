@@ -179,7 +179,6 @@ class Network{
    this.lanes=new GameLanes(this.session,false,(i,seq,data)=>{
     if(this.live&&this.party&&i<this.party.count){this.success=now();this.receive(i,seq,data)}
    });
-   this.lanes.startRegions();
   }
   this.cab.start({ids,name:names[side],seed,path:[],stop:'atlas',depot:{seed},perks:MugenRoute.traits.map(()=>0)});
   this.lastPoll=-Infinity;
@@ -224,6 +223,9 @@ class Network{
   }
   if(!this.fast&&time-this.success>18000){this.fail('service');return}
   const playing=party?.active;
+  // A two-seat P2P match can skip both sleeping relays. A three-seat
+  // party needs everyone available if just one pair cannot connect.
+  if(!this.fast||party?.count===3)this.lanes?.startRegions();
   const regional=this.lanes?.best;
   const interval=this.fast?8000:regional?4000:playing?(this.lanes?.streaming?40:55):party?190:this.phase==='waiting'?550:250;
   const poll=time-this.lastPoll>interval&&this.pending<(playing?7:2);

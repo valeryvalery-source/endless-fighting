@@ -4,7 +4,7 @@ global.window=global;
 global.localStorage={getItem:()=>JSON.stringify(['relay-sg.onrender.com','relay-eu.onrender.com'])};
 const sockets=[];
 global.WebSocket=class extends EventTarget{
- constructor(url){super();this.url=url;this.readyState=0;this.bufferedAmount=0;sockets.push(this)}
+ constructor(url,protocols){super();this.url=url;this.protocols=protocols;this.readyState=0;this.bufferedAmount=0;sockets.push(this)}
  start(){this.readyState=1;this.dispatchEvent(new Event('open'));return this.onopen?.()}
  send(data){this.sent=JSON.parse(data)}
  message(value){this.onmessage({data:JSON.stringify(value)})}
@@ -47,4 +47,25 @@ async function check(duel){
  assert.deepEqual(fallback,[9]);assert.equal(lane.inflight.size,0);
  lane.close();assert.equal(sg.readyState,3);assert.equal(fra.readyState,3);
 }
-(async()=>{await check(true);await check(false);console.log('VS and co-op route selection, scoped tickets, ACKs and fallback passed')})().catch(e=>{console.error(e);process.exitCode=1});
+async function cloud(){
+ const {cloudAddress}=GameLanes;
+ assert.equal(cloudAddress('HTTPS://Node.team.Workers.dev/'),'node.team.workers.dev');
+ for(const v of [null,'foo.workers.dev','https://u:p@foo.bar.workers.dev','demo.a.workers.dev/apac/play','ws://demo.a.workers.dev','a.b.workers.dev.untrusted','a.b.workers.dev?x=1'])assert.equal(cloudAddress(v),'');
+ global.localStorage.getItem=()=>JSON.stringify({cloud:'endless.team.workers.dev'});
+ const lane=new GameLanes({side:1,pin:'0000',key:'local-only'},false,()=>{});
+ lane.startRegions();assert(!lane.best);
+ await new Promise(resolve=>setImmediate(resolve));
+ const [edge,ap,eu]=sockets.splice(0);
+ assert.equal(ap.url,'wss://endless.team.workers.dev/apac/play');
+ assert.equal(eu.url,'wss://endless.team.workers.dev/weur/play');
+ assert.deepEqual(ap.protocols,['endless','ticket.'+'a'.repeat(32)]);
+ await Promise.all([edge.start(),ap.start(),eu.start()]);
+ assert.equal(ap.sent,undefined);
+ ap.message(['probe',1750000000123]);assert.deepEqual(ap.sent,['echo',1750000000123]);
+ ap.message(['route',85]);eu.message(['route',57]);assert.equal(lane.best.label,'EU');
+ eu.close();assert.equal(lane.best.label,'AP');lane.close();
+ const waiting=new GameLanes({side:1,key:'local-only'},false,()=>{});
+ waiting.startRegions();waiting.close();
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(sockets.length,1);
+}
+(async()=>{await check(true);await check(false);await cloud();console.log('VS and co-op route selection, scoped tickets, ACKs and fallback passed')})().catch(e=>{console.error(e);process.exitCode=1});
