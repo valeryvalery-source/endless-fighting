@@ -1,5 +1,5 @@
-// Rear camera for the three-lane sprint. Joint coordinates are native pixels
-// relative to the soles. Air height and bank come from the collision simulation.
+// Rear rigs for the sprint and the shoulder camera. Joint coordinates are
+// native pixels relative to the soles, with the action clock driving contact.
 (()=>{
 'use strict';
 const {PI,sin,cos,min,max,round,abs}=Math;
@@ -54,13 +54,26 @@ function draw(c,g,t=g.f){
  const bump=g.impact?sin(PI*(g.impact+.5)/14):0;
  const p=g.pose,h=g.duel,tuck=p?.tuck||0;
  const step=g.duel&&!g.duel.marching?0:(1-air)*wave;
- const lean=p?p.twist:0,breath=p?p.breathing:0;
- const hip=round(crouch?-6:-18+abs(step)*2+(p?p.drop*.53+tuck*13:landing*4+bump*2));
- const sway=round((crouch?1.5:2.5)*aisle+step*1.2+lean*.63);
- const spine=sway+round(aisle*3.5-step*1.7+(crouch?3:p?lean*.58:bump*5)+air*lead);
- const chest=hip+(crouch?-5:-12)+round(p?p.drop*.47+breath*.62+tuck*4:landing+bump*3);
- const hx=spine+round(aisle*1.5+(crouch?1:0)+(p?1+p.impact*3+p.rush*2:0)),hy=chest-(crouch?6:8)+round(p?p.block+p.impact*2:bump*2);
- const trail=round(2*sin(phase-.8)-aisle*6+(p?breath*1.7-lean*1.35:0)),width=6+bulk;
+ // Compress over the trailing leg, plant the lead foot, and let the
+ // shoulders carry the weapon past contact while the hips brake first.
+ const wind=p?.wind??p?.pull??0,follow=p?.follow||0,contact=p?.hitWeight||0;
+ const drive=p?.drive||0,cast=p?.power||0,kick=p?.kickback||0;
+ const hand=p?.hand??(p?.reverse?-1:1);
+ const large=p?.smash||p?.mass,aim=p?.gun||p?.bow;
+ // Keep the pelvis over both feet for a flurry. Only the final beat
+ // commits to a full lunge, even if the weapon changes direction rapidly.
+ const flurry=p?.special&&!p.smash?cast:0;
+ const lean=p?p.twist*(1-.48*flurry):0,breath=p?p.breathing:0;
+ const plant=aim?p.brace:max(drive,.8*follow);
+ const turn=aim?p.brace*.48-kick*.33:hand*(drive+.45*follow-wind)*(1-.56*flurry);
+ const shift=aim?1.8*p.brace-2.5*kick:(large?2.7:2)*turn+cast*drive;
+ const sink=aim?1.5*p.brace+kick:(large?2.3:1.25)*plant+contact+cast;
+ const hip=round(crouch?-6:-18+abs(step)*2+(p?p.drop*.46+tuck*13+sink:landing*4+bump*2));
+ const sway=round((crouch?1.5:2.5)*aisle+step*1.2+lean*.55+shift);
+ const spine=sway+round(aisle*3.5-step*1.7+(crouch?3:p?lean*.53+turn*1.8:bump*5)+air*lead);
+ const chest=hip+(crouch?-5:-12)+round(p?p.drop*.35+breath*.62+tuck*4+contact-wind:landing+bump*3);
+ const hx=spine+round(aisle*1.5+(crouch?1:0)+(p?1+p.impact*3+p.rush*2-turn:0)),hy=chest-(crouch?6:8)+round(p?p.block+p.impact*2+contact-wind:bump*2);
+ const trail=round(2*sin(phase-.8)-aisle*6+(p?breath*1.7-lean*1.22-turn*2.3+hand*follow*4:0)),width=6+bulk;
  const flare=t?sin(t*.27):0;
  c.save();c.translate(round(g.x),round(g.y)+13);
  if(glow)c.globalAlpha=.73;
@@ -99,13 +112,15 @@ function draw(c,g,t=g.f){
    // In the arena a planted toe stays on the floor through windup and
    // recoil. The rear knee collapses first, then extends into the lunge.
    if(p&&!crouch){
-     const lift=max(0,reach),toe=d>0?0:-3;
+     const front=d===hand,lift=max(0,reach),toe=d>0?0:-3;
      const stance=7+max(0,bulk*.6)+p.block*2+(p.fist?1:0);
-     const x=round(d*(stance+lift*3+p.drive*(p.mass?5:3)+p.rush*2-tuck*3)-lift*aisle*6);
-     const y=round(-3+toe-lift*(p.rush?9:6)+p.impact*(d<0?2:-2));
-     const bend=p.drop*.55+(p.pull+p.drive)*(d<0?3:1);
-     const kx=round(.32*sway+.62*x+d*(2+lift*2+bend*.47)+aisle);
-     const ky=round((hip+y)/2-bend*.43-lift*3);
+     const stepOut=flurry*2+(front&&!aim?plant*(large?6:4)*(1-flurry):0);
+     const heelLift=aim?0:(front?wind*(large?3:2):plant*1.5)*(1-flurry);
+     const x=round(d*(stance+stepOut+lift*3+p.rush*2-tuck*3)-lift*aisle*6);
+     const y=round(-3+toe-lift*(p.rush?9:6)-heelLift+p.impact*(d<0?2:-2));
+     const bend=p.drop*.48+(front?plant:wind)*(large?5:3)+cast*1.5;
+     const kx=round(.38*(sway+d*3)+.62*x+d*(1+lift*2+bend*.64)+aisle);
+     const ky=round((hip+y)/2-bend*.55-lift*3);
      const pants=id==='lee'||id==='yang'?pearl:id==='tony'?steel:id==='lily'?leaf:coal;
      limb(sway+d*3,hip,kx,ky,2,pants);
      rod(sway+d*4,hip+1,kx+2*d,ky,pants[2]);
@@ -116,14 +131,14 @@ function draw(c,g,t=g.f){
      const heel=x+(d>0?1:-1);
      cut(heel-4,y-3,9,7,ink);cut(heel-3,y-2,7,4,soles[1]);
      box(heel-2,y-2,4,1,soles[2]);box(heel-3,y+1,7,1,soles[0]);
-     if(lift>.34){
+     if(lift>.34||heelLift>1.3){
        cut(heel-3,y-2,7,6,ink);
        for(let i=0;i<3;i++)box(heel-2,y-2+i*2,5,1,i?steel[1]:steel[2]);
      }else{
        box(heel-3,y+2,7,1,soles[2]);box(heel+d-2,y+2,4,1,light);
-       if((p.rush||p.drive>.7)&&t)for(let i=0;i<3;i++){
+       if((p.rush||front&&contact>.25)&&t)for(let i=0;i<3;i++){
          const u=(i*3+t)%9;
-         box(heel+d*(5+u),y+2-round(sin(u*.36)*i*2),2,1,i?light:ice);
+         box(heel+d*(5+u),y+2-round(sin(u*.36)*i*(large?3:2)),2,1,i?p.color:ice);
        }
      }
      continue;
@@ -147,13 +162,15 @@ function draw(c,g,t=g.f){
  // Jackets are built around the shoulder and hip lines, leaving the legs
  // independent. Cloth, hair and accessories lag behind lane changes.
  const low=hip+2;
+ const shoulders=width-round(abs(turn)*1.35),tilt=round(turn*(large?3:2));
  for(let y=chest;y<=low;y++){
-   const s=(y-chest)/(low-chest),x=round(spine+(sway-spine)*s);
-   const r=round(width*(1-s)+4*s)+(s<.25?1:0);
+   const s=(y-chest)/(low-chest),x=round(spine+(sway-spine)*s-turn*3*s*(1-s));
+   const r=round(shoulders*(1-s)+4*s)+(s<.25?1:0);
    box(x-r-1,y,2*r+3,1,ink);box(x-r,y,r*2+1,1,coat[0]);
    box(x-r,y,r+2,1,coat[1]);box(x-r,y,2,1,coat[2]);
    if(s<.42)box(x-r,y,r*2,1,coat[2]);
    if(s<.24)box(x-r,y,2*r+1,1,coat[3]);
+   if(contact>.42&&s<.6)box(x+hand*r,y,1,1,contact>.76?ice:p.color);
  }
  box(sway-5,hip-1,11,3,ink);box(sway-3,hip,6,1,steel[1]);dot(sway+3,hip,light);
  function tails(p,length,edge){
@@ -182,8 +199,8 @@ function draw(c,g,t=g.f){
  // far-side hand rises past the shoulder. On a slide one hand skims the deck.
  for(const d of [-1,1]){
    const ahead=d*step;
-   const x=spine+d*(width+1);
-   const y=chest+round(1+ahead*2-aisle*d*2);
+   const x=spine+d*(shoulders+1);
+   const y=chest+round(1+ahead*2-aisle*d*2+d*tilt);
    // Some runners pull their leading arm up, others guard the bow on their
    // back or spread both arms. The opposite knee rises to counterbalance.
    const fist=james||id==='lee'||id==='river';
@@ -204,39 +221,56 @@ function draw(c,g,t=g.f){
      }
    }
    if(p&&!crouch){
-     const {drive,pull,block,impact,brace,kickback,rush,reload}=p;
-     // Counter-rotate the shoulders. Gun recoil travels through the elbow,
-     // while a charged swing draws the armed hand high and behind the head.
-     const active=d>0;
+     const {drive,block,impact,brace,rush,reload}=p;
+     // The armed hand stays on its own side even for a return cut. Transfer
+     // the motion to the opposite shoulder and free hand to counterbalance it.
+     const active=d===(p.front?-1:1)||h.twinStaff&&p.side;
      const bounce=round(p.breathing*.7);
-     let reach=5+ahead*2,lift=(active?6:1)+bounce-ahead*4;
+     let reach,lift;
      if(p.gun){
-       reach=active?5+brace-kickback:3+reload*3;
-       lift=active?3-6*brace-3*kickback+4*reload:4-6*brace+reload;
+       reach=active?6+4*brace-2.4*kick:4-3*brace+5*reload;
+       lift=active?4-8*brace-3*kick+6*reload:4-8*brace+2*kick+3*reload;
      }else if(p.bow){
-       reach=active?6+3*brace:4;
-       lift=active?4-5*brace:3-8*brace;
+       reach=active?6+5*brace+drive:3+3*wind+6*drive;
+       lift=active?4-5*brace-4*drive+2*follow:3-9*brace+6*drive+5*follow;
      }else if(p.fist){
-       reach=active?5+3*pull-2*drive:4+2*drive;
-       lift=active?-2+10*pull-9*drive:-4-2*pull+6*drive;
+       reach=active?5+4*wind+4*drive-3*follow:4+6*drive-2*wind;
+       lift=active?-2+10*wind-8*drive+7*follow:-4-3*wind+8*drive;
      }else if(p.orb){
-       reach=active?7+3*pull+2*drive:5+drive*4;
-       lift=active?4-7*pull-9*drive+bounce:4-8*pull-2*drive;
+       reach=active?7-3*wind+4*drive:5-2*wind+6*drive;
+       lift=active?4-10*wind-9*drive+5*follow-3*cast:4-9*wind-2*drive-6*cast;
      }else if(active){
-       reach=6+6*pull+5*drive;
-       lift=7-14*pull-7*drive;
-       if(p.reverse&&!p.mass)lift=6+3*pull-12*drive;
-       if(p.tool==='axe')lift=6-17*pull+3*drive;
+       reach=6+(large?1:4)*wind+7*drive-4*follow;
+       lift=7-(large?19:14)*wind-8*drive+6*follow;
+       if(p.reverse&&!p.mass)lift=6+3*wind-13*drive-2*follow;
+       if(p.tool==='axe')lift=6-18*wind-4*drive+3*follow;
+       if(p.tool==='knife'&&p.heavy)lift=5+wind-10*drive+5*follow;
      }else{
-       reach=4+3*drive;
-       lift=3-8*pull+6*drive;
+       reach=4-2*wind+6*drive+2*cast;
+       lift=3-(large?12:8)*wind+5*drive-4*follow;
      }
+     if(p.spin!=null){
+       const arc=sin(p.spin);
+       reach=active?11-5*abs(arc):5+3*abs(arc);
+       lift=active?-3+6*arc-2*kick:4-5*arc;
+     }
+     const loose=1-max(drive,wind,brace,follow);
+     lift+=loose*(bounce-ahead*4);reach+=loose*ahead*2;
      if(block){reach=3;lift=-5}
      if(impact){reach+=impact*5;lift-=impact*6}
      if(rush){reach=active?7:5;lift=active?5:-4}
+     // Allow enough clearance for the entire axe head, not just its haft.
+     if(active&&p.tool==='axe')lift=min(lift,-17-y);
+     // Bend the elbow using the projected hand span. At full extension the
+     // arm straightens, then folds again when absorbing recoil or recovering.
+     const span=Math.hypot(reach,lift),limit=15+Number(bulk>2);
+     const scale=limit/max(limit,span);
+     reach*=scale;lift*=scale;
+     const bend=Math.sqrt(max(0,limit*limit-min(limit,span)**2))*.5;
      px=round(x+d*reach);py=round(y+lift);
-     ex=round((x+px)*.5+d*(2+2*pull+.7*block));ey=round((y+py)*.5+4+2*drive);
-     if(!tuck&&(active||h.twinStaff&&p.side))g.weapon(px,py,h,p,{rod,box,cut,dot},d);
+     ex=round(x+d*(reach*.5+bend*(.48-.041*lift)+kick*.9));
+     ey=round(y+lift*.5+bend*(.46+.033*reach)+kick*.9);
+     if(!tuck&&active)g.weapon(px,py,h,p,{rod,box,cut,dot},d);
    }
    const cuff=id==='tony'?ruby:bow?steel:coal;
    limb(x,y,ex,ey,2+Number(bulk>2),coat);limb(ex,ey,px,py,james?4:2,cuff);
@@ -252,6 +286,12 @@ function draw(c,g,t=g.f){
    if(id==='leo'||pan||james||id==='lee'){
      cut(x-4,y-3,9,5,ink);cut(x-3,y-3,7,4,honey[2]);box(x-2,y-3,5,1,honey[3]);
      for(let i=-2;i<=2;i+=2)box(x+i,y+1,1,2,honey[1]);
+   }
+   if(p&&!crouch&&contact>.25){
+     const edge=contact>.68?ice:p.color;
+     rod(x+d*2,y-3,ex+d*2,ey-3,edge);
+     rod(px-2,py-r,px+2,py-r,edge);
+     if(d>0)rod(px+r,py-r+1,px+r,py+1,p.color);
    }
    if(crouch&&!tuck&&d<0&&t){
      for(let i=0;i<4;i++){
@@ -342,6 +382,11 @@ function draw(c,g,t=g.f){
    rod(x+10,y-9,sway-9,end,cinnamon[2]);rod(sway-5,end-5,sway-9,end,honey[2],3);
    break;
  case 'fei':
+   if(p?.front){
+     for(const d of [-1,1])rod(x+d*6,y,sway+d*4,hip,coal[0],3);
+     box(x-3,y,7,8,coal[1]);box(x,y+1,1,7,steel[1]);
+     box(x-1,y,3,3,light);break;
+   }
    rod(x-9,y-6,sway+7,end,ink,6);rod(x-9,y-6,sway+7,end,coal[2],3);
    rod(x-9,y-6,x-5,y+1,cinnamon[2],3);rod(x-4,y+3,x+1,y+8,steel[3]);
    orb(x+4,y+2,light);break;
@@ -539,6 +584,16 @@ function draw(c,g,t=g.f){
  }else if(id==='lee'||id==='fei'){
    for(let i=0;i<3;i++)tuft(u-4+i*3,v-2,u-2+i*3,v-6-i%2,1,hair);
    if(id==='fei'){
+     if(p?.front){
+       const face=u+round(sin(p.spin)*2);
+       cut(face-5,v-2,11,8,ink);cut(face-4,v-2,9,8,cinnamon[2]);
+       box(face-3,v-1,7,5,'#efab78');
+       for(const d of [-1,1]){
+         box(face+2*d-1,v,3,1,ink);dot(face+2*d,v+1,ink);
+         rod(face+2*d,v-3,face+3*d,v-1,hair[1],2);
+       }
+       box(face-1,v+3,3,1,cinnamon[1]);
+     }
      box(u-7,v+4,15,3,sky[1]);tuft(u-6,v+5,u-11+trail,v+10,2,sky);
    }
  }

@@ -921,6 +921,20 @@
       note(dest, t + i * step, 'sine', f / 2, dur * 1.4, volume * 0.65);
     });
     switch (event) {
+      case 'arenaSlam':
+        // A short sub drop, deck rattle and a late metallic reflection.
+        tone('sine',149,38,.26,.26);
+        rush(2100,230,.115,.105);
+        tone('triangle',322,117,.125,.108,.028);
+        rush(1400,410,.088,.058,.005,.082);
+        break;
+      case 'arenaBreak':
+        rush(5200,620,.17,.14);
+        tone('triangle',180,43,.22,.215);
+        for(const [i,f] of [1174,1568,2093].entries()){
+          tone('sine',f,f*.92,.17-i*.025,.072,.012+i*.026);
+        }
+        break;
       case 'intelOpen':
         rush(4200,900,.135,.064);
         tone('triangle',410,820,.072,.14,.025);
@@ -1421,7 +1435,7 @@
         break;
       case 'rapierPierce':{
         // Each arriving sword sounds a step of the same short figure.
-        const f=hz([69,76,74,81,77,84,81,88,86,93][fighter.index]||81);
+        const f=hz([69,76,74,81,77,84,81,88,86,93][fighter?.index]||81);
         rush(6700,1460,.073,.38);
         tone('sine',f*2.05,f*2,.16,.091);
         tone('triangle',f*1.02,f,.23,.12,.006);
@@ -1476,7 +1490,7 @@
         riff([50,57,62,69],.038,.17,.11);
         break;
       case 'power':
-        riff(({zoe:[67,62,55],scarlett7:[74,78,81],tony:[76,88,76,88],seer:[58,59,46],steve:[77,74,70,67]})[fighter.id],.046,.17,.12);
+        riff(({zoe:[67,62,55],scarlett7:[74,78,81],tony:[76,88,76,88],seer:[58,59,46],steve:[77,74,70,67]})[fighter?.id]||[74,78,81],.046,.17,.12);
         rush(600,3150,.17,.16,.034);
         break;
       case 'knee':
@@ -1543,7 +1557,7 @@
       case 'broadside': {
         // One barrel, one pressure wave. The bolt snaps shut just before
         // the next half-turn, with extra low end on the three callouts.
-        const accent=fighter.index%3===0;
+        const accent=(fighter?.index??0)%3===0;
         rush(6480,770,.074,.61,.001);
         rush(1810,138,.176,.46,.008);
         tone(pulse,334,57,.113,.25);

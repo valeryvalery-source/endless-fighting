@@ -47,6 +47,19 @@
     }
     return templates.get(name);
   }
+  // The Duel timeline supplies the body animation, but MUGEN has its own
+  // contacts. Both cameras sample these same instants, in authored frames.
+  const beats={
+    pan:[10,14,18,22,26,30,44],leo:[12,16,20,24,28,32,36,48],
+    nikolaos:[8,22,28,34,49],tony:[12,18,24,30,44],zoe:[14,24,34,45],
+    scarlett7:[16,22,28,34,40],seer:[22,44],sample:[22,30,38,46],
+    jessie:[12,17,22,27,32,47],lily:[16,22,28,34,40,46,52],x:[11,19,27,43],
+    fei:[8,14,20,26,32,38,44,50,56],zenith:[12,33,41,49,57,65,73,83],
+    steve:[9,35,49],james:[14],leoni:[10,21,33,45,57,69,81,115],
+    lee:[40],river:[22,31,41]
+  };
+  const superBeats=h=>beats[h.id]||h.action.def.hits.map(s=>s.start);
+
   function make(id) {
     const f=new Duel(id,'pan').fighters[0];
     const hp=Math.round(f.maxHp*2/3);
@@ -125,14 +138,22 @@
     g.sfx(MugenGear.usesAmmo(h)?'drawGun':'drawBlade');
   }
 
-  // Reloads only transfer ammunition on the final frame. Hits, active dodges
-  // and swapping the weapon before then never spend the old or new supply.
-  const requiresAmmo=(h,key)=>key==='L'?(h.system==='gun'||h.system==='bow'):key==='U'&&h.id==='fei';
-  const dry=(h,key)=>requiresAmmo(h,key)&&(h.system==='bow'?!h.armory.arrows:!h.armory.mags[MugenGear.nativeGun(h)]);
+  // Commit the weapon at the start of U. Backpack changes during the
+  // animation must neither repaint the swing nor redirect magazine costs.
+  const heldWeapon=h=>({id:MugenGear.current(h),tool:h.rulerMode?'ruler':h.knife?h.meleeId:null,
+    gun:h.primary?h.model:null});
+  function volleyGun(h){
+    if(!['pan','leo','nikolaos','fei'].includes(h.id))return null;
+    const id=h.action?.held?.id||MugenGear.current(h);
+    return MugenGear.usesAmmo(h,id)?id:null;
+  }
+  const requiresAmmo=(h,key)=>key==='L'?(h.system==='gun'||h.system==='bow'):
+    key==='U'&&h.id==='fei'&&!!volleyGun(h);
+  const dry=(h,key)=>requiresAmmo(h,key)&&(h.system==='bow'?!h.armory.arrows:!h.armory.mags[key==='U'?volleyGun(h):MugenGear.nativeGun(h)]);
   const ammoCost=(h,charged)=>Math.min(h.ammo,charged?2:1);
   const ally=(g,h)=>h!==g.player&&g.heroes.includes(h);
   function spend(g,h){
-    const a=h.action,slot=a.arm||MugenGear.nativeGun(h),store=h.armory.mags;
+    const a=h.action,slot=a.held?.id||a.arm||MugenGear.nativeGun(h),store=h.armory.mags;
     if(!store[slot])return false;
     const heavy=a.key==='K',wear=slot==='rail'?(heavy?14:4):(heavy?2:1);
     store[slot]=Math.max(0,store[slot]-wear);
@@ -146,6 +167,8 @@
     }
     return true;
   }
+  // Reloads transfer ammunition on the final frame. Hits, active dodges
+  // and swapping the weapon before then never spend the old or new supply.
   function loadWeapon(g,h){
     const id=MugenGear.current(h),cpu=h!==g.player;
     if(h.swapPending||h.stun||h.guard||h.dash){
@@ -269,6 +292,17 @@
     // Check again at every muzzle flash. A teammate can kill the target
     // during the windup, and Fei can be firing into an empty rear lane.
     if(kind==='bullet'&&ally(g,h)&&!m)return false;
+    // Keep the authored contact count and projectile paths. A blade or
+    // hook releases a wave instead of pretending to fire the stowed gun.
+    const held=h.action?.held;
+    if(kind==='bullet'&&held){
+      if(!volleyGun(h)){
+        kind='edgeWave';
+        options={...options,art:kind,color:blades[held.tool]?.color||color};
+      }else if(held.gun){
+        options={...options,model:held.gun,color:guns[held.gun].color};
+      }
+    }
     // Pellets fired together (Fei) share a shell. Timed volleys (Leo)
     // charge each muzzle flash, so they can run out partway through.
     if(kind==='bullet'&&h.action.lastFire!==h.action.time){
@@ -331,9 +365,12 @@
     const physical=h.action?.key==='J'||h.action?.key==='K';
     const poiseDamage=physical?(h.action.key==='K'?22+Math.round(h.charge*17):h.route==='JJJ'?20:13):undefined;
     const hit=g.strike(h,h.x+h.face*(reach-back)/2,h.y-26,reach+back,shape==='slam'?108:86,
-      damage,{color:c,super:h.route==='U',push:1.5,stun:10,poiseDamage,...opt});
+      damage,{color:c,meleeSweep:true,super:h.route==='U',push:1.5,stun:10,poiseDamage,...opt});
     h.trail={shape,reach,age:0,color:c};
-    if(hit)g.burst(h.x+h.face*reach*.7,h.y-28,c,5);
+    if(hit){
+      const p=ahead(g,h,reach*.7,28);
+      g.burst(p.x,p.y,c,5,p.z);
+    }
   }
   function drop(g,h,x,y,damage,r,color,opts={}) {
     g.shoot(h,x,y-134,0,14,damage,{color,kind:'orb',r,art:h.id==='sample'?'laser':'star',super:h.route==='U',life:11,pierce:true,stun:15,push:1,...opts});
@@ -520,8 +557,12 @@
   function nearby(g,p,r){
     return g.mobs.filter(m=>m.hp>0&&(p.z==null?Math.abs(m.x-p.x):distance(m,p))<=r&&Math.abs(m.y-24-p.y)<103);
   }
+  function ahead(g,h,reach,lift){
+    return g.arena?{x:h.x+Math.cos(h.heading)*reach,y:h.y-lift,z:h.z+Math.sin(h.heading)*reach}:
+      {x:h.x+h.face*reach,y:h.y-lift};
+  }
   function clearShots(g,p,r,color){
-    for(const s of g.shots)if(s.m&&s.life&&Math.hypot(s.x-p.x,s.y-p.y)<=r){
+    for(const s of g.shots)if(s.m&&s.life&&Math.hypot(distance(s,p),s.y-p.y)<=r){
       s.life=0;g.burst(s.x,s.y,color,3);
     }
   }
@@ -530,6 +571,7 @@
   // authored frame preserves even the fast cuts of the longer finishers.
   function ultimate(g,h,n) {
     const {id,x,y,face,action:a}=h,{color}=stats(id);
+    const cue=guns[a.held.gun]?.cue||blades[a.held.tool]?.cue;
     const lockHit=(m,damage,opts)=>{
       const hit=MugenDepot.stamp(h,{color,super:true,...opts});
       g.styles?.prepare(h,hit,x,y-30);
@@ -538,8 +580,8 @@
     const pulse=(at,damage,r,opts={})=>{
       const {x,y}=at;
       g.strike(h,x,y,r*2,Math.min(186,r*1.7),damage,{color,fieldZ:at.z,super:true,stun:15,push:1,...opts});
-      g.ring(x,y,opts.color||color,r);
-      g.burst(x,y,opts.color||color,9);
+      g.ring(x,y,opts.color||color,r,at.z);
+      g.burst(x,y,opts.color||color,9,at.z);
     };
     const salvo=(damage,kind='bullet',r=6,opts={})=>
       fire(g,h,damage,13,r,kind,{life:31,pierce:true,...opts});
@@ -550,17 +592,17 @@
     }
     switch(id) {
       case 'pan':
-        // Six pistol taps cover the draw. The blade is always available,
-        // including with an empty pistol, and cuts approaching bullets.
-        if(line(10,30,4)&&salvo(7)&&n%8<4)g.sfx('pistol');
-        if(n>=34&&n<=47)clearShots(g,{x:x+face*82,y:y-27},115,color);
+        // Six pulses from the equipped weapon lead into a deflecting sweep.
+        if(line(10,30,4)&&salvo(7)&&n%8<4)g.sfx(cue);
+        if(n>=34&&n<=47)clearShots(g,ahead(g,h,82,27),115,color);
         if(n===44){
-          sweep(g,h,181,57,{push:7,stun:30,vsShield:2.8});g.sfx('laserCut');
+          const tint=guns[a.held.gun]?.color||blades[a.held.tool]?.color||color;
+          sweep(g,h,181,57,{push:7,stun:30,vsShield:2.8,color:tint});g.sfx(cue||'laserCut');
         }
         break;
       case 'leo':
         if(n===6)centre(g,h);
-        if(line(12,36,4)&&salvo(7,'bullet',6,{vsShield:2.7,stun:8})&&n%8<4)g.sfx('rifle');
+        if(line(12,36,4)&&salvo(7,'bullet',6,{vsShield:2.7,stun:8})&&n%8<4)g.sfx(cue||'rifle');
         if(n===48){
           const p=centre(g,h);
           for(const m of nearby(g,p,103))m.shield=0;
@@ -579,7 +621,7 @@
           }
           g.sfx('heal');
         }
-        if(line(22,34,6)&&salvo(13))g.sfx('rifle');
+        if(line(22,34,6)&&salvo(13))g.sfx(cue||'rifle');
         if(n===49){salvo(45,'orb',25,{push:6,stun:28,art:'medic'});g.sfx('pulse')}
         break;
       case 'tony':
@@ -615,7 +657,7 @@
         }
         break;
       case 'seer':
-        if(n===12)a.targets=nearby(g,{x,y:y-25},280);
+        if(n===12)a.targets=nearby(g,{x,y:y-25,z:h.z},280);
         if(n===22||n===44){
           for(const m of a.targets)if(m.hp){
             const power=n===22?32:m.burn?58:38;
@@ -677,21 +719,25 @@
           let fired=false;
           for(const lane of [-2.1,0,2.1])
             fired=fire(g,h,8,12,8,'bullet',{life:20,pierce:true,art:'pellet'},lane,dir)||fired;
-          if(fired){a.flash=n;a.dir=dir;g.sfx('broadside')}
+          if(fired){a.flash=n;a.dir=dir;g.sfx(a.held.gun==='nova'?'broadside':cue||'hookSpin',{index:(n-8)/6})}
         }
         break;
       case 'zenith':
         if(n===12){
-          a.targets=nearby(g,{x:x+face*91,y:y-25},100).filter(m=>!m.boss);
+          a.targets=nearby(g,ahead(g,h,91,25),100).filter(m=>!m.boss);
           sweep(g,h,189,14,{pull:true,stun:27},'jab');g.sfx('staffCatch');
         }
-        if(n>=12&&n<=32)for(const m of a.targets)if(m.hp){
-          m.x+=(clamp(x+face*39,20,g.room.width-20)-m.x)/(33-n);m.vx=0;
+        if(n>=12&&n<=32){
+          const p=ahead(g,h,39,25);
+          for(const m of a.targets)if(m.hp){
+            m.x+=(clamp(p.x,20,g.room.width-20)-m.x)/(33-n);m.vx=0;
+            if(g.arena)m.z+=(p.z-m.z)/(33-n);
+          }
         }
         if(line(33,73,8)){sweep(g,h,113,10,{stun:16,push:0},'slam');g.sfx('staffBeat')}
         if(n===83){
           sweep(g,h,130,25,{push:8,stun:28},'spin');
-          for(const m of a.targets)if(m.hp&&Math.abs(m.x-x)<134)m.vy=-8;
+          for(const m of a.targets)if(m.hp&&distance(m,h)<134)m.vy=-8;
           h.twinStaff=360;g.sfx('staffLift');
         }
         break;
@@ -702,7 +748,7 @@
         break;
       case 'james':
         if(n===14){
-          pulse({x,y:y-22},59,134,{stun:35,push:6});h.beast=430;g.sfx('beast');
+          pulse({x,y:y-22,z:h.z},59,134,{stun:35,push:6});h.beast=430;g.sfx('beast');
         }
         break;
       case 'leoni':{
@@ -735,15 +781,22 @@
         // Bank the ball back through the target before the final kick.
         if(n===22){
           const p=centre(g,h);
-          const dx=clamp(p.x+face*31-x,-185,185),dy=p.y-y+30;
-          g.shoot(h,x,y-30,dx/8,dy/8,25,{kind:'ball',color,r:23,pierce:true,super:true,life:10});
-          a.bank={x:x+dx,y:y-30+dy};
+          // Both legs of the bank use the same locked point on the arena
+          // floor. A camera turn must not steer the return into another lane.
+          const yaw=g.arena?Math.atan2(p.z-h.z,p.x-x):0;
+          const span=Math.min(185,distance(h,p)+31);
+          const dx=g.arena?span*Math.cos(yaw):clamp(p.x+face*31-x,-185,185);
+          const dz=g.arena?span*Math.sin(yaw):0,dy=p.y-y+30;
+          const bank=g.arena?{z:h.z,vz:dz/8}:null;
+          g.shoot(h,x,y-30,dx/8,dy/8,25,{kind:'ball',color,r:23,pierce:true,super:true,life:10,bank});
+          a.bank={x:x+dx,y:y-30+dy,z:g.arena?h.z+dz:undefined};
           g.sfx('ball');
         }
         if(n===31){
           const p=a.bank;
-          g.shoot(h,p.x,p.y,(x-p.x)/8,(y-30-p.y)/8,25,{kind:'ball',color,r:23,pierce:true,super:true,life:10});
-          g.ring(p.x,p.y,gold,37);g.sfx('ball');
+          const bank=g.arena?{z:p.z,vz:(h.z-p.z)/8}:null;
+          g.shoot(h,p.x,p.y,(x-p.x)/8,(y-30-p.y)/8,25,{kind:'ball',color,r:23,pierce:true,super:true,life:10,bank});
+          g.ring(p.x,p.y,gold,37,p.z);g.sfx('ball');
         }
         if(n===41){salvo(55,'ball',24,{push:9,stun:40});g.sfx('finisher')}
         break;
@@ -829,10 +882,11 @@
     h.chainLeft=40;
     if(key==='L')h.cd=h.cdMax;
     if(key==='U'){
+      h.action.held=heldWeapon(h);
       h.energy=0;
       h.inv=Math.max(h.inv,h.action.length+3);
       g.sfx('ultimate');
-      g.ring(h.x,h.y-30,stats(h.id).color,66);
+      g.ring(h.x,h.y-30,stats(h.id).color,66,h.z);
       const text=window.I18n?.cast?.find(c=>c.id===h.id)?.ult;
       if(text)g.label(h.x,h.y-75,text,stats(h.id).color);
     }
@@ -857,7 +911,7 @@
     if(!h.stun&&!h.guard&&!keys.rushStrike)for(const key of ['u','l','k','j']){
       if(keys[key]&&!h.previous[key]&&(key!=='u'||h.energy>=100)&&(key!=='l'||h.cd<=9)){
         if(dry(h,key.toUpperCase())){
-          const gun=MugenGear.nativeGun(h);
+          const gun=key==='u'?volleyGun(h):MugenGear.nativeGun(h);
           if(gun&&MugenGear.canReload(h,gun)){h.autoMagazine=gun;continue}
           if(h===g.player)g.label(h.x,h.y-72,h.system==='bow'?(window.I18n?.en?'NO ARROWS':'箭已用尽'):(window.I18n?.en?'NO AMMO':'弹药耗尽'),'#ff786a');
           continue;
@@ -976,6 +1030,28 @@
     }
   }
 
+  // Retarget only the visible arm motion. The move itself stays U, so
+  // its own target list, duration, energy cost and control effects survive.
+  function superFighter(ctx,h,t){
+    const a=h.action,{gun,tool}=a.held,hook=h.id==='fei'&&a.held.id==='side';
+    if(!gun&&!tool&&!hook)return false;
+    const marks=superBeats(h),n=a.time;
+    let i=0;
+    while(i+1<marks.length&&n>(marks[i]+marks[i+1])*.5)i++;
+    const hit=marks[i],begin=i?(marks[i-1]+hit)*.5:0;
+    const end=i+1<marks.length?(hit+marks[i+1])*.5:a.def.length-1;
+    const start=tool==='knife'?3:6,length=tool==='knife'?12:19;
+    const age=n<hit?start*(n-begin)/(hit-begin):start+(length-1-start)*(n-hit)/(end-hit);
+    const reverse=i%2===1;
+    const actor={...h,rulerMode:tool==='ruler',meleeId:tool,fieldGun:gun,
+      fieldKnife:blades[tool]?.color,variant:reverse?'cross':'sweep',route:reverse?'JJ':'J',
+      action:{key:'J',time:Math.round(age),start,length,reverse,
+        def:{length,hits:[{start}]}}};
+    if(h.id==='fei'&&reverse)ctx.scale(-1,1);
+    drawFighter(ctx,h.id,'light',t,age/(length-1),actor);
+    if(h.id==='fei'&&reverse)ctx.scale(-1,1);
+    return true;
+  }
   function draw(ctx,h,t) {
     // The hero retains their own silhouette during L and U. Steve's
     // independent support sprite can finish its idle even after a tag.
@@ -1022,7 +1098,9 @@
     if(h.rush){
       ctx.rotate(.24);
       drawFighter(ctx,h.id,'walk',Math.floor(t*2.25),0,{...actor,sprinting:true});
-    }else drawFighter(ctx,h.id,h.hp<=0?'ko':h.pose,t,h.hp<=0?1:h.progress,actor);
+    }else if(!h.hp||!h.action?.held||!superFighter(ctx,h,t)){
+      drawFighter(ctx,h.id,h.hp<=0?'ko':h.pose,t,h.hp<=0?1:h.progress,actor);
+    }
     const trace=h.trail;
     if(trace&&h.hp>0){
       const fade=1-trace.age/9,r=trace.reach/.73;
@@ -1111,7 +1189,7 @@
   // renderer so trails, enemy bullets and parries keep the host palette.
   function drawShot(c,p,t){
     const kind=p.opt?.art||p.opt?.kind||p.kind;
-    if(p.opt?.primary){
+    if(p.opt?.primary||p.opt?.super&&p.opt.model&&(p.opt.model!=='nova'||kind!=='pellet')&&p.opt.kind==='bullet'){
       const {model,charged}=p.opt;
       const len=model==='rail'?39:model==='nova'?9:model==='court'?24:17,r=charged?3:2;
       c.save();
@@ -1134,12 +1212,20 @@
       c.restore();
       return true;
     }
-    if(!['truck','ball','laser','star','chicken','salamander','shaker','knife','rapier','lance','coral','pellet','medic'].includes(kind))return false;
+    if(!['edgeWave','truck','ball','laser','star','chicken','salamander','shaker','knife','rapier','lance','coral','pellet','medic'].includes(kind))return false;
     const color=p.color||'#80eaff';
     c.save();
     c.translate(Math.round(p.x),Math.round(p.y));
     if(p.vx<0)c.scale(-1,1);
-    if(kind==='lance'){
+    if(kind==='edgeWave'){
+      c.rotate(Math.atan2(p.vy,Math.abs(p.vx)));
+      for(let j=-8;j<=8;j++){
+        const x=4-Math.round(j*j*.26);
+        rect(c,color,x-6,j*2,8,2);
+        rect(c,white,x-2,j*2,3,2);
+      }
+      for(const d of [-1,1])rect(c,color,-15,d*6,8,1);
+    }else if(kind==='lance'){
       for(const v of [-1,1])for(let i=0;i<10;i++){
         rect(c,color,13-i*3,v*i-1,5,3);
         rect(c,white,5-i*3,v*i-1,3,2);
@@ -1359,7 +1445,7 @@
         break;
       case 'fei':
         if(a.flash!=null&&n-a.flash<5){
-          for(let i=-2;i<=2;i++)rect(c,i%2?color:white,x+a.dir*25,y-31+6*i,a.dir*(32-Math.abs(i)*8),3);
+          if(a.held.gun)for(let i=-2;i<=2;i++)rect(c,i%2?color:white,x+a.dir*25,y-31+6*i,a.dir*(32-Math.abs(i)*8),3);
           orbit(c,x,y-27,67,14,n*.32,gold,-.08);
         }
         break;
@@ -1401,5 +1487,5 @@
     if(h.buffer==='k')h.buffer='';
     if(h.charging)reset(h);
   }
-  window.MugenSquad={make,tick,draw,stats,rushKey,rushProfile,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,callSteve,guest,intercept};
+  window.MugenSquad={make,tick,draw,stats,rushKey,rushProfile,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,volleyGun,superBeats,callSteve,guest,intercept};
 })();

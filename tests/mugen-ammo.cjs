@@ -56,7 +56,9 @@ for(const [id,key,count,pellets] of [
  ['leo','l',8,1],['sample','l',3,1],['nikolaos','l',3,1],
  ['pan','u',6,1],['leo','u',7,1],['nikolaos','u',3,1],['fei','u',9,3]
 ]){
- for(const rounds of [0,1,2,count])for(const slot of ['court',id==='pan'?'tb7':'side','knife']){
+ const slots=['court',id==='pan'?'tb7':'side','knife'];
+ if(id==='fei')slots.push('nova');
+ for(const rounds of [0,1,2,count])for(const slot of slots){
    const {g,h,d}=scenario(id,rounds);
    h.armory.rounds=0; // Isolate partial volleys from automatic reloads.
    if(slot==='court')assert(d.give(0,slot));
@@ -64,11 +66,14 @@ for(const [id,key,count,pellets] of [
    const mixed=key==='u'&&id!=='fei';
    const msg=[id,key,rounds,slot].join(' ');
    const native=MugenGear.nativeGun(h);
+   const source=key==='l'?native:MugenGear.usesAmmo(h,slot)?slot:null;
+   const available=h.armory.mags[source]||0;
    press(g,h,key);
-   assert.equal(bullets(g),Math.min(count,rounds)*pellets,msg);
-   assert.equal(h.armory.mags[native],Math.max(0,rounds-count),msg);
-   if(slot==='court')assert.equal(h.ammo,12,'skills never drain unrelated weapon');
-   if(key==='u')assert.equal(h.energy,mixed||rounds?0:100,msg);
+   assert.equal(bullets(g),Math.min(count,available)*pellets,msg);
+   assert.equal(g.shots.filter(p=>p.opt.kind==='edgeWave').length,source?0:count*pellets,msg);
+   assert.equal(h.armory.mags[native],source===native?Math.max(0,rounds-count):rounds,msg);
+   if(slot==='court')assert.equal(h.ammo,12-(source==='court'?count:0),msg);
+   if(key==='u')assert.equal(h.energy,mixed||!source||available?0:100,msg);
    if(key==='l')assert.equal(h.cd>0,rounds>0,msg);
  }
 }

@@ -259,6 +259,10 @@ function panel(c,g,touch,compact){
    plate(c,145,48,348,28,'#080925d9');
    text(c,(r.major?pick('阶主  ','GATE  '):'BOSS  ')+pick(b.zh,b.en),319,55,12,b.enraged?red:gold);
    bar(c,155,64,327,6,b.hp/b.maxHp,b.venom?'#b5fc53':b.enraged?'#ff5148':'#f34485');
+   if(b.chip>b.hp){
+     const end=round(327*b.hp/b.maxHp);
+     rect(c,white,155+end,64,round(327*Math.min(b.chip/b.maxHp,1))-end,6);
+   }
    bar(c,155,71,327,3,b.broken?b.stun/61:b.poise/b.maxPoise,b.broken?mint:gold);
  }else if(!compact){
    const goal=g.objective;

@@ -35,6 +35,7 @@ function bound(a){
 class Arena{
  constructor(g){
    this.g=g;this.yaw=0;this.pulses=[];this.victory=0;
+   this.impacts=[];this.dolly=0;this.kick=null;
    this.theme=g.room.theme;this.call=null;this.calls=0;this.nextCall=0;
    g.room.platforms=[];
    g.objects=[{kind:'valor',x:444,y:308,z:-71,active:false},{kind:'med',x:564,y:308,z:175,active:false}];
@@ -66,7 +67,7 @@ class Arena{
    const d=range(m,h),forward=(x-h.x)*h.face;
    const delta=abs(turn(angle(h,m)-h.heading));
    if(opt.fieldZ!=null)return hypot(m.x-x,m.z-opt.fieldZ)<=w/2+r*.7;
-   if(opt.environment||opt.proc||opt.super){
+   if(opt.environment||opt.proc||opt.super&&!opt.meleeSweep){
      // Remote fields are anchored on their target, melee pulses on the caster.
      if(abs(forward)>46&&!opt.knife)return hypot(m.x-x,m.z-this.lane(x))<=w/2+r*.7;
      return d<=abs(forward)+w/2+r*.7;
@@ -75,6 +76,7 @@ class Arena{
    return d<=forward+w/2+r*.7&&(delta<1.22||d<39);
  }
  aim(p){
+   if(p.opt.bank){Object.assign(p,p.opt.bank);return}
    const h=p.h,m=this.target(h);
    const dir=Math.sign(p.vx)||h.face,offset=(p.x-h.x)*dir;
    if(m&&!p.vx&&p.vy){p.z=h.action?.mark?.z??m.z;p.vz=0;return}
@@ -85,7 +87,46 @@ class Arena{
    const a=(m?angle(h,m):h.heading)+(dir===h.face?0:PI);
    const speed=abs(p.vx);
    p.x=h.x+offset*cos(a);p.z=h.z+offset*sin(a);p.vx=cos(a)*speed;p.vz=sin(a)*speed;
-   if(m&&p.opt.kind==='bullet'&&!p.opt.gravity)p.vy=(p.vy||0)*.35;
+   if(m&&(p.opt.kind==='bullet'||p.opt.kind==='edgeWave')&&!p.opt.gravity)p.vy=(p.vy||0)*.35;
+ }
+ // Store strikes in floor coordinates. The camera can turn or tag while
+ // the effect is still visible. One flash per victim per tick, even on a spread.
+ record(b,kind,color,force,side,alt,hero=true){
+   const g=this.g,t=g.t;
+   const previous=this.impacts.find(e=>e.t===t&&e.b===b);
+   if(previous&&previous.force>=force)return;
+   const e={b,t,x:b.x,z:b.z,alt,kind,color,force,side};
+   if(previous)this.impacts.splice(this.impacts.indexOf(previous),1);
+   this.impacts.push(e);
+   if(this.impacts.length>16)this.impacts.shift();
+   if(hero&&(!this.kick||this.kick.t!==t||force>this.kick.force))this.kick=e;
+   if(b.type!=null)b.reaction={t,side,force};
+ }
+ impact(h,m,o,damage,guard,broken){
+   const g=this.g,player=h===g.player,ko=m.boss&&!m.hp;
+   if(m.boss){
+     m.chip=Math.max(m.chip||0,m.hp+damage);
+     m.chipAt=g.t;
+   }
+   if(!ko&&(o.dot||o.environment||o.proc||!player&&!broken))return;
+   const cast=o.attackKey||h.action?.key;
+   const heavy=cast==='K',superHit=o.super&&damage>=26;
+   const slam=o.meleeSweep&&heavy&&(h.meleeId==='axe'||h.meleeId==='great')&&o.knife;
+   const side=h.action?.reverse||h.route==='JJ'?-1:1;
+   const kind=ko?'finish':o.parry?'parry':broken?'break':guard?'guard':
+     slam?'slam':o.projectile?'shot':o.meleeSweep&&!o.knife&&h.system==='fist'?'fist':'cut';
+   const force=ko?1.65:broken||o.parry?1.25:guard?.42:slam||superHit?1:heavy?.84:o.projectile?.38:.61;
+   this.record(m,kind,ko?gold:o.parry?blue:o.color||gold,force,side,m.boss?38:23,player||ko);
+   if(ko||!player)return;
+   if(slam||broken||o.parry||superHit){
+     g.freeze=max(g.freeze,broken?7:slam||o.parry?6:5);
+     if(!o.parry&&(slam||broken))g.sfx(broken?'arenaBreak':'arenaSlam');
+   }
+ }
+ defend(h,blocked,counter,broken,heavy){
+   const force=counter?1.25:blocked?.5:broken?1.15:heavy?.95:.63;
+   this.record(h,counter?'parry':blocked?'guard':'hurt',blocked?blue:'#ff7662',force,-1,29);
+   if(counter)this.g.freeze=max(this.g.freeze,6);
  }
  cancel(m){m.plan=null;m.tell=m.swing=0;m.exposed=0;m.rethink=14}
  // The same world-space shape is drawn on the floor and tested on impact.
@@ -256,6 +297,12 @@ class Arena{
  step(k){
    const g=this.g,p=g.player;
    this.pulses=this.pulses.filter(a=>--a.life>0);
+   this.impacts=this.impacts.filter(e=>g.t-e.t<22);
+   if(this.kick&&g.t-this.kick.t>=16)this.kick=null;
+   const aim=p.dash||p.rush?-1:p.action?.key==='U'?.85:p.charging?.85*p.charge:p.guard?.32:0;
+   this.dolly+=(aim-this.dolly)*.14;
+   for(const m of g.mobs)if(m.chip>m.hp&&g.t-m.chipAt>13)
+     m.chip=max(m.hp,m.chip-m.maxHp*.012);
    this.fighter(p,{...k,advance:Number(!!k.jump)-Number(!!k.drop),strafe:k.dir||0});
    for(const [i,h] of g.heroes.entries()){
      if(!h.hp&&h.steveAssist)MugenSquad.guest(g,h);

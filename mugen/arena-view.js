@@ -41,55 +41,67 @@ function armor(c,t){
    px(c,i%2?sun:white,(i%2?1:-1)*(19+7*sin(i*3+u*6)),-u*77,2,8-6*u);
  }
 }
-// A native weapon is shown whenever the hero uses a personal skill, even
-// when they started that move with a purchased weapon in their hand.
+// Sample the same contact clock as the simulation. Between consecutive beats
+// the wrist follows through on the first and winds up for the opposite stroke.
+const unit=k=>max(0,min(1,k)),ease=k=>unit(k)**2*(3-2*unit(k));
+const stripes={nova:sun,tb7:'#7fffb8',court:'#ffd762',command:'#ff83e8',rail:ice};
 function pose(h,t){
- const a=h.action,id=h.id,key=a?.key;
- const heavy=key==='K'||h.charging,skill=key==='U'||key==='L';
- const side=skill||!h.knife&&!h.primary;
- const rifle=side?null:h.primary?h.model:null;
- const tool=side?null:h.rulerMode?'ruler':!rifle?h.meleeId:null;
- const nativeGun=h.system==='gun'&&(!heavy||id==='sample')||id==='fei'&&key==='U';
- const gun=side?(nativeGun?({sample:'command',fei:'nova',nikolaos:'rail'})[id]||'court':null):rifle;
- const bow=side&&h.system==='bow'&&(key==='L'||key==='U'||id==='jessie'&&heavy);
+ const a=h.action,id=h.id,key=a?.key,special=key==='U';
+ const heavy=key==='K'||h.charging,skill=special||key==='L';
+ const held=special?a.held:null;
+ const side=held?held.id==='side':key==='L'||!h.knife&&!h.primary;
+ const rifle=held?held.gun:h.primary?h.model:null;
+ const tool=held?held.tool:side?null:h.rulerMode?'ruler':!rifle?h.meleeId:null;
+ const nativeGun=h.system==='gun'&&(!heavy||id==='sample');
+ const gun=side?(nativeGun?({sample:'command',nikolaos:'tb7'})[id]||'court':null):rifle;
+ const bow=side&&h.system==='bow'&&(key==='L'||id==='jessie'&&heavy);
  const fist=side&&!gun&&(h.system==='fist'||h.system==='gun');
  const orb=side&&h.system==='orbit',twirl=id==='zenith'&&side&&!heavy&&key!=='L';
- const color=MugenGear.blades[tool]?.color||MugenSquad.stats(id).color;
- const charge=heavy?h.charge:0;
- // Authored time can run faster than the number of simulation ticks.
- // Use contact frames, including secondary shots, to time each impulse.
- const tick=a?.time||0,end=(a?.def?.length||1)-1;
- let hit=a?.start||0,next=end,prev=0;
+ const color=stripes[gun]||MugenGear.blades[tool]?.color||(tool==='ruler'?'#e7d8ff':MugenSquad.stats(id).color);
+ const charge=heavy?h.charge:0,tick=a?.time||0,end=max(1,(a?.def?.length||1)-1);
+ const mass=tool==='great'||tool==='axe';
+ let hit=a?.start||0,next=end,prev=0,index=0,final=true;
  if(a){
-   const beats=[hit,...(a.def?.shots||[]).map(s=>s.start),...(a.def?.hits||[]).map(s=>s.start)];
-   if(a.arm==='command')beats.push(hit+5);
-   if(key==='U'&&beats.length===1&&end-hit>32)for(let n=hit+13;n<end-7;n+=13)beats.push(n);
-   for(const n of beats)if(abs(n-tick)<abs(hit-tick))hit=n;
-   for(const n of beats){
-     if(n<hit)prev=max(prev,(hit+n)/2);
-     if(n>hit)next=min(next,(hit+n)/2);
-   }
+   const beats=special?MugenSquad.superBeats(h):[hit,...(a.arm==='command'?[hit+5]:[])];
+   // Do not count a rapid second shot while still finishing the first.
+   for(let i=1;i<beats.length&&tick>(beats[i-1]+beats[i])/2;i++)index=i;
+   hit=beats[index]??hit;final=index===beats.length-1;
+   if(index)prev=(beats[index-1]+hit)/2;
+   if(!final)next=(beats[index+1]+hit)/2;
  }
- const unit=k=>max(0,min(1,k)),ease=k=>unit(k)**2*(3-2*unit(k));
- const strike=tick-hit,age=tick/max(1,end);
- const ready=ease((tick-prev)/max(1,(hit-prev)*.63));
- const resolve=ease((tick-hit)/max(1,next-hit));
- const snap=ease((strike+min(hit,5)+1)/(min(hit,5)+1));
- const pull=h.charging?.28+.72*charge:a?(charge+(1-charge)*ready)*(1-snap):0;
- const drive=a?snap*(1-resolve):0;
- const kick=gun&&a&&!a.butt&&strike>=0?max(0,1-strike/5):0;
- const fire=gun&&a&&!a.butt;
- const brace=gun||bow?max(h.charging?min(1,charge*4):0,a?max(ready,charge*.7)*unit((end-tick)/5):0):0;
+ const strike=tick-hit,age=tick/end,smash=heavy||special&&final;
+ const reach=max(1,hit-prev),recovery=max(1,next-hit);
+ const ready=ease((tick-prev)/(.63*reach));
+ const snap=ease(1+strike/min(reach,mass?6:4));
+ const stretch=unit(strike/recovery);
+ const hitWeight=a?snap*(1-ease(strike/min(6,recovery))):0;
+ const follow=a?ease(stretch*4)*(1-ease((stretch-.27)/.73)):0;
+ const wind=h.charging?.28+.72*charge:a?(charge+(1-charge)*ready)*(1-snap):0;
+ // A held heavy still climbs through its anticipation after releasing K.
+ const pull=wind*(h.charging?.82:a&&heavy?.82+.25*ready:1);
+ const drive=a?snap*(1-ease((stretch-.12)/.88)):0;
+ const power=special?ease(tick/6)*ease((end-tick)/7):0;
+ // Fei turns through one half-revolution between shots. The reverse
+ // pass faces the camera and the off shoulder takes the lead.
+ const spin=special&&id==='fei'&&tick>=6&&tick<=58?(tick-8)*PI/6:null;
+ const front=spin!=null&&cos(spin)<-.02;
+ const volley=special&&MugenSquad.volleyGun(h);
+ const live=!volley||hit===a.lastFire;
+ const fire=gun&&a&&!a.butt&&live;
+ const kick=fire&&strike>=0?max(0,1-strike/5):0;
+ const brace=gun||bow?max(h.charging?min(1,charge*4):0,a?max(ready,charge*.7,power*.95)*unit((end-tick)/5):0):0;
  const reload=h.reload?sin(PI*h.reload/h.reloadLength):0;
- const reverse=a?.reverse||h.route==='JJ',mass=tool==='great'||tool==='axe';
- const impact=h.stun?min(1,h.stun/6):0;
+ const reverse=special?!!(index%2):!!(a?.reverse||h.route==='JJ');
+ const hand=reverse?-1:1,impact=h.stun?min(1,h.stun/6):0;
  const rush=h.rush?1:0,block=h.guard?1:0;
- const kickback=kick*(gun==='nova'?1.8:1);
- const twist=-pull*2.7+drive*(mass?5:3.2)+rush*3-kickback*1.4-impact*4+block;
- const drop=round(block*4+pull*(mass?4:2)+drive*(mass?5:2)+rush*6+impact*2);
+ const kickback=kick*(gun==='nova'?1.65:1);
+ const twist=gun?brace*1.65-kickback*2.4+reload*1.4-impact*4:
+    hand*(-pull*(mass?4:2.7)+drive*(mass?5.4:3.6)+follow*1.65)+rush*3-impact*4+block;
+ const drop=round(block*4+pull*(mass?4:2)+drive*(mass?5:2)+rush*6+impact*2+follow*1.5);
  const breathing=sin(t*.105+id.length*2);
  return {charge,color,side,tool,gun,bow,orb,fist,twirl,heavy,reverse,skill,age,fire,kickback,
-   reload,brace,mass,drive,pull,impact,twist,drop,block,rush,breathing,t,strike};
+   reload,brace,mass,drive,pull,impact,twist,drop,block,rush,breathing,t,strike,
+   special,power,smash,wind,follow,hand,hitWeight,spin,front};
 }
 // Rotate a small local weapon lattice in integer sprite space. The rods use
 // the same rasterizer as the hand and cuff, even on a subpixel camera pan.
@@ -106,16 +118,23 @@ function weapon(x,y,h,p,art,d){
  if(reverse&&!mass)angle=ready+1.52*pull-(ready+.34)*drive;
  if(thrust)angle=.64+.56*pull-.44*drive;
  if(staff&&a&&!heavy)angle=ready+p.age*tau;
- if(great&&heavy)angle=ready-1.17*pull+.81*drive;
- if(axe)angle=ready-1.1*pull+.66*drive;
- if(great&&!heavy&&!reverse)angle=ready-1.25*pull+.82*drive;
- if(gun)angle=.89-.44*brace-.19*kickback-1.03*reload;
+ // Connect on the forward diagonal at the strike marker. The rest of
+ // the downstroke and the low recovery happen *after* that frame.
+ if(mass)angle=ready-1.12*pull-.76*drive+1.5*p.follow;
+ else if(a&&!thrust&&!staff&&!reverse)angle-=.98*p.hitWeight;
+ // Fire along the shoulder sightline. The barrel rises a little after
+ // discharge, never up over the head during a close shotgun blast.
+ if(gun)angle=.76+.53*brace-.145*kickback-1.02*reload;
  if(orb)angle=.58-.2*drive+.18*pull;
  if(bow)angle=.13+.13*pull-.15*drive;
+ if(!gun&&!orb&&!bow&&!staff&&!thrust)angle+=p.hand*.38*p.follow;
+ if(mass&&reverse)angle=ready+.94*pull-.66*drive-.56*p.follow;
+ if(p.spin!=null)angle=(p.front?1.79:.93)+.53*sin(p.spin)-.15*kickback;
  if(block)angle=.15;
  if(rush)angle=gun?.22:mass?1.7:1.93;
  // The tips foreshorten in depth while moving through the floor plane.
- const project=(staff||great||axe)?min(1,max(0,-y-3)/max(1,-cos(angle)*(great?41:axe?39:30))):1;
+ const margin=axe?16:great?6:2;
+ const project=cos(angle)<0?min(1,max(0,-y-margin)/max(1,-cos(angle)*(great?41:axe?39:staff?38:37))):1;
  const sn=sin(angle),cs=cos(angle);
  // u runs along the shaft, v across it.
  const X=(u,v=0)=>x+d*(sn*u+cs*v),Y=(u,v=0)=>y-cs*u*project+sn*v;
@@ -131,7 +150,7 @@ function weapon(x,y,h,p,art,d){
  if(gun){
    const pistol=gun==='tb7'||gun==='command',wide=gun==='nova';
    const len=pistol?14:wide?20:23;
-   const stripe={nova:sun,tb7:'#7fffb8',court:'#ffd762',command:'#ff83e8',rail:ice}[gun];
+   const stripe=stripes[gun];
    shaft(-4,len,wide?7:5,'#414b73','#94b0de');
    bar(3,1,len-3,1,ink,3);bar(3,1,len-3,1,stripe);
    bar(len-3,-2,len-3,2,ink,3);bar(len-2,-2,len-2,2,'#bac8df');
@@ -142,7 +161,12 @@ function weapon(x,y,h,p,art,d){
    }
    for(let j=4;j<10;j+=2)tip(j,-1,white);
    if(p.fire&&kickback){
-     bar(len,0,len+7*kickback,0,stripe,4);
+     const flare=kickback*(p.smash||p.special?1.4:1);
+     for(const s of [-1,1]){
+       bar(len,0,len+11*flare,s*3,stripe,3);
+       bar(len+2,s,len+8*flare,s*6,sun,2);
+     }
+     bar(len,0,len+13*flare,0,white,2);
      shine(len+3,0,white);
      for(const v of [-1,1])bar(len+3,0,len+8,5*v,sun);
      tip(8,5+9*(1-kickback),sun,2);
@@ -208,12 +232,15 @@ function weapon(x,y,h,p,art,d){
    for(const [col,n] of [[ink,5],['#84a3c8',3],[white,1]])for(let i=1;i<hook.length;i++)bar(...hook[i-1],...hook[i],col,n);
  }else if(axe){
    shaft(-7,len,3,'#655581');
-   for(let i=-7;i<=9;i++){
-     const u=len-5+i,w=round(12+3*cos(i*.36));
-     bar(u,-5,u,w,ink,3);bar(u,-4,u,w-1,'#7a5369');bar(u,w-4,u,w,spark);
-     tip(u,w,white);if(abs(i)<5)tip(u,2,sun);
+   for(let pass=0;pass<2;pass++)for(let i=-8;i<=9;i++){
+     const u=len-5+i,w=round(12+3*cos(i*.36)),back=round(-4+abs(i)*.78);
+     if(!pass){bar(u,back,u,w,ink,4);continue}
+     bar(u,back,u,w-1,'#66496b',2);
+     bar(u,back,u,back+2,'#bc8796',2);
+     bar(u,w-5,u,w-1,spark,2);tip(u,w,white,2);
+     if(abs(i)<5)tip(u,2,sun,2);
    }
-   bar(len-11,0,len+1,0,sun,2);
+   shaft(len-11,len+1,2,'#994951',sun);shine(len-5,1,sun);
  }else if(tool==='ruler'){
    shaft(-3,len,5,'#9aa9c5');for(let j=5;j<len;j+=2)tip(j,1,j%4===1?ink:white,2);
  }else if(p.side&&id==='jessie'){
@@ -236,12 +263,12 @@ function weapon(x,y,h,p,art,d){
  }
  if((h.charging&&charge>.4)||drive>.85)shine(len-1,0,spark);
 }
-function hero(c,h,t){
+function hero(c,h,t,p=pose(h,t)){
  const roll=h.rollT!=null,slide=h.slideT!=null;
  if(!h.hp){px(c,ink,-11,-6,22,6);px(c,ice,-2,-18,4,14);px(c,ice,-7,-14,14,4);return}
  c.save();
  const spin=roll?sin(PI*h.rollT):0;
- const p=pose(h,t),dir=Math.sign(h.dodgeSide)||1;
+ const dir=Math.sign(h.dodgeSide)||1;
  if(h.guard){
    // The opening parry window has a white edge. The dimmer outer plates
    // remain visible throughout the held guard without covering the caster.
@@ -280,10 +307,11 @@ function hero(c,h,t){
  MugenStride(c,{x:0,y:-13,hero:h.id,duel:h,pose:p,weapon,f:h.stride,bank:h.bank||0,
    slide:slide||spin>.72?1:0,land:h.guard||h.rush?3:0,impact:h.stun?7:0},t);
  if(h.charging){px(c,ink,-15,1,30,4);px(c,sun,-14,2,h.charge*28,2)}
- if(h.action?.key==='U'||h.orbitBlade||h.lounge){
-   for(let j=0;j<10;j++){
-     const a=j*tau/10+t*.095;
-     px(c,j%2?white:h.elementColor||ice,cos(a)*24,sin(a)*10-22,3,7);
+ if(p.special||h.orbitBlade||h.lounge){
+   const glow=p.special?p.color:h.elementColor||ice;
+   for(let j=0;j<9;j++){
+     const a=j*tau/9+t*.095,f=(t*.05+j*.67)%1;
+     px(c,j%3?glow:white,cos(a)*(25+f*4),sin(a)*8-7-f*26,1,1+round(4*(1-f)));
    }
  }
  c.restore();
@@ -411,10 +439,150 @@ function drawRifts(c,call,point,t){
    }
  }
 }
+// Tapered strips, with a separate inner edge. Endpoints are rounded by
+// poly() on the native 640 x 360 grid like the fighter sprites.
+function ribbon(c,path,w,color){
+ const outer=[],inner=[];
+ for(let i=0;i<=19;i++){
+   const u=i/19,a=path(u),b=path(u+.002);
+   const dx=b.x-a.x,dy=b.y-a.y;
+   const k=w*sin(PI*u)/max(.001,Math.hypot(dx,dy));
+   outer.push({x:a.x+dy*k,y:a.y-dx*k});
+   inner.push({x:a.x-dy*k,y:a.y+dx*k});
+ }
+ poly(c,outer.concat(inner.reverse()),color);
+}
+// The weapon path exists on whiffs too. Only the victim can create sparks.
+function actionTrail(c,b,q,p,at,t,reduce){
+ const {charge,power,hand,hitWeight,follow,color}=p;
+ const x=q.x,y=q.y,s=q.s;
+ c.save();
+ if(b.charging||power){
+   const w=charge||power,r=(26+w*11)*s;
+   c.globalAlpha=.41+.35*w;c.strokeStyle=color;
+   c.lineWidth=2;
+   for(let d=0;d<3;d++){
+     const a=(reduce?0:t*.077)+d*tau/3;
+     c.beginPath();c.ellipse(x,y,r,.29*r,0,a,a+.49+w*1.36);c.stroke();
+     const f=a+.49+w*1.36;
+     px(c,white,x+cos(f)*r-1,y+sin(f)*.29*r-1,3,3);
+   }
+   if(!reduce)for(let i=0;i<9;i++){
+     const v=(i*.43+t*.04)%1,u=t*.036+i*2.4;
+     px(c,i%3?color:white,x+r*cos(u)*(1-.5*v),y+r*.29*sin(u)-v*v*48*s,2,2+5*v);
+   }
+ }
+ if(p.spin!=null&&!reduce){
+   for(let i=0;i<2;i++){
+     c.globalAlpha=i?.6:.94;
+     ribbon(c,u=>{
+       const a=p.spin-2.7+u*2.7+i*PI;
+       return {x:x+cos(a)*57*s,y:y-25*s+sin(a)*10*s};
+     },i?1.4:3,i?white:color);
+   }
+ }
+ // K carries a narrow thrust on a light blade and a descending wedge
+ // on a heavy one. A reversed J travels on the opposite diagonal.
+ const strength=max(hitWeight,follow*.78);
+ if(b.action&&strength>.04&&!p.gun&&!p.bow&&!p.orb&&!p.fist&&!b.action.butt&&p.spin==null){
+   const mass=p.mass&&p.smash;
+   const thrust=p.heavy&&!p.mass;
+   const reach=p.tool==='knife'?49:mass?89:71;
+   const dir=b.heading;
+   const path=(u,offset=0)=>{
+     const k=u-.5,turn=hand*(k*1.76+.4*follow);
+     const side=thrust?offset:mass?(.32*turn*reach+offset):sin(turn)*reach+offset;
+     const advance=thrust?u*reach:reach*(1-.78*k*k);
+     const lift=thrust?30+u*4:mass?max(3,85-81*u-18*follow):33-24*k*hand+9*cos(turn*2);
+     return at({x:b.x+cos(dir)*advance-sin(dir)*side,z:b.z+sin(dir)*advance+cos(dir)*side},lift);
+   };
+   c.globalAlpha=(reduce?.3:.68)*strength;
+   ribbon(c,path,mass?9:thrust?4:6,color);
+   c.globalAlpha=strength*.86;
+   ribbon(c,path,mass?3:1.8,white);
+   if(!reduce)ribbon(c,u=>path(u,thrust?5:10),1,color);
+ }
+ if((p.rush||p.follow>.25||p.kickback>.85)&&!reduce){
+   const w=p.rush?1:p.follow||.5;c.globalAlpha=.74*w;
+   for(let i=0;i<8;i++){
+     const f=(t*.072+i*.38)%1,dx=i%2?1:-1;
+     const v=sin(PI*f);
+     px(c,i%3?'#a8aada':white,x+dx*(17+f*26)*s,y-8*s*v+(2*i)%5,(2+5*v)*s,2);
+   }
+ }
+ c.restore();
+}
+function floorShock(c,e,age,at,reduce){
+ const big=e.kind==='finish';
+ if(reduce||!big&&e.kind!=='slam'&&e.kind!=='break')return;
+ const f=age/22,r=(big?124:67)*(.21+.79*Math.sqrt(f));
+ const ground=(angle,d)=>at({x:e.x+cos(angle)*d,z:e.z+sin(angle)*d},1);
+ c.save();
+ c.globalAlpha=(1-f)*.78;
+ for(let i=0;i<8;i++){
+   const a=i*tau/8+e.t*.67;
+   const v=ground(a,5),w=ground(a-.13,r*.41),u=ground(a+.09,r*.56),end=ground(a,r*(.81+.18*sin(i*19)));
+   if(min(v.depth,w.depth,u.depth,end.depth)<96)continue;
+   poly(c,[v,w,u,end,ground(a+.04,r*.54),ground(a-.2,r*.39)],ink);
+   line(c,e.color,v.x,v.y,w.x,w.y,2);
+   line(c,e.color,w.x,w.y,u.x,u.y);
+   line(c,e.color,u.x,u.y,end.x,end.y);
+   const mid=ground(a+.32,r);
+   if(mid.depth>100)line(c,white,end.x,end.y,mid.x,mid.y,2);
+ }
+ c.restore();
+}
+function contactFX(c,e,age,at,reduce){
+ const q=at(e,e.alt),x=q.x,y=q.y;
+ if(q.depth<93||age>=17)return;
+ const f=age/17,pop=e.force*min(1.25,q.s*.75);
+ const r=pop*(20+42*Math.sqrt(f)),parry=e.kind==='parry',hard=e.force>=1;
+ const gold=parry?ice:hard?sun:e.color,fade=1-f;
+ c.save();c.translate(x,y);
+ if(parry||hard||e.kind==='guard'){
+   c.globalAlpha=fade*.8;
+   const radius=r*.9;
+   for(let j=0;j<3;j++){
+     const a=j*tau/3+f*.55;
+     c.strokeStyle=j===1?white:gold;c.lineWidth=max(1,round(fade*3));
+     c.beginPath();c.arc(0,0,radius,a,a+1.87);c.stroke();
+   }
+ }
+ if(reduce){c.restore();return}
+ // Short starburst on the first frame, then ballistic sparks travelling
+ // out of its centre. The numbers and lock reticle are drawn over these.
+ const count=hard?14:8;
+ for(let j=0;j<count;j++){
+   const a=j*tau/count+sin(j*76+e.t)*.31;
+   const dx=cos(a),dy=sin(a);
+   const travel=r*(1.29+cos(j*37)*.36),fall=34*f*f;
+   const start=travel*f*.97,stop=travel*(f+.79*fade**3);
+   const w=(j%3?2:5)*pop*fade;
+   const color=j%3?gold:white;
+   c.globalAlpha=fade;
+   poly(c,[{x:dx*start-dy*w,y:dy*start+dx*w+fall},{x:dx*stop,y:dy*stop+fall},
+     {x:dx*start+dy*w,y:dy*start-dx*w+fall}],color);
+   px(c,j%2?e.color:white,dx*travel,dy*travel+fall,j%3?2:3);
+ }
+ if(age<8&&e.kind!=='shot'){
+   const len=pop*(hard?62:38)*(1+.3*f),side=e.side;
+   const path=u=>({x:len*(2*u-1)*side,y:-len*(u-.5)*1.45-9*sin(u*PI)});
+   c.globalAlpha=(8-age)*.10;
+   ribbon(c,path,6*pop,e.color);ribbon(c,path,2.2*pop,white);
+ }
+ c.restore();
+}
+
 function draw(c,g,reduce,compact){
- const {arena:a,player:p,t}=g,motion=reduce?0:t;
- // Look across the weapon shoulder so the telegraph stays in view at point blank.
- const dx=cos(a.yaw-.30),dz=sin(a.yaw-.30),height=101,boom=171,focal=329;
+ const {arena:a,player:p,t}=g,motion=reduce?0:t,stance=pose(p,motion);
+ // Change focal length around the planted foot. On contact a short impulse
+ // travels toward the lock, followed by a smaller return along the same axis.
+ const e=reduce?null:a.kick,age=e?t-e.t:0;
+ const kick=e?e.force*(1-age/16)**2*cos(age*.49):0;
+ const lean=reduce?0:a.dolly;
+ const angle=a.yaw-.38-lean*.024;
+ const dx=cos(angle),dz=sin(angle),boom=171-8*lean;
+ const focal=329+7*lean+12*kick,height=194*boom/focal;
  const point=(x,z=0,alt=0)=>{
    const u=x-p.x,v=z-p.z,depth=boom+u*dx+v*dz;
    const s=focal/max(40,depth);
@@ -422,7 +590,9 @@ function draw(c,g,reduce,compact){
  };
  const at=(b,alt=0)=>point(b.x,b.z,alt);
  c.save();c.imageSmoothingEnabled=false;
- if(g.shake>0&&!reduce)c.translate(round(sin(t)*g.shake*.42),round(cos(t)*g.shake*.3));
+ if(!reduce){
+   c.translate(round(sin(t)*g.shake*.42-3*kick*(e?.side||1)),round(cos(t)*g.shake*.3+kick*3));
+ }
  stage(c,g,{point},motion);
  function footprint(plan,amount,col){
    const {yaw,width,reach,x,z}=plan;
@@ -463,6 +633,7 @@ function draw(c,g,reduce,compact){
    }
    c.restore();
  }
+ for(const mark of a.impacts)floorShock(c,mark,t-mark.t,at,reduce);
  drawRifts(c,a.call,point,motion);
  const actors=[...g.objects.filter(o=>!o.active),...g.mobs,...g.heroes].map(b=>({b,...at(b)}));
  actors.sort((l,r)=>r.depth-l.depth);
@@ -476,10 +647,25 @@ function draw(c,g,reduce,compact){
    if(heroUnit){
      const size=s*(b===p?1.28:1.08);
      if(b!==p&&s>1.65)c.globalAlpha=.53;
-     c.scale(size,size);hero(c,b,motion);
+     if(b===p){
+       c.save();c.translate(-x,-y);actionTrail(c,b,q,stance,at,t,reduce);c.restore();
+     }
+     c.scale(size,size);hero(c,b,motion,b===p?stance:undefined);
    }else if(b.type!=null){
      const size=s*(b.boss?(b.rival?1.17:1.08):1);
-     c.save();c.scale(b.face*size,size);
+     c.save();
+     // Telegraph on the back foot, then carry the shoulder through the
+     // strike. Recoil is visual: the damage volume stays on the floor mark.
+     if(!reduce){
+       const r=b.reaction,dt=r?t-r.t:100;
+       const flinch=dt<11?(1-dt/11)**2*r.force:0;
+       const wind=b.plan?ease(1-b.tell/b.wind):0;
+       const swing=b.swing?sin(PI*b.swing/18):0;
+       const side=x>at(p).x?1:-1;
+       c.translate(round((7*flinch+5*wind-7*swing)*side*size),round(-3*flinch*size));
+       c.rotate(side*(.105*flinch+.08*wind-.11*swing));
+     }
+     c.scale(b.face*size,size);
      MugenBeasts.draw(c,b,t);c.restore();
      if(b.boss){
        const y1=-min(60*size,88);
@@ -507,7 +693,8 @@ function draw(c,g,reduce,compact){
  let marker;
  if(p.hp){
    const q=at(p);
-   marker=MugenView.leader(c,q.x,g.prompt?139:q.y-55*q.s*1.28,motion,g.prompt?1:1.35);
+   const clear=stance.mass||stance.twirl?18:0;
+   marker=MugenView.leader(c,q.x-clear,g.prompt?139:max(119,q.y-55*q.s*1.28),motion,g.prompt?1:1.35);
  }
  for(const shot of g.shots){
    const q=at(shot,308-shot.y);if(q.depth<60)continue;
@@ -521,7 +708,16 @@ function draw(c,g,reduce,compact){
    c.save();c.translate(q.x,q.y);c.scale(q.s*.82,q.s*.82);
    MugenItemFX.single(c,item,t,reduce);c.restore();
  }
+ for(const mark of a.impacts)contactFX(c,mark,t-mark.t,at,reduce);
+ // Combine simultaneous pellets in the overlay only. Keep separate lanes
+ // for allies so their chip damage doesn't cover the boss's wind-up.
+ const hits=new Map();
  for(const e of g.effects){
+   if(e.damage){
+     const d=e.damage,key=d.victim+'/'+Number(d.cpu)+'/'+e.life+'/'+d.feedback;
+     hits.set(key,{e,total:(hits.get(key)?.total||0)+d.amount});
+     continue;
+   }
    const q=at(e,308-e.y);
    if(q.depth<84)continue;
    c.save();c.globalAlpha=min(1,e.life/10);
@@ -537,8 +733,23 @@ function draw(c,g,reduce,compact){
    }
    c.restore();
  }
+ const lanes=new Map();
+ for(const {e,total} of Array.from(hits.values()).reverse()){
+   const {victim,cpu,feedback}=e.damage;
+   const q=at(e,308-e.y);
+   if(q.depth<84)continue;
+   const lane=victim+'/'+Number(cpu),i=lanes.get(lane)||0;
+   if(i>=3)continue;
+   lanes.set(lane,i+1);
+   const size=(compact?16:14)-(cpu?3:0);
+   const dir=q.x<104?1:q.x>536?-1:cpu?-1:1;
+   const x=min(615,max(25,q.x+dir*(min(65,26+q.s*21)+i*4)));
+   const y=min(285,max(105,MugenView.labelY(marker,x,q.y))+(i+(cpu?1:0))*(size+3));
+   c.save();c.globalAlpha=min(1,e.life/10)*(cpu?.78:1)*(1-i*.17);
+   text(c,total+feedback,x,y,e.color,size,50);c.restore();
+ }
  if(!compact)text(c,pick('W S  进退    A D  绕行','W S  MOVE    A D  CIRCLE'),549,303,ice,12,159);
  c.restore();
 }
-window.MugenArenaView={draw,core,armor};
+window.MugenArenaView={draw,core,armor,pose};
 })();

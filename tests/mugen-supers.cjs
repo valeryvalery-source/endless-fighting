@@ -43,7 +43,7 @@ for(const face of [-1,1]){
     fingerprints.add(JSON.stringify(hits.map(([t,n])=>[t,n])));
     const count=kind=>shots.filter(p=>p.kind===kind).length;
     switch(id){
-      case 'pan':assert.equal(count('bullet'),6);assert(h.trail===null);break;
+      case 'pan':assert.equal(count('edgeWave'),6);assert.equal(count('bullet'),0);assert(h.trail===null);break;
       case 'river':assert.equal(count('ball'),3);assert(shots[1].vx*face<0);break;
       case 'sample':assert.equal(shots.filter(p=>p.opt.art==='laser').length,4);break;
       case 'jessie':assert(m.burn&&m.freeze);assert.equal(count('arrow'),6);break;

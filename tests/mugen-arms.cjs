@@ -49,7 +49,7 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
       assert.equal(h.action,null);
     }
   }
-  // Hero gun skills drain their native weapon, never the current borrowed gun.
+  // L uses the hero's native gun. U volleys consume the equipped one.
   const fresh=game(id),helper=fresh.player;
   gun(fresh,'court');
   helper.cdMax=123;helper.energy=100;
@@ -61,7 +61,7 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   assert.equal(helper.action.key,'U');assert.equal(helper.energy,0);
   advance(fresh,helper,{},140);
   assert(helper.primary);
-  assert.equal(helper.ammo,12,id+' U');
+  assert.equal(helper.ammo,12-(superCost[id]||0),id+' U');
 
   // Compare signature figures against the real, unmodified opening volley.
   const hero=make(id),spec=signature(hero);
@@ -213,7 +213,7 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   tick(g,h,{u:true});assert.equal(h.action.key,'U');
   advance(g,h,{},140);
   assert(h.knife);
-  if(native)assert.equal(h.ammo,Math.max(0,cap-(skillCost[id]||0)-(superCost[id]||0)),id+' knife skills');
+  if(native)assert.equal(h.ammo,Math.max(0,cap-(skillCost[id]||0)),id+' knife skills');
   tick(g,h,{weapon:true});
   assert.equal(MugenGear.current(h),first==='side'?'side':id==='pan'?'tb7':'knife');
   tick(g,h);tick(g,h,{weapon:true});assert(h.knife);

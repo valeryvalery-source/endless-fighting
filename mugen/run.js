@@ -139,21 +139,21 @@ class Run {
    }
    return best;
  }
- sfx(key){
+ sfx(key,source){
    if(this.lastSound[key]>this.t-4)return;
    this.lastSound[key]=this.t;
-   this.events.sfx?.(key);
+   this.events.sfx?.(key,source);
  }
  notice(text,color=gold){this.banner={text,color,life:78}}
  fx(kind,x,y,color,life,extra={}){
-   this.effects.push({kind,x,y,z:this.arena?.lane(x),color,life,total:life,vx:0,vy:0,...extra});
+   this.effects.push({kind,x,y,z:extra.z??this.arena?.lane(x),color,life,total:life,vx:0,vy:0,...extra});
  }
- ring(x,y,color,r){this.fx('ring',x,y,color,17,{r})}
- label(x,y,text,color=gold){this.fx('label',x,y,color,43,{vy:-.54,text:String(text)})}
- burst(x,y,color,n=10){
+ ring(x,y,color,r,z=this.arena?.lane(x)){this.fx('ring',x,y,color,17,{r,z})}
+ label(x,y,text,color=gold,z=this.arena?.lane(x),damage){this.fx('label',x,y,color,43,{vy:-.54,text:String(text),z,damage})}
+ burst(x,y,color,n=10,z=this.arena?.lane(x)){
    for(let i=0;i<Math.min(n,22);i++){
      const a=this.rand()*Math.PI*2,s=1+this.rand()*4;
-     this.fx('spark',x,y,i%4?color:'#fffdea',9+Math.floor(this.rand()*11),{vx:s*Math.cos(a),vy:s*Math.sin(a)-1.4});
+     this.fx('spark',x,y,i%4?color:'#fffdea',9+Math.floor(this.rand()*11),{vx:s*Math.cos(a),vy:s*Math.sin(a)-1.4,z});
    }
  }
  gain(h,n){if(this.noMeter)return;h.energy=Math.min(100,h.energy+n*(1+.25*this.perks[1]))}
@@ -219,6 +219,7 @@ class Run {
    }
    h.hp=Math.max(0,h.hp-loss);
    h.inv=blocked?8:27;
+   if(this.arena&&h===this.player)this.arena.defend(h,blocked,counter,broken,!!opt.heavy);
    if(blocked){
      this.burst(h.x+15*h.face,h.y-36,cyan);this.sfx(counter?'parry':'block');
      if(counter){
@@ -274,6 +275,7 @@ class Run {
    const cpu=h!==this.player;
    const guard=m.shield>0&&(h.x-m.x)*m.face>0;
    const direct=this.styles&&!opt.proc&&!opt.environment&&!opt.dot;
+   const wasBroken=m.broken;
    const before=m.hp,stylePower=direct?this.styles.on(h,'power',m,opt)??1:1;
    const growth=!opt.environment&&this.styles?this.styles.growth:1;
    const flat=direct?this.styles.bonus(h,m,opt):0;
@@ -329,11 +331,13 @@ class Run {
        this.shake=Math.max(this.shake,n>=22?5:2);
      }
    }
+   if(this.arena)this.arena.impact(h,m,opt,n,guard,!wasBroken&&m.broken);
    const y=m.y-(m.boss?45:24);
    const feedback=cpu||!match?'':match>0?'↑':'↓';
    this.label(m.x+Math.floor(this.rand()*14)-7,y-18,feedback?n+feedback:n,
-     feedback?(match>0?gold:'#7accff'):guard?cyan:cpu?'#d5d1ff':n>=20?gold:'#fff');
-   this.burst(m.x,y,opt.color||gold,opt.dot?2:7);
+     feedback?(match>0?gold:'#7accff'):guard?cyan:cpu?'#d5d1ff':n>=20?gold:'#fff',m.z,
+     this.arena?{victim:m.serial,amount:n,cpu,feedback}:null);
+   this.burst(m.x,y,opt.color||gold,opt.dot?2:7,m.z);
    if(!m.hp){
      this.kills++;
      if(m.boss&&this.room.boss)this.bossDown=true;
@@ -347,7 +351,7 @@ class Run {
        this.charges.push({x:m.x,y:m.y-18,r:62,life:49,max:49});
      const points=(m.boss?1500:m.elite?360:100)+10*Math.min(20,this.chain);
      this.score+=points;
-     this.burst(m.x,y,m.color,20);this.ring(m.x,y,m.color,m.boss?90:36);
+     this.burst(m.x,y,m.color,20,m.z);this.ring(m.x,y,m.color,m.boss?90:36,m.z);
      this.sfx(m.boss?'finisher':'detonate');
      this.shake=Math.max(this.shake,m.boss?10:3);
      if(m.boss)this.freeze=12;
@@ -378,6 +382,7 @@ class Run {
  }
  shoot(h,x,y,vx,vy,damage,opt={}){
    opt=MugenDepot.stamp(h,{...opt,projectile:true});this.styles?.prepare(h,opt,x,y);
+   if(this.arena&&h.action)opt.attackKey=h.action.key;
    this.shots.push({h,x,y,vx,vy,damage,kind:opt.kind,life:opt.life??85,r:opt.r??5,color:opt.color||cyan,opt,touched:new Set()});
    this.arena?.aim(this.shots.at(-1));
  }
@@ -482,7 +487,7 @@ class Run {
    }
    k.face=sgn(dx);
    const crowd=nearby>=3,burst=tough||crowd&&h.armory.rounds>=12;
-   const bulletSuper=gear.nativeGun(h)&&h.id!=='sample';
+   const bulletSuper=MugenSquad.volleyGun(h);
    k.u=h.energy>=100&&line&&d<159&&(bulletSuper?burst:tough||crowd);
    k.arrowShot=tough||h.armory.arrows>2&&(crowd||d>180);
    const canSpecial=h.system==='bow'?k.arrowShot:h.system==='gun'?burst&&!close:true;

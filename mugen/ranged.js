@@ -200,7 +200,7 @@ MugenStyles.register('gun',{
   if(!bullet&&(o.kind||a.key!=='J'))return;
   // Every pellet can carry the final shell. Only the first one to connect
   // detonates, even when the outer pellet misses or the gun pierces.
-  if(bullet&&h.traits.has('lastshot')&&!h.armory.mags[a.arm||'side']){
+  if(bullet&&h.traits.has('lastshot')&&!h.armory.mags[a.arm||a.held?.gun||'side']){
     if(!a.finale)tell(g,h,pick('压轴','FINALE'),scarlet);
     o.finale=a.finale??={spent:false};o.color=scarlet;
     o.burn=Math.max(o.burn||0,150);o.r=Math.max(o.r||0,10);

@@ -274,7 +274,7 @@ class Cabinet {
    this.runner=save?safeName(save.name):this.name;
    this.run=new MugenRun(this.ids,save,{
      credits:this.io.credits,
-     sfx:key=>sound.play(key),
+     sfx:(key,source)=>sound.play(key,source),
      swap:h=>sound.scene('battle',h.id),
      save:state=>this.write('run',{...state,name:this.runner}),
      end:record=>this.finish(record)
