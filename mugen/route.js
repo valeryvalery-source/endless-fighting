@@ -267,5 +267,47 @@ function field(g,o,k){
    for(const other of g.objects)if(other.kind==='barrel'&&!other.active&&meets(other))g.explode(other,h);
  }
 }
-window.MugenRoute={make,random,places,tasks,traits,deal,shifts,field,fieldInfo};
+// Each ground route has one defence package, including its last encounter.
+// The radio and direct hits use the same values. Never consume combat RNG here.
+const defences=[
+ [
+  ['volt','ice','偏转力场','Deflector field',
+   '侦察组确认，敌方力场会偏转远程火力。等第一轮齐射结束，突进到力场内侧。接地回路有缺陷，优先用雷电。','Their field deflects incoming fire. Rush inside it after the first volley. Poor grounding leaves them open to shock.'],
+  ['fire','toxin','捕弹纤维','Ballistic weave',
+   '巡逻队换装了捕弹纤维。远程对射消耗太大，建议贴身切开接缝。内衬耐热性差，火焰能烧穿它。','Ballistic weave absorbs incoming shots. Close in and cut along the seams. Fire burns through the lining.'],
+  ['void','fire','折光屏障','Refraction screen',
+   '前方的折光屏障会削弱远程攻击。趁敌人换向时突进，近身连续打击。虚空能量能穿透屏障。','The screen scatters ranged fire. Rush in as they turn and chain close strikes. Void energy cuts through the screen.'],
+  ['ice','volt','主动拦截网','Interceptor grid',
+   '敌方拦截网能跟踪弹道，但锁不住近身目标。等它开火后再突进。传感器不耐低温，建议装配寒霜。','Their grid tracks projectiles. Rush into its blind spot and fight up close. Its sensors fail in the cold. Equip Frost.'],
+  ['toxin','void','反应装甲','Reactive plates',
+   '探测到反应装甲，远距离射击效果有限。贴近后攻击甲片连接处。通风口缺少滤网，剧毒有效。','Reactive plates blunt ranged hits. Close in and strike the joints. Unfiltered vents make Venom effective.']
+ ],[
+  ['ice','fire','缓冲凝胶','Impact gel',
+   '敌军护甲填充了缓冲凝胶，近身打击很难奏效。保持距离，用弓箭或枪械集中射击。寒霜能让凝胶变脆。','Impact gel cushions close blows. Keep your distance and focus fire with bows or guns. Frost turns the gel brittle.'],
+  ['fire','ice','近防护盾','Contact shield',
+   '敌方护盾会吸收近身冲击，但拦不住高速弹丸。拉开距离再开火。散热口暴露，火焰效果最好。','Contact shields absorb melee blows but let fast projectiles through. Step back and fire. Exploit the exposed vents with Fire.'],
+  ['toxin','volt','液压外骨骼','Hydraulic frame',
+   '液压支架能分散近身冲击。保持射界，用远程火力压制。敌方呼吸管线外露，可以用剧毒。','Hydraulics spread the force of melee hits. Keep a clear line of fire. Their exposed breathing lines are vulnerable to Venom.'],
+  ['volt','void','磁力护臂','Magnetic guards',
+   '磁力护臂能挡下近身重击，侧面线圈却没有护板。保持间距，用弓箭或枪械压制。雷电最有效。','Magnetic guards blunt melee hits. Hold your distance and use bows or guns. The exposed coils are vulnerable to Shock.'],
+  ['void','toxin','重型骨甲','Heavy carapace',
+   '目标外层的骨甲能分散近身冲击。拉开距离，集中火力打穿甲片。骨甲对虚空能量的耐受性最低。','Heavy plates spread the force of close blows. Make space and focus ranged fire on the plates. Void is your best element.']
+ ]
+];
+function intel(level,node,runSeed=0){
+ if(!node||!['battle','duel'].includes(node.event))return null;
+ // Vary the opener by run. Alternate the preferred range across the map.
+ const far=(level-1+node.depth+(runSeed&1))&1;
+ const group=defences[far],idx=Math.floor(random(node.seed^0x4edf5739)()*group.length);
+ const [weak,resist,zh,en,cnLine,enLine]=group[idx];
+ return {title:[zh,en],line:[cnLine,enLine],weak,resist,bonus:20,penalty:-10,
+   melee:far?-20:35,ranged:far?45:-20};
+}
+function response(info,h,opt){
+ if(!info||!opt.channel||opt.channel==='ult'||opt.proc||opt.dot||opt.super||opt.environment)return 0;
+ const element=opt.coreHit?.element||h.element;
+ return (opt.projectile||opt.channel==='gun'?info.ranged:info.melee)+
+   (element===info.weak?info.bonus:element===info.resist?info.penalty:0);
+}
+window.MugenRoute={make,random,places,tasks,traits,deal,shifts,field,fieldInfo,intel,response};
 })();

@@ -59,6 +59,7 @@ class Run {
    if(!restoring)this.depot.paid.clear();
    this.arena=null;this.queued=null;this.serial=0;this.bossDown=false;this.itemEffects=[];
    const room=this.room=R.make(this.level,this.index,this.node);
+   this.intel=room.scene==='fight'?R.intel(this.level,this.node,this.seed):null;
    this.rank=room.rank;
    this.heat=Math.min(1,(this.level-1)/12+this.index*.012);
    this.rand=R.random(room.seed+2813);
@@ -174,7 +175,6 @@ class Run {
    h.inv=Math.max(h.inv,20);
    h.stun=h.dash=0;h.rush=h.rollT=h.slideT=null;h.prev={};
    this.ring(h.x,h.y-28,cyan,56);this.sfx('switch');this.sfx('blink');
-   this.label(h.x,h.y-73,'1P',cyan);
    if(!forced&&h.talents){
      h.style.draw=!!h.talents.bladeDraw;
      if(h.talents.relayArc){
@@ -277,7 +277,8 @@ class Run {
    const before=m.hp,stylePower=direct?this.styles.on(h,'power',m,opt)??1:1;
    const growth=!opt.environment&&this.styles?this.styles.growth:1;
    const flat=direct?this.styles.bonus(h,m,opt):0;
-   const n=Math.max(1,Math.round((base*stylePower*growth+flat)*(m.broken&&!opt.dot&&!opt.proc&&!opt.environment?1.35:1)*(opt.environment?1:h.load?.attack??1)*(m.venom?1.25:1)*(opt.boost||1)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
+   const match=R.response(this.intel,h,opt);
+   const n=Math.max(1,Math.round((base*stylePower*growth+flat)*(m.broken&&!opt.dot&&!opt.proc&&!opt.environment?1.35:1)*(opt.environment?1:h.load?.attack??1)*(m.venom?1.25:1)*(opt.boost||1)*(1+match/100)*(guard?.35*(opt.vsShield||1):1)*(cpu?.58*(1+.2*this.perks[6]):1)*(1+.15*this.perks[0])));
    const direction=sgn(m.x-h.x);
    m.hp=Math.max(0,m.hp-n);m.flash=5;m.awake=true;
    const melee=opt.poiseDamage||opt.knife||opt.channel==='blade'&&!opt.kind;
@@ -329,7 +330,9 @@ class Run {
      }
    }
    const y=m.y-(m.boss?45:24);
-   this.label(m.x+Math.floor(this.rand()*14)-7,y-18,n,guard?cyan:cpu?'#d5d1ff':n>=20?gold:'#fff');
+   const feedback=cpu||!match?'':match>0?'↑':'↓';
+   this.label(m.x+Math.floor(this.rand()*14)-7,y-18,feedback?n+feedback:n,
+     feedback?(match>0?gold:'#7accff'):guard?cyan:cpu?'#d5d1ff':n>=20?gold:'#fff');
    this.burst(m.x,y,opt.color||gold,opt.dot?2:7);
    if(!m.hp){
      this.kills++;
@@ -374,7 +377,7 @@ class Run {
    this.strike(h,o.x,o.y-21,217,136,32,{push:6,stun:27,burn:90,environment:true,color:'#ff8334'});
  }
  shoot(h,x,y,vx,vy,damage,opt={}){
-   opt=MugenDepot.stamp(h,opt);this.styles?.prepare(h,opt,x,y);
+   opt=MugenDepot.stamp(h,{...opt,projectile:true});this.styles?.prepare(h,opt,x,y);
    this.shots.push({h,x,y,vx,vy,damage,kind:opt.kind,life:opt.life??85,r:opt.r??5,color:opt.color||cyan,opt,touched:new Set()});
    this.arena?.aim(this.shots.at(-1));
  }

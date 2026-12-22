@@ -326,8 +326,30 @@ class Cabinet {
    if(this.run.state==='run'&&this.run.stop){
      this.paint();this.stopover();return;
    }
+   if(this.run.state==='run'&&this.run.intel&&this.run.index===0&&!this.run.node.briefed){
+     this.briefing();return;
+   }
    sound.scene('battle',this.run.player.id);
    this.paint();
+ }
+ briefing(quiet=false){
+   this.clear();this.root.querySelector('.mg-shade')?.remove();
+   this.paint();this.freezeControls(true);
+   this.mode='briefing';sound.scene('pause');
+   this.panel=new MugenBriefing(this,quiet);
+ }
+ closeBriefing(pack=false){
+   const g=this.run;
+   this.release();
+   if(pack){
+     this.mode='game';this.backToBrief=true;this.pack();return;
+   }
+   if(!g.node.briefed&&g.index===0){
+     // Only acknowledge this route. A review must never bank combat progress.
+     g.node.briefed=g.entry.node.briefed=true;
+     g.events.save?.(g.entry);
+   }
+   this.resume();
  }
  freezeControls(block){
    for(const el of this.root.querySelectorAll('.mg-wrap,.mg-view,.mg-pad,.mg-compact,.mg-belt'))el.inert=block;
@@ -364,7 +386,9 @@ class Cabinet {
      shop.i=this.panel.i;this.panel=shop;shop.sel=0;
      this.mode='market';shop.el.hidden=false;shop.render(true);return;
    }
-   this.panel=null;this.resume();
+   this.panel=null;
+   if(this.backToBrief){this.backToBrief=false;this.briefing(true);return}
+   this.resume();
  }
  release(){
    this.panel?.destroy();this.panel=null;this.clear();
@@ -531,12 +555,14 @@ class Cabinet {
    this.sheet('pause',levelText(this.run.level),this.stats()+
     (this.run.room.shift?'<p>'+pick(...R.shifts[this.run.room.shift])+'</p>':'')+
     '<p>'+pick('离开后从当前区域入口继续。结算将结束本次挑战。','Leaving saves this room’s entrance. Banking ends this run.')+'</p>',
-    btn('unpause',pick('继续','Resume'),'gold')+btn('pack',pick('装备背包','Backpack'),'mg-outfit')+btn('rules',pick('玩法','Guide'))+
+    btn('unpause',pick('继续','Resume'),'gold')+btn('pack',pick('装备背包','Backpack'),'mg-outfit')+
+    (this.run.intel?btn('intel',pick('战前简报','Briefing')):'')+btn('rules',pick('玩法','Guide'))+
     btn('mute',this.soundBtn())+btn('dock',pick('保存并返回','Save & exit'))+btn('bank',pick('结算','Bank score')));
  }
  rules(){
    const tips=[
     [pick('星图','Chart'),pick('沿航线选择下一站。走完四条路线通过一个阶段，车战不限弹药，沿公路直达首领。','Pick a connected node. Clear four routes per stage, with infinite ammo and a continuous road in Convoy.')],
+    [pick('战前简报','Briefing'),pick('地面战开始前查看敌方弱点。轻击、重击和 L 按近战或弹道分别结算，与装备的元素加成相加。伤害数字旁的 ↑ 表示增伤，↓ 表示减伤。暂停可回看。','Ground routes brief you on enemy defences. Melee or projectile modifiers add to the equipped element on direct J, K and L hits. ↑ means extra damage, ↓ means reduced damage. Review from Pause.')],
     [pick('移动','Move'),pick('AD 移动，双击疾跑。W 二段跳，S 或 ↓ 下穿平台，C 防御。','AD move, double-tap to sprint. W jumps twice, S or ↓ drops through, C guards.')],
     [pick('整备','Refit'),pick('星图可进超市。三人共用货架。战斗中不掉弹药或宝箱，出发前备好弹匣、箭和线圈。','Visit the shared supermarket on the map. Stock up on ammo, arrows and coils before departure. No ammo or chest drops in fights.')],
     [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。打空自动装弹，R 提前装弹或更换线圈。非枪炮系开枪命中不充能。','Tap a weapon or press F to cycle. Auto-reload on empty. R tops up or fits a coil. Only gunners gain meter from gunfire.')],
@@ -584,6 +610,7 @@ class Cabinet {
    if(key==='dock'){this.hangar();return}
    if(key==='pause'){this.pause();return}
    if(key==='unpause'){this.resume();return}
+   if(key==='intel'&&this.mode==='pause'&&this.run.intel){this.briefing();return}
    if(key==='bank'){
      this.sheet('bank',pick('结束本次挑战？','End this run?'),this.stats(),btn('close',pick('取消','Cancel'))+btn('settle',pick('确认结算','Bank score'),'gold'));return;
    }

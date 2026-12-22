@@ -74,9 +74,8 @@ class Market {
  info(id){return this.d.gift?this.d.info(this.i,id):this.l.info(this.i,id)}
  statline(id){
    const s=this.d.weapon(this.i,id),mul=s.pellets>1?'×'+s.pellets:'';
-   const damage=v=>Math.max(1,Math.round(v*this.h.load.attack*(this.g.styles?.growth||1)))+mul;
    return '<div class="mk-stats">'+[
-    [pick('轻击','Light'),damage(s.light)],[pick('满蓄','Heavy'),damage(s.heavy)],
+    [pick('轻击','Light'),s.light+mul],[pick('满蓄','Heavy'),s.heavy+mul],
     [pick('射程','Reach'),s.range],[pick('次/秒','Hits/s'),s.rate]
    ].map(([k,n])=>'<div><span>'+k+'</span><b>'+n+'</b></div>').join('')+'</div>';
  }

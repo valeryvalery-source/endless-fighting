@@ -5,7 +5,8 @@ require('../roster.js');
 require('../combat.js');
 for(const name of ['route','bestiary','predators','squad','supply','run'])require('../mugen/'+name+'.js');
 const {make,tick,arms,signature}=MugenSquad;
-const models=['tb7','nova','rail','command','court'];
+const base={tb7:[12,34],nova:[5,10],rail:[9,54],command:[7,18],court:[9,25]};
+const models=Object.keys(base);
 const skillCost={leo:8,nikolaos:3,sample:3};
 const superCost={leo:7,nikolaos:3,pan:6,fei:9};
 function game(id='pan'){
@@ -31,6 +32,7 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   for(const model of models){
     gun(g,model);
     const spec=arms(h),interval={tb7:14,nova:25,rail:7,command:18,court:9}[model];
+    assert.deepEqual([spec.light,spec.heavy],base[model].map(n=>n*.62));
     assert.equal(spec.interval,h.system==='gun'?Math.round(interval*.84):interval);
     for(const key of ['j','k']){
       const ammo=h.ammo;
@@ -63,6 +65,15 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
 
   // Compare signature figures against the real, unmodified opening volley.
   const hero=make(id),spec=signature(hero);
+  if(hero.system==='gun'){
+    // Gunfire on J and JJJ, but Leo's headbutt and Nikolaos's knee keep full damage.
+    assert.equal(spec.light,9*.62);
+    assert.equal(spec.heavy,id==='sample'?33*.62:33);
+    const finish=game(id),shooter=finish.player;
+    shooter.chain=2;shooter.chainLeft=40;
+    tick(finish,shooter,{j:true});advance(finish,shooter,{},18);
+    assert.equal(finish.shots[0].damage,13*.62);
+  }
   let total=0,hits=0;
   g.shoot=g.strike=(h,x,y,a,b,damage)=>{total+=damage;hits++;return 1};
   const ammo=hero.ammo;
@@ -153,9 +164,10 @@ for(const upgraded of [false,true]){
   }
   assert.deepEqual(fired,[3,8]);
   assert.equal(h.ammo,5);
-  assert.equal(row[0].hp,986);
+  const remaining=1000-2*Math.round(7*.62);
+  assert.equal(row[0].hp,remaining);
   assert.equal(row[0].burn,upgraded?120:60);
-  assert.equal(row[1].hp,upgraded?986:1000);
+  assert.equal(row[1].hp,upgraded?remaining:1000);
 }
 {
   const g=game(),h=g.player;

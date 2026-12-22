@@ -6,9 +6,9 @@ require('../combat.js');
 for(const file of ['route','bestiary','predators','squad','supply','locker','styles','melee','ranged','core','arena','run','atlas'])
   require('../mugen/'+file+'.js');
 
-function start(weapon='axe',id='pan'){
+function start(weapon='axe',id='pan',seed=849){
   const others=['pan','jessie','sample'].filter(k=>k!==id).slice(0,2);
-  const g=new MugenRun([id,...others]);g.seed=849;
+  const g=new MugenRun([id,...others]);g.seed=seed;
   assert(g.depot.armBlade(0,weapon));
   assert(g.selectNode(g.chart[0][0]));
   assert(!g.arena);
@@ -177,12 +177,16 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   }
   assert.equal(themes.size,8);
 }
-{
-  // Win with inputs, then claim exactly one talent draft and return to the map.
-  const g=start('great'),boss=g.mobs[0];
+for(const seed of [848,849]){
+  // Follow both briefing types to victory, including the original greatsword run.
+  const g=start('great','pan',seed),boss=g.mobs[0];
+  const ranged=g.intel.ranged>0;
+  assert.equal(ranged,seed===849);
+  if(ranged)assert(g.depot.draw(0,'tb7'));
   for(let i=0;i<4400&&g.state==='run';i++){
     const p=g.player,dist=Math.hypot(p.x-boss.x,p.z-boss.z);
-    g.step({jump:dist>65,j:true,u:p.energy>=100,l:dist<88&&!p.cd});
+    const empty=p.primary&&!p.ammo&&!p.armory.rounds;
+    g.step({weapon:empty,jump:dist>(ranged&&!p.knife?165:65),j:true,u:p.energy>=100,l:dist<(ranged?185:88)&&!p.cd});
   }
   assert.equal(boss.hp,0);assert(boss.enraged);
   assert.equal(g.state,'transit');g.arrive();

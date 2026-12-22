@@ -88,12 +88,12 @@ for(const id of ['leo','nikolaos','sample']){
  const salvo=arena(id,175,'salvo');
  salvo.tick(43,{j:true});salvo.tick(50);
  assert.equal(salvo.h.style.salvo,0);
- assert(salvo.loss()>=40);
+ assert.equal(salvo.loss(),3*3+4+26); // J, J, JJJ, J plus the unchanged 52-damage missile at 50% ATK.
  const finale=arena(id,175,'lastshot');
  finale.h.armory.mags.side=1;finale.h.armory.rounds=0;MugenGear.sync(finale.h);
  finale.press('j');
  assert.equal(finale.h.ammo,0);
- assert(finale.m.burn);assert(finale.loss()>=28);
+ assert(finale.m.burn);assert.equal(finale.loss(),3+24); // Pistol plus the unchanged 48-damage explosion.
 }
 {
  const {g,h,tick,press}=arena('leo',180,'vent');

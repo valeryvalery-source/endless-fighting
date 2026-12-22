@@ -504,6 +504,11 @@ function draw(c,g,reduce,compact){
    const q=at(h);
    if(q.depth>92)fields(c,h,q,at,t);
  }
+ let marker;
+ if(p.hp){
+   const q=at(p);
+   marker=MugenView.leader(c,q.x,g.prompt?139:q.y-55*q.s*1.28,motion,g.prompt?1:1.35);
+ }
  for(const shot of g.shots){
    const q=at(shot,308-shot.y);if(q.depth<60)continue;
    const l=point(shot.x-shot.vx,shot.z-shot.vz,308-shot.y+shot.vy);
@@ -520,7 +525,7 @@ function draw(c,g,reduce,compact){
    const q=at(e,308-e.y);
    if(q.depth<84)continue;
    c.save();c.globalAlpha=min(1,e.life/10);
-   if(e.kind==='label')text(c,e.text,q.x,max(105,q.y),e.color,compact?16:13);
+   if(e.kind==='label')text(c,e.text,q.x,max(105,MugenView.labelY(marker,q.x,q.y)),e.color,compact?16:13);
    else if(e.kind==='spark')px(c,e.color,q.x,q.y,3,4);
    else if(e.kind==='arc'){
      const dst=point(e.tx,a.lane(e.tx),308-e.ty);

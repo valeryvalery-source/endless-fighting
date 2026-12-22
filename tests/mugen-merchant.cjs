@@ -8,13 +8,36 @@ global.I18n={pick:z=>z};
 global.sound={unlock(){},play(){}};
 require('../roster.js');
 require('../combat.js');
-for(const id of ['route','bestiary','predators','squad','supply','locker','run','market'])require('../mugen/'+id+'.js');
+for(const id of ['route','bestiary','predators','squad','supply','locker','run','market','pack'])require('../mugen/'+id+'.js');
 const team=['pan','jessie','sample'];
 function counter(g){
  const market=Object.create(MugenMarket.prototype);
  g.stop='sam';g.checkpoint();g.locker.open(g.stop);
  return Object.assign(market,{g,d:g.depot,l:g.locker,i:0,station:g.stop,group:'weapons',
    groups:['weapons','equipment','ammo'],pages:{},render(){}});
+}
+// The merchant and pack must round per projectile only once, after upgrades.
+// Compare their J/K displays against actual damage at point-blank range.
+for(const model of ['tb7','nova','rail','command','court'])for(const upgraded of [false,true]){
+ const g=new MugenRun(team),shop=counter(g),h=g.player;
+ const pack=Object.assign(Object.create(MugenPack.prototype),{g,d:g.depot,i:0,vacant:-1,msg:''});
+ g.mobs=[];g.objects=[];h.x=250;h.element=null;
+ g.depot.give(0,model);assert(g.depot.draw(0,model));
+ if(upgraded){h.book.gun=2;g.perks[0]=1}
+ const stats=g.depot.weapon(0,model),mul=stats.pellets>1?'×'+stats.pellets:'';
+ for(const stat of ['light','heavy']){
+   const text='<b>'+stats[stat]+mul+'</b>';
+   assert(shop.statline(model).includes(text));
+   assert(pack.arms(pack.data).includes(text));
+   const m=g.spawn(0,h.x+52,h.y);
+   m.hp=m.maxHp=10000;
+   if(stat==='heavy')for(let i=0;i<36;i++)MugenSquad.tick(g,h,{k:true});
+   for(let i=0;i<45;i++){
+     MugenSquad.tick(g,h,{j:i===0&&stat==='light'});g.missiles();
+   }
+   assert.equal(m.maxHp-m.hp,stats[stat]*stats.pellets,model+' '+stat);
+   g.mobs=[];
+ }
 }
 for(const [needle,rate] of [[.01,10],[.72,20],[.5,30]]){
  const m=counter(new MugenRun(team));

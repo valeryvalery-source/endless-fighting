@@ -59,6 +59,10 @@
 
   // The store and the actual weapons share one set of base values. Shotgun
   // numbers are per pellet, while a signature volley is listed as one attack.
+  // Scale only player weapons at the muzzle. Keep fractional damage until
+  // the target resolves the hit so even small pellets benefit from upgrades.
+  // Skills, supers, stock strikes and proc bullets have separate budgets.
+  const firearm=n=>n*.62;
   const guns={
     tb7:    {light:12,heavy:34,range:285,interval:14,pellets:1,speed:15,start:3,muzzle:31,color:'#77ffce',cue:'pistol'},
     nova:   {light:5, heavy:10,range:154,interval:25,pellets:5,speed:11,start:5,muzzle:41,color:'#ffad42',cue:'scatter'},
@@ -68,7 +72,7 @@
   };
   function arms(h,model=h.model) {
     const {light,heavy,range,interval,pellets}=guns[model]||guns.tb7;
-    return {light,heavy,range,interval:h.system==='gun'?Math.round(interval*.84):interval,pellets};
+    return {light:firearm(light),heavy:firearm(heavy),range,interval:h.system==='gun'?Math.round(interval*.84):interval,pellets};
   }
   // Timing is measured in 60 Hz simulation ticks, including the contact tick.
   // The same specs drive the pack comparison, action windows and actual hit.
@@ -94,13 +98,17 @@
   const edgeColor=h=>steelOf(h).color;
   const jabPower=(id,beast)=>beast?1.5:id==='x'?1.28:id==='steve'?0.91:1;
   const jabCap=(id,finisher)=>id==='x'?23:finisher?21:18;
-  const heavyPower=q=>Math.round(14+q*19);
+  const heavyPower=(id,q)=>{
+    const power=Math.round(14+q*19);
+    return id==='sample'?firearm(power):power;
+  };
   function signature(h) {
     if(MugenGear.signatureBlade(h))return {...blades[h.meleeId],lightHits:1,heavyHits:1};
     const {id,system}=h;
     const lightHits=system==='orbit'&&id!=='steve'?3:1;
     const heavyHits=id==='steve'?5:id==='jessie'?3:1;
-    return {light:Math.round(9*jabPower(id)),heavy:heavyHits*Math.round(heavyPower(1)/heavyHits),
+    const heavy=heavyPower(id,1);
+    return {light:system==='gun'?firearm(9):Math.round(9*jabPower(id)),heavy:heavyHits===1?heavy:heavyHits*Math.round(heavy/heavyHits),
       lightHits,heavyHits,range:stats(id).range,interval:Math.min(clip(id,'J',1).length,jabCap(id)),pellets:1};
   }
   function swap(g,h) {
@@ -300,7 +308,7 @@
     const {arm}=a,{speed,color,cue,pellets,burstGap,muzzle,light,heavy}=guns[arm];
     const {x,y,vy,life}=aim;
     const charged=a.key==='K',q=charged?h.charge:0;
-    const damage=charged?Math.round(light+(heavy-light)*(.2+.8*q)):light;
+    const damage=firearm(charged?Math.round(light+(heavy-light)*(.2+.8*q)):light);
     const count=burstGap?1:pellets,ram=arm==='court'&&charged;
     const sweep=arm==='rail'&&!charged?Math.sin((h.sweepStep=(h.sweepStep||0)+1)*1.25)*.82:0;
     a.lastFire=a.time;
@@ -343,7 +351,7 @@
       if(n===4||n===10)sweep(g,h,range+8,8,{stun:16},'spin');
     }else if(n===at) {
       if(h.system==='gun'){
-        fire(g,h,damage,12,4,'bullet',{pierce:heavy});
+        fire(g,h,firearm(damage),12,4,'bullet',{pierce:heavy});
         g.burst(h.x+h.face*24,h.y-27,color,4);
       }else{
         const power=jabPower(id,h.beast);
@@ -357,7 +365,7 @@
   function release(g,h,n) {
     if(n!==h.action.start)return;
     const {id,charge:q}=h,{heavy:r,color,cue}=stats(id);
-    const damage=heavyPower(q);
+    const damage=heavyPower(id,q);
     const opt={push:3+3*q,stun:11+Math.round(q*13)};
     if(id==='jessie') {
       const tier=h.action.def.tier;

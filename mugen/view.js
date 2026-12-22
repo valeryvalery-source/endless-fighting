@@ -42,6 +42,45 @@ function pointer(c,x,y,color){
  rect(c,ink,x-6,y-1,13,4);rect(c,ink,x-3,y+2,7,3);
  for(let i=0;i<3;i++)rect(c,color,x-5+i*2,y+i*2,11-i*4,2);
 }
+// The origin is the arrow tip. Snap both edges of every facet, even on
+// the smaller sortie canvases, to keep the gold silhouette pixel sharp.
+function leader(c,x,y,t,scale=1,turn=0){
+ c.save();c.translate(round(x),round(y));
+ if(turn)c.rotate(turn);
+ const pulse=sin(t*.11);
+ c.translate(0,round(2*scale*pulse));
+ function block(color,x,y,w,h){
+   const u=round(x*scale),v=round(y*scale);
+   rect(c,color,u,v,Math.max(1,round((x+w)*scale)-u),Math.max(1,round((y+h)*scale)-v));
+ }
+ block(pulse>0?'#ffb5164d':'#ffb51633',-10,-22,20,15);
+ block('#ffb51633',-15,-16,30,12);
+ block(ink,-6,-21,12,10);
+ for(let i=0;i<6;i++)block(ink,-12+i*2,-14+i*2,24-i*4,4);
+ block('#e77309',-4,-19,8,8);
+ block('#ffdb2c',-4,-19,6,8);
+ block('#fff9a9',-4,-19,8,2);
+ block(white,-4,-19,2,7);
+ for(let i=0;i<5;i++){
+   const r=10-i*2;
+   block('#f28a09',-r,-12+i*2,r*2,2);
+   block(i?'#ffdf30':'#fff79f',-r,-12+i*2,r,2);
+   block(i?'#fff99a':white,-r,-12+i*2,2,2);
+ }
+ block('#ffd631',0,-12,10,2);
+ for(const side of [-1,1]){
+   const u=side*(15+2*cos(t*.08)),v=-11+side*6*sin(t*.08+.6);
+   const r=2+round(side*pulse);
+   block(gold,u-r,v-1,r*2,2);block(gold,u-1,v-r-1,2,r*2+2);
+   block(white,u-1,v-1,2,2);
+ }
+ c.restore();
+ // Keep floating status text clear of the arrow throughout its pulse.
+ if(!turn)return {x,y,top:y-24*scale};
+}
+function labelY(marker,x,y){
+ return marker&&abs(x-marker.x)<70&&y<marker.y+12?Math.min(y,marker.top-11):y;
+}
 // Keep the health, power and ammunition in the same places after a tag.
 // Canvas HUD for keyboard play, native touch-size cards on mobile.
 function squad(c,h,i,selected){
@@ -384,7 +423,7 @@ function drawField(c,g,touch,reduce,compact=false){
      rect(c,'#66faff46',-69,-6,138,6);
      bar(c,-32,-64,64,5,o.pulse,mint);
    }
-   if(!o.active&&(o.key||o.kind==='beacon'))pointer(c,0,-76+round(sin(t*.13)*2),gold);
+   if(!o.active&&(o.key||o.kind==='beacon'))pointer(c,0,-76+(reduce?0:round(sin(t*.13)*2)),cyan);
    c.restore();
  }
  for(const a of g.charges){
@@ -424,6 +463,7 @@ function drawField(c,g,touch,reduce,compact=false){
      if(m.elite)text(c,pick('精英','ELITE'),x,yp-9,10,gold);
    }
  }
+ let marker;
  for(const h of [...g.heroes.filter(a=>a!==g.player),g.player]){
    const x=round(h.x),y=round(h.y),a=h===g.player;
    pursuit(c,h,t,reduce);
@@ -455,7 +495,17 @@ function drawField(c,g,touch,reduce,compact=false){
        rect(c,'#090e29d9',x-12,y+5,24,13);
        text(c,touch?'▼':'S ▼',x,y+11,10,cyan,'center',23);
      }
-     pointer(c,x,y-80,cyan);text(c,'1P',x,y-87,10,cyan);
+     const clock=reduce?0:t,size=compact?1.15:1;
+     let tip=y-(h.dizzy&&h.stun?84:71);
+     if(g.prompt&&abs(g.prompt.x-x)<94){
+       const py=clip(g.prompt.y,93,282);
+       if(abs(py-tip)<44)tip=Math.min(tip,py-18);
+     }
+     // High jumps leave no clearance above the head under the HUD.
+     if(tip<(compact&&!g.banner?61:127)){
+       const side=x-cam<74?1:-1;
+       leader(c,x+side*30,y-20,clock,size,side*Math.PI/2);
+     }else marker=leader(c,clip(x,cam+18,cam+622),tip,clock,size);
    }
  }
  for(const m of g.mobs)MugenAI.draw(c,g,m,true);
@@ -508,7 +558,7 @@ function drawField(c,g,touch,reduce,compact=false){
  for(const e of g.effects){
    const p=e.life/e.total;
    c.globalAlpha=Math.min(1,p*3);
-   if(e.kind==='label')text(c,e.text,e.x,Math.max(69,e.y),p>.93?15:12,e.color,'center',184);
+   if(e.kind==='label')text(c,e.text,e.x,Math.max(69,labelY(marker,e.x,e.y)),p>.93?15:12,e.color,'center',184);
    else if(e.kind==='arc')arc(c,e,reduce?0:t);
    else if(e.kind==='crosscut'){
      const x=round(e.x),y=round(e.y),edge=reduce?64:Math.min(64,10+(e.total-e.life)*12);
@@ -526,5 +576,5 @@ function drawField(c,g,touch,reduce,compact=false){
  c.globalAlpha=1;c.restore();
  panel(c,g,touch,compact);c.restore();
 }
-window.MugenView={draw:drawField,vitals,rushStatus};
+window.MugenView={draw:drawField,vitals,rushStatus,leader,labelY};
 })();

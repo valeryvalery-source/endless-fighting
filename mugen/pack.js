@@ -397,21 +397,14 @@ class Pack {
    return '<div class="pk-instruction"><b>'+title+'</b><span>'+hint+'</span></div>'+
      '<div class="pk-quick">'+Object.values(MugenGear.blades).map(tile).join('')+'</div>';
  }
- // Apply both multipliers to the raw swing before rounding. The inventory
- // and the moves tab must agree even at the starting 50% attack level.
- bladeDamage(b){
-   const h=this.h,power=h.load.attack*(this.g.styles?.growth??1);
-   const mult=MugenGear.bladeBoost(h)*(1+this.g.perks[0]*.15);
-   return [b.light,b.heavy].map(n=>Math.max(1,Math.round(n*power*mult)));
- }
  arms(p){
    const id=this.pending||p.current,w=this.d.weapon(this.i,id);
    const spare=p.reserve.filter(k=>k!=='knife');
    const held=id===p.current,l=this.g.locker,k=l.kits[this.i],cost=l.price(this.i);
    const growth=this.g.styles?.growth??1,attack=this.h.load.attack*growth;
-   const pct=Math.round(attack*100),damage=v=>Math.max(1,Math.round(v*attack));
+   const pct=Math.round(attack*100);
    const mult=w.pellets>1?'×'+w.pellets:'';
-   const [light,heavy]=id==='knife'?this.bladeDamage(MugenGear.blades[this.h.meleeId]):[damage(w.light),damage(w.heavy)];
+   const {light,heavy}=w;
    const values=[[pick('轻击','Light'),light+mult],[pick('满蓄','Heavy'),heavy+mult],[pick('距离','Reach'),w.range],[pick('次/秒','Hits/s'),w.rate]];
    const key=id==='rail'?'coils':MugenGear.usesAmmo(this.h,id)?'rounds':
      id==='side'&&this.h.system==='bow'?'arrows':null;
@@ -436,7 +429,7 @@ class Pack {
  melee(){
    const h=this.h,b=MugenGear.blades[this.focus||h.meleeId];
    const active=b.id===h.meleeId&&h.knife&&!h.rulerMode;
-   const [light,heavy]=this.bladeDamage(b);
+   const {light,heavy}=this.d.damageStats(h,b,MugenGear.bladeBoost(h));
    const rows=[
      [pick('伤害','Damage'),light,heavy],
      [pick('削韧 / 硬直','Poise / Stun'),b.poise+' / '+b.stun,b.heavyPoise+' / '+b.heavyStun],

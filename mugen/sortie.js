@@ -808,8 +808,10 @@ function deckPilot(c,g,t,color,reduce){
      b(c,i<g.pips?deckColor[g.system]:'#493f63',x-8+i*6,y+16,4,2);
    }
  }
- const marker=max(1,y-39-hop);
- for(let i=0;i<5;i++)b(c,i===0?white:i===4?ink:cyan,x-5+i,marker+i,11-2*i);
+ if(y-hop<47){
+   const side=x<44?1:-1;
+   window.MugenView?.leader?.(c,x+side*20,y-4-hop,t,.67,side*PI/2);
+ }else window.MugenView?.leader?.(c,x,y-30-hop,t,.67);
 }
 function meleeArc(c,g,color,reduce){
  if(!g.attack)return;
@@ -1081,7 +1083,7 @@ function drawMaze(c,g,t){
  tile(c,'#57faff33',g.x-9,g.y-10,19,19);
  b(c,cyan,g.x-5,g.y+7,10,2);
  fighter(c,g,t,g.x,g.y+7,.283);
- for(let i=0;i<4;i++)b(c,i?cyan:white,g.x-4+i,g.y-23+i,9-2*i);
+ window.MugenView?.leader?.(c,g.x,g.y-18,t,.55);
  for(const d of [-1,1]){
    b(c,cyan,g.x+9*d,g.y-5,1,9);
    b(c,cyan,g.x+(d<0?-9:6),g.y-6,4);
@@ -1224,6 +1226,7 @@ function drawRoad(c,g,t,p){
  if(window.MugenStride)MugenStride(c,g,t);
  else fighter(c,g,t,g.x,g.y+13,.55,g.air?'jump':g.slide?'guard':'walk');
  ring(c,g,t);
+ window.MugenView?.leader?.(c,g.x,g.y-(g.slide?22:41),t,.7);
  for(const row of g.rows)if(row.at<g.f)drawRow(row);
 }
 function plate(g){

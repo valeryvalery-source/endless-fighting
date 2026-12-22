@@ -484,7 +484,7 @@ for(const id of ['fire','ice','void','toxin','volt']){
  assert.equal(h.model,'nova');
  attack(g,'j');
  assert.equal(h.elementHits,1,'all five pellets advance the core by one');
- assert.equal(m.hp,975);
+ assert.equal(m.hp,1000-5*Math.round(5*.62));
 }
 {
  // The elemental arrow rotation and the passive core must stay independent.

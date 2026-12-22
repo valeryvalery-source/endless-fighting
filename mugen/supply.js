@@ -382,8 +382,7 @@ class Depot {
    const h=this.g.heroes[i],name=weaponName(h,id);
    if(id==='knife'||id==='ruler'){
      const ruler=id==='ruler',s=ruler?MugenSquad.ruler:blades[h.meleeId];
-     const scale=(1+this.g.perks[0]*.15)*(ruler?1:bladeBoost(h));
-     return {...s,light:Math.round(s.light*scale),heavy:Math.round(s.heavy*scale),rate:round(60/s.interval),name,
+     return {...this.damageStats(h,s,ruler?1:bladeBoost(h)),name,
        description:ruler?pick('挥动钢尺横扫前方，蓄力劈砍可击退。','Sweep the steel ruler. Charge for knockback.'):
        pick(...s.note)};
    }
@@ -471,13 +470,18 @@ class Depot {
    else this.install(i,k);
    return true;
  }
- // Same calculations for the comparison panel and the real hit.
+ // Preview a neutral hit. Apply the same growth, gear and upgrades as combat
+ // before rounding each projectile. A five-pellet spread still shows ×5.
+ damageStats(h,s,boost){
+   const total=(n,hits=1)=>hits*Math.max(1,Math.round(n/hits*(this.g.styles?.growth??1)*
+     (h.load?.attack??1)*boost*(1+.15*this.g.perks[0])));
+   return {...s,light:total(s.light,s.lightHits),heavy:total(s.heavy,s.heavyHits),rate:round(60/s.interval)};
+ }
  stats(i,main,model,preview=0){
    const h=this.g.heroes[i],blade=!main&&signatureBlade(h);
    const s=main?MugenSquad.arms(h,model||h.model):MugenSquad.signature(h);
-   const key=main?'gun':'blade',mul=(1+.15*this.g.perks[0])*(blade?bladeBoost(h,preview):1+(amount(h.book,key)+preview)*(main?.14:.18));
-   const total=(n,hits=1)=>hits*Math.round(n/hits*mul);
-   return {...s,light:total(s.light,s.lightHits),heavy:total(s.heavy,s.heavyHits),rate:round(60/s.interval)};
+   const key=main?'gun':'blade',boost=blade?bladeBoost(h,preview):1+(amount(h.book,key)+preview)*(main?.14:.18);
+   return this.damageStats(h,s,boost);
  }
 }
 function stamp(h,opt){

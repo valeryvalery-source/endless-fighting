@@ -921,6 +921,17 @@
       note(dest, t + i * step, 'sine', f / 2, dur * 1.4, volume * 0.65);
     });
     switch (event) {
+      case 'intelOpen':
+        rush(4200,900,.135,.064);
+        tone('triangle',410,820,.072,.14,.025);
+        tone('triangle',820,820,.073,.13,.115);
+        tone('sine',164,123,.22,.10,.095);
+        break;
+      case 'intelLock':
+        tone('sine',880,880,.065,.125);
+        tone('triangle',1320,1320,.13,.095,.066);
+        rush(1350,3400,.055,.033,.003,.085);
+        break;
       case 'chapelBell':
         for(const [ratio,volume] of [[1,.108],[2.006,.048],[2.73,.037],[4.17,.022]])
           note(dest,t,'sine',247*ratio,.85,volume,245*ratio,.008,.49);
