@@ -112,8 +112,15 @@ window.RelayLobby=class RelayLobby{
   if(this.room)return;
   this.error='';
   if(pin!==undefined&&!/^[0-9]{4}$/.test(pin)){
-   this.error=pick(...messages.pin);this.show();
-   this.root.querySelector('input')?.focus();return;
+   this.error=pick(...messages.pin);
+   this.root.querySelector('[role=status]').textContent=this.error;
+   this.root.querySelector('.rl-join input')?.focus();return;
+  }
+  const wallet=this.root.querySelector('.rl-wallet input');
+  if(!VoyageManifest.useWallet(wallet.value.trim())){
+   this.error=pick('钱包 ID 限 1–12 个汉字、字母、数字、_ 或 -','Use 1–12 letters, numbers, Han characters, _ or -');
+   this.root.querySelector('[role=status]').textContent=this.error;
+   wallet.focus();return;
   }
   this.side=pin===undefined?0:1;this.slot=0;
   this.teams[this.side]=this.fill();this.cpu=false;
@@ -149,11 +156,14 @@ window.RelayLobby=class RelayLobby{
    btn('host',pick('创建房间','Create room'),'rl-host')+
    '<div class="rl-join"><input type="text" maxlength="4" aria-label="'+pick('四位房间 PIN','Four digit room PIN')+
    '" autocomplete="off" inputmode="numeric" placeholder="PIN">'+btn('join',pick('加入房间','Join room'))+'</div>'+
-   '<p role="status">'+(this.error||pick('房主分享四位 PIN，双方各选三名英雄。','Share the four-digit PIN. Pick three fighters each.'))+'</p>'+
+   '<label class="rl-wallet">'+pick('本机钱包 ID','Local wallet ID')+'<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+
+   pick('留空使用默认钱包','Blank for default')+'"></label>'+btn('network',pick('线路','Network'),'rl-routes')+
+   '<p role="status">'+(this.error||pick('同设备玩家请使用不同 ID，胜方信用点存入个人钱包。','Use different IDs on a shared device. The winner earns personal credits.'))+'</p>'+
    '<small>'+pick('直连失败会自动中继。直连时好友可能看到你的 IP。','Automatic relay if direct play fails. Direct play may reveal your IP to your friend.')+'</small></div>';
  }
  act(key){
   sound.play(key==='back'?'back':'select');
+  if(key==='network'){GameLanes.settings();return}
   if(key==='online'){
    this.online=true;this.edit=false;this.error='';this.show();return;
   }
@@ -163,7 +173,7 @@ window.RelayLobby=class RelayLobby{
     this.side=this.slot=0;this.teams[0]=this.fill();this.show();return;
    }
    if(key==='host'||key==='join'){
-    this.dial(key==='host'?undefined:this.root.querySelector('input')?.value);return;
+    this.dial(key==='host'?undefined:this.root.querySelector('.rl-join input')?.value);return;
    }
    if(!this.edit||!this.room||this.room.ready[this.side])return;
    if(key.startsWith('slot')&&+key[4]!==this.side)return;
@@ -241,7 +251,9 @@ window.RelayLobby=class RelayLobby{
     '<div class="rl-choice">'+btn('solo','<small>1P　VS　CPU</small>'+pick('单人模式','Solo')+icon('next'),'t0')+btn('duo','<small>1P　VS　2P</small>'+pick('双人对战','Local versus')+icon('next'),'t1')+
      btn('online','<small>ONLINE　·　PIN</small>'+pick('在线对战','Online')+icon('next'),'rl-network')+
     '</div><p>'+pick('三人按顺序出战，胜者保留生命和能量。击败对方全队即可获胜。','Fighters enter in order. Winners keep HP and meter. Defeat all three rivals.')+'</p>')+'</section>';
-  const input=this.root.querySelector('input');
+  const wallet=this.root.querySelector('.rl-wallet input');
+  if(wallet)wallet.value=VoyageManifest.creditID;
+  const input=this.root.querySelector('.rl-join input');
   if(input)input.oninput=()=>{input.value=input.value.replace(/[^0-9]/g,'').slice(0,4)};
   this.ctx=this.root.querySelector('canvas').getContext('2d');
   this.actors=teams.map(t=>t.map(i=>new Duel(cast[i].id,'pan').fighters[0]));
@@ -270,7 +282,9 @@ window.RelayLobby=class RelayLobby{
   if(code==='Escape'){this.act('back');return true}
   if(this.online&&!this.edit){
    if(['Enter','NumpadEnter'].includes(code)&&document.activeElement?.matches('input')){
-    this.act('join');return true;
+    if(document.activeElement.closest('.rl-wallet'))this.root.querySelector('.rl-join input').focus();
+    else this.act('join');
+    return true;
    }
    return false;
   }

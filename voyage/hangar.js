@@ -108,7 +108,7 @@ window.Hangar=class Hangar{
    '<header>'+button('exit',icon('back')+p('主菜单','Home'),'h-exit')+
    '<nav>'+button('crew',p('舰员舱','Crew deck'),this.shop?'':'h-now')+
    button('store',p('信用商店','Credit shop')+(!m.all&&m.packs+m.choices>0?'<sup>'+(m.packs+m.choices)+'</sup>':''),this.shop?'h-now':'')+
-   '</nav><div class="h-wallet"><small>'+p('星际信用点','Stellar credits')+'</small><b>'+price(m.credits)+'</b></div></header>'+
+   '</nav>'+button('wallet','<small>'+(m.creditID||p('默认钱包','Default wallet'))+' ▾</small><b>'+price(m.credits)+'</b>','h-wallet')+'</header>'+
    (this.shop?this.market():this.cabin())+
    (m.all?'<div class="h-practice">'+p('试抽免费，不消耗卡包。回到正式档后可永久招募。','Free previews use no packs. Return to career for permanent recruits.')+'</div>':'')+'</div>';
   this.paint(this.root);
@@ -259,6 +259,26 @@ window.Hangar=class Hangar{
     this.shop=false;this.lounge=false;break;
    }
    case 'store':this.lounge=false;this.shop=true;break;
+   case 'wallet':{
+    this.popup(p('切换信用点钱包','Switch credit wallet'),
+     '<p>'+p('输入本机玩家 ID。联机组队使用同一 ID 时，奖励会存入这个钱包。原有余额保留在默认钱包。','Enter a local ID. Use the same ID in co-op to earn credits here. Existing credits stay in the default wallet.')+'</p>'+
+     '<input class="h-wallet-id" aria-label="'+p('玩家 ID','Player ID')+'" placeholder="'+p('1–12 个汉字、字母、数字、_ 或 -','1–12 letters, numbers, Han, _ or -')+'" autocomplete="off" autocapitalize="off" spellcheck="false">'+
+     '<p>'+p('仅在本浏览器保存，不验证身份。英雄、皮肤和进度仍共用。','Local to this browser. No sign-in required. Heroes, skins and progress remain shared.')+'</p>'+
+     '<div class="h-split">'+button('defaultWallet',p('默认钱包','Default wallet'),'h-steel')+
+     button('useWallet',p('使用此 ID','Use ID'),'h-gold')+'</div>');
+    const input=this.root.querySelector('.h-wallet-id');
+    input.value=m.creditID;input.focus();input.select();return;
+   }
+   case 'useWallet':case 'defaultWallet':{
+    const input=this.root.querySelector('.h-wallet-id');
+    if(!input)return;
+    const id=input.value.trim();
+    if((op==='useWallet'&&!id)||!VoyageManifest.useWallet(op==='useWallet'?id:'')){
+     input.focus();this.toast(input.placeholder);return;
+    }
+    this.m=new VoyageManifest({cast:this.cast,get:this.get,put:this.put});
+    this.draw();this.focus('wallet');return;
+   }
    case 'testCR':
     if(!this.shop||!m.grantTestCredits())return;
     this.root.querySelector('.h-wallet b').textContent=price(m.credits);
@@ -298,6 +318,10 @@ window.Hangar=class Hangar{
   this.draw();this.focus(key);
  }
  key(code){
+  if(document.activeElement?.classList.contains('h-wallet-id')&&code!=='Escape'){
+   if(code==='Enter'||code==='NumpadEnter'){this.act('useWallet');return true}
+   return false;
+  }
   if(code==='Escape'||code==='Backspace'){this.act(this.sheet?'close':'exit');return true}
   if(this.living){
    if(this.living.key(code))return true;

@@ -45,7 +45,7 @@ const put=(key,v)=>{
  try{localStorage.setItem('endless.'+key,v);volatile.delete(key)}
  catch{
   volatile.set(key,String(v));
-  if(key==='voyage')toast(pick('存储不可用，进度仅保留在本页','Storage unavailable · Session only'));
+  if(key==='voyage'||key.startsWith('credits.'))toast(pick('存储不可用，进度仅保留在本页','Storage unavailable · Session only'));
  }
 };
 const num=(key,max,def=0)=>Math.max(0,Math.min(max,parseInt(get(key,def),10)||0));
@@ -268,7 +268,7 @@ function updateAccount(m){
  $('#account [data-action=ship]').innerHTML=icon('ship')+pick('进入飞船','Board ship');
  const shop=$('#account [data-action=shop]');
  shop.innerHTML='<b>✦ '+m.credits.toLocaleString('en-US')+'</b>'+pick('商城','Shop')+(m.packs+m.choices?'<em>+'+(m.packs+m.choices)+'</em>':'');
- shop.title=pick('星际信用点 · 卡包与皮肤','Interstellar credits · Packs and skins');
+ shop.title=(m.creditID||pick('默认钱包','Default wallet'))+' · '+pick('商城内点余额切换钱包','Tap the shop balance to switch wallets');
 }
 function rewardCredits(amount){
  const earned=fleet().earn(amount);
@@ -1717,8 +1717,10 @@ function updateHUD(){
  if(online){
   const loc=$('#hud .location'),wait=performance.now()-online.lastFrame>800;
   loc.classList.toggle('net-wait',wait);
+  const lines=online.link.lanes,node=lines?.best;
+  const linkName=node?node.label+' '+node.ms+' ms':(lines?.streaming?'WS':pick('中继','RELAY'))+(online.link.rtt?' '+online.link.rtt+' ms':'');
   setText(loc,wait?pick('等待对手连接…','Waiting for peer…'):
-   (online.link.direct?pick('直连','DIRECT'):pick('中继','RELAY')+(online.link.rtt?' '+online.link.rtt+' ms':''))+'  ·  '+(online.side+1)+'P  ·  '+stages[stage][0]);
+   (online.link.direct?pick('直连','DIRECT'):linkName)+'  ·  '+(online.side+1)+'P  ·  '+stages[stage][0]);
  }
  if(station)updateStation();
  else{

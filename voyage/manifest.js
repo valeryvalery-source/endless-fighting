@@ -1,11 +1,24 @@
-// A single save covers the account, hangar and five independent campaigns.
-// Only fighter IDs and route numbers are stored, never translated labels.
+// The original save keeps campaign progress and the default credit balance.
+// Named wallets are local profiles. Only the active ID is tab-scoped.
 (() => {
 'use strict';
 const count=value=>Number.isSafeInteger(value)&&value>0?value:0;
 const skins=['dawn','dusk'];
 const roll=ids=>ids[Math.floor(Math.random()*ids.length)];
+const walletID=id=>typeof id==='string'&&/^[\p{Script=Han}A-Za-z0-9_-]{1,12}$/u.test(id);
+let activeID='';
+try{
+ const saved=sessionStorage.getItem('endless.creditID');
+ if(walletID(saved))activeID=saved;
+}catch{}
 window.VoyageManifest=class VoyageManifest {
+ static get creditID(){return activeID}
+ static useWallet(id){
+  if(id!==''&&!walletID(id))return false;
+  activeID=id;
+  try{sessionStorage.setItem('endless.creditID',id)}catch{}
+  return true;
+ }
  static read(get){
   try{return JSON.parse(get('voyage','{}'))||{}}catch{return {}}
  }
@@ -14,6 +27,7 @@ window.VoyageManifest=class VoyageManifest {
  static canDeploy(id){return id!=='x'}
  constructor(options){
   Object.assign(this,options,VoyageLog());
+  this.creditID=activeID;
   this.roster=this.cast.filter(h=>VoyageManifest.canDeploy(h.id));
   for(const r of this.routes){
    r.faction=this.hero(r.captain).faction;
@@ -71,7 +85,8 @@ window.VoyageManifest=class VoyageManifest {
    const wins=this.records.reduce((n,r)=>n+r.wins,arcade);
    this.packs=Math.max(0,Math.min(this.rosterSize-this.routes.length-paid,wins-paid));
   }else this.packs=count(old.packs);
-  this.credits=count(old.credits);
+  this.defaultCredits=count(old.credits);
+  this.credits=this.savedCredits=this.creditID?this.walletBalance():this.defaultCredits;
   this.xOwned=!legacy&&old.xOwned===true&&this.xReady;
   this.tutorialDone=!legacy&&old.tutorialDone===true;
   this.choices=this.tutorialDone?Math.min(1,count(old.choices)):0;
@@ -83,11 +98,20 @@ window.VoyageManifest=class VoyageManifest {
    if(valid.includes(old.equipped?.[id]))this.equipped[id]=old.equipped[id];
   }
  }
+ // Two tabs finishing the same mission must never overwrite each other's
+ // payouts. A named credit award only writes that ID's key.
+ walletBalance(){return count(Number(this.get('credits.'+this.creditID,'0')))}
+ saveWallet(){
+  if(this.creditID&&this.credits!==this.savedCredits){
+   this.put('credits.'+this.creditID,String(this.credits));
+   this.savedCredits=this.credits;
+  }
+ }
  // A menu may have paid a reward since the cockpit was opened. Refresh
  // before mutating balances, and never overwrite a newer save with stale UI.
  sync(){
   const latest=VoyageManifest.read(this.get);
-  if(count(latest.revision)===this.revision)return false;
+  if(count(latest.revision)===this.revision&&(!this.creditID||this.walletBalance()===this.savedCredits))return false;
   const index=this.routeIndex;
   this.restore(latest);
   if(this.lit(index))this.routeIndex=index;
@@ -97,8 +121,9 @@ window.VoyageManifest=class VoyageManifest {
   if(this.sync())return false;
   this.put('voyage',JSON.stringify({version:3,revision:++this.revision,
    route:this.routeIndex,starter:this.starter,all:this.all,records:this.records,practiceTeams:this.practiceTeams,
-   legacyX:this.legacyX,xOwned:this.xOwned,credits:this.credits,packs:this.packs,choices:this.choices,
+   legacyX:this.legacyX,xOwned:this.xOwned,credits:this.creditID?this.defaultCredits:this.credits,packs:this.packs,choices:this.choices,
    tutorialDone:this.tutorialDone,skins:this.skins,equipped:this.equipped}));
+  this.saveWallet();
   return true;
  }
  squad(ids,allowed,first){
@@ -174,15 +199,17 @@ window.VoyageManifest=class VoyageManifest {
   this.sync();
   const amount=99999999;
   if(!Number.isSafeInteger(this.credits+amount))return false;
-  this.credits+=amount;
-  return this.persist();
+  return this.#deposit(amount);
  }
  earn(amount){
   this.sync();
   if(this.all||!this.started||!count(amount)||!Number.isSafeInteger(this.credits+amount))return 0;
+  return this.#deposit(amount)?amount:0;
+ }
+ #deposit(amount){
   this.credits+=amount;
-  this.persist();
-  return amount;
+  if(!this.creditID)return this.persist();
+  this.saveWallet();return true;
  }
  finish(){
   const practice=this.all,route=this.routeIndex;
@@ -256,7 +283,7 @@ window.VoyageManifest=class VoyageManifest {
   this.credits-=price;
   if(kind==='pack')this.packs--;
   if(kind==='choice')this.choices--;
-  this.persist();
+  if(!this.persist())return;
   return {hero:this.hero(id),index,joined};
  }
  ownsSkin(id,key){return !!this.hero(id)&&(key===''||!!this.skins[id]?.includes(key))}
@@ -267,15 +294,13 @@ window.VoyageManifest=class VoyageManifest {
   this.credits-=6000;
   (this.skins[id]??=[]).push(key);
   this.equipped[id]=key;
-  this.persist();
-  return true;
+  return this.persist();
  }
  equipSkin(id,key){
   this.sync();
   if(this.all||!this.started||!this.unlocked(id)||!this.ownsSkin(id,key))return false;
   this.equipped[id]=key;
-  this.persist();
-  return true;
+  return this.persist();
  }
 };
 })();

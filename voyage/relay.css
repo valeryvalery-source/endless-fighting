@@ -108,6 +108,8 @@
 .rl-dial .rl-host{color:#160e29;background:var(--gold);border-color:#fff3ab;box-shadow:0 .18em #ac511b}
 .rl-join{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
 .rl-join button{background:#183b6d}
+.rl-wallet{display:flex;gap:.7em;align-items:center;width:min(100%,28.6em);white-space:nowrap}
+.rl-wallet input{width:0;flex:1;color:white;background:#080820;user-select:text;-webkit-user-select:text}
 .rl-join input{background:#080820;color:#fff;min-width:0;text-align:center;letter-spacing:.38em;text-indent:.38em;user-select:text;-webkit-user-select:text}
 .rl-join input:focus{border-color:var(--gold);outline:none}
 .rl-online .rl-wrap footer button{min-width:0;white-space:normal}
@@ -133,3 +135,19 @@
 }
 #battle .status.online-you .name b{background:var(--player);padding:.1em .32em;color:#0b0a22}
 #battle .location.net-wait{color:#ffe47b;background:#17122a}
+.rl-dial .rl-routes{height:2.25em;color:#80faed;background:#172640;border-color:#528c9e}
+.lane-settings{width:min(92vw,455px);max-height:92dvh;overflow:auto;overscroll-behavior:contain;margin:auto;color:#f3f5ff;border:2px solid #79dfdb;box-shadow:0 6px #234259;padding:0;background:#100f2d;font:15px/1.45 system-ui,sans-serif;touch-action:pan-y}
+.lane-settings::backdrop{background:#070718df}
+.lane-settings form{padding:clamp(13px,3vmin,25px);display:grid;gap:12px;text-align:left}
+.lane-settings small{color:#7ef8ec;letter-spacing:.12em;font:bold 12px monospace}
+.lane-settings h2,.lane-settings p{margin:0}
+.lane-settings p{font-size:14px;color:#d0d1eb}
+.lane-settings fieldset{min-width:0;border:1px solid #535578;display:grid;gap:12px;padding:14px;margin:0;background:#19183a}
+.lane-settings legend{color:#ffd75e;padding:0 6px}
+.lane-settings label{display:grid;grid-template-columns:6em minmax(0,1fr);align-items:center}
+.lane-settings input{border:1px solid #595881;min-width:0;border-radius:0;background:#09081c;color:white;min-height:40px;font-size:16px;padding:5px 9px;user-select:text;-webkit-user-select:text}
+.lane-settings [role=alert]{color:#ffb59c}
+.lane-settings [role=alert]:empty{display:none}
+.lane-settings footer{display:flex;justify-content:flex-end;gap:12px}
+.lane-settings button{padding:10px 16px;background:#26264b;color:white;border:1px solid #717196;font-weight:bold}
+.lane-settings button[type=submit]{background:#ffd858;color:#21132b;border-color:#fff5a8}

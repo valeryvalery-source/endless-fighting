@@ -38,8 +38,8 @@ class Run {
  static compare(a,b){
    return b.cleared-a.cleared||b.rooms-a.rooms||b.score-a.score||a.elapsed-b.elapsed;
  }
- // The shared lead drives AI formations. The local slot is for rendering
- // and controls only and must never influence combat or the random stream.
+ // The shared lead drives AI formations. The local slot is for rendering,
+ // controls and payouts. It must never influence combat or the random stream.
  get player(){return this.heroes[this.slot]}
  get localSlot(){return this.coop?.side??this.slot}
  get localPlayer(){return this.heroes[this.localSlot]}
@@ -382,7 +382,7 @@ class Run {
      if(h.talents?.reserve)this.gain(h,3*h.talents.reserve);
      if(h.talents?.bladeTithe&&Math.abs(h.x-m.x)<=120)this.heal(h,4*h.talents.bladeTithe);
      const cash=(m.boss?75:m.elite?22:6)+2*(h.book.luck||0);
-     if(this.depot.credit('k'+m.serial,cash,m.boss?1:0))
+     if(this.depot.credit('k'+m.serial,cash,m.boss?1:0,h.kit))
        this.label(m.x,y-31,'+$'+cash+(m.boss?'  +0.4 ◆':''),gold);
      if(opt.channel==='blade'&&h.book.blood)this.heal(h,3*h.book.blood);
      if(this.room.shift===2&&!m.boss&&this.kills%2===0)
@@ -507,7 +507,7 @@ class Run {
    if(work&&h.ground&&Math.abs(h.y-goal.y)<22&&Math.abs(h.x-goal.x)<32&&!h.stun){
      if(goal.kind==='beacon')goal.pulse=Math.min(1,goal.pulse+1/230);
      if(goal.kind==='switch'||goal.pulse===1){
-       goal.active=true;this.score+=300;this.sfx('charge');this.depot.credit('switch'+goal.x,22);
+       goal.active=true;this.score+=300;this.sfx('charge');this.depot.credit('switch'+goal.x,22,0,h.kit);
        this.label(h.x,h.y-68,pick('接通','ONLINE'),gold);
      }
    }
@@ -724,7 +724,7 @@ class Run {
     case 'switch':
      if(interact('接通电闸','Power on')){
        o.active=true;this.score+=300;
-       this.depot.credit('switch'+o.x,22);this.label(o.x,o.y-40,'+300');
+       this.depot.credit('switch'+o.x,22,0,h.kit);this.label(o.x,o.y-40,'+300');
        this.burst(o.x,o.y-18,gold);this.sfx('charge');
      }
      break;
@@ -745,7 +745,7 @@ class Run {
      if(close&&!o.active){
        if(o.kind==='med'&&this.heroes.every(a=>!a.hp||a.hp>=a.maxHp))break;
        o.active=true;
-       if(o.kind==='coin'){const paid=this.depot.credit('token'+o.x,55,1);this.score+=750;this.label(o.x,o.y-45,paid?'+750  +0.4 ◆':'+750');this.sfx('charge')}
+       if(o.kind==='coin'){const paid=this.depot.credit('token'+o.x,55,1,h.kit);this.score+=750;this.label(o.x,o.y-45,paid?'+750  +$55  +0.4 ◆':'+750');this.sfx('charge')}
        else if(o.kind==='cell'){this.gain(h,24);this.sfx('heal');this.label(o.x,o.y-45,'U +24',cyan)}
        else {for(const a of this.heroes)this.heal(a,22);this.sfx('heal')}
        this.burst(o.x,o.y-16,cyan);

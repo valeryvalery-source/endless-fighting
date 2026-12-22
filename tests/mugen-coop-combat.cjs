@@ -1,4 +1,4 @@
-// Fixed-seat co-op combat on every peer. Only the HUD and camera may vary.
+// Fixed-seat co-op combat on every peer. The HUD, camera and local wallet may vary.
 const assert=require('node:assert/strict');
 global.window=global;
 require('../roster.js');require('../combat.js');
@@ -109,7 +109,12 @@ for(const boss of [false,true]){
 }
 for(const boss of [false,true])for(const n of [2,3]){
  const peers=Array.from({length:n},(_,i)=>start(n,i,boss));
- const state=g=>[g.snapshot(),g.t,g.freeze,g.cam,g.arena?.yaw,
+ const combat=g=>{
+   const s=g.snapshot();
+   delete s.depot.cash;delete s.depot.coins;delete s.depot.paid;
+   return s;
+ };
+ const state=g=>[combat(g),g.t,g.freeze,g.cam,g.arena?.yaw,
    g.heroes.map(h=>[h.x,h.y,h.z,h.cam,h.viewYaw,h.face,h.hp,h.age,h.stamina,h.action?.time,h.guard,h.cd,h.rushCD]),
    g.mobs.map(m=>[m.x,m.y,m.z,m.hp,m.prey?.kit,m.tell,m.stun,m.plan?.kind]),
    g.shots.map(p=>[p.x,p.y,p.z,p.life,p.h?.kit])];

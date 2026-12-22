@@ -1,4 +1,4 @@
-// One three-slot loadout per fighter, one wallet per run. Attack effects
+// One three-slot loadout per fighter, one wallet per pilot. Attack effects
 // are stamped on contact volumes at launch, before a possible weapon swap.
 (() => {
 'use strict';
@@ -234,7 +234,7 @@ class Depot {
    this.g=g;
    // Legacy budgets were tracked in coins, with the value of today's cash.
    this.cash=clamp(data.cash??((data.coins??0)+360),0,1e9);
-   this.coins=data.cash==null?0:data.coins;
+   this.coins=data.cash==null?0:data.coins??0;
    this.kits=g.ids.map((id,i)=>buildKit(id,data.kits?.[i]));
    // Old active runs keep their chosen weapon, including custom slot orders.
    if(g.node||g.path?.length)this.sealBlades();
@@ -268,8 +268,11 @@ class Depot {
  get coins(){return this.goldTenths/10}
  set coins(n){this.goldTenths=clamp(Math.round(n*10),0,1e9)}
  awardGold(base){this.goldTenths+=base*4}
- credit(key,n,gold=0){
-   if(this.paid.has(key)||n+gold<=0)return;
+ // Each peer has exactly one local wallet. Only ownerless awards (clears,
+ // convoy victories) pay everyone. A solo pilot controls the entire squad.
+ ownsWallet(i){return Number.isInteger(i)&&!!this.kits[i]&&(!this.g.coop||i===this.g.coop.side)}
+ credit(key,n,gold=0,i){
+   if((i!==undefined&&!this.ownsWallet(i))||this.paid.has(key)||n+gold<=0)return;
    this.paid.add(key);this.cash+=n;this.awardGold(gold);return true;
  }
  info(i,k){
@@ -330,14 +333,14 @@ class Depot {
  }
  buy(i,j){
    const offer=this.stock[i]?.[j];
-   if(!offer||offer.sold||this.gift||this.ticket)return false;
+   if(!this.ownsWallet(i)||!offer||offer.sold||this.gift||this.ticket)return false;
    const c=this.info(i,offer.id);
    if(c.capped||this[c.currency]<c.price)return false;
    this[c.currency]-=c.price;offer.sold=true;
    this.install(i,offer.id);return true;
  }
  supplies(i,id){
-   if(!['ammo','med'].includes(id)||this.gift||this.ticket)return false;
+   if(!this.ownsWallet(i)||!['ammo','med'].includes(id)||this.gift||this.ticket)return false;
    const c=this.info(i,id);
    if(c.capped||this[c.currency]<c.price)return false;
    this[c.currency]-=c.price;this.install(i,id);return true;
@@ -445,35 +448,38 @@ class Depot {
  equip(i,k){return !this.gift&&!this.ticket&&!!models[k]&&this.draw(i,k)}
 
  start(i,kind){
-   if(this.ticket||this.gift||!this.kits[i]||![0,1,2,3].includes(kind)||this.used[kind]===this.g.level)return null;
+   if(this.ticket||this.gift||!this.ownsWallet(i)||![0,1,2,3].includes(kind)||this.used[kind]===this.g.level)return null;
    this.receipt=null;this.used[kind]=this.g.level;
    this.ticket={kind,i,seed:(this.seed+this.g.level*13217+kind*97531)>>>0};
    this.g.bankKit();return this.ticket;
  }
- finish(stars){
-   if(!this.ticket)return false;
+ finish(stars,personal=stars){
+   if(!this.ticket||!this.ownsWallet(this.ticket.i))return false;
    const {i,seed,kind}=this.ticket;
    this.ticket=null;
    stars=clamp(stars,0,3);
+   personal=clamp(personal,0,stars);
    if(stars){
-     const credit=stars*200;
+     // The team still unlocks a card for everyone, even a pilot with no stars.
+     const credit=personal*200;
      this.cash+=credit;
-     this.awardGold(stars===3?3:1);
+     this.awardGold(personal===3?3:personal?1:0);
      const options=this.deal(i,MugenRoute.random(seed+79),true).map(o=>o.id);
-     this.gift={i,stars,credit,options};
-     this.g.events?.credits?.(stars*100);
+     this.gift={i,stars,personal,credit,options};
+     if(personal)this.g.events?.credits?.(personal*100);
    }else if(kind===2){
      const penalty=Math.min(100,this.cash);
      this.cash-=penalty;
      const hp=penalty<100?10:0;
-     for(const target of [...this.g.heroes,...this.g.entry.party])
+     const targets=this.g.coop?[this.g.heroes[i],this.g.entry.party[i]]:[...this.g.heroes,...this.g.entry.party];
+     for(const target of targets)
        if(target.hp)target.hp=Math.max(1,target.hp-hp);
      this.receipt={penalty,hp};
    }else this.receipt={penalty:0,hp:0};
    this.g.bankKit();return true;
  }
  take(k){
-   if(!this.gift||!this.gift.options.includes(k))return false;
+   if(!this.gift||!this.ownsWallet(this.gift.i)||!this.gift.options.includes(k))return false;
    const {i}=this.gift;
    this.gift=null;
    if(this.info(i,k).capped){this.cash+=50;this.g.bankKit()}

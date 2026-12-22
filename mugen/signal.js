@@ -15,7 +15,7 @@ class Signal{
    const hint=fight?n.boss==='x'?pick('浅蓝色的剑光穿透舰桥。雷达上没有生命信号。','An icy blade crosses the bridge. The scanner reads no life signs.'):
      pick('对方切入了航线。击败拦截者，额外获得 $240 和 0.8 枚金币。','Hostile intercept. Defeat the rival for $240 and 0.8 bonus gold.'):
      chest&&g.coop?pick('每位队员开启自己的补给箱。','Each pilot opens a personal supply crate.'):
-     kind==='arcade'&&g.coop?pick('每人挑战一次。全队星数相加，最高三星，每人各选一张奖励卡。','Play once each. Stars add up to three. Each pilot picks a reward.'):
+     kind==='arcade'&&g.coop?pick('全队星数合计，最高三星。全队通关各选一张卡，现金、金币和信用点按个人星数结算。','Team stars unlock a card each. Cash, gold and credits depend on your own stars.'):
      chest?pick('选择收货队员，现金由全队共享。','Choose a recipient. The crew shares the cash.'):
      kind==='arcade'?pick('挑战只限一次。每星 $200，成功还可选卡。','One attempt. Win $200 per star and choose a card.'):
      kind==='shop'?pick('有客人想在边境做一笔交易。','A trader is waiting at the frontier.'):pick('探测到漂流货物。','A cargo unit has drifted into range.');

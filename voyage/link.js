@@ -110,6 +110,12 @@ class RoomLink{
   this.room.state='connecting';
   this.room.limit(60000,'expired');
   this.room.io.changed();
+  if(window.GameLanes){
+   this.lanes=new GameLanes(this.session,true,(_i,_seq,data)=>{
+    this.lastSuccess=performance.now();this.consume(data);
+   });
+   this.lanes.startRegions();
+  }
   this.room.greet();
   if(window.EndlessWire&&window.RTCPeerConnection)this.native=new EndlessWire.Channel(
    this.session,1-this.room.side,true,conn=>{
@@ -193,6 +199,7 @@ class RoomLink{
   if(this.stopped)return;
   if(!this.box.enqueue(packet)){this.room.fail('lost');return}
   this.sendDirect();
+  if(!this.direct&&this.lanes?.best)this.lanes.send(this.seq++,this.box.snapshot());
   if(!this.direct&&packet[0]!=='f'&&packet[0]!=='check')this.schedule(0);
  }
  consume(data){
@@ -213,20 +220,22 @@ class RoomLink{
   if(!this.direct&&this.paired&&time-this.lastSuccess>15000){this.room.fail('signal');return}
   // Keep the registration alive during direct play. Pipeline short batches
   // during relayed play so a single slow HTTP response cannot block the next.
-  const interval=this.direct?15000:!this.paired?1100:playing?55:300;
+  const regional=this.lanes?.best;
+  const interval=this.direct?15000:regional?4000:!this.paired?900:playing?(this.lanes?.streaming?39:60):300;
   const due=time-this.lastRequest>=interval-2;
-  const urgent=!playing&&!this.direct&&this.box.packets.length>0&&time-this.lastRequest>80;
+  const urgent=!playing&&!this.direct&&!regional&&this.box.packets.length>0&&time-this.lastRequest>80;
   if(this.pending<(playing?6:1)&&(due||urgent)){
    this.lastRequest=time;
    this.exchange();
   }
-  this.schedule(this.direct?400:interval);
+  this.schedule(this.direct?400:regional?100:interval);
  }
  async exchange(){
   this.pending++;
   const sent=performance.now();
   try{
-   const data=await request({...this.session,op:'sync',seq:this.seq++,...this.box.snapshot()});
+   const packet={...this.session,op:'sync',seq:this.seq++,...this.box.snapshot()};
+   const data=this.lanes?await this.lanes.request(packet,request):await request(packet);
    if(this.stopped)return;
    if(data.error){
     if(data.error==='expired'&&!this.direct)this.room.fail(this.paired?'left':'expired');
@@ -251,6 +260,7 @@ class RoomLink{
   clearTimeout(this.iceTimer);
   this.release();
   this.native?.close();
+  this.lanes?.close();
   this.peer?.destroy();
  }
 }

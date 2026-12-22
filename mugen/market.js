@@ -7,6 +7,7 @@ const labels={
  weapons:['武器','Guns'],ammo:['弹药','Ammo'],items:['道具','Items'],potions:['药水','Potions'],
  equipment:['装备','Gear'],armor:['护甲','Armor'],tech:['战术','Cards'],eternal:['永恒','Eternal']
 };
+const payout=n=>n?' +$'+n*200+'  +'+(n===3?1.2:.4)+' ◆':'';
 const money=n=>'<i class="mk-coin"></i>'+n;
 const art=id=>'<canvas width="112" height="56" data-ink="'+id+'"></canvas>';
 const btn=(id,text,cls='',disabled=false)=>'<button type="button" data-shop="'+id+'" class="'+cls+'"'+(disabled?' disabled':'')+'>'+text+'</button>';
@@ -59,20 +60,20 @@ class Market {
      this.localStars=stars;
      const how=this.el.querySelector('.arc-how,.cy-how');
      if(how){
-       how.textContent=pick('个人成绩 ','Your score ')+stars+' ★ · '+pick('按全队成绩发奖','Rewards use the team score');
+       how.textContent=pick('个人成绩 ','Your score ')+stars+' ★ · '+pick('全队解锁卡牌，个人星数结算','Team card, personal payout');
        for(const row of this.el.querySelectorAll('.cy-info,.cy-fee'))row.textContent='';
        this.el.querySelector('[data-arc=claim],[data-cipher=claim]').textContent=pick('继续','Continue');
      }
      party.arcade(stars,(teamStars,allStars)=>{
        if(this.closed||d.ticket!==ticket)return;
        this.scores=allStars;
-       d.finish(teamStars);
+       d.finish(teamStars,this.localStars);
        if(!this.arcade)this.render(true);
      });
    };
    this.arcade=new Cart(this.el,{...ticket,level:Math.max(6,this.g.level+5),faction:this.cab.faction,
      theme:this.g.room.theme,reduce:this.cab.io.reduce,
-     reward:s=>party?pick('按全队成绩发奖','Rewards use the team score'):'+$'+s*200+'  +'+(s===3?3:1)+' ◆',
+     reward:s=>party?pick('全队解锁卡牌，个人星数结算','Team card, personal payout'):payout(s),
      onResult:report,
      onFinish:stars=>{
        if(d.ticket)report(stars);
@@ -119,7 +120,7 @@ class Market {
     ['永恒藏品会陪你走过下一次轮回。','Eternal relics last across runs.'],
     ['元素核心十枚金币，概不赊账。','Elemental cores cost ten gold.']
    ]:[
-    this.g.coop?['只为自己的角色购买补给。','Buy supplies for your own fighter.']:
+    this.g.coop?['现金、金币各自保管，只能为自己购买。','Your cash and gold pay for your own gear.']:
       ['货架全队共享，买之前选好队员。','Pick the recipient first. Stock is shared.'],
     ['八格橱窗，只有右下角的弹药常备。','Eight slots. Only ammo is guaranteed.'],
     ['备用弹、线圈和箭都得分开备。','Bullets, coils and arrows travel separately.'],
@@ -169,7 +170,7 @@ class Market {
      '<span class="mk-bubble" aria-live="polite">'+greeting+'</span>','mk-trader '+this.mood);
    const team=this.g.heroes.map((h,n)=>btn('hero'+n,this.cab.io.portrait(cast(h).i)+
     '<span>'+cast(h).name+'</span>',n===this.i?'here':'',this.g.coop&&n!==this.i)).join('');
-   return this.heading('MUGEN　/　'+pick('第 '+this.g.level+' 阶段','STAGE '+this.g.level),this.title)+
+   return this.heading((this.g.coop?'P'+(this.i+1)+pick(' 个人钱包',' Wallet'):'MUGEN')+'　/　'+pick('第 '+this.g.level+' 阶段','STAGE '+this.g.level),this.title)+
      '<div class="mk-floor"><aside>'+actor+'</aside><div class="mk-counter">'+
      this.list.map((o,j)=>this.offer(o,j)).join('')+'</div></div>'+
      '<div class="mk-line"><div class="mk-heroes">'+team+'</div><nav>'+
@@ -184,7 +185,7 @@ class Market {
    const scores=this.scores?'<p>'+this.scores.map((s,i)=>'P'+(i+1)+'　'+Number(s)+' ★').join('　·　')+'</p>':'';
    if(!gift)return this.heading(scores?pick('全队 0 ★','Team 0 ★'):'MUGEN',this.title)+'<section class="mk-ended">'+scores+'<p>'+pick('挑战已结束。','Attempt settled.')+
     (r?.penalty?' −$'+r.penalty:'')+(r?.hp?' −10 HP':'')+'</p>'+btn('leave',pick('继续','Continue'),'mk-pay')+'</section>';
-   const sign=(scores?pick('全队 ','Team '):'')+'★'.repeat(gift.stars)+'　+$'+gift.credit+' +'+(gift.stars===3?3:1)+' ◆';
+   const sign=(scores?pick('全队 ','Team '):'')+'★'.repeat(gift.stars)+payout(gift.personal??gift.stars);
    return this.heading(sign,pick('奖励卡包','Prize pack'))+'<div class="mk-draft">'+
      scores+'<h3>'+cast(this.h).name+' · '+pick('选一张免费卡','Choose a free card')+'</h3>'+
      '<div class="mk-grid">'+this.list.map((o,j)=>this.offer(o,j)).join('')+'</div></div>'+this.detail();

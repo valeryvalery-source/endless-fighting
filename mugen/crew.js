@@ -11,7 +11,7 @@ const storage='mugen.crewID';
 class Crew{
  constructor(cabinet,api){
    this.cab=cabinet;this.api=api;
-   const saved=cabinet.io.get(storage,'');
+   const saved=VoyageManifest.creditID||cabinet.io.get(storage,'');
    this.name=validID(saved)?saved:'';
    this.pin='';
    this.previous=document.activeElement;
@@ -55,6 +55,8 @@ class Crew{
        '</p>'+button('cancel',pick('取消','Cancel'))+'</section>';
    }else{
      const focus=el.contains(document.activeElement)?document.activeElement.dataset:null;
+     // Only the ID entered in this tab may select its local wallet.
+     if(last?.phase==='opening')VoyageManifest.useWallet(this.name);
      this.room();
      if(focus){
        const next=[...el.querySelectorAll('button:enabled')].find(b=>b.dataset.crew===focus.crew&&
@@ -72,7 +74,7 @@ class Crew{
  entry(){
    this.el.innerHTML=`
     <section class="mc-entry">
-     <header>${button('back',icon('back')+pick('返回','Back'))}<b>MUGEN</b><span>2–3P</span></header>
+     <header>${button('back',icon('back')+pick('返回','Back'))}<b>MUGEN</b><span>2–3P</span>${button('network',pick('线路','Network'))}</header>
      <div class="mc-console">
       <div class="mc-poster">
        <canvas width="396" height="310" aria-hidden="true"></canvas>
@@ -80,7 +82,7 @@ class Crew{
        <p>${pick('房主选阵营，每人选一名英雄。<br>双人出战时，电脑补位。','The host picks a faction. Each player picks a hero.<br>With two players, a CPU fills the last seat.')}</p>
       </div>
       <div class="mc-login">
-       <label for="mg-crew-id">${pick('玩家 ID','Player ID')}</label>
+       <label for="mg-crew-id">${pick('玩家 ID · 本机信用点钱包','Player ID · Local CR wallet')}</label>
        <input id="mg-crew-id" autocomplete="off" autocapitalize="off" spellcheck="false" required
         aria-describedby="mc-format" placeholder="${pick('请输入你的 ID','Enter your ID')}">
        <small id="mc-format">${pick('1–12 个汉字、英文字母、数字、_ 或 -','1–12 letters (A–Z), numbers, Han characters, _ or -')}</small>
@@ -214,6 +216,7 @@ class Crew{
  act(b){
    const {api,state}=this;
    switch(b.dataset.crew){
+     case 'network':return GameLanes.settings();
      case 'back':return api.back();
      case 'cancel':return api.cancel();
      case 'host':case 'join':return this.open(b.dataset.crew==='join');

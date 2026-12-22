@@ -1,0 +1,30 @@
+# Two independent, single-instance relays. Both share the workspace's free quota.
+services:
+  - type: web
+    name: endless-pin-sg
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: relay
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "22.24.0"
+  - type: web
+    name: endless-pin-fra
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    rootDir: relay
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "22.24.0"

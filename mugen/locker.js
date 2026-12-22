@@ -1,5 +1,4 @@
-// Equipment, quick items and the shared shelf. Ammunition and equipped
-// weapons live in the depot; all purchases draw on the same squad wallet.
+// Equipment, quick items and the shelf. Each co-op pilot shops locally.
 (()=>{
 'use strict';
 const T=(z,e)=>window.I18n?.en?e:z;
@@ -97,7 +96,7 @@ class Locker {
    // the merchant. The next checkpoint writes the reduced counts and cash together.
    for(const i of this.kits.keys())for(const id of items){
      const n=int(saved?.kits?.[i]?.stacks?.[id],99);
-     if(n>1)this.d.cash+=(n-1)*stock[id].price;
+     if(n>1&&!g.coop)this.d.cash+=(n-1)*stock[id].price;
    }
    let permanent=[];
    try{permanent=validItems(JSON.parse(localStorage.getItem(relicKey)),relics)}catch{}
@@ -131,6 +130,7 @@ class Locker {
    return n<12?40+18*n+3*n*n:null;
  }
  upgrade(i){
+   if(!this.d.ownsWallet(i))return false;
    const cost=this.price(i);
    if(cost==null||cost>this.d.cash)return false;
    this.d.cash-=cost;this.kits[i].rank++;
@@ -143,7 +143,7 @@ class Locker {
    const prior=this.store?.key===key?this.store:null;
    if(!reroll&&prior?.edition===2&&prior.offers?.length===8)return;
    const rnd=MugenRoute.random(this.d.seed+Math.imul(++this.visit,25561));
-   const available=id=>this.kits.some((_,i)=>!this.info(i,id).capped);
+   const available=id=>this.kits.some((_,i)=>this.d.ownsWallet(i)&&!this.info(i,id).capped);
    const rare=[];
    const draw=(pool,chance)=>{
      if(rnd()>=chance)return;
@@ -227,7 +227,7 @@ class Locker {
    return true;
  }
  buy(i,offer){
-   if(!this.store?.offers.includes(offer)||offer.sold||this.d.gift||this.d.ticket)return false;
+   if(!this.d.ownsWallet(i)||!this.store?.offers.includes(offer)||offer.sold||this.d.gift||this.d.ticket)return false;
    const {id,currency}=offer,price=this.priceFor(i,offer);
    if(this.d[currency]<price||this.info(i,id).capped)return false;
    this.d[currency]-=price;offer.sold=!offer.unlimited;
@@ -236,7 +236,8 @@ class Locker {
    }
    this.g.bankKit();return true;
  }
- chest(i=this.g.slot){
+ chest(i=this.g.localSlot){
+   if(!this.d.ownsWallet(i))return false;
    const rnd=MugenRoute.random(this.d.seed+this.g.rooms*997+this.visit++ + this.g.level*8191);
    const rare=relics.filter(k=>!this.collection.includes(k));
    const pool=rare.length&&rnd()<.02?rare:[...items.filter(k=>!this.info(i,k).capped),...gear.filter(k=>!this.kits[i].owned.includes(k))];

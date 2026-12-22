@@ -217,14 +217,17 @@ class Party{
   if(!panel&&this.net.live){
    cab.paint();
    const status=cab.root.querySelector('.mg-pad [data-key=tag]');
-   const label=this.net.direct?pick('直连','P2P'):this.net.fast?pick('转发','Via'):this.net.rtt+'ms';
+   const lane=this.net.lanes,region=lane?.best;
+   const label=this.net.direct?pick('直连','P2P'):this.net.fast?pick('转发','Via'):
+    region?region.label+' '+region.ms:(lane?.streaming?'WS ':'')+this.net.rtt+'ms';
    const readout=cab.root.querySelector('.mg-belt .mg-net-hud');
-   const route=this.net.fast?('P'+(this.side+1)):pick('中继','Relay');
-   if(readout&&readout.textContent!==route+label){
+   const route=this.net.fast?('P'+(this.side+1)):region?.label||(lane?.streaming?'WS':pick('中继','Relay'));
+   const stat=this.net.fast?label:(region?.ms||this.net.rtt)+'ms';
+   if(readout&&readout.textContent!==route+stat){
     readout.replaceChildren();
     const badge=readout.appendChild(document.createElement('kbd'));
     badge.textContent=route;
-    readout.append(label);
+    readout.append(stat);
    }
    if(status&&status.textContent!==label)status.textContent=label;
   }

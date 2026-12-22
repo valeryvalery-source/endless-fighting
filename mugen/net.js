@@ -72,6 +72,7 @@ class Network{
  stop(){
   this.live=false;this.abort?.abort();clearInterval(this.timer);
   for(const ch of this.sockets||[])ch?.close();
+  this.lanes?.close();this.lanes=null;
   if(this.session)EndlessWire.post({...this.session,op:'close'}).catch(()=>{});
   this.session=null;this.party=null;this.direct=false;
  }
@@ -174,6 +175,12 @@ class Network{
   this.cab.release();
   this.party=new MugenParty(this,{names,side});
   this.phase='playing';
+  if(window.GameLanes){
+   this.lanes=new GameLanes(this.session,false,(i,seq,data)=>{
+    if(this.live&&this.party&&i<this.party.count){this.success=now();this.receive(i,seq,data)}
+   });
+   this.lanes.startRegions();
+  }
   this.cab.start({ids,name:names[side],seed,path:[],stop:'atlas',depot:{seed},perks:MugenRoute.traits.map(()=>0)});
   this.lastPoll=-Infinity;
   if(window.RTCPeerConnection)names.forEach((_,i)=>{
@@ -217,11 +224,14 @@ class Network{
   }
   if(!this.fast&&time-this.success>18000){this.fail('service');return}
   const playing=party?.active;
-  const interval=this.fast?8000:playing?52:party?190:this.phase==='waiting'?550:250;
+  const regional=this.lanes?.best;
+  const interval=this.fast?8000:regional?4000:playing?(this.lanes?.streaming?40:55):party?190:this.phase==='waiting'?550:250;
   const poll=time-this.lastPoll>interval&&this.pending<(playing?7:2);
   const rtc=party&&time-this.lastDirect>(playing?14:170)&&this.sockets.some(ch=>ch?.open);
-  if(!poll&&!rtc)return;
+  const forward=regional&&!this.fast&&time-this.lastDirect>(playing?14:150);
+  if(!poll&&!rtc&&!forward)return;
   const seq=++this.sequence,data={...this.local,...this.wire.snapshot()};
+  if(forward){this.lastDirect=time;this.lanes.send(seq,data)}
   if(rtc){
    this.lastDirect=time;
    for(const ch of this.sockets)if(ch?.open)try{ch.send([seq,data,this.missing,this.side])}catch{ch.close()}
@@ -235,7 +245,8 @@ class Network{
   const session=this.session,launch=this.locking;
   this.pending++;
   try{
-   const row=await EndlessWire.post({...session,op:'sync',seq,data,lock:launch?.rev});
+   const packet={...session,op:'sync',seq,data,lock:launch?.rev};
+   const row=this.lanes?await this.lanes.request(packet,EndlessWire.post):await EndlessWire.post(packet);
    if(this.session!==session)return;
    if(row.moved===1){
     if(this.side===2&&!this.party){

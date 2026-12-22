@@ -1,0 +1,12 @@
+{
+  "name": "endless-fighting-relay",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": { "ws": "8.23.4" }
+}
