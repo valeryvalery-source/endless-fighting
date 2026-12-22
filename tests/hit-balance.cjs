@@ -22,7 +22,7 @@ const hits=events=>events.filter(e=>e.type==='hit');
 for(const side of [0,1]){
   // Even a fully charged K must leave a defender free to finish a move.
   for(const id of [...psyche,...guns])for(const [key,held] of [['light',1],['heavy',1],['heavy',43]]){
-    const {b,run}=bout(id,side);
+    const {b,run}=bout(id,side),startX=b.x;
     const contacts=hits(run(attack(key,held),charge,80));
     const label=id+'/'+key+'/'+held;
     if(id==='steve'&&key==='light'){
@@ -33,7 +33,9 @@ for(const side of [0,1]){
     }
     assert(contacts.length&&contacts.every(e=>e.damage>0&&!e.stun&&!e.dazed),label);
     assert.equal(b.charge,1,label);
-    assert(b.charging&&!b.stun&&!b.daze&&!b.block&&!b.vx&&!b.vy&&b.y===303,label);
+    assert(b.charging&&!b.stun&&!b.daze&&!b.block&&!b.vy&&b.y===303,label);
+    if(psyche.includes(id))assert((b.x-startX)*(side?-1:1)>4,label+' repulsion');
+    else assert(!b.vx&&b.x===startX,label+' no gun push');
   }
   for(const [id,key,gap,total] of [['x','light',170,3],['sample','heavy',170,4],
     ['sample','special',170,9],['nikolaos','special',170,11],['leo','special',170,15]]){

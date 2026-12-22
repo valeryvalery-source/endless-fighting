@@ -92,6 +92,12 @@ function choose(g,m,h) {
   // the player's actual spacing instead of repeating a long charge point-blank.
   if(m.cycle){
     const gap=abs(m.x-h.x);
+    const gene=m.genome;
+    if(gene&&m.cycle%gene.period===1){
+      // A raised target changes a close follow-up into a ranged punish.
+      // Keep firearm magazine/reload logic above this alternating branch.
+      return gap<gene.reach&&abs(m.y-h.y)<43?gene.near:gene.far;
+    }
     if(gap<54 && m.cycle%2 && ['dash','leap','pull'].includes(m.style))return 'bite';
     if(gap>112 && (m.type===0||m.style==='shield')&&m.cycle%2)return 'dash';
   }
@@ -205,7 +211,7 @@ function prepare(g,m,h,skill){
   if(skill==='heal' && !patient(g,m))skill='gun';
   if(skill==='summon' && (m.brood>=3 || g.mobs.filter(b=>b.hp>0).length>=8))skill='fan';
   m.skill=skill;m.aimFace=m.face;m.cycle++;
-  m.wind=m.tell=max(17,round(moves[skill][1]*(.96-.12*pressure(g))*(m.enraged?.93:1)));
+  m.wind=m.tell=max(17,round(moves[skill][1]*(.96-.12*pressure(g))*(m.enraged?.93:1)/Math.sqrt(g.attackRate||1)));
   m.heavy=!m.boss&&duel(skill)&&(m.cycle%3===0||h.guard&&h.guardAge>12||m.elite&&m.cycle%2===0);
   if(m.heavy){m.wind+=17;m.tell=m.wind}
   m.connected=false;m.evade=0;
@@ -311,7 +317,7 @@ function fire(g,m){
   const wait=moves[skill][2];
   // The last few recovery frames are an actual punish window, even against
   // enraged guardians. A new attack never covers the previous hit animation.
-  m.wait=max(17,round((boss?min(wait,40):wait)*(.73-.24*heat)*(m.enraged?.78:1)))+Math.floor(g.rand()*5);
+  m.wait=max(13,round((boss?min(wait,40):wait)*(.73-.24*heat)*(m.enraged?.78:1)/(g.attackRate||1)))+Math.floor(g.rand()*5);
   m.rest=boss?5:8;m.swing=16;m.shield=0;
   if(firearm(m)){
     m.gunBurst=m.weapon==='rifle'?min(2,m.gunMag-1):0;

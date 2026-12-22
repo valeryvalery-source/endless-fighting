@@ -230,8 +230,8 @@ function panel(c,g,touch,compact){
  if(!compact){
    g.heroes.forEach((h,i)=>squad(c,h,i,g.slot===i));
    plate(c,344,5,138,40,'#0a0a26f5','#575197');
-   text(c,pick(g.level+'阶 '+(g.path.length+1)+'/4','S'+g.level+'  '+(g.path.length+1)+'/4'),349,14,11,gold,'left',57);
-   text(c,pick(...R.places[r.theme]),476,14,11,white,'right',66);
+   text(c,pick(g.level+'阶 ','S'+g.level+'  ')+(g.path.length+1)+'/'+(g.routeLength||8),349,14,11,gold,'left',57);
+   text(c,g.cabin?.title||pick(...R.places[r.theme]),476,14,11,white,'right',66);
    for(let i=0;i<r.count;i++){
      const w=floor(86/r.count),x=350+i*w;
      rect(c,i<r.index?mint:i===r.index?gold:'#4e4c6a',x,23,w-2,4);
@@ -411,9 +411,10 @@ function drawField(c,g,touch,reduce,compact=false){
  }
  if(g.arena){
    MugenArenaView.draw(c,g,reduce,compact);
-   panel(c,g,touch,compact);c.restore();return;
+   if(!g.preview)panel(c,g,touch,compact);c.restore();return;
  }
- MugenScene.draw(c,r,cam,reduce?0:t);
+ if(g.cabin)g.cabin.background(c,cam,reduce?0:t);
+ else MugenScene.draw(c,r,cam,reduce?0:t);
  c.save();c.translate(-cam,0);
  if(g.shake>0&&!reduce)c.translate(round(sin(t*2)*g.shake*.58),round(cos(t*3)*g.shake*.39));
  c.save();c.translate(r.exit,308);MugenTransit.gate(c,r.gate,g.open,t);c.restore();
@@ -442,6 +443,7 @@ function drawField(c,g,touch,reduce,compact=false){
    c.beginPath();c.arc(a.x,a.y,a.r*u,0,Math.PI*2);c.strokeStyle=gold;c.stroke();
    text(c,'!',a.x,a.y-9,20,white);
  }
+ if(g.cabin?.event?.phase==='warning')g.cabin.hazard(c,cam,reduce?0:t);
  MugenSquad.drawSignals(c,g,reduce?0:t);
  window.MugenItemFX?.draw(c,g,reduce);
  for(const m of g.mobs)MugenAI.draw(c,g,m,false);
@@ -498,7 +500,7 @@ function drawField(c,g,touch,reduce,compact=false){
    if(h.hp&&h.reload)bar(c,x-17,y-64,34,3,MugenGear.read(h).progress,cyan);
    if(!h.hp){
      c.save();c.translate(x,y);MugenDevices.draw(c,{kind:'altar',pulse:h.rescue/75},t);c.restore();
-   }else if(a){
+   }else if(a&&!g.preview){
      if(h.ground&&y<308){
        rect(c,'#090e29d9',x-12,y+5,24,13);
        text(c,touch?'▼':'S ▼',x,y+11,10,cyan,'center',23);
@@ -563,6 +565,7 @@ function drawField(c,g,touch,reduce,compact=false){
    }
    rect(c,white,x-round(r*.54),y-round(r*.55),3,2);
  }
+ if(g.cabin?.event?.phase!=='warning')g.cabin?.hazard(c,cam,reduce?0:t);
  for(const e of g.effects){
    const p=e.life/e.total;
    c.globalAlpha=Math.min(1,p*3);
@@ -582,7 +585,8 @@ function drawField(c,g,touch,reduce,compact=false){
    }
  }
  c.globalAlpha=1;c.restore();
- panel(c,g,touch,compact);c.restore();
+ if(!g.preview)panel(c,g,touch,compact);
+ g.cabin?.hud(c,touch,compact);c.restore();
 }
 window.MugenView={draw:drawField,vitals,rushStatus,leader,labelY};
 })();

@@ -8,16 +8,13 @@ const labels={
  equipment:['装备','Gear'],armor:['护甲','Armor'],tech:['战术','Cards'],eternal:['永恒','Eternal']
 };
 const money=n=>'<i class="mk-coin"></i>'+n;
-const rows=[['weapons','tech'],['equipment','armor','eternal'],['ammo','items','potions']];
-const rowOf=group=>rows.findIndex(tags=>tags.includes(group));
-const rowSize=5;
 const art=id=>'<canvas width="112" height="56" data-ink="'+id+'"></canvas>';
 const btn=(id,text,cls='',disabled=false)=>'<button type="button" data-shop="'+id+'" class="'+cls+'"'+(disabled?' disabled':'')+'>'+text+'</button>';
 class Market {
  constructor(cab,opt={}){
    this.cab=cab;this.g=cab.run;this.d=this.g.depot;this.l=this.g.locker;
    this.i=this.d.gift?.i??this.g.slot;
-   this.sel=0;this.msg='';this.station=opt.shop||this.g.stop;this.mood='idle';this.elapsed=0;this.chatter=0;this.pages={};
+   this.sel=0;this.msg='';this.station=opt.shop||this.g.stop;this.mood='idle';this.elapsed=0;this.chatter=0;
    const isHall=this.station==='arcade'||this.d.gift||this.d.receipt;
    this.wizard=this.station==='mystery';
    this.title=isHall?pick('未知信号','Unknown signal'):this.station==='mystery'?pick('神秘商人','Mystery Trader'):pick('山姆叔叔商城','Uncle Sam Mall');
@@ -40,10 +37,7 @@ class Market {
    });
    if(!isHall){
      this.l.open(this.station);
-     this.group=this.l.store.offers.find(o=>!this.info(o.id).capped&&!o.sold)?.group||'weapons';
      this.sel=Math.max(0,this.list.findIndex(o=>!this.info(o.id).capped&&!o.sold));
-     this.groups=['weapons','equipment','ammo'];
-     this.groups[rowOf(this.group)]=this.group;
      this.say('talk',this.wizard?pick('星尘未散，你来得正好。','A visitor among the stars!'):pick('欢迎登舰！带点什么上路？','Welcome! What are you after?'));
    }else if(!this.d.gift&&!this.d.receipt){
      const kind=Number.isInteger(opt.kind)?opt.kind:Math.floor(this.g.rand()*4);
@@ -69,7 +63,7 @@ class Market {
  get h(){return this.g.heroes[this.i]}
  get list(){
    if(this.d.gift)return this.d.gift.options.map(id=>({id}));
-   return this.l.store.offers.filter(c=>c.group===this.group);
+   return this.l.store.offers;
  }
  info(id){return this.d.gift?this.d.info(this.i,id):this.l.info(this.i,id)}
  statline(id){
@@ -86,8 +80,9 @@ class Market {
  }
  ammo(){
    const a=this.h.armory,cap=MugenGear.limits(this.h);
-   const n=k=>a[k]+'/'+cap[k];
-   return '<span>'+pick('备弹 ','Rounds ')+n('rounds')+'</span><span>'+pick('线圈 ','Coils ')+n('coils')+'</span><span>'+pick('箭 ','Arrows ')+n('arrows')+'</span>';
+   const buttons=[['ammo','rounds','子弹','Rounds'],['coil','coils','线圈','Coils'],['arrow','arrows','箭矢','Arrows']];
+   return '<div class="mk-refill">'+buttons.map(([id,key,z,e])=>btn('load-'+id,
+     pick(z,e)+' <b>'+a[key]+'/'+cap[key]+'</b>',this.list[this.sel].id===id?'here':'')).join('')+'</div>';
  }
  say(mood,line){
    this.mood=mood;this.elapsed=0;this.msg=line;
@@ -96,10 +91,10 @@ class Market {
    const script=this.wizard?[
     ['限购品能议价，每次停靠只谈一件。','Haggle on one limited item per stop.'],
     ['永恒藏品会陪你走过下一次轮回。','Eternal relics last across runs.'],
-    ['元素核心两枚金币，概不赊账。','Elemental cores cost two gold.']
+    ['元素核心十枚金币，概不赊账。','Elemental cores cost ten gold.']
    ]:[
     ['货架全队共享，买之前选好队员。','Pick the recipient first. Stock is shared.'],
-    ['点亮的分类再按一下就能翻页。','Tap a lit category again for more stock.'],
+    ['八格橱窗，只有右下角的弹药常备。','Eight slots. Only ammo is guaranteed.'],
     ['备用弹、线圈和箭都得分开备。','Bullets, coils and arrows travel separately.'],
     ['挑件限购品，咱们谈谈价钱。','One limited item per stop. Name your price.']
    ];
@@ -107,10 +102,10 @@ class Market {
  }
  offer(o,j){
    const {id,sold,group}=o,c=this.info(id),gift=this.d.gift;
-   const active=!!gift||group===this.group,marked=active&&this.sel===j;
+   const marked=this.sel===j;
    const reduced=!gift&&this.l.store.haggle?.id===id;
-   const key=active?'pick'+j:'see-'+group+'-'+j;
-   const badge=gift?'★':reduced?'−'+this.l.store.haggle.rate+'%':c.max===3?'Lv.'+(sold?c.current:c.level):'';
+   const key='pick'+j;
+   const badge=gift?'★':group==='ammo'?pick('常备','Refill'):['weapons','armor'].includes(group)&&!reduced?pick('稀有','Rare'):reduced?'−'+this.l.store.haggle.rate+'%':c.max===3?'Lv.'+(sold?c.current:c.level):'';
    return btn(key,(badge?'<em>'+badge+'</em>':'')+art(id)+'<b>'+c.name+'</b>'+
     '<strong>'+(sold?pick('已售','Sold'):gift?pick('任选','Free'):this.price(o))+'</strong>',
     'mk-card mk-t'+c.tier+(marked?' marked':'')+(sold?' sold':'')+(reduced?' reduced':''));
@@ -122,7 +117,7 @@ class Market {
    const text=gift?pick('领取','Claim'):reason||pick('购买 ','Buy ');
    const h=this.h,k=this.l.kits[this.i],group=o.group;
    const extra=gun?this.statline(id):
-     group==='ammo'?'<div class="mk-supplies">'+this.ammo()+'</div>':
+     group==='ammo'?this.ammo():
      group==='armor'||group==='equipment'?pick('空位自动穿戴，可在背包更换。','Equips in a free slot. Swap in your pack.'):
      ['items','potions'].includes(group)?pick('持有 ','Owned ')+(k.stacks[id]||0)+pick('　背包可装配使用。','  Assign in pack.'):
      c.now?pick('当前 · ','Now · ')+c.now:'';
@@ -135,19 +130,6 @@ class Market {
     '<p>'+(gift&&c.capped?pick('已满，换取 $50。','Full. Redeem for $50.'):sold&&c.now?c.now:c.description)+'</p>'+
     (extra?'<div class="mk-extra">'+extra+'</div>':'')+'</div>'+
     '<div class="mk-checkout">'+(this.bidding?'<div class="mk-gauge"><i></i></div>':'')+bargain+buy+'</div></section>';
- }
- shelf(n){
-   const group=this.groups[n],page=this.pages[group]||0;
-   const offers=this.l.store.offers.filter(o=>o.group===group);
-   const first=rowSize*page;
-   const tabs=rows[n].map(k=>{
-     const pages=Math.ceil(this.l.store.offers.filter(a=>a.group===k).length/rowSize);
-     if(!pages)return '';
-     const more=pages>1?' <small>'+((this.pages[k]||0)+1)+'/'+pages+' ›</small>':'';
-     return btn('tab-'+k,pick(...labels[k])+more,k===group?'here':'');
-   }).join('');
-   return '<div class="mk-rack mk-rack-'+n+'"><nav>'+tabs+'</nav><div class="mk-grid">'+
-     offers.slice(first,first+rowSize).map((o,j)=>this.offer(o,first+j)).join('')+'</div></div>';
  }
  heading(sign,title){
    return '<header class="mk-head"><div><small>'+sign+'</small><h2>'+title+'</h2></div>'+
@@ -162,7 +144,7 @@ class Market {
     '<span>'+cast(h).name+'</span>',n===this.i?'here':'')).join('');
    return this.heading('MUGEN　/　'+pick('第 '+this.g.level+' 阶段','STAGE '+this.g.level),this.title)+
      '<div class="mk-floor"><aside>'+actor+'</aside><div class="mk-counter">'+
-     rows.map((_,n)=>this.shelf(n)).join('')+'</div></div>'+
+     this.list.map((o,j)=>this.offer(o,j)).join('')+'</div></div>'+
      '<div class="mk-line"><div class="mk-heroes">'+team+'</div><nav>'+
      btn('bag',pick('背包','Pack'))+btn('roll',pick('换一批','Refresh')+' ↻')+'</nav></div>'+this.detail();
  }
@@ -177,7 +159,6 @@ class Market {
  }
  render(fresh=false,focus=''){
    const hall=this.d.gift||this.station==='arcade'||this.d.receipt;
-   if(!hall)this.pages[this.group]=Math.floor(this.sel/rowSize);
    const el=this.el;
    el.innerHTML='<div class="mk-board'+(fresh?' dealt':'')+'">'+(hall?this.prize():this.store())+'</div>';
    this.ink=[...el.querySelectorAll('canvas[data-ink]')].map(c=>[c.getContext('2d'),c.dataset.ink]);
@@ -187,9 +168,9 @@ class Market {
    target?.focus({preventScroll:true});
    this.gauge=el.querySelector('.mk-gauge i');
  }
- select(group,j){
-   this.group=group;this.groups[rowOf(group)]=group;this.sel=j;
-   const o=this.list[j];
+ select(j){
+   this.sel=j;
+   const o=this.list[j],group=o.group;
    const lines={
     weapons:['买好后，进背包装备。','Equip it from your pack.'],
     ammo:['看看携带上限，按需补给。','Check your reserve capacity.'],
@@ -228,12 +209,11 @@ class Market {
    }
    if(key==='leave'&&!d.gift){sound.play('back');this.cab.closeMarket();return}
    if(this.d.receipt)return;
-   if(key.startsWith('pick')||key.startsWith('see-')){
-     if(d.gift)this.sel=Number(key.slice(4));
-     else{
-       const [,g,j]=key.split('-');
-       this.select(g||this.group,Number(j??key.slice(4)));
-     }
+   if(key.startsWith('pick')){
+     const j=Number(key.slice(4));
+     if(!this.list[j])return;
+     if(d.gift)this.sel=j;
+     else this.select(j);
      this.render(false,'pick'+this.sel);sound.play('move');
      this.el.querySelector('.mk-pay')?.scrollIntoView({block:'nearest'});return;
    }
@@ -249,6 +229,10 @@ class Market {
      this.el.querySelector('.mk-pay')?.scrollIntoView({block:'nearest'});return;
    }
    if(d.gift)return;
+   if(key.startsWith('load-')&&this.list[this.sel]?.group==='ammo'){
+     if(this.l.chooseAmmo(key.slice(5))){sound.play('move');this.render(false,key)}
+     return;
+   }
    if(key==='bid'){this.haggle();return}
    if(key==='bag'){
      this.el.hidden=true;this.cab.merchant=this;
@@ -260,21 +244,9 @@ class Market {
      this.i=Number(key.slice(4));
      this.say('talk',cast(this.h).name+pick('，这边请！',', right this way!'));
    }else if(key==='roll'){
-     const h=this.l.store.haggle;
      this.l.open(this.station,true);
-     if(h){this.l.store.haggle={spent:true};this.g.bankKit()}
-     this.pages={};
-     if(!this.list.length)this.group='weapons';
-     this.groups=['weapons','equipment','ammo'];
-     this.groups[rowOf(this.group)]=this.group;
      this.sel=0;
      this.say('roll',pick('新货上架，来瞧瞧！','Fresh stock, take a look!'));
-   }else if(key.startsWith('tab-')||key==='flip'){
-     const k=key==='flip'?this.group:key.slice(4);
-     const count=Math.ceil(this.l.store.offers.filter(o=>o.group===k).length/rowSize);
-     if(!count)return;
-     const page=((this.pages[k]||0)+(this.groups[rowOf(k)]===k?1:0))%count;
-     this.select(k,page*rowSize);
    }
    sound.play('select');this.render(key==='roll',key);
  }
@@ -286,6 +258,11 @@ class Market {
    if(this.bidding&&(code==='Space'||code==='KeyJ')){this.action('bid');return true}
    if(['Enter','Space','NumpadEnter'].includes(code)){if(this.el.contains(document.activeElement))document.activeElement.click();return true}
    if(!this.d.gift&&/^Digit[123]$/.test(code)){this.action('hero'+(Number(code.slice(-1))-1));return true}
+   if(!this.d.gift&&code.startsWith('Arrow')&&document.activeElement?.classList.contains('mk-card')){
+     const index=Number(document.activeElement.dataset.shop.slice(4));
+     const delta={ArrowUp:-4,ArrowDown:4,ArrowLeft:-1,ArrowRight:1}[code];
+     this.action('pick'+((index+delta+8)%8));return true;
+   }
    if(code==='Tab'||code.startsWith('Arrow')){
      const buttons=[...this.el.querySelectorAll('button:not(:disabled)')],idx=buttons.indexOf(document.activeElement);
      const step=e.shiftKey||code==='ArrowUp'||code==='ArrowLeft'?-1:1;

@@ -176,7 +176,7 @@ class Cabinet {
  get save(){
    const s=this.read('run',null);
    return valid(s)&&Number.isSafeInteger(s.level)&&s.level>=1&&Number.isInteger(s.index)&&s.index>=0&&s.index<(s.node?.count||10)&&
-    (!s.path||Array.isArray(s.path)&&s.path.length<4)&&Array.isArray(s.party)&&s.party.length===3&&s.party[s.slot]?.hp>0&&s.perks?.length===R.traits.length?s:null;
+    (!s.path||Array.isArray(s.path)&&s.path.length<(s.routeLength===8?8:4))&&Array.isArray(s.party)&&s.party.length===3&&s.party[s.slot]?.hp>0&&s.perks?.length===R.traits.length?s:null;
  }
  get records(){
    const a=this.read('scores',[]);
@@ -206,11 +206,11 @@ class Cabinet {
       <canvas class="mg-city" width="400" height="310"></canvas>
       <div class="mg-art"><canvas width="166" height="37" aria-label="MUGEN"></canvas>
        <p>${pick('无线模式','ENDLESS MODE')}</p></div>
-      <div class="mg-start-copy"><strong>${pick('四航线远征','Star Chart')}</strong>
+      <div class="mg-start-copy"><strong>${pick('八站远征','Star Chart')}</strong>
       <div>${pick('整备背包后进入星图　首战周姐','Gear up → Star map · Zhou awaits')}</div></div>
      </section>
      <section class="mg-team">
-       <div class="mg-leader"><b>${t(Factions.fullNames[this.faction])}</b><span>${pick('选择阵营','Choose faction')}</span></div>
+       <div class="mg-leader"><b>${t(Factions.fullNames[this.faction])}</b>${btn('legends',pick('传奇 · 技能预览','Legends · Preview')+' ▶','lg-enter')}</div>
        <div class="mg-factions">${Factions.names.map((n,i)=>btn('f'+i,'<canvas data-f="'+i+'" width="64" height="64"></canvas><span>'+t(n)+'</span>',i===this.faction?'on':'')).join('')}</div>
        <div class="mg-label">${pick('出战顺序','Squad order')}<span>${this.faction===alien()?pick('杰西卡借调支援','Jessica on loan'):pick('另两人由电脑操控','Two CPU allies')}</span></div>
        <div class="mg-line">${this.ids.map((id,i)=>btn('s'+i,'<em>'+(i===0?'1P':'CPU')+'</em>'+io.portrait(cast(id).i)+'<strong>'+MugenSquad.kit(id).role+'</strong><span>'+cast(id).name+'</span>',this.slot===i?'on':'')).join('')}</div>
@@ -409,7 +409,7 @@ class Cabinet {
    if(g.stop==='atlas'){
      sound.scene('menu');
      this.panel=new MugenAtlas(this.root,{
-       seed:g.seed,stage:g.level,path:g.path,faction:this.faction,cash:g.depot.cash,coins:g.depot.coins,reduce:this.io.reduce,
+       seed:g.seed,stage:g.level,routeLength:g.routeLength,path:g.path,faction:this.faction,cash:g.depot.cash,coins:g.depot.coins,reduce:this.io.reduce,
        onPick:node=>{if(g.selectNode(node)){this.release();this.resume()}},
        onPack:()=>{this.release();this.pendingPack=true;this.resume()},
        onExit:exit
@@ -426,7 +426,7 @@ class Cabinet {
        rushBlade:h.knife&&!h.rulerMode?h.meleeId:null,
        traits:[...h.traits],power:h.load.attack*(1+g.perks[0]*.15)*g.styles.growth,faction:this.faction,
        squad:g.heroes.filter(a=>a.hp>0).map(a=>a.id),
-       stage:g.level,seed:g.room.seed,theme:g.room.theme,index:g.index,count:n.count,reduce:this.io.reduce,
+       stage:g.level,pressure:g.pressure,seed:g.room.seed,theme:g.room.theme,index:g.index,count:n.count,reduce:this.io.reduce,
        onSegment:score=>{
          // Convoys and flights keep their live canvas, vehicle and music across checkpoints.
          if(!vehicle||g.room.boss)return;
@@ -436,7 +436,11 @@ class Cabinet {
        onExit:exit,onFinish:(won,score)=>{
          this.release();g.finishScene(won,score,this.sceneClock);
          if(g.state==='over')return;
-         if(!won)this.io.toast(vehicle?pick('载具受损 · 你 −16 / 队友 −13 HP','Hull down · You −16 / Allies −13 HP'):pick('突围受阻 · −24 HP','Repelled · −24 HP'));
+         if(!won){
+           const loss=n=>'−'+Math.round(n*g.penalty);
+           this.io.toast(vehicle?pick('载具受损 · 你 ','Hull down · You ')+loss(16)+pick(' / 队友 ',' / Allies ')+loss(13)+' HP':
+             pick('突围受阻 · ','Repelled · ')+loss(24)+' HP');
+         }
          this.resume();
        }
      });
@@ -498,7 +502,7 @@ class Cabinet {
    const ammo=weapon.loading&&p.reloadID===id?Math.round(weapon.progress*100)+'%':
      weapon.gun||id==='side'&&p.system==='bow'?weapon.label:'∞';
    const short=n=>n<10000?n:n<1e6?Math.floor(n/1000)+'k':Math.floor(n/1e6)+'m';
-   const lines=[pick(g.level+' 阶 '+(g.path.length+1)+'/4','ST.'+g.level+' '+(g.path.length+1)+'/4'),pick(...R.places[r.theme])+'　'+(1+r.index)+'/'+r.count,
+   const lines=[pick(g.level+' 阶 '+(g.path.length+1)+'/'+g.routeLength,'ST.'+g.level+' '+(g.path.length+1)+'/'+g.routeLength),pick(...R.places[r.theme])+'　'+(1+r.index)+'/'+r.count,
     g.prompt?.text||info,'★ '+g.score,
     weapon.slot+' · '+weapon.name+'  '+ammo,
     '$'+short(g.depot.cash),String(short(g.depot.coins))];
@@ -569,16 +573,18 @@ class Cabinet {
  }
  rules(){
    const tips=[
-    [pick('星图','Chart'),pick('沿航线选择下一站。走完四条路线通过一个阶段，车战不限弹药，沿公路直达首领。','Pick a connected node. Clear four routes per stage, with infinite ammo and a continuous road in Convoy.')],
+    [pick('星图','Chart'),pick('沿航线选择下一站。走完八个节点通过一个阶段，第四站可去商店，车战不限弹药，沿公路直达首领。','Pick a connected node. Clear eight nodes per stage. The market is at stop four. Convoy has unlimited ammo and a continuous road.')],
+    [pick('传奇档案','Legends'),pick('从机库或背包技能页进入预览。按 J、K、L、U 试招，空格暂停，R 重播。预览不会消耗物资。','Preview moves in the hangar or pack. J, K, L and U select attacks, Space pauses, R replays. No supplies are spent.')],
+    [pick('应急','Emergency'),pick('列车和机舱内有突发事件，由你响应屏幕提示。时机正确的格挡能把来物反弹给敌人。','Follow prompts on trains and planes. Time your guard to bounce incoming cargo back at enemies.')],
     [pick('战前简报','Briefing'),pick('地面战开始前查看敌方弱点。轻击、重击和 L 按近战或弹道分别结算，与装备的元素加成相加。伤害数字旁的 ↑ 表示增伤，↓ 表示减伤。暂停可回看。','Ground routes brief you on enemy defences. Melee or projectile modifiers add to the equipped element on direct J, K and L hits. ↑ means extra damage, ↓ means reduced damage. Review from Pause.')],
     [pick('移动','Move'),pick('AD 移动，双击疾跑。W 二段跳，S 或 ↓ 下穿平台，C 防御。','AD move, double-tap to sprint. W jumps twice, S or ↓ drops through, C guards.')],
-    [pick('整备','Refit'),pick('在星图上选择补给站，三人共用货架。战斗中不掉弹药或宝箱，离站前备好弹药、箭和线圈。','Choose a Market node on the star chart. Stock up on ammo, arrows and coils for the squad. No ammo or chest drops in fights.')],
+    [pick('整备','Refit'),pick('补给站随机上架八件商品，三人共享。第八格可选弹药种类。战斗中不掉弹药或宝箱，离站前备好弹药、箭和线圈。','Shop eight shared offers. Pick an ammo type in slot eight. Stock up on ammo, arrows and coils for the squad. No ammo or chest drops in fights.')],
     [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。打空自动装弹，R 提前装弹或更换线圈。非枪炮系开枪命中不充能。','Tap a weapon or press F to cycle. Auto-reload on empty. R tops up or fits a coil. Only gunners gain meter from gunfire.')],
     [pick('天赋','Talents'),pick('击败战斗、车战或空战的关底首领后，点头像比较天赋。每次三选一，重复选择可升级，没有等级上限。点背包内的天赋查看详情。','Defeat the final boss of a combat, road or air route. Tap a portrait to compare rolls. Pick one of three talents or level one up without a cap. Inspect talents in your pack.')],
     [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。每人每种道具限一件。穿任一重甲无法疾跑。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. One of each item per hero. Any heavy piece disables sprinting. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
     [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 1.2 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars pay 1.2 gold.')],
     [pick('出招','Strikes'),pick('J 连击，K 蓄力，L 技能，U 必杀。Q 翻滚，手持短激光刃时滑步。C 防御，精准防御能弹反并恢复耐力。','Hold J to chain hits. Hold and release K. L skill, U super, Q rolls or quicksteps with a laser knife. Tap C to parry for stamina, hold to guard.')],
-    [pick('近战','Melee'),pick('在背包的武器栏直接点选四把近战武器。耐力耗尽时松开攻击和防御回气。打空敌人韧性后追击，伤害提高 35%。拾取金色核心可获得 5 秒霸体，受伤但不会被打断。','Equip a blade directly in the Weapons tab. Rest between attacks. Break enemy poise for +35% damage. Gold cores prevent stagger for 5s. Damage still applies.')],
+    [pick('近战','Melee'),pick('各队员出发前可从四把近战武器中选一把，进入首站后锁定。耐力耗尽时松开攻击和防御回气。打空敌人韧性后追击，伤害提高 35%。拾取金色核心可获得 5 秒霸体，受伤但不会被打断。','Choose one of four blades per hero before the first stop. Rest between attacks. Break enemy poise for +35% damage. Gold cores prevent stagger for 5s. Damage still applies.')],
     [pick('突击','Rush'),pick('按 G 或点右侧「突击」贴近敌人并出招。额外消耗 12 耐力，冷却 2 秒。途中会受伤。习得「追身」后，点近战轻击也能突击。','Press G or tap Rush to close in and strike. Costs 12 extra stamina and recharges in 2s. You can be hit. Pursuit lets you rush by tapping a melee light attack.')],
     [pick('首领','Boss'),pick('自动锁定目标。W / S 前进后退，A / D 绕行。避开红色攻击区，趁敌人收招时还击。紫圈预告增援，打倒首领可消除召唤兵。','Automatic lock. W / S move forward and back, A / D circle. Dodge red strikes and punish the recovery. Purple rings mark reinforcements. Drop the boss to dispel them.')],
     [pick('破舱','Breach'),pick('巡逻机强攻前会锁定位置。横移躲避磁轨炮和扇射，离开爆破弹落点。射击发光核心或近距离用 Q 脉冲都能打断。','Drones lock on before heavy fire. Sidestep rail and fan shots. Leave the mortar zone. Hit the glowing core or pulse at close range to interrupt.')],
@@ -623,6 +629,7 @@ class Cabinet {
      this.sheet('bank',pick('结束本次挑战？','End this run?'),this.stats(),btn('close',pick('取消','Cancel'))+btn('settle',pick('确认结算','Bank score'),'gold'));return;
    }
    if(key==='settle'){this.finish(this.run.record);return}
+   if(key==='legends'){this.panel=new MugenLegends(this,this.ids[this.slot]);return}
    if(key==='rules'){this.rules();return}
    if(key==='board'){this.board();return}
    if(key==='close'){

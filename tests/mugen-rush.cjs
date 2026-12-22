@@ -103,7 +103,7 @@ assert(times.knife<times.great);
  for(let i=0;i<118;i++)g.move(h,{});
  assert.equal(h.rushCD,1);
  g.move(h,{rush:true});assert(h.rush);
- g.depot.armBlade(0,'great');g.move(h,{});
+ assert(!g.depot.armBlade(0,'great'));assert(g.depot.draw(0,'tb7'));g.move(h,{});
  assert(!h.rush&&!h.action,'do not lead with an unequipped weapon');
 }
 {

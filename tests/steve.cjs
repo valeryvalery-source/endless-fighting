@@ -129,7 +129,7 @@ for(const side of [0,1]){
       assert.equal(hits.length,2);
       assert.equal(hits[0].face,-hits[1].face);
       assert.equal(events('shakerRecall').length,1);
-      assert(Math.abs(a.x-b.x)<105);
+      assert(Math.abs(a.x-b.x)>170,'both passes should repel the opponent');
       assert(a.linkTime>0);
     }
   }

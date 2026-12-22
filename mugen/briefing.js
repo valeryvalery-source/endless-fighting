@@ -19,16 +19,18 @@ class Briefing{
    const officer=g.heroes.find(h=>h!==g.player&&h.hp>0)||g.player;
    const hero=I18n.cast.find(a=>a.id===officer.id);
    const {type}=g.room.waves[0][0];
-   const target=g.room.rival?MugenBeasts.rival(g.room.rival):MugenBeasts.list[type];
+   const target=g.mobs.find(m=>m.type===type)||MugenBeasts.list[type];
    this.cab=cab;this.time=0;this.reduce=cab.io.reduce;
-   this.sample={type,rival:target.rival,age:0};
+   this.sample={type,rival:target.rival,genome:target.genome,age:0,
+     x:0,z:0,speed:target.speed,color:target.color,lord:target.lord};
+   const pct=value=>Math.round(value*100)+'%';
    this.locked=quiet;
    const el=this.el=document.createElement('div');
    el.className='mg-brief'+(this.reduce?' still':'');
    const shortcut=k=>cab.touch?'':'<kbd>'+k+'</kbd>';
    el.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="mb-title" aria-describedby="mb-line">
     <header><i aria-hidden="true"></i><b id="mb-title">${pick('战前简报','Combat briefing')}</b>
-     <span>${pick(...place)}</span><em>0${g.node.depth+1} / 04</em></header>
+     <span>${pick(...place)}</span><em>0${g.node.depth+1} / 0${g.routeLength||8}</em></header>
     <div class="mb-grid">
      <div class="mb-scan">
       <div class="mb-radar"><canvas width="214" height="176" aria-hidden="true"></canvas></div>
@@ -41,7 +43,7 @@ class Briefing{
      </div>
      <div class="mb-data">${reading(info,true)}${reading(info,false)}</div>
     </div>
-    <p class="mb-note"><span>${pick('本航线地面战含首领','Ground fights & bosses on this route')}</span><span>${pick('轻击、重击和 L 的武器与元素效果叠加','Modifiers add on J, K and L')}</span></p>
+    <p class="mb-note"><span>${pick('敌方出招 ','Enemy tempo ')}${pct(g.attackRate)} · ${pick('伤害 ','Damage ')}${pct(g.threat)}</span><span>${pick('药水增益 ','Buffs ')}${pct(g.buffFactor)} · ${pick('惩罚 ','Penalty ')}${pct(g.penalty)}</span></p>
     <footer>
      <button data-brief="pack">${shortcut('B')}${pick('调整装备','Loadout')}</button>
      <button data-brief="go" class="gold">${shortcut('J')}${review?pick('继续战斗','Resume'):pick('进入战斗','Engage')}<i aria-hidden="true"></i></button>
@@ -83,6 +85,11 @@ class Briefing{
    const c=this.ctx,m=this.sample;
    c.clearRect(0,0,214,176);
    c.save();c.imageSmoothingEnabled=false;
+   if(m.lord!=null){
+     c.translate(107,145);m.age=age;m.heading=Math.PI+.46*Math.sin(age*.026);
+     const project=(x,z,height)=>({x:z*1.08,y:-height*1.08-x*.15,depth:310+x});
+     MugenArenaView.model(c,m,{x:0,y:0},project,age,this.reduce);c.restore();return;
+   }
    const scale=m.rival?1.52:m.type>=32?1.13:2.35;
    c.translate(107,m.rival?151:139);c.scale(-scale,scale);
    m.age=age;MugenBeasts.draw(c,m,age);

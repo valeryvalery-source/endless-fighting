@@ -583,6 +583,350 @@ function contactFX(c,e,age,at,reduce){
  c.restore();
 }
 
+// Joint positions below use [lateral, height, forward] in each guardian's
+// frame. Faces are transformed into world space before perspective projection.
+// Sort only the guardian's opaque faces, keeping the rest of the scene on the
+// same integer canvas as the players. No WebGL or off-site model assets.
+const metal=['#191937','#313355','#4a5278','#7686a3','#b3c5dd','#e9ffff'];
+const brass=['#482335','#88373c','#b3593f','#e09a54','#ffcf72','#fff3bd'];
+const bone=['#43344b','#876a66','#b49479','#d9ba94','#ffdfb5','#fffce6'];
+const shadow=['#0b0b21','#15162f','#282944','#343658','#475175','#666291'];
+const enamel=[
+ ['#132f51','#134975','#176384','#219dad','#50e0ed','#d5ffff'],
+ ['#362035','#5d2631','#aa433a','#e57037','#ffbb51','#ffeda9'],
+ ['#5b1e31','#852638','#bf3e37','#e8663e','#ff9355','#ffe29b'],
+ ['#421a42','#7e234b','#bd3872','#e66295','#ff9fbd','#ffdddc'],
+ ['#26325d','#37568b','#467eba','#6caada','#a2ebff','#eaffff'],
+ ['#153544','#19514d','#167461','#31a880','#74e5a3','#ddffde'],
+ ['#251b44','#4e246e','#743288','#af55c0','#ed8df3','#ffe8ff'],
+ ['#1a2052','#302575','#3936bb','#556ada','#98b9ff','#e1f4ff'],
+ ['#3a2946','#65435b','#986869','#d5a460','#ffdf84','#fffacc'],
+ ['#23313b','#2e4d3e','#4d7352','#83b04d','#beed65','#f5ffbc']
+];
+const sides=[-1,1];
+const V=(a,x=0,y=0,z=0)=>[a[0]+x,a[1]+y,a[2]+z];
+const mid=(a,b,f=.5)=>a.map((v,i)=>v+(b[i]-v)*f);
+function model(c,m,q,point,t,reduce){
+ const idx=m.lord,coat=enamel[idx],light=m.enraged?'#ff543b':m.color;
+ const faces=[],yaw=m.heading,cs=cos(yaw),sn=sin(yaw);
+ const impact=!reduce&&m.reaction?m.reaction.force*unit(1-(m.age-m.reaction.age)/12)**2:0;
+ const wd=m.plan?ease((1-m.tell/m.wind)*1.17):0;
+ const fire=m.swing?ease(m.swing/15):0;
+ const plan=m.plan||m.recent,spin=plan?.move===2?1:plan?.move===1?-1:0;
+ const march=m.vx&&!(m.plan||m.exposed||m.stun)?1:0;
+ const step=t*.18*m.speed,idle=sin(t*.069+idx),breath=idle*1.9;
+ const gait=sin(step)*march;
+ const fall=m.stun?ease(min(m.stun/11,(62-m.stun)/8)):0;
+ const recoil=(m.recoilYaw??yaw+PI)-yaw;
+ const sway=spin*(wd*6-fire*12)+impact*(sin(recoil)*10+(m.reaction?.side||1)*3);
+ const lift=breath-abs(gait)*2-fall*12-wd*4-fire*3;
+ const thrust=fire*27-wd*9;
+ const shine=!!(!reduce&&m.flash>=5);
+ const origin=[0,52+lift,0];
+ const project=([x,y,z])=>{
+   const lean=y/74;
+   x+=sway*lean;
+   z+=lean*(thrust*.59+cos(recoil)*10*impact);
+   const b=point(m.x+z*cs-x*sn,m.z+z*sn+x*cs,y);
+   return {x:b.x-q.x,y:b.y-q.y,d:b.depth};
+ };
+ function face(pts,col,edge,bias=0){
+   const v=pts.map(project);
+   const d=v.reduce((r,u)=>r+u.d,0)/v.length;
+   if(d>55)faces.push({v,d:d+bias,col:shine?white:col,edge});
+ }
+ function rod(a,b,r,p=metal,end=r,n=5){
+   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],len=Math.hypot(x,y,z);
+   if(len<.1)return;
+   const u=Math.hypot(x,z),ux=u?z/u:1,uz=u?-x/u:0;
+   const vx=uz*y/len,vy=u/len,vz=-ux*y/len;
+   const top=[],bot=[];
+   for(let j=0;j<n;j++){
+     const f=(j+.5)*tau/n,h=cos(f),k=sin(f);
+     const dx=h*ux+k*vx,dy=k*vy,dz=h*uz+k*vz;
+     top.push(V(a,r*dx,r*dy,r*dz));bot.push(V(b,end*dx,end*dy,end*dz));
+   }
+   if(r>2)face(top,p[2],ink);
+   if(end>2)face(bot,p[4],ink);
+   for(let i=0;i<n;i++){
+     const j=(i+1)%n;
+     const f=(i+1)*tau/n;
+     const lit=cos(f)*ux*.55+sin(f)*(vy*.84+vx*.55);
+     face(end<.2?[top[i],top[j],b]:[top[i],top[j],bot[j],bot[i]],
+       p[round(2.35+lit*1.8)],r>=6?ink:null);
+   }
+ }
+ function orb(a,rx,ry,rz,p=coat,n=6){
+   const belt=[],cap=V(a,0,ry,0),foot=V(a,0,-ry,0);
+   for(let i=0;i<n;i++){
+     const f=(i+.5)*tau/n;
+     belt.push(V(a,cos(f)*rx,0,sin(f)*rz));
+   }
+   for(let j=0;j<n;j++){
+     const u=belt[j],v=belt[(j+1)%n],l=round(cos((j+1)*tau/n));
+     face([u,v,cap],p[4+l],p[2]);
+     face([u,v,foot],p[2+l],p[0]);
+   }
+ }
+ // Taper a blade or a feather down a faceted spine. Its width is in
+ // the local rig, not in screen pixels, so its edge foreshortens on turn.
+ function edge(a,b,w,p=bone,ridge=[0,0,4]){
+   const knot=mid(a,b,.4),left=V(knot,...w),right=V(knot,-w[0],-w[1],-w[2]);
+   const crest=V(knot,...ridge);
+   face([a,left,crest],p[2],p[0]);face([crest,left,b],p[3],p[1]);
+   face([a,right,crest],p[3],p[0]);face([crest,right,b],p[5],p[1]);
+ }
+ function eye(a,r=7,col=light){
+   const dot=(f,z,c1)=>face([V(a,-f*r,0,z),V(a,0,f*r*.74,z),V(a,f*r,0,z),V(a,0,-f*r*.74,z)],c1,null,-.8);
+   dot(1.5,0,ink);dot(1,1,col);dot(.45,2,white);
+ }
+ function legs(x,h,z,n=2){
+   for(const i of sides)for(let j=0;j<n;j++){
+     const start=z-j*19,stride=step+PI*j+(i===1?PI:0);
+     const up=march*max(0,sin(stride))*11,walk=march*cos(stride)*11;
+     const foot=[i*(x+7),4+up,start+walk],knee=[i*(x+5),h*.53+lift*.6,start+9-walk*.4];
+     const hip=[i*x,h+lift,start-5];
+     rod(hip,knee,8,shadow,6);
+     orb(knee,8,9,8,coat,5);
+     rod(knee,foot,8,metal,4);rod(foot,V(foot,0,-1,10),5,shadow,4);
+   }
+ }
+ const animate=t*.052,beacon=wd>.68?white:light;
+ switch(idx){
+   case 0:{ // Lantern fish. The spine and two rows of vanes swim out of phase.
+     const a=V(origin,0,5*sin(t*.06),-1);
+     let joint=a;
+     for(let j=1;j<=6;j++){
+       const b=V(a,(j+j*j)*.73*sin(t*.08-j*.62),j*1.2-9*sin(j*.6),-j*14);
+       rod(joint,b,26-j*3,j%2?metal:coat,23-j*3,6);joint=b;
+     }
+     for(const i of sides){
+       edge(joint,V(joint,0,23*i,-31),[9,0,0],coat);
+       const fin=V(a,i*20,0,0);
+       for(let j=0;j<3;j++)edge(fin,V(fin,i*(49-7*j),13*sin(animate)+wd*15-j*6,9-j*16),
+         [0,3,9],j===1?bone:coat,[0,6,0]);
+       rod(V(a,i*17,-3,22),V(a,i*21,2,61+thrust*.66),4,bone,0);
+     }
+     orb(a,32,22,38,coat,8);
+     orb(V(a,0,-10,16),27,12,25,metal);
+     edge(V(a,0,8,-16),V(a,0,43,-18),[0,0,16],coat,[3,0,0]);
+     for(const i of sides)eye(V(a,i*14,3,31),5);
+     rod(V(a,0,11,7),V(a,0,33,26),2,brass);
+     orb(V(a,0,33,26),6,7,6,coat);
+     rod(V(a,0,0,26),V(a,0,0,76+thrust),6,coat,0);
+     break;
+   }
+   case 1:{ // Six walking stilts, two articulated pincers.
+     const a=V(origin,0,-15,0);
+     for(const i of sides){
+       for(let j=0;j<3;j++){
+         const f=step+PI*j+i*PI/2;
+         const knee=V(a,i*(34+j*4),3+8*march*sin(f),13-j*17);
+         rod(a,knee,5,shadow);orb(knee,7,7,6,brass,4);
+         rod(knee,[i*(55+j*3),max(0,8*march*sin(f)),22-j*25+march*cos(f)*9],6,coat,1);
+       }
+       const arm=V(a,i*(46+wd*14-fire*19),15+wd*19,19+thrust);
+       rod(V(a,i*8,-1,0),arm,10,metal,7);
+       orb(arm,16,18,21,coat,7);
+       for(const k of sides)edge(V(arm,i*9*k,1,9),V(arm,-i*7+k*i*(5+wd*12),12*k,39),
+         [0,8,0],k>0?brass:bone);
+     }
+     orb(a,33,27,28,coat,8);orb(V(a,0,20,0),17,13,22,shadow);
+     for(const i of sides)eye(V(a,i*9,12,20),7);
+     eye(V(a,0,1,29),6,white);
+     break;
+   }
+   case 2:{ // Furnace jack. Vertical piston travel then both hammers fall.
+     legs(13,40,0,1);
+     const a=V(origin,0,4,0);
+     rod(V(a,0,-22,0),V(a,0,19,0),23,metal,27,8);
+     rod(V(a,0,-14,0),V(a,0,-8,0),26,coat,26,8);
+     for(const i of sides){
+       const elbow=V(a,i*33,8,0),hand=V(a,i*43,-17+wd*40-15*fire,25+thrust);
+       orb(elbow,12,14,14,brass);rod(elbow,hand,10,shadow,7);
+       const head=V(hand,0,17,0),base=V(hand,0,-15,0);
+       rod(base,head,16,metal,13,7);
+       rod(base,V(base,0,7,0),17,coat,17,7);
+       rod(head,V(head,0,9,0),7,brass);
+       eye(V(hand,0,0,15),6,'#ffb234');
+       const chimney=V(a,i*17,15,-9);
+       rod(chimney,V(chimney,0,26,0),6,shadow);
+       rod(V(chimney,0,24,0),V(chimney,0,28,0),7,brass);
+     }
+     orb(V(a,0,22,3),15,13,14,shadow);eye(V(a,0,22,15),10);
+     for(let j=-1;j<=1;j++)rod(V(a,j*8,7,26),V(a,j*8,-6,26),2.2,brass,2.2,4);
+     break;
+   }
+   case 3:{ // Articulated roots and a fan of rotating petals.
+     const a=V(origin,gait*4,7+breath+wd*12,0);
+     for(let j=0;j<6;j++){
+       const f=j*tau/6;
+       const root=[cos(f)*34,14+sin(t*.16+j)*5,sin(f)*34];
+       rod(V(a,0,-19,0),root,6,shadow,4);
+       rod(root,[cos(f)*53,0,sin(f)*53],5,coat,1);
+     }
+     for(let i=0;i<11;i++){
+       const f=i*tau/11+.24*sin(t*.08),dx=cos(f),dy=sin(f);
+       const d=(i%2?48:40)+wd*5-fire*13;
+       edge(V(a,dx*6,dy*6,0),V(a,dx*d*1.28,dy*d,10*sin(f*3+t*.08)+fire*36),
+         [dy*13,-dx*13,0],i%3?coat:bone,[0,0,11]);
+     }
+     orb(a,19,20,15,shadow,8);
+     for(const i of sides)rod(V(a,12*i,9,8),V(a,26*i,33,22),3.5,brass,0);
+     eye(V(a,0,0,16),12);
+     break;
+   }
+   case 4:{ // Hoarfrost, an ice stag. A heavy attack tips the antlers forward.
+     legs(12,46,13);
+     orb(origin,21,15,27,coat);
+     const neck=V(origin,0,15+wd*7-fire*23,25+thrust*.25);
+     rod(V(origin,0,0,9),neck,14,shadow,10,6);
+     orb(neck,14,15,17,bone);
+     edge(V(neck,0,9,10),V(neck,0,-19,28),[9,0,0],coat);
+     for(const i of sides){
+       eye(V(neck,i*9,1,13),4);
+       const fork=V(neck,30*i,19,fire*24),tip=V(neck,47*i,39,4+fire*30);
+       rod(V(neck,6*i,8,0),fork,5,coat,4);rod(fork,tip,4,coat,0);
+       for(let j=0;j<3;j++){
+         const b=V(fork,i*(10-9*j),8-6*j,j*2);
+         rod(b,V(b,2*i,16+j*4,6+fire*17),3,bone,0);
+       }
+       edge(V(origin,8*i,0,11),V(origin,25*i,24,-17),[7,6,0],coat);
+     }
+     break;
+   }
+   case 5:{ // Wing blades close around the pilot. Primary feathers flex in sequence.
+     const a=V(origin,0,5+6*sin(t*.1),0);
+     orb(a,17,23,24,coat);
+     for(const i of sides){
+       const wing=V(a,i*(39-fire*17),10+14*sin(t*.1)+wd*14,2+thrust);
+       rod(V(a,i*7,3,0),wing,10,metal,6);
+       for(let j=0;j<6;j++){
+         const tilt=t*.1-j*.18;
+         edge(V(wing,-4*j*i,0,0),V(wing,i*(46-j*4),17-10*j+12*sin(tilt),-j*4+thrust*.5),
+           [1,7,5],j%2?coat:metal,[0,0,8]);
+       }
+       const claw=V(a,i*10,-27,14+thrust);
+       rod(V(a,i*8,-10,-2),claw,6,shadow,4);
+       for(const k of sides)rod(claw,V(claw,k*4,-8,10),3,brass,0);
+     }
+     const helm=V(a,0,14,17);
+     orb(helm,17,13,17,metal);
+     for(const i of sides)eye(V(helm,i*8,1,13),5);
+     edge(V(helm,0,5,10),V(helm,0,-14,30),[6,0,0],brass);
+     break;
+   }
+   case 6:{ // Tall mitre and a suspended mantle, censer and staff.
+     const a=V(origin,0,3+breath,0);
+     rod(V(a,0,-46,0),V(a,0,5,0),29,shadow,13,8);
+     rod(V(a,0,-43,0),V(a,0,-39,0),29,brass,28,8);
+     for(let j=-2;j<=2;j++){
+       const k=j*.57;
+       edge(V(a,0,8,0),V(a,sin(k)*34,-44,cos(k)*34),
+         [cos(k)*10,0,-sin(k)*10],j===0?brass:coat,[sin(k)*6,0,cos(k)*6]);
+     }
+     for(const i of sides){
+       const fist=V(a,i*34,wd*21,19+fire*19);
+       rod(V(a,0,6,0),fist,14,coat,7);orb(fist,8,8,8,metal);
+       if(i===1){
+         rod(V(fist,0,-51,0),V(fist,0,33,0),3,brass);
+         rod(V(fist,-11,28,0),V(fist,11,28,0),3,brass);
+         orb(V(fist,0,39,0),8,13,8,coat,4);
+       }else{
+         rod(V(fist,0,-21,0),fist,1.7,brass);
+         orb(V(fist,0,-27,0),11,11,10,brass);
+         eye(V(fist,0,-27,10),5);
+       }
+       edge(V(a,i*8,7,0),V(a,i*29,25,-8),[9,4,0],bone);
+     }
+     orb(V(a,0,21,3),13,17,12,bone);
+     rod(V(a,0,30,0),V(a,0,54,0),14,coat,8,6);
+     eye(V(a,0,22,14),8);eye(V(a,0,2,22),8,white);
+     break;
+   }
+   case 7:{ // Three interlocking rings on independent spin axes.
+     const a=V(origin,0,1+breath,0);
+     orb(a,23,24,24,shadow,8);
+     eye(V(a,0,0,24),13);
+     for(let j=0;j<3;j++){
+       const phase=animate*(j%2?1:-1)+j*tau/3;
+       const d=35+j*6+wd*3-fire*11;
+       let prev;
+       for(let i=0;i<=16;i++){
+         const u=i*tau/16;
+         const x=cos(u)*d,y=sin(u)*d;
+         const cur=V(a,x*cos(phase)+y*sin(phase)*.22,y*.92,x*sin(phase)-y*cos(phase)*.22);
+         if(i%8===0&&i<16)orb(cur,7,9,7,coat,4);
+         if(i)rod(prev,cur,1.7,j%2?brass:coat,1.7,3);
+         prev=cur;
+       }
+     }
+     break;
+   }
+   case 8:{ // The left arm brings a kite shield forward as the lance winds up.
+     legs(11,42,0,1);
+     rod(V(origin,0,-19,0),V(origin,0,14,0),15,metal,23,7);
+     for(const i of sides){
+       const hand=V(origin,i*27,-7+wd*5,20+(i<0?thrust:wd*10));
+       rod(V(origin,12*i,7,0),hand,10,shadow,6);
+       orb(V(origin,23*i,10,0),16,13,15,coat);
+       if(i<0){
+         const tip=V(hand,1,28+wd*16-fire*25,54);
+         rod(V(hand,0,-19,-32),tip,3,brass);
+         edge(mid(hand,tip,.51),V(tip,0,6,21),[8,0,0],bone,[0,8,0]);
+         for(const s of sides)rod(hand,V(hand,8*s,9,0),3,metal,1);
+       }else{
+         edge(V(hand,0,26,2),V(hand,0,-29,2),[20,2,0],coat,[0,0,9]);
+         edge(V(hand,0,13,7),V(hand,0,-22,7),[12,2,0],metal,[0,0,7]);
+         eye(V(hand,0,6,17),7);
+       }
+     }
+     const helm=V(origin,0,27,2);
+     orb(helm,14,15,15,metal);eye(V(helm,0,0,14),9);
+     rod(V(helm,0,9,1),V(helm,0,25,-8),6,coat,2);
+     edge(V(helm,0,25,-8),V(helm,0,9,-47),[0,7,0],coat);
+     break;
+   }
+   case 9:{ // Segmented tail sweeps over the carapace before stabbing.
+     const a=V(origin,0,-29,0);
+     for(const i of sides){
+       for(let j=0;j<4;j++){
+         const tilt=.5*PI*j+step+i;
+         const knee=V(a,i*(28-5*sin(tilt)*march),5,j*12-21);
+         rod(a,knee,4,metal,3);
+         rod(knee,[i*(52+abs(j-2)*6),max(0,march*10*cos(tilt)),j*18-28],4,coat,0);
+       }
+       const claw=V(a,i*32,0,29+thrust*.38);
+       rod(V(a,i*14,0,7),claw,7,brass,5);
+       orb(claw,13,9,13,metal);
+       for(const k of sides)rod(V(claw,i*6*k,0,2),V(claw,i*3*k,0,21),4,coat,0);
+     }
+     orb(a,25,17,36,shadow,8);
+     for(let j=-1;j<=1;j++)orb(V(a,0,11,j*13),17,8,12,coat);
+     for(const i of sides)eye(V(a,i*8,3,34),5);
+     let joint=V(a,0,11,-22);
+     for(let j=1;j<=8;j++){
+       const phase=j*.41;
+       const k=V(a,(14+5*wd)*sin(animate+phase),11+34*(1-cos(phase))-fire*j*j*.67,
+          -22-30*sin(phase)+j*j*(.65-wd*.3+fire*.68));
+       rod(joint,k,10-j*.6,j%2?brass:coat,8-j*.6);
+       joint=k;
+     }
+     orb(joint,11,9,9,coat);
+     rod(joint,V(joint,0,-26,23),7,bone,0);
+     break;
+   }
+ }
+ faces.sort((l,r)=>r.d-l.d);
+ c.save();c.lineJoin='round';
+ for(const f of faces)poly(c,f.v,f.col,f.edge);
+ // A small pilot light on the guard core telegraphs the last ten ticks.
+ if(m.tell&&m.tell<11){
+   const v=project([0,55+lift,30]);
+   px(c,beacon,v.x-7,v.y-1,15,2);px(c,white,v.x,v.y-8,2,18);
+ }
+ c.restore();
+}
 function draw(c,g,reduce,compact){
  const {arena:a,player:p,t}=g,motion=reduce?0:t,stance=pose(p,motion);
  // Change focal length around the planted foot. On contact a short impulse
@@ -605,23 +949,83 @@ function draw(c,g,reduce,compact){
  }
  stage(c,g,{point},motion);
  MugenSquad.drawSignals(c,g,motion,point);
- function footprint(plan,amount,col){
-   const {yaw,width,reach,x,z}=plan;
+ function footprint(a,amount,col,iceWave=false){
+   if(a.zones){
+     for(const f of a.zones)footprint(f,amount,col,a.kind==='ice');
+     return;
+   }
+   const {yaw,width,reach,x,z,inner=0}=a;
    const ray=(v,r,side=0)=>point(x+cos(yaw+v)*r-sin(yaw)*side,z+sin(yaw+v)*r+cos(yaw)*side);
-   const points=[];
-   if(width>PI)points.push(ray(0,0,-width),ray(0,reach*amount,-width),ray(0,reach*amount,width),ray(0,0,width));
+   const points=[],radius=inner+(reach-inner)*amount;
+   const count=iceWave?16:44;
+   if(width>PI)points.push(ray(0,0,-width),ray(0,radius,-width),ray(0,radius,width),ray(0,0,width));
    else{
      if(width<PI)points.push(point(x,z));
-     for(let i=0;i<=48;i++)points.push(ray(width*(i/24-1),reach*amount));
+     for(let i=0;i<=count;i++)points.push(ray(width*(2*i/count-1),radius));
+     if(inner)for(let i=count;i>=0;i--)points.push(ray(width*(2*i/count-1),inner));
    }
-   poly(c,points,col+'33',col,2);
+   if(points.every(v=>v.depth<64||v.x<0)||points.every(v=>v.x>640))return;
+   poly(c,points,col+(iceWave?'24':'2d'),col,iceWave?1:2);
+ }
+ function shards(a,u,hit){
+   for(const [i,b] of a.zones.entries()){
+     const q=point(b.x,b.z);
+     if(q.depth<118||q.x< -20||q.x>666||q.y>371)continue;
+     const d=(hit?1:.32+u*.68)*q.s,r=6*d;
+     c.save();c.globalAlpha=hit?(1-u)*.76:.32+.63*u;
+     if(!hit&&u<.61){
+       // Guides precede the dive. Their bases stay fixed to the floor.
+       const top=point(b.x,b.z,36+(reduce?0:7*sin(t*.15+i)));
+       line(c,'#87dfff',top.x,top.y,q.x,q.y,1);
+       px(c,white,q.x-2,q.y-1,4,2);
+     }else{
+       const alt=hit?0:(1-ease((u-.61)/.39))*123;
+       const tip=point(b.x,b.z,alt),head=point(b.x,b.z,alt+38*(hit?1-u:1));
+       const crest={x:head.x,y:head.y-8*d};
+       const left={x:head.x-r,y:head.y},right={x:head.x+r,y:head.y};
+       poly(c,[tip,left,crest,right],'#407bda','#c1fcff',1);
+       poly(c,[tip,left,crest],ice);
+       line(c,white,crest.x,crest.y,tip.x,tip.y,1);
+       if(hit&&!reduce){
+         for(let j=0;j<4;j++){
+           const r=(7+22*u)*d,ang=j*1.57+i;
+           px(c,j%2?ice:white,q.x+r*cos(ang),q.y+r*.3*sin(ang)-r*3*(1-u),2,4);
+         }
+       }
+     }
+     c.restore();
+   }
  }
  for(const m of g.mobs)if(m.plan){
-   footprint(m.plan,1,danger);
-   footprint(m.plan,1-m.tell/m.wind,m.tell<13?white:sun);
+   const frozen=m.plan.kind==='ice',f=1-m.tell/m.wind;
+   footprint(m.plan,1,frozen?'#60cfff':danger);
+   footprint(m.plan,f,m.tell<13?white:frozen?ice:sun);
+   if(frozen)shards(m.plan,f,false);
  }
  for(const wave of a.pulses){
-   c.save();c.globalAlpha=wave.life/16;footprint(wave,1,'#ffed9b');c.restore();
+   c.save();c.globalAlpha=wave.life/16;footprint(wave,1,wave.kind==='ice'?ice:'#ffed9b');c.restore();
+   if(wave.kind==='ice')shards(wave,1-wave.life/16,true);
+   if(wave.zones&&!reduce&&wave.kind!=='ice'){
+     const v=1-wave.life/16;
+     for(const zone of wave.zones){
+       const {x,z,yaw,reach,width}=zone;
+       c.save();c.globalAlpha=(1-v)*.76;
+       if(width>PI){
+         const end=point(x+cos(yaw)*reach,z+sin(yaw)*reach,8+16*v),start=point(x,z,6);
+         if(min(start.depth,end.depth)>96){
+           line(c,danger,start.x,start.y,end.x,end.y,7);
+           line(c,white,start.x,start.y,end.x,end.y,2);
+         }
+       }else{
+         for(let i=0;i<14;i++){
+           const u=yaw+(2*i/14-1)*width,r=reach*(.7+.3*v);
+           const w=point(x+cos(u)*r,z+sin(u)*r,3+22*sin(v*PI)*sin(i*43)**2);
+           if(w.depth>95)px(c,i%3?sun:white,w.x,w.y,3,4+w.s*7);
+         }
+       }
+       c.restore();
+     }
+   }
  }
  for(const h of g.heroes)if(h.rushTrail?.length){
    // A pair of bright tracks in perspective. The target and warning stay
@@ -668,7 +1072,7 @@ function draw(c,g,reduce,compact){
      c.save();
      // Telegraph on the back foot, then carry the shoulder through the
      // strike. Recoil is visual: the damage volume stays on the floor mark.
-     if(!reduce){
+     if(!reduce&&b.lord==null){
        const r=b.reaction,dt=r?t-r.t:100;
        const flinch=dt<11?(1-dt/11)**2*r.force:0;
        const wind=b.plan?ease(1-b.tell/b.wind):0;
@@ -677,8 +1081,9 @@ function draw(c,g,reduce,compact){
        c.translate(round((7*flinch+5*wind-7*swing)*side*size),round(-3*flinch*size));
        c.rotate(side*(.105*flinch+.08*wind-.11*swing));
      }
-     c.scale(b.face*size,size);
-     MugenBeasts.draw(c,b,t);c.restore();
+     if(b.lord!=null)model(c,b,q,point,motion,reduce);
+     else{c.scale(b.face*size,size);MugenBeasts.draw(c,b,t)}
+     c.restore();
      c.save();c.scale(size,size);MugenSquad.badge(c,g,b,motion);c.restore();
      if(b.boss){
        const y1=-min(60*size,88);
@@ -688,7 +1093,14 @@ function draw(c,g,reduce,compact){
        }
        if(b.broken||b.exposed||b.plan){
          const tip=b.broken?pick('破势  ×1.35','STAGGER ×1.35'):b.exposed?pick('反击！','PUNISH'):pick(b.plan.zh,b.plan.en);
-         text(c,tip,round(37*size)+27,-19*size,b.plan?sun:ice,compact?17:13);
+         const wide=b.lord!=null||b.plan?.zones,dx=wide?max(100,round(size*72)):round(37*size)+27;
+         const face=x+dx>575?-1:1;
+         text(c,tip,dx*face,-24*size,b.plan?sun:ice,compact?17:13,wide?118:100);
+         if(wide&&b.plan){
+           const progress=1-b.tell/b.wind;
+           px(c,ink,dx*face-37,13-24*size,74,5);
+           px(c,b.tell<11?white:b.plan.kind==='ice'?ice:danger,dx*face-36,14-24*size,72*progress,3);
+         }
        }
      }else{px(c,ink,-18,-57*s,36,4);px(c,danger,-17,-57*s,34*b.hp/b.maxHp,3)}
    }else if(b.kind==='valor'){
@@ -764,5 +1176,5 @@ function draw(c,g,reduce,compact){
  if(!compact)text(c,pick('W S  进退    A D  绕行','W S  MOVE    A D  CIRCLE'),549,303,ice,12,159);
  c.restore();
 }
-window.MugenArenaView={draw,core,armor,pose};
+window.MugenArenaView={draw,core,armor,pose,model};
 })();

@@ -305,7 +305,7 @@
  .pk-blade-detail table td,.pk-blade-detail table th{padding-block:.08em}
 }
 
-/* The weapon bench includes a full rack of free, interchangeable blades. */
+/* One blade per teammate. Locked alternatives remain available to inspect. */
 .pk-depart{white-space:nowrap;padding:.62em .84em;min-height:2.8em}
 .pk-depart svg{width:1.04em}
 .pk-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55em}
@@ -318,6 +318,9 @@
 .pk-switch span{color:var(--edge);font-size:.95em}
 .pk-switch small{color:var(--text);font-size:.84em}
 .pk-switch.dragged{opacity:.4}
+#mugen .pk-switch:disabled{opacity:.45;filter:saturate(.28);cursor:default}
+#mugen .pk-switch.confirming{border-color:#ffdc6e;background:#513830;box-shadow:inset 0 -.21em #eda239}
+#mugen .pk-switch.confirming small{color:#ffed8b}
 #mugen .pk-switch.fitted{
  border-color:var(--edge);background:linear-gradient(145deg,#303e6d,#1c2546);
  box-shadow:inset 0 -.15em var(--edge),0 .18em #050518;

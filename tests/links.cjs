@@ -65,7 +65,7 @@ try {
       case 'zoe':
         assert.equal(list('hit','L','singularity').length,1);
         assert.equal(list('hit','L','orb').length,1);
-        assert(Math.abs(b.x-a.x)<90);
+        assert(Math.abs(b.x-a.x)>170);
         break;
       case 'river':
         assert.equal(list('hit','K','ball').length,1);

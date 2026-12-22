@@ -192,7 +192,7 @@ window.moveEnglish = {
   "接连两掌后引爆一团心火": "Follow two palm strikes with a burst of fire",
   // steve
   "引杯": "Bar Magnet",
-  "吸引前方的对手，使其短暂失衡。": "Pull a foe in front of you off balance.",
+  "推开前方的对手，使其短暂失衡。": "Repel a foe in front of you and throw them off balance.",
   "起泡": "Fizz",
   "弓步上挑，借壶盖把对手挑空": "Lunge and launch with the shaker cap",
   "开瓶": "Pop the Cork",
@@ -326,7 +326,7 @@ window.moveEnglish = {
   tip("持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。",
     "With at least one Star, see your foe's opening move below the HP bar. Mind Flame releases all stored Stars.", orbit);
   tip("J 快速弹壶，伤害和硬直高。K 蓄力泼洒。L 消耗星轨强化去程，回程带回对手。U 酒幕移动 10 秒，进入时打断技能和必杀，离开即解除封锁。",
-    "J snaps out fast for heavy damage and hitstun. Charge K for a splash. L spends Stars and pulls foes back on return. U moves for 10s, interrupting and blocking Skills and Supers until foes exit.");
+    "J snaps out fast for heavy damage and hitstun. Charge K for a splash. L spends Stars and repels foes on both passes. U moves for 10s, interrupting and blocking Skills and Supers until foes exit.");
   tip("L 投掷激光飞刀，命中封锁对手的 L 6 秒，冷却 15 秒。直击必召史蒂夫掷瓶，停留 3 秒。酒瓶命中拉近敌人并眩晕 0.5 秒。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。",
     "L throws a laser knife (15s cooldown). A hit locks the enemy’s L for 6s. A direct hit always calls Steve for 3s. His bottle pulls the target in and stuns for 0.5s. U pulls in and launches. J and K spin twin staves for 6s afterward.", blade);
   tip("L 钩中拉自己近身，三招命中甩钩一圈。连段打完有 25% 概率召来周姐，命中眩晕 0.5 秒，冷却 8 秒。",

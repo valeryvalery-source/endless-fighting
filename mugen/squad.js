@@ -45,7 +45,7 @@
       ['挑衅坦克','Tank'],['冲拳嘲讽敌人，自身减伤 40% 持续 3 秒。','Taunt with a punch. Take 40% less damage for 3s.'],
       ['卡车破盾，全队获得 10 点护盾。','Ram shields with a truck. Grant 10 shield to the squad.']],
     zoe:[
-      ['引力控制','Control'],['引力弹定身，吸拢周围敌人。','Root a target and pull nearby foes together.'],
+      ['引力控制','Control'],['推远并定身目标，向落点聚怪。','Repel and root the target, then gather nearby foes.'],
       ['奇点聚怪消弹，坍缩时为附近队友加盾。','Draw foes in, erase shots and shield allies at the collapse.']],
     river:[
       ['破势前锋','Breaker'],['重拳猛削韧性，破势后方便队友追击。','Smash poise to set up a team punish.'],
@@ -377,6 +377,16 @@
     b.x+=(p.x-b.x)*k;b.vx=0;
     if(g.arena)b.z+=(p.z-b.z)*k;
   }
+  // Impulses travel with L and core strikes, even if the owner switches
+  // slots before impact. Use the arena floor, not the viewport's X axis.
+  function repel(g,h,m,d){
+    if(!m.hp||m.shield)return;
+    const dx=m.x-h.x,dz=(m.z||0)-(h.z||0),r=Math.hypot(dx,dz)||1;
+    const step=d*(m.boss?.20:m.elite?.65:1);
+    // Simultaneous pellets impart a single impulse, applied across six ticks.
+    if(!m.repulsion||step>=m.repulsion.left)
+      m.repulsion={x:(dx||(!dz?h.face:0))/r,z:dz/r,left:step,time:6};
+  }
   // Shot flags travel with the projectile. Single-use triggers are shared
   // across the burst, even if the caster has already tagged out.
   function contact(g,h,m,o,dealt,burning){
@@ -395,6 +405,9 @@
       o.aid.used=true;healWeakest(g,h,o.aid.amount);
     }
     if(o.hook)gather(g,m,h,Math.max(0,distance(m,h)-43));
+    const force=h.system==='orbit'&&o.channel==='skill';
+    if(h.system==='orbit'&&o.channel==='blade'&&!o.knife)repel(g,h,m,6);
+    if(force)repel(g,h,m,41);
     const blast=o.blast;
     if(!blast||blast.used||blast.burn&&!burning)return;
     blast.used=true;
@@ -402,6 +415,7 @@
     g.ring(m.x,m.y-24,color,blast.r,m.z);
     for(const b of g.mobs)if(b.hp&&within(m,b,blast.r)){
       if(blast.pull)gather(g,b,m,56);
+      if(force&&b!==m)repel(g,h,b,24);
       if(b!==m){
         g.fx('arc',m.x,m.y-24,color,10,{z:m.z,tx:b.x,ty:b.y-24,tz:b.z});
         g.damage(h,b,blast.damage,{color,proc:true,super:true,stun:15,freeze:blast.pull?32:0,push:0});

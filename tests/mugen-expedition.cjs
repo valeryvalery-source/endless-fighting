@@ -38,7 +38,7 @@ const items=new Set(),mysteries=new Set(),scenes=new Set();
 for(let seed=1;seed<=120;seed++){
  let g=sim(seed);
  for(let stage=1;stage<=2;stage++){
-   for(let depth=0;depth<4;depth++){
+   for(let depth=0;depth<8;depth++){
      assert.equal(g.stop,'atlas');
      assert.equal(g.level,stage);assert.equal(g.path.length,depth);
      const opt=MugenAtlas.choices(g.chart,g.path),n=opt.find(a=>seed%2===1&&a.kind==='mystery')||opt[(seed+depth)%opt.length];
@@ -59,7 +59,7 @@ for(let seed=1;seed<=120;seed++){
        assert.equal(g.depot.gift.credit,400);
        g=resume(g);
        assert(g.depot.take(g.depot.gift.options[0]));assert(g.leaveStop());
-     }else if(g.stop==='chest'||g.stop==='mystery'){
+     }else if(g.stop==='chest'||g.stop==='mystery'||g.stop==='sam'){
        if(g.stop==='chest')assert(g.locker.chest(1));
        assert(g.leaveStop());
      }else{
@@ -79,7 +79,7 @@ for(let seed=1;seed<=120;seed++){
          advance(g);
        }
      }
-     if(depth<3)assert.equal(g.state,'run');
+     if(depth<7)assert.equal(g.state,'run');
    }
    assert.equal(g.state,'upgrade');
    g=resume(g);assert.equal(g.state,'upgrade');
@@ -93,8 +93,10 @@ assert.deepEqual([...items].sort(),['battle','boss','car','chest','flight','myst
  const g=sim(1);
  let caches=0,trials=0;
  for(let i=1;i<=4096;i++){
-   g.seed=Math.imul(0x9e3779b1,i)>>>0;g.path=[g.chart[0][0].id];g.stop='atlas';
-   const n=g.chart[1].find(a=>a.kind==='mystery');
+   g.seed=Math.imul(0x9e3779b1,i)>>>0;const rows=g.chart;
+   g.path=[];g.stop='atlas';
+   for(let k=0;k<3;k++)g.path.push(MugenAtlas.choices(rows,g.path)[0].id);
+   const n=rows[3].find(a=>a.kind==='mystery');
    if(!n)continue;
    assert(g.selectNode(n));trials++;
    if(g.node.event==='chest')caches++;

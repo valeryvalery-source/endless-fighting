@@ -11,9 +11,18 @@ const team=['pan','jessie','sample'];
 const game=()=>new MugenRun(team);
 const reload=g=>new MugenRun(team,structuredClone(g.entry));
 function shop(g){
- g.stop='sam';g.checkpoint();
- g.locker.open('sam');
- return id=>g.locker.store.offers.find(o=>o.id===id);
+ g.stop='sam';g.depot.cash=2600;g.depot.seed=947;g.checkpoint();
+ const l=g.locker;
+ l.open('sam');
+ return id=>{
+   if(MugenLocker.ammunition.includes(id))assert(l.chooseAmmo(id));
+   for(let n=0;n<400;n++){
+     const offer=l.store.offers.find(o=>o.id===id);
+     if(offer)return offer;
+     l.open('sam',true);
+   }
+   assert.fail('Missing '+id);
+ };
 }
 {
  const g=game(),l=g.locker,d=g.depot,q=shop(g);
@@ -39,7 +48,7 @@ function shop(g){
  assert.equal(MugenGear.current(replay.player),'rail');
  assert(!l.buy(2,{...q('rail'),sold:false}));
  assert(!l.upgrade(0)||g.player.load.attack===.9);
- d.cash=0;assert(!l.buy(1,q('tonic'))&&!l.upgrade(1));
+ d.cash=0;assert(!l.buy(1,q('antidote'))&&!l.upgrade(1));
 }
 {
  const g=game(),l=g.locker,p=g.player;
@@ -108,7 +117,7 @@ function shop(g){
 {
  const g=game(),q=shop(g),l=g.locker;
  const start=g.depot.cash;
- assert(!l.buy(0,q('tonic')));assert.equal(g.depot.cash,start);
+ assert(l.info(0,'tonic').capped);assert.equal(g.depot.cash,start);
  assert(l.buy(0,q('haste')));assert(!l.buy(0,q('haste')));
  assert(l.buy(1,q('haste')));
  assert(l.use(0,2));assert(l.buy(0,q('haste')));
@@ -134,3 +143,13 @@ for(const id of MugenLocker.items){
  assert.equal(g.itemEffects.length,0);
 }
 console.log('Shared store, three holsters, ammo, upgrades, armor, three-item belt, potions and collection passed.');
+{
+ const g=game(),l=g.locker,h=g.player;
+ g.buffFactor=.5;
+ for(const id of ['fury','haste','iron']){
+   assert(l.grant(0,id));assert(l.use(0,2));
+   assert(l.info(0,id).description.includes(id==='fury'?'30':'17.5'));
+ }
+ assert.equal(h.load.attack,.65);assert.equal(h.load.speed,1.175);
+ assert.equal(h.load.defense,.175);assert.equal(h.load.poise,.175);
+}

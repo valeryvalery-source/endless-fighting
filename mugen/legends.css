@@ -1,0 +1,67 @@
+#mugen .mg-team .lg-enter,#mugen .pk-abilities .lg-enter{
+  border:1px solid #65e5fc;color:#91f4ff;background:#14244a;padding:.42em .75em;
+  text-align:center;font-size:.86em;min-height:2.3em;white-space:nowrap
+}
+#mugen .pk-abilities .lg-enter{margin-left:auto;min-height:3em}
+.mg-legends{
+  position:absolute;inset:0;z-index:85;display:flex;overflow:auto;overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 50% 46%,#282858fa,#050517f8);
+  padding:2.6dvh max(2vw,env(safe-area-inset-left)) 2.6dvh max(2vw,env(safe-area-inset-right));
+  font-size:clamp(12px,min(2.15dvh,1.49vw),24px);touch-action:pan-y;
+}
+.lg-deck{
+  margin:auto;width:min(100%,62em);background:#0a0b25;
+  border:2px solid #5c5e9d;box-shadow:0 0 0 .24em #04051c,0 .58em #030316;
+  display:grid;grid-template-columns:17em 1fr
+}
+.lg-deck header,.lg-head,.lg-keys,.lg-deck article{display:flex;align-items:center;gap:.55em}
+.lg-deck header{
+  grid-column:1/-1;padding:.65em 1.1em;background:linear-gradient(110deg,#292c60,#17173c);
+  border-bottom:2px solid #44497c
+}
+.lg-deck header b,.lg-head strong{font-size:1.32em}
+.lg-deck header small{color:#afb9ed;margin-right:auto}
+.lg-deck nav{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:.36em;align-content:start;
+  background:linear-gradient(105deg,#16193a,#10122e);padding:1em .8em
+}
+#mugen .lg-deck button{
+  touch-action:manipulation;color:white;background:#1c2044;border:.12em solid #505784;box-shadow:0 .17em 0 #02031d;
+  padding:.45em .7em;font:inherit;min-height:2.45em;display:flex;place-items:center;justify-content:center;gap:.38em
+}
+#mugen .lg-deck nav button{padding:0;aspect-ratio:1;min-height:0;min-width:0;overflow:hidden;position:relative}
+#mugen .lg-deck nav button>*{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#mugen .lg-deck button[aria-pressed=true]{border-color:#ffdd73;color:#ffdd73;background:#3f2a3d;box-shadow:inset 0 -3px #d28d43}
+#mugen .lg-deck button:focus-visible{outline:.17em solid #74eeff;outline-offset:.06em}
+.lg-deck section{padding:.94em 1.1em 1.12em;min-width:0}
+.lg-head{justify-content:space-between;margin:0 0 .75em}
+.lg-head span{font-size:.89em;color:var(--accent)}
+.lg-stage{background:#060824;position:relative;border:2px solid #565c91}
+.lg-stage canvas{width:100%;display:block;image-rendering:pixelated}
+.lg-stage span{position:absolute;top:.6em;color:#ffdf7f;font-size:.88em;background:#050921dc;padding:.36em .65em}
+.lg-stage .lg-counter{right:.5em}.lg-stage .lg-flag{left:.5em;color:#80faff}
+.lg-stage i{position:absolute;inset:auto 0 0;height:3px;background:var(--accent);transform-origin:left center}
+.lg-keys{margin:.85em auto;gap:.32em}
+#mugen .lg-keys button{flex:1;min-width:0;font-size:.9em;padding:.4em .25em;line-height:1.24;min-height:3.1em}
+#mugen .lg-keys button:is([data-demo=l],[data-demo=u]){flex:1.75}
+#mugen .lg-keys button:is([data-demo=pause],[data-demo=replay]){flex:0 0 2.8em}
+.lg-keys b{color:#70eaff}
+.lg-deck article{line-height:1.5;align-items:flex-start;color:#dde3ff;min-height:3.2em;font-size:.95em}
+.lg-deck article strong{color:var(--accent)}
+.lg-deck article button{white-space:nowrap;flex-shrink:0}
+@media(aspect-ratio<=11/10){
+ .mg-legends{font-size:clamp(12px,min(3.44vw,2dvh),22px)}
+ .lg-deck{grid-template-columns:1fr;max-width:42em}
+ .lg-deck nav{grid-template-columns:repeat(7,1fr)}
+ .lg-deck section{padding:.8em}
+ #mugen .lg-keys button{font-size:.88em;flex-direction:column;min-height:4.7em}
+ .lg-head span{max-width:54%;text-align:right}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .mg-legends{font-size:clamp(10px,2.55dvh,13px);padding:1dvh 3vw}
+ .lg-deck{width:min(100%,145dvh);grid-template-columns:32% 1fr}
+ .lg-deck header{padding:.24em .7em}.lg-deck section{padding:.52em .7em}
+ .lg-head{margin-bottom:.35em}.lg-keys{margin:.52em 0}
+ .lg-stage canvas{height:42dvh;width:100%;object-fit:contain}
+ .lg-deck nav{padding:.55em}
+}

@@ -132,8 +132,8 @@
   // Route P keeps these casts separate from the fist system's Q sidestep.
   const orbitPeriod=80;
   const powers={
-    steve:{name:'引杯',desc:'吸引前方的对手，使其短暂失衡。',cd:300,
-      def:move('cast',30,[hit(10,155,7,-6,0,15)])},
+    steve:{name:'引杯',desc:'推开前方的对手，使其短暂失衡。',cd:300,
+      def:move('cast',30,[hit(10,155,7,10,0,15)])},
     zoe:{name:'引力锁',desc:'在对手身边生成力场，命中后束缚1.5秒。',cd:360,
       def:cast(31,[shot(12,'singularity',9,{r:41,life:8,limit:1,push:0,lift:0,stun:12,bind:90})])},
     scarlett7:{name:'星轨加冕',desc:'补满三枚星轨，向前连射三颗星弹。',cd:360,
@@ -468,9 +468,9 @@
     pan:{keys:'Q → L',name:['返光斩','Prism Riposte'],desc:[
       '弹反成功后 1 秒内按 L，消耗反击机会，突进时向前放出剑气。',
       'Within 1s of a parry, use L to spend your riposte on a dash with a blade wave.']},
-    zoe:{keys:'Q → L',name:['双星牵引','Binary Pull'],desc:[
-      'Q 束缚对手后 1.5 秒内按 L，在对手身前再开一道引力场，把人拉近。',
-      'Use L during the 1.5s bind from Q. A second gravity well pulls the foe closer.']},
+    zoe:{keys:'Q → L',name:['双星斥力','Binary Repulsion'],desc:[
+      'Q 束缚对手后 1.5 秒内按 L，在对手身前再开一道斥力场，将其推远。',
+      'Use L during the 1.5s bind from Q. A second gravity wave pushes the foe back.']},
     river:{keys:'L → K',name:['补射','Second Chance'],desc:[
       'L 撞飞对手后 1.5 秒内松开地面 K，重拳同时踢出贴地足球。',
       'Release grounded K within 1.5s of landing L to send a low football after your punch.']},
@@ -1943,7 +1943,11 @@
         def.dash=dash(1,def.hits[0].start,9);
       } else if(route==='K' && id==='steve') {
         def.shots=pour(10,9);
-        for(const drop of def.shots)drop.damage*=1+heavyBonus*a.charge;
+        // The linked pour reaches the new landing point of a recalled shaker.
+        for(const drop of def.shots){
+          drop.damage*=1+heavyBonus*a.charge;
+          drop.speed=16;drop.life=18;
+        }
       } else if(route==='K' && id==='zenith' && grounded(f) && def.variant==='poleThrust') {
         def.hits[0].reach=f.s.heavy+38;
         def.dash=dash(2,12,4);
@@ -1972,6 +1976,9 @@
       // finishers as well, so their range still follows the opening thrust.
       if(rapier.active(f)&&/^[JK]/.test(route)&&!def.fencing)
         def={...def,fencing:true,hits:def.hits.map(h=>({...h,reach:h.reach+24}))};
+      // Step with a committed orbit finisher to follow the opening volleys.
+      if(f.system==='orbit'&&f.id!=='steve'&&route==='JJK'&&def.hits.length&&!def.dash)
+        def={...def,dash:dash(1,5,3)};
       // Skills draw X's blade even with the pistol selected. Detached rifts
       // use projectile collision and never inherit this flag from their cast.
       if(f.id==='x' && def.hits.length)def={...def,greatsword:true,unparryable:true};
@@ -3657,6 +3664,18 @@
       if(status&&status!=='daze')this.emit(status,t,x,y,{
         duration:t[status],stacks:t.poisonStacks,attacker:f.side
       });
+      // Repulsion never cancels a normal's target action. Give a particle
+      // volley its strongest push at the end so the last orb can still land.
+      // Keep authored pulls inside strings and supers until their finishers.
+      if(f.system==='orbit'&&!detached&&!blocked&&!armor&&dealt>0) {
+        const cast=route==='P'||route==='L'||move==='special';
+        const normal=basic||route==='AJ'||route==='AK'||particle;
+        const impulse=cast?10.5:normal?particle?(p.item.index===2?2.6:.75):route==='K'?4.2:2.3:0;
+        if(impulse){
+          const out=t.x===f.x?f.face:sign(t.x-f.x);
+          t.vx=out*Math.max(impulse,t.vx*out);
+        }
+      }
       // Transfer knockback to the attacker when the defender is cornered.
       const wall=face>0?RIGHT-t.x:t.x-LEFT;
       if (!p&&!armor&&!noStagger&&wall<30&&push>4) f.vx-=face*push*.65;

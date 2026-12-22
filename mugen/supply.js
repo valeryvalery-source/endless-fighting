@@ -38,6 +38,7 @@ const levels=Object.keys(cards).filter(k=>cards[k].max===3);
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number.isFinite(v)?Math.floor(v):0));
 const amount=(set,k)=>set[k]||0;
 const round=n=>Math.round(n*100)/100;
+const retail=(base,ammo=false)=>base*(ammo?10:5);
 const classes={
  blade:['tb7','fire','#ff8969','剑士','Swordsman','近战兵器伤害 +25%','Melee armament damage +25%'],
  fist:['nova','void','#ffcf60','拳斗家','Brawler','翻滚与滑步冷却 −20%','Roll and quickstep cooldown −20%'],
@@ -223,7 +224,7 @@ function buildKit(id,saved){
  if(slots.length===2)slots.push('empty');
  const held=slots.includes(active)&&active!=='empty'?active:slots.find(k=>k!=='empty');
  const element=elements[saved?.element]&&book['core-'+saved.element]?saved.element:core;
- return {system,book,model,slots,element,meleeId,owned:[...owned],armory:armory(h,owned,saved?.armory,held,book)};
+ return {system,book,model,slots,element,meleeId,bladeLocked:!!saved?.bladeLocked,owned:[...owned],armory:armory(h,owned,saved?.armory,held,book)};
 }
 function owns(kit,k){
  return !!kit.book[k]||kit.owned.includes(k)||k==='core-'+classes[kit.system][1];
@@ -235,6 +236,8 @@ class Depot {
    this.cash=clamp(data.cash??((data.coins??0)+360),0,1e9);
    this.coins=data.cash==null?0:data.coins;
    this.kits=g.ids.map((id,i)=>buildKit(id,data.kits?.[i]));
+   // Old active runs keep their chosen weapon, including custom slot orders.
+   if(g.node||g.path?.length)this.sealBlades();
    this.shop=data.shop||'sam';
    this.receipt=data.receipt||null;
    this.seed=data.seed||Math.floor(Math.random()*0x7ffffffe)+1;
@@ -247,7 +250,7 @@ class Depot {
  snapshot(){
    return {cash:this.cash,coins:this.coins,shop:this.shop,receipt:this.receipt,ticket:this.ticket,
     stock:this.stock.map(row=>row.map(o=>({...o}))),
-    kits:this.kits.map(k=>({model:k.model,meleeId:k.meleeId,slots:k.slots.slice(),element:k.element,book:{...k.book},
+    kits:this.kits.map(k=>({model:k.model,meleeId:k.meleeId,bladeLocked:k.bladeLocked,slots:k.slots.slice(),element:k.element,book:{...k.book},
       owned:k.owned.slice(),armory:{...k.armory,mags:{...k.armory.mags}}})),
     seed:this.seed,visit:this.visit,used:[...this.used],gift:this.gift,paid:[...this.paid]};
  }
@@ -273,7 +276,8 @@ class Depot {
    const h=this.g.heroes[i],c=cards[k],n=amount(h.book,k);
    const level=Math.min(n+1,c.max);
    const currency=this.shop==='mystery'&&c.type!=='item'?'coins':'cash';
-   const price=currency==='coins'?(c.tier===3?2:1):c.cost+(c.max?n*(c.tier*6+6):0);
+   const base=currency==='coins'?(c.tier===3?2:1):c.cost+(c.max?n*(c.tier*6+6):0);
+   const price=retail(base,k==='ammo');
    if(k==='ammo'){
      const {count,value,cap}=allocation(h,k,15);
      return {...c,name:pick(c.zh,c.en),level,current:n,currency,price:Math.ceil(price*(count||15)/15),
@@ -415,11 +419,17 @@ class Depot {
    if(!wield(h,id))return false;
    this.g.bankKit();return true;
  }
- // The melee slot is shared by all four free weapons. The displaced
- // holster stays in reserve, with its magazine and supply untouched.
- armBlade(i,id){
+ // Lock a single blade per teammate. Reorder or draw that same blade
+ // freely, even if a purchased firearm moved it into reserve.
+ sealBlades(){
+   for(const kit of this.kits)kit.bladeLocked=true;
+ }
+ armBlade(i,id,to=-1){
    const kit=this.kits[i],h=this.g.heroes[i];
-   if(!h||!kit||!Object.hasOwn(blades,id))return false;
+   if(!h||!kit||!Object.hasOwn(blades,id)||kit.bladeLocked&&kit.meleeId!==id)return false;
+   if(![-1,0,1,2].includes(to))return false;
+   if(to>=0)this.move(i,'knife',to,false);
+   kit.bladeLocked=true;
    if(h.charging)MugenSquad.cancelCharge(h);
    kit.meleeId=h.meleeId=id;
    h.chain=h.chainLeft=0;
@@ -585,5 +595,5 @@ function hit(g,h,m,opt){
    g.strike(h,m.x,y,153,120,opt.echo.level*12,{color:'#ff77f1',environment:true});
  }
 }
-window.MugenDepot=Object.assign(Depot,{models,cards,stamp,hit});
+window.MugenDepot=Object.assign(Depot,{models,cards,stamp,hit,retail});
 })();

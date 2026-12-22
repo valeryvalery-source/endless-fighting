@@ -32,11 +32,162 @@ function bound(a){
  if(r>314)advance(a,angle(a,center),r-314);
  a.y=308;
 }
+// A card has an approach + opener and a follow-up with its own targeting
+// rule. All 64 cards start in each boss's hand. Played cards stay out until
+// exhaustion. Taunt overrides both target selections. A parry or posture
+// break discards the rest of the card, leaving a full punish window.
+const lords=[
+ ['深渊引航鱼','Lantern Maw','#54eaff','fan',1.17,0,4,'三叉潮','Trident'],
+ ['碎岩螯将','Basalt Claw','#ffad48','shield',.93,1,2,'断层钳','Vice'],
+ ['锻炉双锤','Piston Jack','#ff694e','shell',.86,5,5,'双锤砸落','Twin hammers'],
+ ['食梦兰','Dream Orchid','#ff8ec2','heal',.94,6,6,'孢子风暴','Bloom'],
+ ['霜枝鹿王','Hoarfrost Stag','#9de6ff','dash',1.19,4,1,'冰棱冠','Ice crown'],
+ ['风切猎隼','Gale Falcon','#91ffbc','gun',1.28,2,0,'剪翼','Scissors'],
+ ['空心教宗','Hollow Pontiff','#f688ff','beam',.96,3,3,'十字裁决','Verdict'],
+ ['黑日星仪','Black Orrery','#71acff','nova',.81,7,2,'双重食相','Eclipse'],
+ ['缄默重骑','Mute Lancer','#fff286','dash',1.09,5,0,'破阵长矛','Lance charge'],
+ ['沙漏毒蝎','Hourglass Scorpion','#c0fa5b','lob',1.08,6,3,'尾针追猎','Stinger']
+].map(([zh,en,color,style,speed,opening,finish,art,artEn],lord)=>
+ Object.freeze({zh,en,color,style,speed,opening,finish,art,artEn,lord}));
+const hands=lords.map(b=>Array.from({length:64},(_,id)=>Object.freeze({
+ id,lord:b.lord,open:id>>3,finish:id%8
+})));
+const first=[
+ ['突袭','Dash',35,8],['左镰','Left hook',34,8],['右镰','Right hook',34,8],
+ ['分流','Fork',43,9],['猎杀','Ambush',44,9],['重劈','Breaker',49,12],
+ ['地雷','Mine',38,9],['蓄势','Channel',53,11]
+];
+const second=[
+ ['穿刺','Stab',29,11],['回身斩','Backswing',34,10],['地裂','Quake',45,13],
+ ['交叉锁定','Crossfire',41,11],['三连炮','Battery',42,11],['陨石','Meteor',52,13],
+ ['涟漪','Ripple',47,12],['绝式','Finisher',55,14]
+];
+function scoreCard(m,h,live,card,random){
+ const {open:i,finish:j}=card,d=range(m,h);
+ const low=live.some(v=>v.hp<v.maxHp*.4);
+ const knot=live.some(v=>v!==h&&range(h,v)<96);
+ // Weights change as the squad rushes, scatters, camps behind a guard,
+ // or spends its stamina. Retained low weights keep all routes playable.
+ let score=random()*6;
+ if(i===m.opening)score+=1.6;
+ if(j===m.finish)score+=1.6;
+ if(i===m.lastOpen)score-=5;
+ if(j===m.lastFinish)score-=4;
+ const opener=[d>165,d<115&&h.bank>=0,d<115&&h.bank<0,d>200,low,h.guard,h.charging,m.enraged];
+ const closer=[d>120,d<94,knot,h.dash,h.primary,!knot,h.stamina<34,m.enraged];
+ if(opener[i])score+=2.4;
+ if(closer[j])score+=2;
+ if(i===7||j===7)score+=1.6;
+ return score;
+}
+// The simulation and floor painter consume these exact shapes. Position,
+// facing and range are locked at telegraph time, even against a moving party.
+function disk(o,r,inner=0){return {x:o.x,z:o.z,reach:r,width:PI,inner,yaw:0}}
+function offset(o,yaw,d,side=0){
+ return {x:o.x+cos(yaw)*d-sin(yaw)*side,z:o.z+sin(yaw)*d+cos(yaw)*side};
+}
+function geometry(m,h,live,slot,finish){
+ const yaw=angle(m,h),distance=range(m,h),zones=[];
+ const spec=(finish?second:first)[slot];
+ const a={zh:spec[0],en:spec[1],delay:spec[2],power:spec[3],zones,yaw,
+  kind:'arc',hard:finish||slot===5||slot===7,rest:finish?54:12};
+ const beam=(reach,width,theta=0,side=0)=>zones.push({
+   ...offset(m,yaw,0,side),yaw:yaw+theta,reach,width
+ });
+ const fan=(reach,width,theta=0)=>beam(reach,width,theta);
+ const cross=(p,reach,width,rot)=>{
+   for(let i=0;i<2;i++){
+     const dir=yaw+rot+i*PI/2;
+     zones.push({...offset(p,dir,-reach),yaw:dir,reach:reach*2,width});
+   }
+ };
+ const rush=d=>{a.travel=min(d,max(0,distance-38));a.kind='rush'};
+ const point=(forward,side=0)=>offset(m,yaw,forward,side);
+ if(slot===7){
+   a.zh=m.art;a.en=m.artEn;a.kind='art';
+   const k=finish?1:.83;
+   // A different silhouette on the floor for every weapon rig.
+   switch(m.lord){
+     case 0: // Three converging tidal spears.
+       for(const i of [-1,0,1])beam(366*k,19,-i*.18,i*60);
+       rush(148);break;
+     case 1: // Pincers close toward the centre. The rear is open.
+       for(const i of [-1,1])zones.push({...point(54,78*i),yaw:yaw-i*1.07,reach:156*k,width:.91});
+       break;
+     case 2:
+       for(const i of [-1,1])zones.push(disk(point(92,58*i),86*k));
+       zones.push(disk(m,52*k));break;
+     case 3:
+       zones.push(disk(m,65));
+       for(let i=0;i<6;i++)zones.push(disk(offset(m,yaw+i*PI/3,124),54*k));
+       break;
+     case 4:
+       for(let i=-2;i<=2;i++)beam((270-abs(i)*35)*k,19,i*.34);
+       rush(172);break;
+     case 5:
+       for(const i of [-1,1])beam(258*k,25,-i*.62,i*101);
+       fan(124,1.1);rush(181);break;
+     case 6:cross(h,171*k,22,0);zones.push(disk(h,66*k));break;
+     case 7:zones.push(disk(m,125*k,49),disk(m,291*k,205*k));break;
+     case 8:beam(398*k,39);fan(93,1.38);rush(294);break;
+     case 9:
+       for(const d of [-1,0,1])zones.push(disk(offset(h,yaw,d*80),53*k));
+       a.poison=true;break;
+   }
+ }else if(!finish){
+   switch(slot){
+     case 0:beam(230,32);rush(192);break;
+     case 1:fan(147,1.31,-.69);break;
+     case 2:fan(147,1.31,.69);break;
+     case 3:for(const i of [-1,1])beam(415,24,i*.15);break;
+     case 4:zones.push(disk(h,68));rush(160);break;
+     case 5:fan(174,.64);break;
+     case 6:zones.push(disk(h,49),disk(m,74));break;
+   }
+ }else{
+   switch(slot){
+     case 0:beam(276,22);rush(155);break;
+     case 1:fan(159,2.31,.2);break;
+     case 2:zones.push(disk(m,162));break;
+     case 3:cross(h,142,20,PI/4);break;
+     case 4:for(const i of [-1,0,1])beam(411,18,i*.37);break;
+     case 5:for(const v of live)zones.push(disk(v,56));break;
+     case 6:zones.push(disk(m,214,72));break;
+   }
+   // Each weapon leaves a second, readable threat on ordinary finishers.
+   // This is part of the same contact: overlapping shapes never multi-hit.
+   const anchor=m.lure||h;
+   switch(m.lord){
+     case 0:zones.push(disk(m.wake||m,49));break;             // Decoy at departure
+     case 1:fan(129,.64,1.55);break;                          // Right claw
+     case 2:zones.push(disk(point(93,-72),59));break;         // Offset piston
+     case 3:zones.push(disk(anchor,51));break;                 // Planted seed
+     case 4:beam(168,19,.38,-46);break;                       // Crossing antler
+     case 5:fan(150,.54,-1.47);break;                         // Wingtip
+     case 6:zones.push(disk(live.reduce((l,v)=>range(m,l)>range(m,v)?l:v),41));break;
+     case 7:zones.push(disk(m,116,68));break;                  // Inner orbit
+     case 8:beam(104,30,PI);break;                            // Spear butt
+     case 9:zones.push(disk(offset(h,yaw,47,h.bank<0?-47:47),46));break;
+   }
+ }
+ return a;
+}
+// Three staggered ice curtains cover the arena. Centres are frozen when
+// a curtain appears, leaving paths between adjacent impact circles.
+function iceField(h,wave){
+ const zones=[],pitch=97,phase=wave===1?pitch/2:0;
+ for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
+   const v={x:h.x+i*pitch+phase,z:h.z+j*pitch+phase};
+   if(range(v,center)<=348)zones.push(disk(v,32));
+ }
+ return zones;
+}
 class Arena{
  constructor(g){
    this.g=g;this.yaw=0;this.pulses=[];this.victory=0;
    this.impacts=[];this.dolly=0;this.kick=null;
    this.theme=g.room.theme;this.call=null;this.calls=0;this.nextCall=0;
+   this.random=MugenRoute.random((g.room.seed^g.seed^0x79d35bf)>>>0);
    g.room.platforms=[];
    g.objects=[{kind:'valor',x:444,y:308,z:-71,active:false},{kind:'med',x:564,y:308,z:175,active:false}];
    for(const [i,h] of g.heroes.entries()){
@@ -44,6 +195,12 @@ class Arena{
      Object.assign(h,{x:d?378:352,z:d===0?0:d===1?-84:95,y:308,ground:true,face:1,heading:0,stride:0});
    }
    for(const [i,m] of g.mobs.entries()){
+     if(m.boss&&!m.rival){
+       // The route rotates through ten bodies without repeating a regular
+       // boss on the same page, and retrying the room keeps its guardian.
+       const shift=((g.seed>>>0)%10+7*(g.level-1)+(g.node?.depth||0))%10;
+       Object.assign(m,lords[shift]);
+     }
      Object.assign(m,{x:i?575:628,z:i===1?-123:i===2?123:0,y:308,awake:true,
        heading:PI,rethink:48+i*29,cycle:0,face:-1});
    }
@@ -100,7 +257,7 @@ class Arena{
    this.impacts.push(e);
    if(this.impacts.length>16)this.impacts.shift();
    if(hero&&(!this.kick||this.kick.t!==t||force>this.kick.force))this.kick=e;
-   if(b.type!=null)b.reaction={t,side,force};
+   if(b.type!=null)b.reaction={t,age:b.age,side,force};
  }
  impact(h,m,o,damage,guard,broken){
    const g=this.g,player=h===g.player,ko=m.boss&&!m.hp;
@@ -116,6 +273,14 @@ class Arena{
    const kind=ko?'finish':o.parry?'parry':broken?'break':guard?'guard':
      slam?'slam':o.projectile?'shot':o.meleeSweep&&!o.knife&&h.system==='fist'?'fist':'cut';
    const force=ko?1.65:broken||o.parry?1.25:guard?.42:slam||superHit?1:heavy?.84:o.projectile?.38:.61;
+   if(player&&m.hp&&!guard&&!o.projectile&&o.meleeSweep){
+     // A planted strike has a brief contact pause and a weak-point pulse.
+     // Cap repeated mini-stops on a continuous multi-hit animation.
+     if(g.t-(this.lastContact??-30)>=9){
+       g.freeze=max(g.freeze,heavy?4:2);this.lastContact=g.t;
+     }
+   }
+   if(m.lord!=null)m.recoilYaw=angle(h,m);
    this.record(m,kind,ko?gold:o.parry?blue:o.color||gold,force,side,m.boss?38:23,player||ko);
    if(ko||!player)return;
    if(slam||broken||o.parry||superHit){
@@ -128,16 +293,83 @@ class Arena{
    this.record(h,counter?'parry':blocked?'guard':'hurt',blocked?blue:'#ff7662',force,-1,29);
    if(counter)this.g.freeze=max(this.g.freeze,6);
  }
- cancel(m){m.plan=null;m.tell=m.swing=0;m.exposed=0;m.rethink=14}
+ cancel(m){m.plan=m.card=null;m.follow=false;m.tell=m.swing=0;m.exposed=0;m.rethink=14}
  // The same world-space shape is drawn on the floor and tested on impact.
  inside(a,h){
+   if(a.zones)return a.zones.some(v=>this.inside(v,h));
    const d=range(a,h),da=abs(turn(angle(a,h)-a.yaw));
    if(a.width>PI)return d*cos(da)>=-12&&d*cos(da)<=a.reach+10&&abs(d*sin(da))<a.width+7;
-   return d<a.reach+8&&(da<=a.width||d<19);
+   return (!a.inner||d+8>=a.inner)&&d<a.reach+8&&(da<=a.width||d<19);
+ }
+ // All actions can be read from the first frame. Heat accelerates the
+ // recovery more than the tell, preserving at least 22 frames to respond.
+ tempo(t,limit=22){
+   return max(limit,round(t/(this.g.attackRate||1)));
+ }
+ declare(m,plan){
+   m.wind=m.tell=plan.wind=this.tempo(plan.delay*(m.enraged?.89:1));
+   m.plan=plan;
+   m.skill=plan.kind==='rush'?'leap':plan.kind==='arc'?'slash':'nova';
+   m.heading=plan.yaw;m.face=cos(m.heading)<0?-1:1;m.vx=0;
+   this.g.sfx('chargeStart');
+ }
+ blizzard(m,h,wave=0){
+   if(!wave){
+     m.iceOrigin={x:h.x,z:h.z};m.icePhase=!!m.enraged;
+     this.g.notice(pick('周姐 · 冰锥暴雨　躲开蓝圈！','ICE STORM   ·   EVADE THE BLUE CIRCLES'),'#88f8ff');
+     this.g.banner.life=54;this.g.sfx('zhouDrop');
+   }
+   this.declare(m,{x:m.x,z:m.z,zones:iceField(m.iceOrigin,wave),kind:'ice',wave,
+     zh:'冰锥暴雨 '+(wave+1)+'/3',en:'Icicles '+(wave+1)+'/3',
+     delay:wave?47:78,power:6,hard:true,rest:72,yaw:m.heading});
+ }
+ choose(m,h,live){
+   if(!m.hand?.length)m.hand=hands[m.lord].slice();
+   let chosen=0,best=-Infinity;
+   for(const [i,card] of m.hand.entries()){
+     const score=scoreCard(m,h,live,card,this.random);
+     if(score>best){best=score;chosen=i}
+   }
+   return m.hand.splice(chosen,1)[0];
+ }
+ pattern(m,h,live){
+   const g=this.g;
+   if(!m.card){
+     m.card=this.choose(m,h,live);
+     m.lastOpen=m.card.open;m.lastFinish=m.card.finish;
+     m.approach=0;m.follow=false;m.cycle++;
+   }
+   const {open,finish}=m.card;
+   const taunt=MugenSquad.taunt(g,m);
+   if(!taunt){
+     if(m.follow&&finish===4||!m.follow&&open===3)
+       h=live.reduce((a,b)=>range(m,a)>range(m,b)?a:b);
+     else if(m.follow&&finish===0||!m.follow&&open===4)
+       h=live.reduce((a,b)=>a.hp/a.maxHp<b.hp/b.maxHp?a:b);
+     else if(m.follow&&finish===3||!m.follow&&open===6)h=live.find(b=>b.charging)||h;
+   }else h=taunt;
+   const yaw=m.heading=angle(m,h),d=range(m,h);
+   m.face=cos(yaw)<0?-1:1;
+   // Eight movement policies: charge, two flanks, retreat, leap on the
+   // weakest, close for a guard break, bait a cast and the weapon stance.
+   if(!m.follow){
+     const n=m.approach++,tight=d<112,flank=open===1||open===2;
+     const limit=[193,118,118,310,202,123,265,127][open];
+     if(n<142&&(d>limit||flank&&n<25||open===3&&d<164&&n<21||open===6&&n<14)){
+       const v=(m.enraged?2.5:2.04)*m.speed*(g.attackRate||1);
+       const side=flank?(open===2?-1:1)*(tight?1.5:.52):
+         open===3&&d<164?PI:open===6&&n<14?1.75:open===7?sin(m.age*.09)*.45:0;
+       advance(m,yaw+side,v*(open===0||open===4?1.35:1));
+       m.vx=m.face*v;bound(m);return;
+     }
+   }
+   if(!m.follow){m.lure={x:h.x,z:h.z};m.wake={x:m.x,z:m.z}}
+   this.declare(m,{...geometry(m,h,live,m.follow?finish:open,m.follow),
+     x:m.x,z:m.z,card:m.card.id,follow:m.follow,move:m.follow?finish:open});
  }
  wind(m,h,kind){
    const [delay,rest,reach,width,power,zh,en]=moves[kind];
-   const wind=round((delay+(m.boss?0:5))*(m.enraged?.88:1));
+   const wind=this.tempo((delay+(m.boss?0:5))*(m.enraged?.88:1));
    const yaw=angle(m,h),spot=kind==='rain'?h:m;
    m.wind=m.tell=wind;
    m.plan={x:spot.x,z:spot.z,yaw,kind,reach,width,rest,power,wind,zh,en};
@@ -147,17 +379,37 @@ class Arena{
  hit(m){
    const a=m.plan,g=this.g;
    m.plan=null;
-   const hard=['blast','cleave','rush'].includes(a.kind);
-   m.swing=15;m.exposed=round(a.rest*(m.enraged?.8:1));m.rethink=9;
+   const hard=a.hard||['blast','cleave','rush'].includes(a.kind);
+   m.swing=15;m.exposed=this.tempo(a.rest*(m.enraged?.8:1),8);m.rethink=9;
+   m.recent=a;
    this.pulses.push({...a,life:16});
-   let parried=false;
+   let parried=false,evaded=false;
    for(const h of g.heroes){
      if(!h.hp||!this.inside(a,h))continue;
-     const frontal=abs(turn(angle(h,m)-h.heading))<1.5;
+     // A late dodge must cross a real strike. Existing invulnerability,
+     // standing outside the mark and the tail of a roll do not qualify.
+     if(m.boss&&h===g.player&&h.inv&&h.dash&&h.evasion-h.dash<6){
+       evaded=true;h.stamina=min(100,h.stamina+12);h.rushCD=0;
+       g.ring(h.x,304,blue,58,h.z);g.sfx('blink');
+       g.notice(pick('精准闪避 · 突击就绪','PERFECT EVADE  ·  RUSH READY'),blue);
+       g.banner.life=44;
+     }
+     const frontal=a.kind==='ice'||abs(turn(angle(h,m)-h.heading))<1.5;
      if(frontal&&h.guard&&h.guardAge<=9&&!h.inv)parried=true;
-     g.hurt(h,round(a.power*(m.boss?1:.59)),m.x,{attacker:m,frontal,heavy:hard,push:hard?6:3});
+     g.hurt(h,round(a.power*(m.boss?1:.59)),m.x,{attacker:m,frontal,heavy:hard,push:hard?6:3,poison:a.poison});
    }
-   if(!parried&&a.kind==='rush')advance(m,a.yaw,a.reach*.72);
+   if(!parried&&a.kind==='rush')advance(m,a.yaw,a.travel??a.reach*.72);
+   if(a.kind==='ice'){
+     for(const z of a.zones)if(range(z,g.player)<180)g.burst(z.x,302,'#8ffaff',3,z.z);
+     if(!parried&&!m.broken&&m.hp&&a.wave<2){
+       this.blizzard(m,g.player,a.wave+1);m.exposed=0;
+     }
+   }
+   if(m.card){
+     if(m.follow||parried||evaded||m.broken||!m.hp){m.card=null;m.follow=false}
+     else{m.follow=true;m.rethink=0}
+   }
+   if(evaded&&a.kind!=='ice')m.exposed=max(m.exposed,48);
    if(parried){m.exposed=max(m.exposed,66);g.ring(m.x,265,blue,55)}
    bound(m);
    g.burst(m.x,288,m.color,11);g.sfx(parried?'parry':hard?'sunquake':'cleave');
@@ -234,6 +486,10 @@ class Arena{
    const d=range(m,aim),yaw=m.heading=angle(m,aim);
    m.face=cos(yaw)<0?-1:1;
    if(m.rethink){m.rethink--;m.vx=0;return}
+   if(m.lord!=null){this.pattern(m,aim,living);return}
+   if(m.rival==='zhou'&&(m.cycle%5===2||m.enraged&&!m.icePhase)){
+     this.blizzard(m,aim);m.cycle++;return;
+   }
    const deck=m.rival==='zhou'?['rush','sweep','blast','cleave']:m.rival==='x'?['lunge','rush','cleave','rain']:sets[m.type-32];
    const skill=m.boss?deck[m.cycle%deck.length]:m.cycle%2?'lunge':'sweep';
    if(skill==='rain'||d<moves[skill][2]*.84){
@@ -333,5 +589,6 @@ class Arena{
    }
  }
 }
+Object.assign(Arena,{lords,hands,geometry});
 window.MugenArena=Arena;
 })();

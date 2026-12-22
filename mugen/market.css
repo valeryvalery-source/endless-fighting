@@ -41,15 +41,17 @@
 .mk-bubble:before{content:'';position:absolute;bottom:-.67em;left:48%;border:.4em solid transparent;border-top:.4em solid #ffedc1}
 .mk-trader.sale .mk-bubble{background:#b8ffbe;border-color:#49b78e}
 .mk-trader.sale .mk-bubble:before{border-top-color:#b8ffbe}
-.mk-counter{display:grid;grid-template-rows:repeat(3,8.22em);gap:.32em;min-width:0}
-.mk-rack{display:grid;grid-template-columns:6.3em minmax(0,1fr);gap:.4em;padding:.34em .38em .52em .34em;position:relative;border:.12em solid var(--edge2);
- background:repeating-linear-gradient(90deg,#120c25aa 0 2px,transparent 2px 3.1em),linear-gradient(#160f21,var(--wall) 86%)}
-.mk-rack:after{content:'';position:absolute;inset:auto 0 0;height:.36em;background:linear-gradient(var(--accent) 0 25%,var(--edge) 25% 64%,var(--edge2) 64% 100%)}
-.mk-rack nav{display:flex;flex-direction:column;gap:.18em}
-#mugen .mk-rack nav button{flex:1;line-height:1.07;white-space:normal;gap:.2em;font-size:.94em}
-.mk-rack nav small{display:inline-block;font-size:.79em;white-space:nowrap}
-.mk-rack nav button.here{background:var(--edge2);color:var(--accent);border-color:var(--accent);box-shadow:inset .16em 0 var(--accent)}
-.mk-rack [data-shop=tab-eternal]{color:#a1ffdd;border-color:#9fddae}
+.mk-counter{
+ position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+ gap:1.1em .55em;min-width:0;padding:1.03em .8em .76em;border:.18em solid var(--edge);
+ background:linear-gradient(to bottom,var(--accent) 0 .13em,transparent .13em),
+   repeating-linear-gradient(90deg,#0c0c1b40 0 .19em,transparent .19em 3.1em),
+   linear-gradient(#160f21,var(--wall) 49%,#160f21 50%,var(--wall) 96%);
+ box-shadow:inset 0 0 0 .24em var(--edge2),inset 0 0 0 .32em #100b1f;
+}
+.mk-counter:before,.mk-counter:after{position:absolute;left:.32em;right:.32em;content:'';pointer-events:none}
+.mk-counter:before{height:.6em;top:calc(50% - .18em);background:linear-gradient(var(--accent) 24%,var(--edge) 24% 72%,var(--edge2) 72%);box-shadow:0 .16em #10091e}
+.mk-counter:after{top:.42em;height:.21em;left:6%;right:6%;background:#ffe9ae;box-shadow:0 .09em .68em var(--accent)}
 .mk-grid{display:flex;justify-content:space-evenly;gap:.24em;min-width:0;min-height:0}
 .mk-t1{--hi:#79e6fb;--gem:#29365d}
 .mk-t2{--hi:#e3b0ff;--gem:#4d3677}
@@ -60,7 +62,15 @@
  color:#fff9e9;min-width:0;width:19.55%;padding:.16em .23em .16em;border:.12em solid transparent;
  background:radial-gradient(ellipse at 50% 34%,var(--gem),transparent 67%);
 }
-#mugen .mk-rack-0 .mk-card,#mugen .mk-draft .mk-card{
+#mugen .mk-counter .mk-card{width:100%;min-height:0;gap:.22em;padding:.42em .18em .38em;
+ background:linear-gradient(118deg,#aacdff0a 25%,#cee8ff14 25% 32%,transparent 32% 37%,#cee8ff0d 37% 40%,transparent 40%),
+   radial-gradient(ellipse at 50% 42%,var(--gem),transparent 70%),linear-gradient(#110c22 50%,#241b36);
+ border-color:var(--edge2);border-top-color:var(--hi);box-shadow:inset 0 0 0 .14em #100b22,0 .16em #0b0618;
+}
+.mk-refill{display:flex;gap:.38em;align-items:stretch}
+#mugen .mk-refill button{flex:1;min-height:2.7em;gap:.4em;padding:.12em .35em;line-height:1.14}
+.mk-refill .here b{color:#9effdc}
+#mugen .mk-draft .mk-card{
  background:radial-gradient(ellipse at 50% 30%,var(--gem),transparent 74%),linear-gradient(#31213f,#181229);
  border-color:var(--edge);border-top-color:var(--hi);box-shadow:inset 0 0 0 .13em #120e21,0 .16em #0b0618;
 }
@@ -89,7 +99,7 @@
 .mk-detail small{color:var(--hi);font-size:.68em;display:inline;margin-left:1em}
 .mk-detail p,.mk-extra{line-height:1.32}
 .mk-extra{color:var(--fade);font-size:.91em}
-.mk-supplies,.mk-stats{display:flex;gap:1.1em}
+.mk-stats{display:flex;gap:1.1em}
 .mk-stats b{margin-left:.36em;color:#7fffe1}
 .mk-checkout{display:grid;gap:.36em;width:11em;flex:none}
 #mugen .mk-pay,#mugen .mk-bid{min-height:2.44em;padding:.22em .45em;box-shadow:0 .15em #993b29}
@@ -113,12 +123,10 @@
  .mk-board{gap:.3em;padding:.3em .44em .44em;width:min(100%,74em)}
  .mk-head{height:2.8em}
  .mk-head h2{font-size:1.67em}
- .mk-counter{grid-template-rows:repeat(3,6.12em);gap:.16em}
- .mk-rack{grid-template-columns:5.4em minmax(0,1fr);padding:.17em .2em .4em;gap:.17em}
- #mugen .mk-rack nav button{font-size:.93em;line-height:1.02;white-space:normal;flex-wrap:wrap}
- .mk-rack nav small{font-size:.75em}
- .mk-rack nav button:not(.here) small{display:none}
- #mugen .mk-rack nav button.here{gap:0}
+ .mk-counter{gap:.98em .3em;padding:.82em .48em .48em;height:min(55dvh,17.8em)}
+ .mk-floor aside{max-height:min(55dvh,17.8em);overflow:hidden}
+ #mugen .mk-counter .mk-card{padding:.2em .06em;gap:.08em}
+ .mk-trader canvas{max-height:36dvh;object-fit:contain}
  .mk-card b{font-size:.88em}
  .mk-card strong{font-size:1em}
  .mk-bubble{padding:.4em;line-height:1.2;min-height:3.4em;margin-inline:.4em}
@@ -153,17 +161,12 @@
  .mk-bubble{height:auto;min-height:4.2em;padding:.6em;flex:1;margin:.5em .8em}
  .mk-bubble:before{left:-.8em;top:40%;bottom:auto;border:.4em solid transparent;border-right-color:#ffedc1}
  .mk-trader.sale .mk-bubble:before{border-top-color:transparent;border-right-color:#b8ffbe}
- .mk-counter{grid-template-rows:repeat(3,clamp(6.05em,14.6dvh,9.15em))}
- .mk-rack{grid-template-columns:5.2em minmax(0,1fr);gap:.2em;padding:.18em .2em .48em}
- .mk-rack nav small{font-size:.75em}
- #mugen .mk-rack nav button{font-size:.91em;white-space:normal;flex-direction:column;gap:0}
+ .mk-counter{grid-template-rows:repeat(2,clamp(6.4em,16.8dvh,10em));padding:.88em .45em .55em;gap:1em .22em}
  .mk-grid{gap:.18em}
- #mugen .mk-card{padding:.04em .14em;gap:.15em}
- #mugen .mk-rack .mk-grid:not(:has(:nth-child(4))) .mk-card{width:30%}
- .mk-rack-1 .mk-card canvas{object-fit:cover;max-height:10vw;align-self:center}
- .mk-rack-2:not(:has([data-shop=tab-ammo].here)) .mk-card canvas{object-fit:cover;max-height:10vw;align-self:center}
+ #mugen .mk-counter .mk-card{padding:.22em .08em;gap:.08em}
+ #mugen .mk-refill button{flex-direction:column;gap:.14em;min-height:3.3em;padding-inline:.1em}
  .mk-card b{font-size:.84em;line-height:1.1}
- .mk-rack .mk-card b{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
+ .mk-counter .mk-card b{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
  .mk-card strong{font-size:.97em}
  .mk-card em{font-size:.73em}
  .mk-heroes{flex:1;gap:.25em;min-width:0}
@@ -176,9 +179,8 @@
  .mk-detail h3{font-size:1.07em}
  .mk-detail p{font-size:.91em}
  .mk-extra{font-size:.83em}
- .mk-supplies,.mk-stats{gap:.3em;justify-content:space-between}
+ .mk-stats{gap:.3em;justify-content:space-between}
  .mk-stats b{display:block;margin:0}
- .mk-supplies span{white-space:nowrap}
  #mugen .mk-pay,#mugen .mk-bid{font-size:1em;min-height:3.08em;padding:.35em .3em}
  #mugen .mk-draft .mk-card{padding:.34em;height:10em}
  .mk-draft .mk-card canvas{object-fit:contain}
@@ -188,7 +190,7 @@
  .mk-board{gap:.32em}
  .mk-shell{font-size:clamp(10px,min(3.5vw,1.88dvh),13px);padding-block:.8dvh}
  #mugen .mk-trader{height:11.72dvh}
- .mk-counter{grid-template-rows:repeat(3,12.6dvh);gap:.24em}
+ .mk-counter{grid-template-rows:repeat(2,15dvh);gap:.96em .2em}
  .mk-details{gap:.16em}
  .mk-bubble{min-height:3em}
 }

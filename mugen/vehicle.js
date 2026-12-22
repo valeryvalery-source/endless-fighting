@@ -29,12 +29,13 @@ const factionName=i=>I18n.t(Factions.fullNames[i]);
 const patterns=[['追猎','Pursuit'],['夹击','Pincer'],['横扫','Crossfire']];
 const laserX=(l,y)=>l.x+(l.slope||0)*(y-170);
 class Convoy {
- constructor({kind,stage=1,index=0,count=5,theme=0,seed=0,faction=0,onSegment}){
+ constructor({kind,stage=1,index=0,count=5,theme=0,seed=0,faction=0,pressure=0,onSegment}){
    this.car=kind==='car';
    this.faction=wings[faction]?faction:0;
    this.wing=wings[this.faction];
    this.formation=((seed>>>0)+stage+theme)%3;
    this.stage=stage;this.count=count;this.onSegment=onSegment;
+   this.pressure=pressure-index/count;
    this.f=0;this.bank=0;
    this.startLeg(index);
    // A single clock and progress meter through all road / flight sectors.
@@ -219,7 +220,7 @@ class Convoy {
      if(!this.car&&this.heat>=2)bullet(a+.23*(e.id%2===1?1:-1),1.08);
    }
    const gap=e.boss?(e.hp>e.health*.5?68:50)-floor(heat)-(this.car?0:10):(this.car?112:92)-round(heat*3);
-   e.next=this.car?roadGap(gap):gap;
+   e.next=round((this.car?roadGap(gap):gap)/(1+min(.55,.018*max(0,this.pressure+this.index/this.count))));
  }
  advance(){
    for(const e of this.enemies){

@@ -14,6 +14,7 @@ class Run {
    this.ids=ids.map(id=>id==='x'?'jessie':id);
    this.seed=save?.seed??Math.floor(Math.random()*0x100000000);
    this.path=save?.path?.slice()||[];
+   this.routeLength=save?.routeLength===4||(!save?.routeLength&&(this.path.length||save?.node))?4:8;
    this.node=save?.node?structuredClone(save.node):null;
    this.depot=new MugenDepot(this,save?.depot);
    this.locker=window.MugenLocker?new MugenLocker(this,save?.locker):null;
@@ -44,7 +45,7 @@ class Run {
  }
  party(){return this.heroes.map(({hp,energy,cd,primary,ammo,knife})=>({hp,energy,cd,primary,ammo,knife}))}
  snapshot(){
-   return {...this.record,seed:this.seed,path:this.path.slice(),node:this.node?structuredClone(this.node):null,
+   return {...this.record,seed:this.seed,routeLength:this.routeLength,path:this.path.slice(),node:this.node?structuredClone(this.node):null,
      styles:this.styles?.snapshot(),locker:this.locker?.snapshot(),slot:this.slot,level:this.level,party:this.party(),perks:this.perks.slice(),depot:this.depot.snapshot(),stop:this.stop,risk:this.risk,upgrade:this.state==='upgrade'};
  }
  checkpoint(){this.entry=this.snapshot();this.events.save?.(this.entry)}
@@ -61,6 +62,13 @@ class Run {
    const room=this.room=R.make(this.level,this.index,this.node);
    this.intel=room.scene==='fight'?R.intel(this.level,this.node,this.seed):null;
    this.rank=room.rank;
+   // Continuous within a crossing. No difficulty reset on the page boundary.
+   const depth=this.node?.depth??this.path.length;
+   const progress=this.pressure=(this.level-1)*8+depth+this.index/room.count;
+   this.attackRate=1+Math.min(.8,.03*progress);
+   this.threat=1+.04*progress;
+   this.buffFactor=Math.max(.5,1-.02*progress);
+   this.penalty=1+Math.min(1.5,.035*progress);
    this.heat=Math.min(1,(this.level-1)/12+this.index*.012);
    this.rand=R.random(room.seed+2813);
    this.t=0;this.freeze=this.shake=this.cam=this.wave=this.nextWave=this.tagCD=this.door=0;
@@ -84,6 +92,7 @@ class Run {
      this.objects.push({kind:'valor',x,y:308,active:false});
    }
    this.locker?.bind();this.styles?.bind();
+   this.cabin=room.cabin&&window.MugenCabin?new MugenCabin(this):null;
    this.charges=[];
    if(room.shift)this.notice(pick(...R.shifts[room.shift]),room.shift<=2?red:mint);
    this.waveIn();
@@ -121,6 +130,7 @@ class Run {
    const maxPoise=boss?156+this.rank*8:elite?70:34;
    const m={...def,maxPoise,poise:maxPoise,poiseWait:0,serial:++this.serial,type,boss,x,y,elite,face:-1,hp,maxHp:hp,vx:0,vy:0,age:0,freeze:0,
      tell:0,swing:0,flash:0,stun:0,burn:0,awake:this.wave>1,shield:0};
+   if(!boss&&this.node&&ordinary)MugenBeasts.adapt?.(m,this.room,this.wave);
    this.mobs.push(m);
    if(this.t>0)this.ring(m.x,m.y-24,red,40);
    return m;
@@ -208,7 +218,7 @@ class Run {
      h.stamina=0;h.rest=50;h.guard=blocked=false;
      this.label(h.x,h.y-60,pick('破防','GUARD BREAK'),gold);
    }
-   const mult=(1.55+this.heat*.7+(this.rank-1)*.24)*(this.risk?1.18:1);
+   const mult=1.55*this.threat*(this.risk?1.18:1);
    const shield=!blocked&&h.book.shield&&!h.protectedOnce?h.book.shield:0;
    if(shield){h.protectedOnce=true;this.ring(h.x,h.y-26,cyan,44)}
    const direct=Math.round(damage*MugenSquad.hurtScale(this,h,opt.attacker)*(opt.attacker?.attackScale??1)*mult*(1-.3*shield)*(1-(h.load?.defense||0)));
@@ -245,9 +255,9 @@ class Run {
      const toxin=opt.poison||['heal','summon','lob'].includes(enemy.style)||[5,7,12,14,15].includes(enemy.type);
      const heavy=opt.dizzy||['leap','dash','pull','nova'].includes(enemy.style)||enemy.boss&&enemy.enraged;
      if(toxin){
-       h.poison=240;this.label(h.x,h.y-72,pick('中毒','POISON'),'#b2fc63');
-     }else if(!h.hyper&&heavy&&(opt.dizzy||this.rand()<.34)){
-       h.dizzy=h.stun=Math.ceil(42*poise);
+       h.poison=Math.round(240*this.penalty);this.label(h.x,h.y-72,pick('中毒','POISON'),'#b2fc63');
+     }else if(!h.hyper&&heavy&&(opt.dizzy||this.rand()<Math.min(.65,.34*this.penalty))){
+       h.dizzy=h.stun=Math.ceil(42*poise*Math.min(1.5,this.penalty));
        this.label(h.x,h.y-72,pick('眩晕','STUN'),gold);
      }
    }
@@ -809,12 +819,13 @@ class Run {
  }
  // The map, events and combat each have a separate random stream. Reloads
  // retain the chosen lane, the encounter roster and the result of a '?' roll.
- get chart(){return MugenAtlas.make(this.seed,this.level)}
+ get chart(){return MugenAtlas.make(this.seed,this.level,this.routeLength)}
  selectNode(node){
    if(this.stop!=='atlas'||this.state!=='run'||this.styles?.pending)return false;
    const options=MugenAtlas.choices(this.chart,this.path);
    const selected=options.find(n=>n.id===node.id);
    if(!selected)return false;
+   this.depot.sealBlades?.();
    const seed=(this.seed+Math.imul(139021,this.level)+selected.depth*5521+selected.lane*379)>>>0;
    const n=this.node={...selected,seed};
    const rand=R.random(seed),any=list=>list[Math.floor(rand()*list.length)];
@@ -841,13 +852,20 @@ class Run {
      const shuffle=['runner','swarm','maze','breach'];
      // Keep most of the route on foot. Vary the position of each detour.
      const opening=this.level===1&&!this.path.length;
-     for(let i=opening?1:1+Math.floor(rand()*3);i<n.count-1;i+=3+Math.floor(rand()*2)){
-       if(!shuffle.length)break;
-       const k=opening&&i===1?shuffle.indexOf('breach'):Math.floor(rand()*shuffle.length);
-       n.scenes[i]=shuffle.splice(k,1)[0];
+     const at=opening?1:1+Math.floor(rand()*(n.count-2));
+     // One forced combat detour covers the worst case of six five-room
+     // branches plus a one-room service stop (26 combat scenes out of 32).
+     if(n.count>2)n.scenes[at]=opening?'breach':!n.depth?any(['breach','swarm']):any(shuffle);
+     // Keep travel hazards inside ordinary fights, separate from vehicle modes.
+     const slots=n.scenes.flatMap((s,i)=>s==='fight'&&i!==0&&i<n.count-1?[i]:[]);
+     n.cabins={};
+     if(slots.length){
+       const first=any(slots),train=rand()<.5;
+       n.cabins[first]=train?'train':'plane';
+       if(slots.length>=4)n.cabins[any(slots.filter(k=>k!==first))]=train?'plane':'train';
      }
    }
-   this.stop=n.kind==='mystery'?'reveal':kind==='chest'?'chest':kind==='shop'?'mystery':'';
+   this.stop=n.kind==='mystery'?'reveal':kind==='chest'?'chest':kind==='shop'?'sam':'';
    this.enter(this.party());
    if(!this.stop)this.nextScene();
    this.checkpoint();
@@ -874,7 +892,7 @@ class Run {
      const all=this.stop==='car'||this.stop==='flight';
      const i=this.stop==='runner'?this.node.runner:this.slot;
      for(const [j,h] of this.heroes.entries())if(h.hp&&(all||j===i))
-       h.hp=Math.max(0,h.hp-(all?(j===this.slot?16:13):24));
+       h.hp=Math.max(0,h.hp-Math.round((all?(j===this.slot?16:13):24)*this.penalty));
      if(!this.player.hp)this.slot=this.heroes.findIndex(h=>h.hp);
      if(this.slot<0){this.slot=0;this.state='over';this.events.end?.(this.record);return}
      this.nextScene();this.checkpoint();return;
@@ -892,10 +910,10 @@ class Run {
    this.styles?.awardBoss();
    // A legacy save may still be inside an event on the old fourth fork.
    // Resolve that event, then offer the new final boss before advancing.
-   if(this.path.length<3||this.node.kind==='boss')this.path.push(this.node.id);
+   if(this.path.length<this.routeLength-1||this.node.kind==='boss')this.path.push(this.node.id);
    this.index=0;this.node=null;this.risk=0;
-   const cleared=this.path.length===4;
-   if(cleared){this.level++;this.path=[]}
+   const cleared=this.path.length===this.routeLength;
+   if(cleared){this.level++;this.path=[];this.routeLength=8}
    this.stop='atlas';
    this.enter(party);
    if(cleared)this.reward();
@@ -915,7 +933,7 @@ class Run {
    const party=this.party();
    for(const [i,a] of party.entries()){
      if(!a.hp&&boss)a.hp=Math.round(this.heroes[i].maxHp*.35);
-     if(a.hp)a.hp=Math.min(this.heroes[i].maxHp,a.hp+7+this.perks[2]*5+3*(this.heroes[i].talents?.fieldAid||0)+(boss?18:0));
+     if(a.hp)a.hp=Math.min(this.heroes[i].maxHp,a.hp+Math.round((7+this.perks[2]*5+3*(this.heroes[i].talents?.fieldAid||0)+(boss?18:0))*this.buffFactor));
      a.cd=Math.max(0,a.cd-120);
    }
    if(this.node&&boss){this.completeNode(party);return}
@@ -971,6 +989,18 @@ class Run {
    if(k.item!=null)this.locker?.use(this.slot,k.item);
    for(const m of this.mobs){
      dec(m,'marked');dec(m,'weakened');
+     const wave=m.repulsion;
+     if(wave){
+       const d=wave.left*2/(wave.time+1);
+       m.x=clamp(m.x+wave.x*d,20,this.room.width-20);
+       if(this.arena){
+         m.z+=wave.z*d;
+         const r=Math.hypot(m.x-520,m.z);
+         if(r>314){m.x=520+(m.x-520)*314/r;m.z*=314/r}
+       }
+       wave.left-=d;
+       if(!--wave.time)m.repulsion=null;
+     }
      if(m.broken&&m.stun<=1){m.broken=false;m.poise=m.maxPoise}
      if(m.poiseWait)dec(m,'poiseWait');
      else if(!m.broken)m.poise=Math.min(m.maxPoise,m.poise+.5);
@@ -990,7 +1020,7 @@ class Run {
      if(m.burn&&!(--m.burn%24))this.damage(m.burner,m,3,{dot:true,noMeter:m.noBurnMeter,color:'#ff6d34'});
      if(m.hp>0)MugenAI.tick(this,m);
    }
-   this.missiles();this.anomaly();
+   this.missiles();this.anomaly();this.cabin?.step(k);
    if(p.hp)this.devices(k);
    this.mobs=this.mobs.filter(m=>m.hp>0);
    if(!p.hp){

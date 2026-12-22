@@ -49,7 +49,17 @@ const gear=ids.filter(k=>['armor','equipment'].includes(stock[k].group));
 const relics=ids.filter(k=>stock[k].group==='eternal');
 const skillIds=Object.keys(cards).filter(k=>cards[k].max===3);
 const cores=Object.keys(cards).filter(k=>cards[k].core);
-const types=['weapons','ammo','items','potions','equipment','armor','tech'];
+const ammunition=ids.filter(id=>stock[id].group==='ammo');
+const armor=gear.filter(id=>stock[id].group==='armor');
+const regular=[...items,...gear.filter(id=>stock[id].group==='equipment'),...skillIds,...cores];
+function quote(id,shop){
+ const c=stock[id],card=cards[id],group=c?.group||(models[id]?'weapons':'tech');
+ const currency=card?.core?'coins':'cash';
+ const unlimited=['ammo','potions','items'].includes(group);
+ // Scale the original merchant's rounded list price before bargaining.
+ const base=currency==='coins'?2:Math.round((c?.price??card?.cost??70)*(shop==='mystery'?.82:1));
+ return {id,group,price:MugenDepot.retail(base,group==='ammo'),currency,sold:false,unlimited};
+}
 const validItems=(v,list)=>[...new Set((Array.isArray(v)?v:[]).filter(id=>list.includes(id)))];
 const int=(v,max=999)=>Math.min(max,Math.max(0,Math.floor(+v)||0));
 const choice=(list,r)=>list[Math.floor(r()*list.length)];
@@ -102,10 +112,11 @@ class Locker {
  refresh(i){
    const h=this.g.heroes[i],{rank,worn,buffs}=this.kits[i],gear=worn.equipment;
    const weight=Object.values(worn).reduce((n,id)=>n+(stock[id]?.weight||0),0);
-   const attack=(.5+.2*rank)*(gear==='lens'?1.18:1)*(buffs.fury?1.6:1);
-   const speed=(1-weight*.015)*(gear==='servo'?1.15:1)*(buffs.haste?1.35:1);
-   const defense=Math.min(.78,weight*.02+(gear==='aegis'?.12:0)+(buffs.iron?.35:0));
-   const poise=Math.min(.9,weight*.03+(gear==='brace'?.24:0)+(buffs.iron?.35:0));
+   const factor=this.g.buffFactor??1,iron=buffs.iron?.35*factor:0;
+   const attack=(.5+.2*rank)*(gear==='lens'?1.18:1)*(buffs.fury?1+.6*factor:1);
+   const speed=(1-weight*.015)*(gear==='servo'?1.15:1)*(buffs.haste?1+.35*factor:1);
+   const defense=Math.min(.78,weight*.02+(gear==='aegis'?.12:0)+iron);
+   const poise=Math.min(.9,weight*.03+(gear==='brace'?.24:0)+iron);
    h.worn=worn;
    const heavy=Object.values(worn).some(id=>stock[id]?.heavy);
    if(heavy){h.tapDir=h.sprintDir=0;h.sprinting=false}
@@ -125,27 +136,42 @@ class Locker {
    this.d.cash-=cost;this.kits[i].rank++;
    this.refresh(i);this.g.bankKit();return true;
  }
- // One deterministic roll per port. Switching recipients never re-deals.
+ // Seven distinct finds plus a refill drawer. The seed, visit number,
+ // purchases and one available discount are shared across all recipients.
  open(shop='sam',reroll=false){
    const key=[shop,this.g.level,this.g.path?.length||0,this.g.rooms].join('.');
-   if(!reroll&&this.store?.key===key)return;
-   const arcane=shop==='mystery',rnd=MugenRoute.random(this.d.seed+Math.imul(++this.visit,25561));
-   const rare=MugenRoute.random(this.d.seed+Math.imul(this.g.rooms+3+(this.g.path?.length||0)*121,718237)+this.g.level*1381+(arcane?3000:0));
-   const showcase=rare()<(arcane?.045:.009)?choice(relics.filter(k=>!this.collection.includes(k)),rare):null;
-   const list=[...shuffled(Object.keys(models),rnd),...ids.filter(k=>!relics.includes(k)),
-     ...shuffled(skillIds,rnd).slice(0,6),...shuffled(cores,rnd).slice(0,arcane?5:2)];
-   if(showcase)list.unshift(showcase);
-   const offers=list.map(id=>{
-     const c=stock[id],card=cards[id];
-     const group=c?.group||(models[id]?'weapons':'tech');
-     const currency=card?.core?'coins':'cash';
-     const unlimited=['ammo','potions','items'].includes(group);
-     const base=c?.price??card?.cost??70;
-     const price=currency==='coins'?2:Math.round(base*(arcane?.82:1));
-     return {id,group,price,currency,sold:false,unlimited};
-   });
-   this.store={offers,key,shop};
+   const prior=this.store?.key===key?this.store:null;
+   if(!reroll&&prior?.edition===2&&prior.offers?.length===8)return;
+   const rnd=MugenRoute.random(this.d.seed+Math.imul(++this.visit,25561));
+   const available=id=>this.kits.some((_,i)=>!this.info(i,id).capped);
+   const rare=[];
+   const draw=(pool,chance)=>{
+     if(rnd()>=chance)return;
+     const id=choice(pool.filter(available),rnd);
+     if(id)rare.push(id);
+   };
+   draw(Object.keys(models),.15);
+   draw(armor,.15);
+   draw(relics,shop==='mystery'?.045:.009);
+   const pool=shuffled(regular,rnd),finds=pool.filter(available);
+   // A fully upgraded squad can still inspect all eight slots.
+   if(finds.length<7)for(const id of pool)if(!finds.includes(id))finds.push(id);
+   const list=shuffled([...rare,...finds.slice(0,7-rare.length)],rnd);
+   if(prior&&list.every((id,i)=>prior.offers[i]?.id===id))list.push(list.shift());
+   const offers=[...list,'ammo'].map(id=>quote(id,shop));
+   this.store={offers,key,shop,edition:2};
+   if(prior?.haggle)this.store.haggle={spent:true};
    this.g.bankKit();
+ }
+ chooseAmmo(id){
+   if(!this.store||!ammunition.includes(id))return false;
+   const drawer=this.store.offers.findIndex(o=>o.group==='ammo');
+   if(drawer<0)return false;
+   if(this.store.offers[drawer].id!==id){
+     this.store.offers[drawer]=quote(id,this.store.shop);
+     this.g.bankKit();
+   }
+   return true;
  }
  info(i,id){
    const c=stock[id],k=this.kits[i];
@@ -164,7 +190,10 @@ class Locker {
    }
    const capped=gear.includes(id)?k.owned.includes(id):relics.includes(id)?this.collection.includes(id):
      items.includes(id)&&!!k.stacks[id];
-   return {...c,name:T(c.z,c.e),description:T(c.desc,c.english),capped,
+   const base=T(c.desc,c.english),factor=this.g.buffFactor??1;
+   const description=c.duration&&factor<1?
+     base.replace(/60|35/,n=>String(Math.round(Number(n)*factor*10)/10)):base;
+   return {...c,name:T(c.z,c.e),description,capped,
      reason:capped&&items.includes(id)?T('已携带 · 每人限一件','Carried · 1 per hero'):''};
  }
  // A partly filled pouch buys only the units that fit. The shared
@@ -285,5 +314,5 @@ class Locker {
    g.bankKit();return true;
  }
 }
-window.MugenLocker=Object.assign(Locker,{stock,gear,parts,types,items,relics});
+window.MugenLocker=Object.assign(Locker,{stock,gear,parts,ammunition,items,relics});
 })();

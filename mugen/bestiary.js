@@ -1338,6 +1338,97 @@ const poses=[
   soldier,soldier,orbit,soldier, orbit,soldier,orbit,soldier,
   whale,crusher,furnace,queen,mammoth,conductor,seraph,ark
 ];
+// Anatomy, habitat pigments and behavior are inherited independently. A
+// mutation trades one strength for another; map difficulty stays in Run.
+//                                      HP  pace  poise  power  near   far
+const morphs=[
+ ['棘冠','Spined',  1.02,1.03,.91,1.07,'bomb','lob'],
+ ['甲壳','Plated',  1.17,.84,1.32,.93,'shield','pull'],
+ ['风翼','Finned',   .88,1.20,.87,1.03,'bite','dash'],
+ ['晶脊','Crystal',  .94,.95,1.08,1.12,'nova','beam'],
+ ['浮核','Orbital', 1.04,.94,.96,1.04,'fan','drop'],
+ ['链尾','Tether',   .96,1.08,1.04,.99,'pull','shell']
+];
+const dyes=[cyan,violet,amber,mint,ice,sun,red,pink];
+const pigment=['#42ecf5','#c28afa','#ff9942','#49eed0','#a6e5ff','#ffd742','#ff536a','#fa8add'];
+const climates=[[2,5],[1,3],[0,1],[0,4],[1,3],[2,5],[0,5],[3,4]];
+function adapt(m,room,waveIndex){
+  if(m.boss||m.rival||m.type>=32||m.genome)return m;
+  // Summons have serials too. Combat and loot randomness never enter here.
+  const seed=room.seed^Math.imul(waveIndex,0x1d78e7)^Math.imul(m.serial,0x41c64e6d)^Math.imul(m.type+1,0x537bd31);
+  const roll=MugenRoute.random(seed),pick=a=>a[Math.floor(roll()*a.length)];
+  const native=Math.floor(m.type/4),zone=room.cabin==='plane'?0:room.cabin==='train'?5:room.theme;
+  const family=poses[m.type]===flight?[2,4]:poses[m.type]===soldier?[1,5]:
+    poses[m.type]===machine?[1,3]:poses[m.type]===beast?[0,2]:poses[m.type]===botany?[0,5]:[3,4];
+  const favored=roll()<.5?climates[zone]:family;
+  const form=roll()<.72?pick(favored):Math.floor(roll()*morphs.length);
+  const tone=pick([zone,zone,native,Math.floor(roll()*8)]);
+  const growth=Math.floor(roll()*3),period=m.elite?2:2+Math.floor(roll()*2);
+  const [zh,en,hp,speed,poise,power,near,far]=morphs[form];
+  const high=m.fly||m.y<215;
+  const short=m.fly&&form===1?'nova':near;
+  const long=m.fly&&form===2?'fan':high&&form===0?'drop':far;
+  m.genome={form,tone,growth,period,near:short===m.style?(short==='nova'?'shield':'nova'):short,
+    far:long===m.style?'gun':long,reach:65+growth*13};
+  m.baseHp=m.maxHp;
+  m.hp=m.maxHp=round(m.baseHp*hp*(.96+growth*.04));
+  m.poise=m.maxPoise=round(m.maxPoise*poise);
+  m.speed*=speed*(1.04-growth*.04);
+  m.attackScale=(m.attackScale||1)*power;
+  m.color=pigment[tone];
+  m.zh=zh+'·'+m.zh;m.en=en+' '+m.en;
+  return m;
+}
+// New moving limbs mount behind the body's actual shoulder and recoil with
+// the base pose, so the silhouette is legible without covering a weapon.
+function appendage(gene){
+  const a=cast?amber:dyes[gene.tone],k=gene.growth;
+  const height=poses[id]===soldier?32:poses[id]===beast?19:poses[id]===flight?26:23;
+  const broad=poses[id]===flight||poses[id]===machine||id===12||id===20;
+  const x=round(snap*5-press*3-jolt-(broad?7:0)),y=round(-height+down+wave*1.5+press*2-(broad?3:0));
+  local(x,y,1,()=>{
+    switch(gene.form){
+      case 0:
+        for(let i=0;i<3+k;i++){
+          const u=i*4-14;
+          shard(a,u,-4,u-13+wave*2,-14-i*2-k*2-press*4,5);
+        }
+        break;
+      case 1:
+        for(let j=0;j<3;j++){
+          const u=-21+j*3-k,v=5-j*7;
+          ball(steel,u,v,8,6);pipe(a,u-5,v-3,u+4,v-1,1);pin(a,u-4,v+2);
+        }
+        break;
+      case 2:
+        wing(a,-3,-3,23+k*4,13+wave*7+press*5);
+        for(let i=0;i<=k;i++)shard(a,-12,-1,-26-3*i,6+i*3+wave*3,2);
+        break;
+      case 3:
+        for(let i=0;i<=k+1;i++){
+          const xx=-7-i*5;
+          shard(a,xx,0,xx-i*3,-27+4*i+wave*2-press*3,5);
+        }
+        cross(a,-7,-27+wave*2-press*3,3);
+        break;
+      case 4:
+        for(let i=0;i<2+k;i++){
+          const angle=age*.16+i*TAU/(2+k);
+          const u=round(-10+18*cos(angle)),v=round(-5+14*sin(angle));
+          line(a[1],-8,0,u,v);ball(a,u,v,4);cross(a,u,v,2+round(press*2));
+        }
+        break;
+      case 5:{
+        let u=-8,v=1;
+        for(let i=1;i<=4+k;i++){
+          const tx=u-5,ty=round(sin(age*.32-i*.64)*6-i*1.4-press*i);
+          pipe(steel,u,v,tx,ty,1);pin(a,tx,ty);u=tx;v=ty;
+        }
+        lens(a,u,v,4);break;
+      }
+    }
+  });
+}
 const cache=new Map();
 const lit=new Map();
 for(const bank of [steel,jet,ivory,sun,rust,red,pink,violet,blue,ice,cyan,mint,leaf,amber])
@@ -1405,7 +1496,8 @@ function draw(ctx,m,t=0){
   const flash=m.flash>0;
   jolt=m.stun||flash?3:0;down=jolt*1.3;
   const frame=Math.floor((m.age??t)/(walk||fly||cast?3:5))%(walk?8:12);
-  const key=[id,frame,walk,press,snap,flash,jolt,cast,!!m.enraged].join('/');
+  const gene=m.genome;
+  const key=[id,frame,walk,press,snap,flash,jolt,cast,!!m.enraged,gene?.form,gene?.tone,gene?.growth].join('/');
   let canvas=cache.get(key);
   const w=boss?W:132,h=boss?H:80;
   if(canvas){
@@ -1414,8 +1506,9 @@ function draw(ctx,m,t=0){
     age=frame*(walk?TAU/.32/8:TAU/.32/6);
     wave=sin(TAU*frame/(walk?8:12));
     stride=walk*wave;
-    p=palettes[id];q=cast||m.enraged?amber:p===sun||p===rust?cyan:p;
+    p=gene?dyes[gene.tone]:palettes[id];q=cast||m.enraged?amber:p===sun||p===rust?cyan:p;
     buf.fill(0);ox=X;oy=Y;flip=1;
+    if(gene)appendage(gene);
     poses[id]();
     if(cast&&frame%3!==0)cross(amber,boss?17:11,boss?-42:-24,3+round(press*4));
     if(cache.size>=144){
@@ -1439,5 +1532,5 @@ function draw(ctx,m,t=0){
   cache.set(key,canvas);
   ctx.drawImage(canvas,-w/2,H-Y-h);
 }
-window.MugenBeasts={list,draw,rival};
+window.MugenBeasts={list,draw,rival,adapt};
 })();

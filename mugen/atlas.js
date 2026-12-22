@@ -1,4 +1,4 @@
-// Four crossings make a stage. Only the seed and the IDs already visited
+// Eight crossings make a stage. Only the seed and the IDs already visited
 // belong in the save. No drawing or selection consumes gameplay randomness.
 (()=>{
 'use strict';
@@ -13,7 +13,41 @@ function random(seed){
    return floor((state/4294967296)*n);
  };
 }
-function make(seed,stage){
+// A single service junction keeps every possible route combat-heavy.
+// Cars and sorties are combat nodes. They never displace the supply stop.
+function make(seed,stage,length=8){
+ if(length===4)return legacy(seed,stage);
+ const roll=random(Math.imul(seed,0x9e3779b1)^Math.imul(stage,0x8f2b7d3b)^0x539ae7);
+ const rows=[],car=roll(2)?2:5;
+ for(let depth=0;depth<8;depth++){
+   const opening=depth===0&&stage===1,final=depth===7;
+   const count=opening||final?1:depth===3?5:4+roll(2);
+   const kinds=Array(count).fill(final?'boss':'battle');
+   if(depth===2||depth===5)kinds[roll(count)]=depth===car?'car':'flight';
+   if(depth===3){
+     kinds[1]='shop';kinds[3]='mystery';
+     if(roll(100)<12)kinds[roll(2)?0:4]='chest';
+   }
+   const themes=[0,1,2,3,4,5,6,7];
+   const row=kinds.map((kind,lane)=>({
+     id:stage+'-'+depth+'-'+lane,depth,lane,kind,
+     count:opening?5:['battle','car','flight'].includes(kind)?5+roll(6):1,
+     theme:opening?0:themes.splice(roll(themes.length),1)[0],boss:opening?'zhou':null,
+     offset:roll(5)-2,next:[]
+   }));
+   const prev=rows[depth-1];
+   if(prev)for(const node of prev){
+     const x=(node.lane+.5)*count/prev.length-.5;
+     const span=depth===3||prev.length===1||final?count:2+roll(2);
+     const start=clamp(round(x-(span-1)/2),0,count-span);
+     node.next=row.slice(start,start+span).map(n=>n.id);
+   }
+   rows.push(row);
+ }
+ return rows;
+}
+// Resume the current four-stop page without rerolling any of its saved nodes.
+function legacy(seed,stage){
  const rand=random((seed|0)^Math.imul(stage,0x46879ac5));
  function shuffle(list){
    for(let k=list.length-1;k>0;k--){
@@ -317,7 +351,7 @@ class Atlas{
  static choices=choices;
  constructor(parent,opts){
    this.opts=opts;
-   this.path=opts.path.slice();this.rows=make(opts.seed,opts.stage);
+   this.path=opts.path.slice();this.rows=make(opts.seed,opts.stage,opts.routeLength);
    this.nodes=this.rows.flat();this.lookup=new Map(this.nodes.map(n=>[n.id,n]));
    this.available=choices(this.rows,this.path);
    this.depth=this.path.length;this.step=this.depth+1;
@@ -334,7 +368,7 @@ class Atlas{
        <div class="at-stage">
         <strong>${t('阶段 ','STAGE ')}${fmt(opts.stage)}</strong>
         <div class="at-bars">${this.rows.map((r,i)=>'<i class="'+(i===this.depth?'at-now':i<this.depth?'at-done':'')+'"></i>').join('')}</div>
-        <span>${this.step} / 4</span>
+        <span>${this.step} / ${this.rows.length}</span>
        </div>
        <div class="at-wallet"><b>$${opts.cash}</b><b><i class="mk-coin" aria-label="${t('金币','Gold')}"></i>${opts.coins}</b></div>
        ${btn('exit',t('保存退出','Save & exit'))}
@@ -403,7 +437,7 @@ class Atlas{
    this.w=this.c.canvas.width=round(w/density);
    this.h=this.c.canvas.height=round(h/density);
    this.c.imageSmoothingEnabled=false;
-   this.radius=clamp(round(min(this.h/18.4,this.w/15)),9,22);
+   this.radius=clamp(round(min(this.h/(this.rows.length*2.52),this.w/15)),6,22);
    this.backdrop=sky(this.w,this.h,this.opts.seed+this.opts.stage);
    this.layout();
  }
@@ -413,17 +447,17 @@ class Atlas{
    this.cx=clamp(this.cx,.5-reach,.5+reach);
    this.cy=clamp(this.cy,.5-reach,.5+reach);
    this.positions=new Map();
-   const hit=min(this.height*.19,this.width*.169,max(this.radius*2.65*this.width/w,44));
+   const hit=min(this.height*.86/this.rows.length*z,this.width*.169,max(this.radius*2.65*this.width/w,44));
    this.plot.style.setProperty('--at-hit',round(hit)+'px');
    this.plot.classList.toggle('at-pan',z>1);
    let n=0;
    for(const [i,row] of this.rows.entries()){
-     const v=.107+(3-i)*.215;
+     const v=.072+(this.rows.length-1-i)*.773/(this.rows.length-1);
      const yp=50+100*(v-this.cy)*z;
      this.rowNames[i].style.top=yp+'%';
      for(const node of row){
        const u=row.length===1?.5:.113+.785*node.lane/(row.length-1);
-       const x=50+100*(u-this.cx)*z,y=yp+node.offset*.48*z;
+       const x=50+100*(u-this.cx)*z,y=yp+node.offset*.26*z;
        const button=this.buttons[n++];
        button.style.left=x+'%';button.style.top=y+'%';
        this.positions.set(node.id,{x:round(x*w/100),y:round(y*h/100),u,v});

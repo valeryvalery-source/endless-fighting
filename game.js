@@ -202,7 +202,7 @@ function abilityNotes(h,details=false){
  if(h.id==='steve')return pick(
   'J 快速弹壶，高伤害、高硬直。K 蓄力泼酒，L 飞壶回收。U 酒幕移动 10 秒，打断并封锁敌人 L 和必杀。走出光幕即可解除。',
   'J hits fast and hard with high hitstun. Charge K to spray. L throws and recalls. U moves for 10s, interrupting and locking enemy L and Supers until they leave.'
- )+(details?pick(' Q 引杯拉近敌人。星轨会强化 L 的去程。',' Q pulls foes closer. Stars power up the outgoing shaker.'):'');
+ )+(details?pick(' Q 引杯击退敌人。星轨会强化 L 的去程。',' Q repels the enemy. Stars power up the outgoing shaker.'):'');
  if(h.id==='fei')return pick(
   'J 挥钩，K 蓄力砸钩，L 拉近。三招命中甩钩，连段打完有 25% 概率召来周姐。U 拔出背上的霰弹枪旋转扫射。',
   'J hooks. Hold K to smash. L reels in. Three hits spin the chain. Finish a combo for a 25% chance to call Zhou. U spins with a shotgun.'
@@ -601,8 +601,8 @@ function help(){
    "<strong>充能</strong>　所有英雄必杀充能放慢。异能系快 25%，枪炮系慢 25%。未格挡时，受到枪炮或法术攻击的受击充能加倍。L 通常冷却 3.5 秒，泽妮丝的激光飞刀冷却 15 秒。",
    "<strong>Meter</strong> All fighters build Super more slowly. Psyche gains 25% more, Guns 25% less. Taking unguarded gunfire or magic doubles the defender’s meter gain. Skills cool down in 3.5s, except Zenith’s Laser Knife (15s)."),
   pick(
-   "<strong>枪炮与异能</strong>　普通枪弹和异能粒子不会打停对手。霰弹和史蒂夫的弹壶轻击可造成硬直。里奥 L 八连射，换弹时无法行动 0.4 秒。装填期间挨打会中断换弹，格挡也会中断。Q 或 5 可重新装填。",
-   "<strong>Guns and Psyche</strong> Ordinary shots and particles cause no hitstun. Scattershot and Steve’s J stagger. Leo fires eight rounds on L. Reloading locks him for 0.4s. Any hit, even a blocked one, interrupts a reload. Use Q or 5 to restart."),
+   "<strong>枪炮与异能</strong>　普通枪弹和异能粒子不会打停对手。异能普攻击退，L 和 Q 把对手推得更远。霰弹和史蒂夫的弹壶轻击可造成硬直。里奥 L 八连射，换弹时无法行动 0.4 秒。装填期间挨打会中断换弹，格挡也会中断。Q 或 5 可重新装填。",
+   "<strong>Guns and Psyche</strong> Ordinary shots and particles cause no hitstun. Psyche basics repel, L and Q push farther. Scattershot and Steve’s J stagger. Leo fires eight rounds on L. Reloading locks him for 0.4s. Any hit, even a blocked one, interrupts a reload. Use Q or 5 to restart."),
   pick(
    "<strong>跳劈</strong>　刀剑系和持钢尺的山姆波尔在空中松开重击就能跳劈。约翰·潘与列欧尼的光刃会伸长。可提前落在移动平台上。",
    "<strong>Plunge</strong> Release Heavy in the air with a blade or Samplè’s ruler. Pan and Leoni extend their energy blades. A platform can break the fall."),

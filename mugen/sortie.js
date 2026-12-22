@@ -14,7 +14,7 @@ function random(seed){
 function common(opt,seconds,hp){
  const seed=((opt.seed||0)+Math.imul((opt.index||0)+1,3943)+Math.imul(opt.stage||1,9173))>>>0;
  return {kind:opt.kind,hero:opt.hero||'pan',theme:opt.theme||0,seed,rand:random(seed),
-  heat:clamp((opt.stage-1||0)*.09+(opt.index||0)*.022,0,1),power:clamp(opt.power||.55,.25,5),
+  heat:clamp(opt.pressure!=null?opt.pressure*.026:(opt.stage-1||0)*.09+(opt.index||0)*.022,0,1),power:clamp(opt.power||.55,.25,5),
   hp,maxHp:hp,f:0,limit:60*seconds,done:false,won:false,score:0,x:W/2,y:H/2,face:1,
   j:0,q:0,inv:0,fx:[],sound(){},
   burst(x,y,color,n=10){

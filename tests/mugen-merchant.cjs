@@ -13,8 +13,7 @@ const team=['pan','jessie','sample'];
 function counter(g){
  const market=Object.create(MugenMarket.prototype);
  g.stop='sam';g.checkpoint();g.locker.open(g.stop);
- return Object.assign(market,{g,d:g.depot,l:g.locker,i:0,station:g.stop,group:'weapons',
-   groups:['weapons','equipment','ammo'],pages:{},render(){}});
+ return Object.assign(market,{g,d:g.depot,l:g.locker,i:0,station:g.stop,render(){}});
 }
 // The merchant and pack must round per projectile only once, after upgrades.
 // Compare their J/K displays against actual damage at point-blank range.
@@ -40,8 +39,18 @@ for(const model of ['tb7','nova','rail','command','court'])for(const upgraded of
  }
 }
 for(const [needle,rate] of [[.01,10],[.72,20],[.5,30]]){
- const m=counter(new MugenRun(team));
- m.sel=m.list.findIndex(o=>o.id==='rail');
+ const g=new MugenRun(team);
+ g.depot.cash=1250;g.depot.seed=93;
+ const m=counter(g);
+ const find=shop=>{
+   for(let i=0;i<500;i++){
+     shop.sel=shop.list.findIndex(o=>o.id==='rail');
+     if(shop.sel>=0)return;
+     shop.action('roll');
+   }
+   assert.fail('Coil rifle missing');
+ };
+ find(m);
  const offer=m.list[m.sel],start=m.d.cash,base=offer.price;
  m.action('bid');assert(m.bidding);
  m.needle=needle;m.action('bid');
@@ -55,19 +64,55 @@ for(const [needle,rate] of [[.01,10],[.72,20],[.5,30]]){
  assert.equal(restored.d.cash,start-rail.price);
  assert(!restored.l.buy(1,rail));
  restored.action('roll');
- restored.sel=restored.list.findIndex(o=>o.id==='rail');
+ find(restored);
  restored.action('bid');assert(!restored.bidding);
  assert.equal(restored.list[restored.sel].price,base);
- restored.action('tab-tech');assert.equal(restored.sel,0);
- restored.action('tab-tech');assert.equal(restored.sel,5);
+ assert.equal(restored.list.length,8);
 }
 {
  const m=counter(new MugenRun(team));
- m.action('tab-ammo');
+ assert.equal(m.list[7].group,'ammo');
  const offer=m.list.find(o=>o.id==='ammo');
  m.g.heroes[0].armory.rounds=MugenGear.limits(m.g.heroes[0]).rounds-1;
  assert(m.cost(offer)<offer.price);
  m.sel=m.list.indexOf(offer);
  m.action('bid');assert(!m.bidding);
 }
-console.log('Mugen merchant quotes, shared stock, paging and partial refills passed');
+console.log('Mugen merchant quotes, shared stock, mixed cabinet and partial refills passed');
+
+// Across both traders every roll is a single case of eight items. Gun,
+// plate and relic are independent rare rolls. Ammo fits in one drawer.
+for(const shop of ['sam','mystery']){
+ const g=new MugenRun(team),l=g.locker,seen=new Set(),counts={weapons:0,armor:0,eternal:0};
+ g.depot.seed=73411;g.stop=shop;g.checkpoint();
+ const listed=(id,raw)=>Math.round(raw*(shop==='mystery'?.82:1))*(MugenLocker.ammunition.includes(id)?10:5);
+ for(let n=0;n<600;n++){
+   const before=l.store;
+   l.open(shop,true);
+   const {offers}=l.store,ids=offers.map(o=>o.id);
+   assert.equal(offers.length,8);assert.equal(new Set(ids).size,8);
+   assert.notDeepEqual(ids,before?.offers.map(o=>o.id));
+   assert.deepEqual(offers.filter(o=>o.group==='ammo').map(o=>o.id),['ammo']);
+   assert.equal(ids[7],'ammo');
+   for(const o of offers){
+     if(o.group in counts)counts[o.group]++;
+     seen.add(o.id);
+     if(o.id.startsWith('core-')){
+       assert.equal(o.currency,'coins');assert.equal(o.price,10);
+     }else{
+       const raw=MugenLocker.stock[o.id]?.price??MugenDepot.cards[o.id]?.cost??70;
+       assert.equal(o.price,listed(o.id,raw));assert.equal(o.currency,'cash');
+     }
+   }
+   l.open(shop);assert.equal(l.store.offers,offers);
+ }
+ for(const group of ['weapons','armor'])assert(counts[group]>45&&counts[group]<135);
+ assert(counts.eternal<45);assert(seen.size>40);
+ const old=l.store.offers[7];
+ assert(!l.chooseAmmo('rail'));assert(l.chooseAmmo('arrow'));
+ assert.equal(l.store.offers[7].price,listed('arrow',26));assert(!l.buy(0,old));
+ assert(l.chooseAmmo('coil'));assert.equal(l.store.offers[7].price,listed('coil',45));
+ const loaded=new MugenRun(team,structuredClone(g.entry));
+ loaded.locker.open(shop);
+ assert.deepEqual(loaded.locker.store,l.store);
+}

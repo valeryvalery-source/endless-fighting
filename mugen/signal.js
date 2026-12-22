@@ -20,7 +20,7 @@ class Signal{
    const e=this.el=document.createElement('div');
    e.className='mg-signal';
    e.innerHTML=`<section role="dialog" aria-modal="true" aria-label="${title}">
-    <small>${pick('航线','ROUTE')} 0${g.path.length+1}　/　04　 ◆　${chest?pick('货舱','CARGO'):pick('未知信号','SIGNAL')}</small>
+    <small>${pick('航线','ROUTE')} 0${g.path.length+1}　/　0${g.routeLength||8}　 ◆　${chest?pick('货舱','CARGO'):pick('未知信号','SIGNAL')}</small>
     <canvas width="264" height="106"></canvas>
     <h2>${title}</h2><p>${g.node.loot||hint}</p>
     <nav></nav><button data-signal="go"></button></section>`;

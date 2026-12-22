@@ -194,7 +194,7 @@ function make(level,index,node){
  }
  const shift=rank<2?0:1+((level*7+index+rank)%4);
  return {level,index,count,seed,rank,major,shift,width,theme,task,boss,gate,platforms,objects,waves,exit:width-76,
-   rival:boss&&node?.boss||null,scene};
+   rival:boss&&node?.boss||null,scene,cabin:scene==='fight'&&!boss?node?.cabins?.[index]||null:null};
 
 }
 // The interaction consumes a single charge. The timer uses simulation frames,

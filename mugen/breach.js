@@ -51,6 +51,7 @@ class Boarding{
   this.p={x:2.1,y:6.5,a:0,pitch:0};
   this.door={x:15.62,y:6.5};
   this.hp=100;this.mag=10;this.reserve=40;this.tick=0;this.heat=min(10,opt.stage-1);
+  this.danger=min(.65,(opt.pressure||0)*.02);
   this.ads=0;this.score=0;this.done=false;this.won=false;
   this.hit=this.damaged=this.recoil=this.cool=this.reload=this.pulse=this.ring=this.bob=0;
   this.foes=[];this.shots=[];this.fx=[];this.sfx=opt.sfx||(()=>{});
@@ -138,9 +139,9 @@ class Boarding{
   const burst=heavy?.angles??(e.type===1?[-.165,0,.165]:[0]);
   for(const off of burst)this.shots.push({
    x:e.x,y:e.y,dx:speed*cos(e.aim+off),dy:speed*sin(e.aim+off),
-   dmg:heavy?.dmg??stats.damage,heavy,mark:e.mark
+   dmg:round((heavy?.dmg??stats.damage)*(1+this.danger)),heavy,mark:e.mark
   });
-  e.cool=stats.rate-3*this.heat+floor(this.rand()*24);
+  e.cool=round((stats.rate-3*this.heat+floor(this.rand()*24))/(1+this.danger));
   if(heavy)this.sfx(heavy.sound);
   else if(d<5)this.sfx('needle');
   e.heavy=e.mark=null;

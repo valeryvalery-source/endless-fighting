@@ -16,15 +16,14 @@ assert.deepEqual(Object.keys(blades),['knife','plasma','axe','great']);
 for(const stat of ['weight','cost','start','heavyStart','poise','heavyPoise']){
   assert.equal(new Set(choices.map(b=>b[stat])).size,4,stat);
 }
-// Every fighter, including the three with a special second weapon, can
-// change armaments from the starting map without maintaining four slots.
+// Every fighter chooses one blade. Another choice needs a fresh expedition.
 for(const {id} of endlessCast.filter(h=>h.id!=='x')){
-  const g=game(id),h=g.player,d=g.depot;
-  const cash=d.cash,mags={...h.armory.mags};
-  assert(!d.armBlade(0,'constructor'));
-  const initial=id==='pan'?'plasma':'knife',other=g.heroes[1].meleeId;
-  assert.equal(h.meleeId,initial);
   for(const b of choices){
+    const g=game(id),h=g.player,d=g.depot;
+    const cash=d.cash,mags={...h.armory.mags};
+    assert(!d.armBlade(0,'constructor'));
+    const initial=id==='pan'?'plasma':'knife',other=g.heroes[1].meleeId;
+    assert.equal(h.meleeId,initial);
     assert(d.armBlade(0,b.id));
     assert(h.knife&&!h.rulerMode&&!h.primary);
     assert.equal(MugenGear.read(h).name,b.zh);
@@ -40,9 +39,21 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
     const loaded=new MugenRun(g.ids,structuredClone(g.entry));
     assert.equal(loaded.player.meleeId,b.id);
     assert.equal(MugenGear.current(loaded.player),'knife');
+    for(const other of choices.filter(x=>x!==b)){
+      const before=d.snapshot();
+      assert(!d.armBlade(0,other.id,2));
+      assert.deepEqual(d.snapshot(),before);
+      assert(!loaded.depot.armBlade(0,other.id));
+    }
+    assert(d.armBlade(0,b.id,2));
+    assert.equal(h.slots[2],'knife');
+    assert(d.armBlade(1,'axe'));
+    const d2=loaded.depot;
+    d2.sealBlades();
+    assert(!d2.armBlade(1,other==='knife'?'plasma':'knife'));
+    delete g.entry.depot.kits[0].meleeId;
+    assert.equal(new MugenRun(g.ids,g.entry).player.meleeId,initial);
   }
-  delete g.entry.depot.kits[0].meleeId;
-  assert.equal(new MugenRun(g.ids,g.entry).player.meleeId,initial);
 }
 {
   // Import real slot arrangements from before the two blades were unified.
@@ -91,9 +102,11 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   assert.deepEqual(h.slots,['side','knife','command']);
   assert(d.draw(0,'nova'));
   assert.equal(h.ammo,1);
-  assert(d.armBlade(0,'plasma'));
+  assert(!d.armBlade(0,'plasma'));
+  assert(d.armBlade(0,'great'));
   tick(g,h,{k:true});assert(h.charging);
-  assert(d.armBlade(0,'axe'));assert(!h.charging);
+  assert(!d.armBlade(0,'axe'));assert(h.charging);
+  assert(d.armBlade(0,'great'));assert(!h.charging);
   tick(g,h,{});assert(!h.action);assert.equal(h.stamina,100);
 }
 // Record the real contact tick, stamina and guard interaction. Include

@@ -383,22 +383,29 @@ class Pack {
  quickBlades(p){
    const slot=p.slots.indexOf('knife'),empty=p.slots.indexOf('empty');
    const to=this.vacant>=0?this.vacant:slot>=0?slot:empty>=0?empty:1;
-   const hint=slot<0&&empty<0?
+   const locked=this.d.kits[this.i].bladeLocked;
+   const hint=!locked?(this.confirm?pick('再按一次确认，本局无法更换','Tap again to lock for this run'):
+     pick('每人四选一，首次出发锁定默认款','Pick one each. Defaults lock at departure.')):
+     slot<0&&empty<0?
      pick('替换 02 · 原武器移至备用栏','Replaces 02 · Old weapon goes to reserve'):
      pick('点击装备至武器栏 0','Tap to equip in slot 0')+(to+1);
    const tile=b=>{
      const fitted=slot>=0&&b.id===this.h.meleeId;
      const name=pick(b.zh,b.en),step=b.id==='knife'?pick('滑步','Step'):pick('翻滚','Roll');
-     return btn('equip:'+b.id,art(b.id)+'<span>'+name+'</span><small>'+step+' · '+pick('配重 ','Wt ')+b.weight+'</small>',
-       'pk-switch'+(fitted?' fitted':''),
-       'style="--edge:'+b.color+'" data-pk-blade="'+b.id+'" aria-pressed="'+fitted+'"');
+     const blocked=locked&&b.id!==this.h.meleeId,confirm=this.confirm?.id===b.id;
+     const label=blocked?pick('已锁定','Locked'):confirm?pick('确认选择','Confirm'):step+' · '+pick('配重 ','Wt ')+b.weight;
+     return btn('equip:'+b.id,art(b.id)+'<span>'+name+'</span><small>'+label+'</small>',
+       'pk-switch'+(fitted?' fitted':'')+(confirm?' confirming':''),
+       'style="--edge:'+b.color+'" data-pk-blade="'+b.id+'" aria-pressed="'+fitted+'"'+(blocked?' disabled':''));
    };
-   const title=MugenGear.signatureBlade(this.h)?pick('专属近战','Signature'):pick('近战快换','Melee');
+   const title=locked?pick('本局近战','Blade'):pick('近战选择','Blade');
    return '<div class="pk-instruction"><b>'+title+'</b><span>'+hint+'</span></div>'+
      '<div class="pk-quick">'+Object.values(MugenGear.blades).map(tile).join('')+'</div>';
  }
  arms(p){
-   const id=this.pending||p.current,w=this.d.weapon(this.i,id);
+   const trial=MugenGear.blades[this.confirm?.id],id=trial?'knife':this.pending||p.current;
+   const w=trial?{...this.d.damageStats(this.h,trial,MugenGear.bladeBoost(this.h)),
+     name:pick(trial.zh,trial.en),description:pick(...trial.note)}:this.d.weapon(this.i,id);
    const spare=p.reserve.filter(k=>k!=='knife');
    const held=id===p.current,l=this.g.locker,k=l.kits[this.i],cost=l.price(this.i);
    const growth=this.g.styles?.growth??1,attack=this.h.load.attack*growth;
@@ -409,8 +416,8 @@ class Pack {
    const key=id==='rail'?'coils':MugenGear.usesAmmo(this.h,id)?'rounds':
      id==='side'&&this.h.system==='bow'?'arrows':null;
    const ammo=key?MugenGear.read(this.h,id).label+'/'+MugenGear.limits(this.h)[key]:'';
-   const disabled=held;
-   const title=held?pick('手持中','In hand'):disabled?pick('弹药耗尽','No ammo'):pick('立即手持','Draw now');
+   const disabled=!trial&&held;
+   const title=trial?pick('确认选择','Confirm blade'):held?pick('手持中','In hand'):pick('立即手持','Draw now');
    return '<section class="pk-inventory">'+
      '<div class="pk-instruction"><b>'+pick('武器配装','Loadout')+'</b><span>'+
       (this.pending?pick('点目标位置互换，再点原位取消','Tap destination to swap or source to cancel'):
@@ -428,7 +435,11 @@ class Pack {
  }
  melee(){
    const h=this.h,b=MugenGear.blades[this.focus||h.meleeId];
-   const active=b.id===h.meleeId&&h.knife&&!h.rulerMode;
+   const locked=this.d.kits[this.i].bladeLocked;
+   const blocked=locked&&b.id!==h.meleeId;
+   const active=locked&&b.id===h.meleeId&&h.knife&&!h.rulerMode;
+   const label=blocked?pick('本局已锁定其他武器','Another blade locked'):active?pick('已装备 · 手持中','Equipped'):
+     locked?pick('立即手持','Draw now'):this.confirm?pick('再次确认 · 本局不可更换','Confirm · Final for this run'):pick('本局选择这把武器','Choose for this run');
    const {light,heavy}=this.d.damageStats(h,b,MugenGear.bladeBoost(h));
    const rows=[
      [pick('伤害','Damage'),light,heavy],
@@ -447,7 +458,7 @@ class Pack {
        '<div><h3>'+pick(b.zh,b.en)+'</h3><p>'+pick(...b.note)+'</p></div></div>'+
        '<table><thead><tr><th>'+pick('动作帧','Frames')+'</th><th>'+pick('轻击','Light')+'</th><th>'+pick('满蓄','Heavy')+'</th></tr></thead><tbody>'+
        rows.map(([k,a,d])=>'<tr><th>'+k+'</th><td>'+a+'</td><td>'+d+'</td></tr>').join('')+'</tbody></table>'+
-       btn('equip:'+b.id,active?pick('已装备 · 手持中','Equipped'):pick('免费装备并手持','Equip free'),'pk-use',active?'disabled':'')+
+       btn('equip:'+b.id,label,'pk-use',active||blocked?'disabled':'')+
      '</section>';
  }
  preview(c,frame){
@@ -520,7 +531,7 @@ class Pack {
    const learned=Object.keys(h.book).filter(k=>h.book[k]&&MugenDepot.cards[k]?.max===3).map(k=>this.d.info(this.i,k));
    const buttons=[['L',a.skill,(h.cdMax/60).toFixed(1)+'s','skill'],['U',a.ult,Math.floor(h.energy)+'%','ult']];
    return '<section class="pk-abilities"><h3>'+a.role+' · '+this.data.perk+'</h3>'+buttons.map(([key,name,num,icon])=>
-     '<article><b>'+key+'</b>'+art(icon)+'<div>'+name+'<small>'+(key==='U'?pick('充能','Energy'):pick('冷却','Cooldown'))+' · '+num+'</small><p>'+(key==='U'?a.ultInfo:a.skillInfo)+'</p></div></article>').join('')+'</section>'+
+     '<article><b>'+key+'</b>'+art(icon)+'<div>'+name+'<small>'+(key==='U'?pick('充能','Energy'):pick('冷却','Cooldown'))+' · '+num+'</small><p>'+(key==='U'?a.ultInfo:a.skillInfo)+'</p></div>'+btn('demo:'+key.toLowerCase(),pick('预览','View')+' ▶','lg-enter')+'</article>').join('')+'</section>'+
      '<section class="pk-book" tabindex="0"><h3>'+pick('成长卡','Training cards')+' · '+learned.length+'</h3>'+
      (learned.length?learned.map(c=>'<div>'+art(c.id)+'<div>'+c.name+' <b>Lv.'+c.current+'</b><p>'+c.now+'</p></div></div>').join(''):
      '<p>'+pick('在商店学习技能，或去游戏厅赢取卡包。相同的卡牌可以升级。','Learn skills at shops or win packs in the arcade. Duplicate cards increase their level.')+'</p>')+'</section>';
@@ -552,6 +563,9 @@ class Pack {
  act(key){
    const [action,id,n]=key.split(':'),l=this.g.locker;
    sound.unlock();
+   if(action==='draw'&&this.confirm){this.act('equip:'+this.confirm.id);return}
+   if(action!=='equip')this.confirm=null;
+   if(action==='demo'){this.cab.panel=new MugenLegends(this.cab,this.h.id,id);return}
    if(action==='leave'){sound.play('back');this.cab.closePack();return}
    if(action==='style'&&this.g.styles){sound.play('select');this.cab.inspectDraft(this.i);return}
    this.msg='';
@@ -563,11 +577,15 @@ class Pack {
    }
    if(action==='blade'){this.focus=id;sound.play('move')}
    else if(action==='equip'){
-     // All four blades share one holster. A drag or a selected empty slot
-     // overrides the default position. armBlade saves the whole loadout.
-     const to=n===undefined?this.vacant:Number(n);
-     if(to>=0)this.d.move(this.i,'knife',to,false);
-     const ok=this.d.armBlade(this.i,id);tone(ok);
+     // Require a second intentional input even after a drag. Do not
+     // displace a weapon until a valid choice has been confirmed.
+     const to=n===undefined?this.confirm?.id===id?this.confirm.to:this.vacant:Number(n);
+     if(!this.d.kits[this.i].bladeLocked&&this.confirm?.id!==id){
+       this.confirm={id,to};sound.play('move');
+       this.render('equip:'+id);return;
+     }
+     this.confirm=null;
+     const ok=this.d.armBlade(this.i,id,to);tone(ok);
      this.pending='';this.vacant=-1;
      key=(this.tab===6?'blade:':'equip:')+id;
    }else if(action==='upgrade'){
@@ -619,6 +637,7 @@ class Pack {
    this.render(key);
  }
  swap(id,n){
+   this.confirm=null;
    const ok=this.d.move(this.i,id,n);
    this.pending='';this.vacant=-1;
    this.msg=ok?pick('已更新切换顺序','Swap order updated'):pick('无法移动到这里','Invalid slot');

@@ -38,7 +38,8 @@ assert(g.selectNode(g.chart[0][0]));
 const elite=g.mobs.find(m=>m.elite),ordinary=g.mobs.find(m=>!m.elite);
 assert(elite&&ordinary);
 assert(!g.styles.awardBoss());
-assert.equal(ordinary.maxHp,Math.round(MugenBeasts.list[ordinary.type].hp*36*1.5));
+assert.equal(ordinary.baseHp,Math.round(MugenBeasts.list[ordinary.type].hp*36*1.5));
+assert(ordinary.maxHp>=ordinary.baseHp*.8&&ordinary.maxHp<=ordinary.baseHp*1.25);
 g.damage(g.player,ordinary,10000);
 g.damage(g.heroes[2],elite,10000);
 assert(!g.styles.pending&&!copy(g).styles.pending);
@@ -56,7 +57,7 @@ assert(!g.selectNode(MugenAtlas.choices(g.chart,g.path)[0]));
 g=draft(g);
 assert.equal(g.styles.growth,1.02);
 assert.equal(g.path.length,1);assert.equal(g.styles.rank,1);
-for(let i=1;i<=2;i++){
+for(let i=1;i<7;i++){
  const node=MugenAtlas.choices(g.chart,g.path).find(n=>n.kind==='battle');
  assert(g.selectNode(node));
  g.completeNode();

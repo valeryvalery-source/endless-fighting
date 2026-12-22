@@ -102,6 +102,7 @@ function buy(d,k,i=0,shop='sam'){
  g.damage(g.player,target,1e4);
  assert.equal(d.cash,start+6);assert.equal(d.coins,0);
  g.player.hp=8;
+ d.credit('supply funds',400);
  buy(d,'expand');
  assert.equal(g.player.maxAmmo,8);
  assert(d.supplies(0,'med')&&d.supplies(0,'ammo'));
@@ -219,22 +220,23 @@ function buy(d,k,i=0,shop='sam'){
   assert.equal(new Set(row.map(o=>o.id)).size,6);
   const items=row.map(o=>d.info(i,o.id));
   assert(items.filter(c=>c.type==='element').length>=3);
-  assert(items.every(c=>c.currency==='coins'&&c.price<=2&&!c.capped));
+  assert(items.every(c=>c.currency==='coins'&&[5,10].includes(c.price)&&!c.capped));
  }
  assert(!d.buy(0,0),'cash cannot replace missing gold');
- d.credit('cache',0,20);d.credit('cache',0,20);
- assert.equal(d.coins,8);
+ d.credit('cache',0,100);d.credit('cache',0,100);
+ assert.equal(d.coins,40);
+ d.credit('supply funds',400);
  const fund=d.cash;
  buy(d,'core-ice',0,'mystery');
  assert.equal(d.cash,fund);
- assert.equal(d.coins,6);
+ assert.equal(d.coins,30);
  assert.equal(d.pack(0).element,'ice');
  assert.equal(g.player.book.ice,undefined);
  assert(!d.attune(2,'ice')&&!d.attune(0,'toxin'));
  assert(d.attune(0,'fire')&&d.attune(0,'ice'));
  assert(d.supplies(0,'ammo'));
- assert.equal(d.cash,fund-20);
- assert.equal(d.coins,6);
+ assert.equal(d.cash,fund-200);
+ assert.equal(d.coins,30);
  const replay=new MugenRun(ids,copy(g.entry));
  assert.equal(replay.player.element,'ice');
  assert.equal(replay.depot.shop,'mystery');
@@ -242,7 +244,7 @@ function buy(d,k,i=0,shop='sam'){
  buy(d,'ice');
  assert.equal(d.info(0,'ice').current,1);
  assert.equal(d.info(0,'core-ice').current,1);
- assert.equal(d.coins,6);
+ assert.equal(d.coins,30);
  for(const id of ['toxin','volt','void'])buy(d,'core-'+id,0,'mystery');
  assert.equal(d.coins,0);
  assert(d.pack(0).elements.every(e=>e.owned));
@@ -430,7 +432,7 @@ for(const [id,key] of [['steve','k'],['zoe','j'],['jessie','k']]){
 }
 for(const id of ['fire','ice','void','toxin','volt']){
  const {g,h,m,add}=training('pan',[]),d=g.depot;
- d.coins=2;
+ d.coins=10;
  if(id!=='fire')buy(d,'core-'+id,0,'mystery');
  const neighbor=add(127);
  h.hp-=10;

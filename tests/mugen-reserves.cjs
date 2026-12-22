@@ -57,7 +57,7 @@ for(const id of ['leo','sample','nikolaos']){
 {
  const g=new MugenRun(['sample','pan','jessie']),l=g.locker,d=g.depot;
  g.stop='sam';g.checkpoint();l.open('sam');
- const offer=id=>l.store.offers.find(o=>o.id===id);
+ const offer=id=>{assert(l.chooseAmmo(id));return l.store.offers.find(o=>o.id===id)};
  const [gun,blade,bow]=g.heroes;
  assert.equal(MugenGear.limits(gun).rounds,72);
  assert.equal(MugenGear.limits(blade).rounds,36);
@@ -68,15 +68,15 @@ for(const id of ['leo','sample','nikolaos']){
  assert(d.give(0,'ammo',45)); // 24 + 45, room for three
  const fullPrice=offer('ammo').price;
  assert.equal(l.info(0,'ammo').count,3);
- assert.equal(l.priceFor(0,offer('ammo')),4);
+ assert.equal(l.priceFor(0,offer('ammo')),40);
  assert.equal(l.priceFor(1,offer('ammo')),fullPrice);
- d.cash=3;assert(!l.buy(0,offer('ammo')));
- d.cash=4;assert(l.buy(0,offer('ammo')));
+ d.cash=39;assert(!l.buy(0,offer('ammo')));
+ d.cash=40;assert(l.buy(0,offer('ammo')));
  assert.equal(offer('ammo').price,fullPrice);
  assert.equal(d.cash,0);assert.equal(gun.armory.rounds,72);
- d.cash=300;
+ d.cash=600;
  assert(!l.buy(0,offer('ammo'))&&!d.supplies(0,'ammo')&&!d.give(0,'ammo'));
- assert.equal(d.cash,300);
+ assert.equal(d.cash,600);
  for(let n=1;n<=3;n++){
    d.install(0,'expand');
    assert.equal(MugenGear.limits(gun).rounds,72+n*8);
