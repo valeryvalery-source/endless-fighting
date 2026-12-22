@@ -116,6 +116,7 @@
 .rl-online .rl-go:disabled{background:#5ffff1;box-shadow:0 .24em #277088;border-color:#caffff}
 .rl-online button:disabled{cursor:default}
 .rl-online .rl-note{min-height:1.35em}
+@media (pointer:coarse){.rl-online .rl-keys{display:none}}
 .rl-online .rl-note,.rl-online .rl-wrap footer{margin-top:.25em}
 .rl-online{overflow:auto}
 .rl-online .rl-wrap{margin:auto}

@@ -4,8 +4,31 @@ const assert=require('node:assert/strict');
 global.window=global;
 require('../roster.js');
 require('../combat.js');
+require('../voyage/link.js');
 require('../voyage/online.js');
 const {InputStream,Room,encode,decode}=RelayNet;
+// Switching routes can deliver overlapping packets and delayed HTTP replies.
+// Each input must be delivered exactly once, in order, across both routes.
+const outbox=new RoomLink.Mailbox(),inbox=new RoomLink.Mailbox();
+const delivered=[];
+const receive=p=>inbox.receive(p,message=>delivered.push(message));
+const frame=n=>['f',n,16];
+outbox.enqueue(frame(0));
+const delayed=outbox.snapshot();
+outbox.enqueue(frame(1));
+assert(receive(outbox.snapshot()));
+assert(receive(delayed));
+assert(outbox.receive(inbox.snapshot(),assert.fail));
+assert.equal(outbox.packets.length,0);
+outbox.enqueue(frame(2));
+const resend=outbox.snapshot();
+outbox.enqueue(frame(3));
+assert(receive(resend));
+assert(receive(outbox.snapshot(3)));
+assert(receive(outbox.snapshot()));
+assert.deepEqual(delivered,[0,1,2,3].map(frame));
+assert(!receive({base:5,ack:0,packets:[frame(5)]}));
+assert(!receive({base:4,ack:100,packets:[]}));
 for(let h=-110;h<=50;h++){
  const a={left:true,guard:true,drop:true,switchWeapon:true,aimAngle:h*Math.PI/360};
  const f=decode(encode(a));

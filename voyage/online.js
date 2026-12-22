@@ -1,8 +1,7 @@
-// PeerJS handles rendezvous and encrypted WebRTC data channels. Only open a
-// connection when a player chooses to host or join, never on the title page.
+// Sessions start only when a player chooses to host or join a PIN room.
 (()=>{
 'use strict';
-const protocol='endless-relay-2', idFor=pin=>protocol+'-'+pin;
+const protocol='endless-relay-3';
 const uint=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 const between=(n,max)=>Number.isInteger(n)&&n>=0&&n<max;
 const keys=['left','right','jump','guard','light','heavy','special','ultimate',
@@ -26,14 +25,14 @@ class InputStream{
   this.side=side;this.seed=seed;this.frame=0;this.sent=0;this.received=0;
   this.inputs=[[],[]];this.checks=new Map();
  }
- local(read){
-  if(this.sent-this.frame>=18)return null;
+ local(read,lead=18){
+  if(this.sent-this.frame>=lead)return null;
   const word=encode(read());
   this.inputs[this.side].push(word);
   return ['f',this.sent++,word];
  }
  remote(seq,word){
-  if(seq!==this.received||this.received-this.frame>=40||!between(word,32768*162))return false;
+  if(seq!==this.received||this.received-this.frame>=72||!between(word,32768*162))return false;
   this.received++;this.inputs[1-this.side].push(word);return true;
  }
  take(){
@@ -61,64 +60,23 @@ class Room{
   this.io=options;this.side=options.pin===undefined?0:1;
   this.pin=options.pin;this.teams=[null,null];this.ready=[false,false];
   this.stage=2;this.teams[this.side]=options.line.slice();
-  this.retries=0;this.state='opening';this.closed=false;
+  this.state='opening';this.closed=false;
  }
  open(){
-  if(!window.Peer||!window.RTCPeerConnection){this.fail('unsupported');return}
   if(this.side&&!/^\d{4}$/.test(this.pin)){this.fail('pin');return}
-  if(!this.side)this.pin=String(uint()%10000).padStart(4,'0');
-  const endpoint=idFor(this.pin);
-  const id=this.side?protocol+'-visitor-'+uint().toString(36)+'-'+uint().toString(36):endpoint;
-  this.limit(16000,'signal');
-  let peer;
-  try{peer=this.peer=new Peer(id,{debug:0})}
-  catch{this.fail('unsupported');return}
-  const active=()=>!this.closed&&peer===this.peer;
-  peer.on('open',()=>{
-   if(!active()||this.conn)return;
-   if(!this.side){
-    this.state='waiting';this.limit(300000,'expired');
-    this.io.changed();
-   }else{
-    this.bind(peer.connect(endpoint,{reliable:true,serialization:'json',label:protocol}));
-   }
-  });
-  peer.on('connection',c=>{
-   if(!active()||this.side||this.conn||c.label!==protocol){c.close();return}
-   this.bind(c);
-  });
-  peer.on('call',c=>c.close());
-  peer.on('error',e=>{
-   if(!active()||this.conn?.open)return;
-   if(e.type==='unavailable-id'&&!this.side&&this.retries++<5){
-    this.peer=null;peer.destroy();this.open();return;
-   }
-   this.fail(e.type==='peer-unavailable'?'missing':'signal');
-  });
-  peer.on('disconnected',()=>{if(active()&&!this.conn)this.fail('signal')});
+  this.limit(18000,'signal');
+  this.link=new RoomLink(this);
+  this.link.start().catch(()=>this.fail('signal'));
+ }
+ greet(){
+  this.send(['hello',protocol,this.teams[this.side].slice()]);
  }
  limit(ms,reason){
   clearTimeout(this.timer);
   this.timer=setTimeout(()=>this.fail(reason),ms);
  }
- bind(c){
-  if(!c){this.fail('missing');return}
-  this.conn=c;this.state='connecting';this.io.changed();
-  this.limit(19000,'ice');
-  c.on('error',()=>this.fail('lost'));
-  c.on('close',()=>this.fail('lost'));
-  c.on('open',()=>{
-   if(this.closed)return;
-   this.limit(6000,'version');
-   this.send(['hello',protocol,this.teams[this.side]]);
-  });
-  c.on('data',msg=>{
-   if(!this.closed&&!this.accept(msg))this.fail('version');
-  });
- }
  send(data){
-  if(this.closed||!this.conn?.open)return;
-  try{this.conn.send(data)}catch{this.fail('lost')}
+  if(!this.closed)this.link?.send(data);
  }
  valid(line){
   return Array.isArray(line)&&line.length===3&&new Set(line).size===3&&line.every(i=>between(i,this.io.count));
@@ -167,7 +125,7 @@ class Room{
   if(this.state!=='select'||this.ready[this.side]||!this.valid(line))return;
   if(!this.side)this.stage=stage;
   this.teams[this.side]=line.slice();this.ready[this.side]=ready;
-  this.send(['line',line,this.stage,ready]);this.tryStart();
+  this.send(['line',line.slice(),this.stage,ready]);this.tryStart();
  }
  tryStart(){
   if(this.side||!this.ready.every(Boolean)||this.closed)return;
@@ -182,7 +140,8 @@ class Room{
  step(read){
   if(this.closed||this.state!=='playing')return null;
   if(performance.now()-this.lastFrame>15000){this.fail('lost');return null}
-  const packet=this.stream.local(read);
+  // The HTTP path delivers inputs in batches and may span more than 18 ticks.
+  const packet=this.stream.local(read,this.link&&!this.link.direct?32:18);
   if(packet)this.send(packet);
   return this.stream.take();
  }
@@ -195,8 +154,11 @@ class Room{
  }
  finish(){
   this.state='done';this.send(['done']);
-  // The opponent may still be displaying the last knockout.
-  setTimeout(()=>this.close(),2500);
+  // Keep the last inputs available until the slower player also sees the KO.
+  clearInterval(this.watch);
+  this.watch=setInterval(()=>{
+   if(this.otherDone||performance.now()-this.lastFrame>16000)this.close();
+  },500);
  }
  fail(reason){
   if(this.closed)return;
@@ -206,11 +168,8 @@ class Room{
  close(){
   if(this.closed)return;
   this.closed=true;clearTimeout(this.timer);clearInterval(this.watch);
-  if(this.state!=='done')this.sendGoodbye();
-  const peer=this.peer;
-  if(peer)setTimeout(()=>peer.destroy(),100);
+  this.link?.close();
  }
- sendGoodbye(){try{if(this.conn?.open)this.conn.send(['leave'])}catch{}}
 }
 window.RelayNet={Room,InputStream,encode,decode};
 })();

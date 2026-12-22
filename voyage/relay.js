@@ -72,12 +72,11 @@ function deck(){
 }
 const messages={
  pin:['请输入四位数字。','Enter four digits.'],
- unsupported:['请使用支持 WebRTC 的浏览器。','Use a browser with WebRTC support.'],
+ busy:['房间已满，请稍后重新创建。','Lobby busy. Try again shortly.'],
  signal:['无法连接大厅，请检查网络后重试。','Lobby unavailable. Check your connection and retry.'],
- missing:['未找到房间，请核对 PIN。','Room not found. Check the PIN.'],
+ missing:['PIN 有误、房间已满或已过期。','Check the PIN. This room may be full or expired.'],
  version:['双方版本不一致，请刷新后重新建房。','Incompatible session. Both players should refresh.'],
  expired:['房间已过期，请重新创建。','Room expired. Create another room.'],
- ice:['无法建立对战连接，请更换网络后重试。','Could not connect the players. Try a different network.'],
  lost:['对手连接中断。','Connection lost.'],
  left:['对手已离开房间。','Opponent left the room.'],
  sync:['双方战况不同步，本场已停止。','The match fell out of sync and was stopped.']
@@ -144,14 +143,14 @@ window.RelayLobby=class RelayLobby{
   if(r)return '<div class="rl-dial" role="status"><small>'+(
    waiting?pick('房间 PIN','ROOM PIN'):pick('正在连接','CONNECTING'))+
    '</small><strong>'+(waiting?r.pin:'····')+'</strong><p>'+
-   (waiting?pick('把四位数字告诉好友，等待对方加入。','Send these four digits to your friend.'):
+   (waiting?pick('请在 5 分钟内分享 PIN，等待好友加入。','Share this PIN with a friend within 5 minutes.'):
     pick('正在建立对战连接…','Establishing connection…'))+'</p></div>';
   return '<div class="rl-dial">'+
    btn('host',pick('创建房间','Create room'),'rl-host')+
    '<div class="rl-join"><input type="text" maxlength="4" aria-label="'+pick('四位房间 PIN','Four digit room PIN')+
    '" autocomplete="off" inputmode="numeric" placeholder="PIN">'+btn('join',pick('加入房间','Join room'))+'</div>'+
    '<p role="status">'+(this.error||pick('房主分享四位 PIN，双方各选三名英雄。','Share the four-digit PIN. Pick three fighters each.'))+'</p>'+
-   '<small>'+pick('仅与信任的朋友联机。WebRTC 可能向对方显示你的 IP 地址。','Play with friends you trust. WebRTC may reveal your IP to the other player.')+'</small></div>';
+   '<small>'+pick('直连失败会自动中继。直连时好友可能看到你的 IP。','Automatic relay if direct play fails. Direct play may reveal your IP to your friend.')+'</small></div>';
  }
  act(key){
   sound.play(key==='back'?'back':'select');
@@ -231,7 +230,9 @@ window.RelayLobby=class RelayLobby{
    (online&&!this.edit?this.connectPanel():this.edit?
     '<div class="rl-lineup">'+row(0)+'<div class="rl-cards t'+side+'">'+cards+'</div>'+row(1)+'</div>'+
     (active?
-     '<div class="rl-note">'+(side+1)+'P · '+(locked?pick('等待对手准备','Waiting for opponent'):pick('选择第 '+(slot+1)+' 位英雄','Pick fighter '+(slot+1)))+' · '+pick('双方均使用 WASD / J K L U','Both use WASD / J K L U')+'</div>'+
+     '<div class="rl-note">'+(side+1)+'P · '+(room.link.direct?pick('直连','Direct'):pick('中继','Relay'))+' · '+
+     (locked?pick('等待对手准备','Waiting for opponent'):pick('选择第 '+(slot+1)+' 位英雄','Pick fighter '+(slot+1)))+
+     '<span class="rl-keys"> · WASD / JKLU</span></div>'+
      '<footer>'+btn('random',pick('随机','Shuffle'),'',locked?'disabled':'')+
      btn('arena',this.stages[room.stage][0]+(!side&&!locked?' ›':''),'rl-stage',side||locked?'disabled':'')+
      btn('ready',locked?pick('已就绪','Ready ✓'):pick('准备战斗','Ready'),'rl-go',locked?'disabled':'')+'</footer>':
