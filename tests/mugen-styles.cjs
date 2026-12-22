@@ -78,8 +78,8 @@ assert(g.selectNode(g.chart[0][0]));
 const traits=new Set();
 for(const name of ['blade','bow','orbit','gun','fist']){
  const spec=MugenStyles.get({system:name});
- assert.equal(spec.cards.length,18);
- assert.equal(new Set(spec.cards.map(c=>c.id)).size,18);
+ assert.equal(spec.cards.length,19);
+ assert.equal(new Set(spec.cards.map(c=>c.id)).size,19);
  for(const c of spec.cards){
    assert(c.desc[0]&&c.desc[1]);traits.add(c.id);
    if(c.family==='signature')assert(c.up?.length===2);
@@ -88,7 +88,36 @@ for(const name of ['blade','bow','orbit','gun','fist']){
    }
  }
 }
-assert.equal(traits.size,50);
+assert.equal(traits.size,51);
+// Every school can roll, upgrade and save Pursuit. A draft on one
+// fighter must not grant its auto-approach to the other two.
+for(const id of ['pan','jessie','zoe','leo','lee']){
+ let run=new MugenRun(['river',id,'tony']);
+ run.seed=781;
+ assert.equal(run.rushDistance(run.heroes[1]),180);
+ for(let seed=1;seed<=120&&(run.heroes[1].talents.pursuit||0)<2;seed++){
+   run.node={kind:'battle',event:'battle',count:1,seed,theme:seed%8};
+   run.index=0;run.stop='';run.enter();
+   run.damage(run.player,run.mobs[0],1e7);
+   run.open=true;run.depart();
+   assert(run.styles.awardBoss());run.checkpoint();
+   const cards=run.styles.offers(1);
+   const rush=cards.find(c=>c.id==='pursuit');
+   if(!rush){assert(run.styles.choose(1,cards[0].id));continue}
+   assert.deepEqual(rush.name,['追身','Pursuit']);
+   assert(rush.desc.every(t=>t.includes('+60'))&&rush.up.every(t=>t.includes('+12')));
+   run=copy(run);
+   assert(run.styles.choose(1,'pursuit'));
+   run=copy(run);
+   assert(!run.styles.pending&&run.heroes[1].traits.has('pursuit'));
+   assert(!run.heroes[0].talents.pursuit&&!run.heroes[2].talents.pursuit);
+   assert.equal(run.rushDistance(run.heroes[1]),run.heroes[1].talents.pursuit===1?240:252);
+   assert.equal(run.rushDistance(run.player),180);
+ }
+ assert.equal(run.heroes[1].talents.pursuit,2,id);
+ assert.equal(run.heroes[1].extra('pursuit'),1);
+}
+g.seed=1250;
 const observed=new Set(),dealt=new Set();
 for(let n=1;n<=500;n++){
  g.node={kind:'battle',event:'battle',count:1,seed:n,theme:n%8};
@@ -108,7 +137,7 @@ for(let n=1;n<=500;n++){
  assert.equal(g.player.talents[id],before+1);
  assert.equal(g.styles.growth,1+n*.02);
 }
-assert.equal(dealt.size,18);assert(observed.size>150);
+assert.equal(dealt.size,19);assert(observed.size>150);
 assert(g.player.talents.opening>30);
 assert.equal(g.styles.total(0),500);
 const restored=copy(g);
@@ -184,4 +213,4 @@ for(const kind of ['flight','car','duel']){
  assert(!g.styles.pending);g.arrive();
  assert.equal(g.styles.pending,kind!=='duel');
 }
-console.log('Draft, all 50 talents, infinite growth, three holsters, cycling and two-slot migration passed.');
+console.log('Draft, all 51 talents, Pursuit ranks, infinite growth, three holsters, cycling and two-slot migration passed.');

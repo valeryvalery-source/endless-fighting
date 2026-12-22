@@ -38,6 +38,8 @@
  right:max(2vw,env(safe-area-inset-right));
  grid-template-columns:calc(1.38 * var(--unit));grid-template-rows:repeat(2,calc(1.32 * var(--unit)));
 }
+.sf-actions.sf-rush{grid-template-rows:repeat(3,calc(1.32 * var(--unit)))}
+.sf-actions [data-sortie=rush]{--accent:#ffdc5d;--fill:#89442d}
 #game .sf-input button{
  padding:0;min-height:0;min-width:0;flex-direction:column;gap:.18em;
  font-size:calc(.37 * var(--unit));box-shadow:inset 0 .19em #ffffff1c,0 .15em #050920;
@@ -89,6 +91,8 @@
  .sf-input{position:absolute;top:calc(100% + .72em);left:0;right:0;height:calc(3.18 * var(--unit))}
  .sf-dpad{left:.54em;bottom:0}
  .sf-actions{right:.85em;bottom:0}
+ .sf-actions.sf-rush{grid-template-columns:repeat(2,calc(1.32 * var(--unit)));grid-template-rows:repeat(2,calc(1.32 * var(--unit)))}
+ .sf-actions [data-sortie=rush]{grid-area:1/1/3/2;align-self:center;height:calc(1.32 * var(--unit))}
  .sf-runner .sf-dpad{bottom:calc(.68 * var(--unit))}
  .sf-board header{gap:.42em}
  .sf-board header b{font-size:.95em}

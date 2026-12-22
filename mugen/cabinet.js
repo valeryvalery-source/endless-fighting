@@ -5,7 +5,7 @@ const R=MugenRoute,{pick,t}=I18n;
 const codes={
  KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'jump',ArrowUp:'jump',
  KeyS:'drop',ArrowDown:'drop',KeyC:'guard',KeyR:'reload',KeyZ:'item1',KeyV:'item2',KeyN:'item3',KeyJ:'j',KeyK:'k',KeyL:'l',KeyU:'u',
- KeyQ:'dash',KeyE:'tag',Tab:'tag',KeyH:'use',KeyF:'weapon',Digit1:'item1',Digit2:'item2',Digit3:'item3',
+ KeyQ:'dash',KeyG:'rush',KeyE:'tag',Tab:'tag',KeyH:'use',KeyF:'weapon',Digit1:'item1',Digit2:'item2',Digit3:'item3',
  Numpad1:'item1',Numpad2:'item2',Numpad3:'item3',Space:'skip'
 };
 const pad=n=>String(n).padStart(2,'0'),safeName=n=>String(n||'P1').toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4)||'P1';
@@ -302,6 +302,8 @@ class Cabinet {
     ].map(([k,n,label=n])=>'<button data-key="'+k+'" aria-label="'+label+'">'+n+'</button>').join('')}</div></div>`;
    this.c=this.root.querySelector('.mg-view canvas').getContext('2d');
    this.belt=[...this.root.querySelectorAll('.mg-belt button')];
+   this.weaponKey=this.root.querySelector('.mg-pad [data-key=weapon]');
+   this.weaponKey.classList.add('mg-tool');
    this.readout=this.root.querySelector('.mg-reads');
    this.compact=this.touch&&matchMedia('all');
    this.gauge=[...this.root.querySelectorAll('.mg-trio button')];
@@ -384,7 +386,10 @@ class Cabinet {
      sound.scene('battle',h.id);
      this.sceneClock=0;
      this.panel=new Mode(this.root,{
-       kind:g.stop,hero:h.id,system:h.system,quickStep:g.quickStep,traits:[...h.traits],power:h.load.attack*(1+g.perks[0]*.15)*g.styles.growth,faction:this.faction,
+       kind:g.stop,hero:h.id,system:h.system,quickStep:g.quickStep,
+       meleeRush:g.canRush(h)||h.system==='blade'||h.system==='fist',pursuit:h.talents?.pursuit||0,
+       rushBlade:h.knife&&!h.rulerMode?h.meleeId:null,
+       traits:[...h.traits],power:h.load.attack*(1+g.perks[0]*.15)*g.styles.growth,faction:this.faction,
        squad:g.heroes.filter(a=>a.hp>0).map(a=>a.id),
        stage:g.level,seed:g.room.seed,theme:g.room.theme,index:g.index,count:n.count,reduce:this.io.reduce,
        onSegment:score=>{
@@ -422,17 +427,34 @@ class Cabinet {
    const g=this.run,small=this.compact?.matches&&g.state!=='transit';
    MugenView.draw(this.c,g,this.touch,this.io.reduce,small);
    this.root.classList.toggle('sprinting',!!g.player.sprinting);
-   const controls=[g.quickStep,!!g.arena,I18n.en].join('/');
+   const melee=g.canRush(g.player);
+   const controls=[g.quickStep,!!g.arena,melee,I18n.en].join('/');
    if(this.root.dataset.control!==controls){
      this.root.dataset.control=controls;
      const button=k=>this.root.querySelector('.mg-pad [data-key="'+k+'"]');
      const q=button('dash');q.ariaLabel=q.textContent=g.quickStep?pick('滑步','Step'):pick('翻滚','Roll');
      button('jump').ariaLabel=g.arena?pick('前进','Advance'):pick('跳跃','Jump');
      button('drop').ariaLabel=g.arena?pick('后退','Retreat'):pick('下落','Drop through platform');
+     // Reuse the cycle key on touch. The three weapon slots always stay live.
+     const tool=this.weaponKey;
+     tool.dataset.key=melee?'rush':'weapon';
+     tool.setAttribute('aria-keyshortcuts',melee?'G':'F');
+     tool.ariaLabel=tool.textContent=melee?pick('突击','Rush'):pick('换武','Swap');
+     tool.classList.toggle('pressed',this.held(tool.dataset.key));
+     tool.classList.remove('low');
+     delete tool.dataset.timer;
      this.root.classList.toggle('mg-duel',!!g.arena);
    }
    if(g.state==='run')paintBelt(this.belt,g);
    if(!small)return;
+   if(melee){
+     const {label:timer,low}=MugenView.rushStatus(g);
+     if(this.weaponKey.dataset.timer!==timer){
+       this.weaponKey.dataset.timer=timer;
+       this.weaponKey.classList.toggle('low',!!low);
+       this.weaponKey.ariaLabel=pick('突击','Rush')+' '+(timer||pick('就绪','Ready'));
+     }
+   }
    const r=g.room,o=g.objective;
    const info=g.arena?g.open?pick('首领击破','Boss down'):pick('▲▼ 进退　◀▶ 绕行','▲▼ Move　◀▶ Circle'):g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
      o&&!o.active?pick(...R.tasks[r.task])+(o.kind==='beacon'?' '+Math.round(o.pulse*100)+'%':''):
@@ -519,6 +541,7 @@ class Cabinet {
     [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 1.2 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars pay 1.2 gold.')],
     [pick('出招','Strikes'),pick('J 连击，K 蓄力，L 技能，U 必杀。Q 翻滚，手持短激光刃时滑步。C 防御，精准防御能弹反并恢复耐力。','Hold J to chain hits. Hold and release K. L skill, U super, Q rolls or quicksteps with a laser knife. Tap C to parry for stamina, hold to guard.')],
     [pick('近战','Melee'),pick('背包的「近战」可选四把武器。耐力耗尽时松开攻击和防御回气。打空敌人韧性后追击，伤害提高 35%。拾取金色核心可获得 5 秒霸体，受伤但不会被打断。','Choose a blade in Pack → Melee. Rest between attacks. Break enemy poise for +35% damage. Gold cores prevent stagger for 5s. Damage still applies.')],
+    [pick('突击','Rush'),pick('按 G 或点「突击」贴近敌人并出招。额外消耗 12 耐力，冷却 2 秒。途中会受伤。习得「追身」后，点近战轻击也能突击。','Press G or tap Rush to close in and strike. Costs 12 extra stamina and recharges in 2s. You can be hit. Pursuit lets you rush by tapping a melee light attack.')],
     [pick('首领','Boss'),pick('自动锁定目标。W / S 前进后退，A / D 绕行。避开红色攻击区，趁敌人收招时还击。','Automatic lock. W / S move forward and back, A / D circle. Escape the red area and punish the recovery.')],
     [pick('配合','Team'),pick('Tab 或 E 轮换，点头像指定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','Tab or E cycles heroes. Tap a portrait to tag a specific hero. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
     [pick('战绩','Scores'),pick('通关数优先，再比区域数、得分和用时。连击中换人命中加 100，三人接力再加 400。暂停可提前结算。','Stages first, then rooms, score and time. Land a tag combo for 100, all three for another 400. Pause to bank a score.')]
@@ -599,6 +622,8 @@ class Cabinet {
    for(const set of [this.points.values(),this.taps])for(const k of set)a[k]=true;
    a.dir=Number(!!a.right)-Number(!!a.left);
    a.dirPress=!!a.dir&&this.taps.has(a.dir>0?'right':'left');
+   a.rush=this.taps.has('rush');
+   a.jPress=this.taps.has('j');
    a.tag=this.taps.has('tag');
    a.weapon=this.taps.has('weapon');a.reload=this.taps.has('reload');
    for(let i=0;i<3;i++){

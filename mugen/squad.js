@@ -752,6 +752,16 @@
       h.system==='gun'||h.system==='orbit'&&h.id!=='steve';
     return ranged?0:heavy?22:11;
   }
+  // A few signature guns have a contact-heavy (knee / headbutt). Rush
+  // uses that move, never spends a round or redirects a ranged light.
+  function rushKey(h){
+    return meleeCost(h,'J')?'J':meleeCost(h,'K')?'K':null;
+  }
+  function rushProfile(h,key){
+    const b=h.rulerMode?ruler:h.knife?steelOf(h):null,base=stats(h.id);
+    return {key,reach:b?.range??(key==='J'?base.range:Math.round(base.heavy*.8)),
+      color:b?.color||base.color,cost:meleeCost(h,key),weight:b?.weight??4};
+  }
   function begin(g,h,key) {
     const dryGun=MugenGear.usesAmmo(h)&&!h.ammo;
     const butt=dryGun&&(key==='J'||key==='K'&&(h.primary||h.id==='sample'));
@@ -831,7 +841,10 @@
     if(h.chainLeft&&!--h.chainLeft)h.chain=0;
     if(h.trail&&++h.trail.age>8)h.trail=null;
     if(h.bufferLife&&!--h.bufferLife)h.buffer='';
-    if(!h.stun&&!h.guard)for(const key of ['u','l','k','j']){
+    // Advance ongoing effects during the approach. Do not fire, spend
+    // ammo, buffer another attack or silently auto-reload before landing.
+    if(h.rush){h.pose='walk';h.progress=0;return}
+    if(!h.stun&&!h.guard&&!keys.rushStrike)for(const key of ['u','l','k','j']){
       if(keys[key]&&!h.previous[key]&&(key!=='u'||h.energy>=100)&&(key!=='l'||h.cd<=9)){
         if(dry(h,key.toUpperCase())){
           const gun=MugenGear.nativeGun(h);
@@ -854,14 +867,17 @@
     }
     h.previous={reload:!!keys.reload,j:!!keys.j,k:!!keys.k,l:!!keys.l,u:!!keys.u,weapon:!!keys.weapon};
     if(h.action&&h.action.elapsed>=h.action.length)reset(h);
-    if(loadWeapon(g,h))return;
+    if(!keys.rushStrike&&loadWeapon(g,h))return;
     if(h.guard||h.stun||h.dash){
       reset(h);
       h.buffer='';
       h.pose=h.stun?'hurt':h.guard?'guard':'walk';
       return;
     }
-    if(!h.action&&!h.charging){
+    if(keys.rushStrike){
+      h.charge=0;
+      begin(g,h,keys.rushStrike);
+    }else if(!h.action&&!h.charging){
       if(h.swapPending||h!==g.player&&!MugenGear.usable(h))swap(g,h);
       const key=(h.buffer==='u'||keys.u)&&h.energy>=100&&!dry(h,'U')?'U':
         (h.buffer==='l'||keys.l)&&!h.cd&&!dry(h,'L')?'L':
@@ -993,7 +1009,10 @@
     if(h.hp>0&&h.action?.key==='U')setPiece(ctx,h,t);
     const actor=arm?{...h,fieldGun:arm}:blade?{...h,fieldKnife:col}:
       h.rulerMode&&!steel?{...h,rulerMode:false}:h;
-    drawFighter(ctx,h.id,h.hp<=0?'ko':h.pose,t,h.hp<=0?1:h.progress,actor);
+    if(h.rush){
+      ctx.rotate(.24);
+      drawFighter(ctx,h.id,'walk',Math.floor(t*2.25),0,{...actor,sprinting:true});
+    }else drawFighter(ctx,h.id,h.hp<=0?'ko':h.pose,t,h.hp<=0?1:h.progress,actor);
     const trace=h.trail;
     if(trace&&h.hp>0){
       const fade=1-trace.age/9,r=trace.reach/.73;
@@ -1372,5 +1391,5 @@
     if(h.buffer==='k')h.buffer='';
     if(h.charging)reset(h);
   }
-  window.MugenSquad={make,tick,draw,stats,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,callSteve,guest,intercept};
+  window.MugenSquad={make,tick,draw,stats,rushKey,rushProfile,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,callSteve,guest,intercept};
 })();

@@ -23,7 +23,7 @@ for(const id of ['jessie','lily']){
  const base=id==='jessie'?19:17;
  for(const [distance,scale] of [[130,1],[208,2],[317,3]]){
   const {g,h,m,press,loss}=arena(id,distance);
-  assert.equal(MugenStyles.get(h).cards.length,18);
+  assert.equal(MugenStyles.get(h).cards.length,19);
   assert.equal(h.armory.arrows,9);
   press('l');
   assert.equal(loss(),scale*base,id+' '+distance);
@@ -69,7 +69,7 @@ for(const id of ['jessie','lily']){
 }
 for(const id of ['leo','nikolaos','sample']){
  const {g,h,tick,press,loss}=arena(id,175);
- assert.equal(MugenStyles.get(h).cards.length,18);
+ assert.equal(MugenStyles.get(h).cards.length,19);
  const n=h.ammo;
  tick(43,{j:true});
  assert.equal(h.ammo,n-4);

@@ -72,6 +72,7 @@ class Run {
      return this.depot.bind(Object.assign(h,{x:i===this.slot?160:i===(this.slot+1)%3?95:43,
        hp:s?clamp(s.hp,0,h.maxHp):h.maxHp,energy:s?s.energy:40,cd:s?s.cd:0,
        stamina:100,rest:0,hyper:0,rollT:null,slideT:null,
+       rush:null,rushCD:0,rushMax:120,rushTrail:[],
        jumpCount:0,bufferJump:0,dash:0,dashCD:0,drop:0,coyote:0,pad:0,rescue:0,blink:0,
        inv:30,guardAge:0,stun:0,poison:0,dizzy:0,drift:0,prev:{},wasGround:true,
        ammo:s?.ammo??18,primary:s?.primary??true,knife:s?.knife||false}),i);
@@ -163,7 +164,7 @@ class Run {
  swap(i,forced=false){
    const h=this.heroes[i];
    if(!h||h.hp<=0||i===this.slot||(!forced&&this.tagCD))return;
-   if(!forced&&(this.player.stun||this.player.dash))return;
+   if(!forced&&(this.player.stun||this.player.dash||this.player.rush))return;
    this.player.guard=false;this.slot=i;
    this.tagCD=forced?0:42;
    if(!forced&&this.room.shift===4)h.cd=0;
@@ -171,7 +172,7 @@ class Run {
      MugenGear.relay(h,2*h.book.relay);h.reloadAt=this.t+360;
    }
    h.inv=Math.max(h.inv,20);
-   h.stun=h.dash=0;h.rollT=h.slideT=null;h.prev={};
+   h.stun=h.dash=0;h.rush=h.rollT=h.slideT=null;h.prev={};
    this.ring(h.x,h.y-28,cyan,56);this.sfx('switch');this.sfx('blink');
    this.label(h.x,h.y-73,'1P',cyan);
    if(!forced&&h.talents){
@@ -231,7 +232,7 @@ class Run {
    }
    const poise=h.hyper?0:1-(h.load?.poise||0);
    h.stun=Math.ceil((broken?38:opt.stun??10)*poise);
-   if(h.stun){h.dash=0;h.slideT=h.rollT=null}
+   if(h.stun||!h.hp){h.dash=0;h.rush=h.slideT=h.rollT=null}
    const enemy=opt.attacker;
    if(enemy){
      const toxin=opt.poison||['heal','summon','lob'].includes(enemy.style)||[5,7,12,14,15].includes(enemy.type);
@@ -493,13 +494,94 @@ class Run {
      if(h.ground)k.guard=true;
      else if(!h.dashCD)k.dash=true;
    }
+   if(h.talents?.pursuit&&line&&d>range+17&&!k.guard&&!k.l&&!k.u&&!k.k&&h.age%20===i)
+     k.jPress=true;
    return k;
  }
 
+ canRush(h=this.player){return !!MugenSquad.rushKey(h)}
+ rushCost(h=this.player){
+   const key=MugenSquad.rushKey(h);
+   return key?12+MugenSquad.rushProfile(h,key).cost:0;
+ }
+ rushDistance(h){
+   const rank=h.talents?.pursuit||0;
+   return rank?240+12*(rank-1):180;
+ }
+ // A tap may acquire a single target on this floor. In the arena, use the
+ // camera's lock even if an add happens to be nearer on the screen.
+ acquireRush(h,k,manual){
+   const key=MugenSquad.rushKey(h);
+   const warn=(zh,en)=>{
+     if(manual&&h===this.player)this.label(h.x,h.y-70,pick(zh,en),gold);
+   };
+   if(!key){warn('需要近战武器','MELEE ONLY');return}
+   if(!manual&&key!=='J')return;
+   if(h.rushCD||!h.ground||h.charging||h.guard||h.stun||h.dash||h.busy||h.reload||
+      h.swapPending||k.weapon||k.weaponSlot!=null||k.reload||k.k||k.l||k.u||this.open)return;
+   const plan=MugenSquad.rushProfile(h,key);
+   let target=this.arena?.target(h),d=Infinity;
+   if(target)d=Math.hypot(target.x-h.x,target.z-h.z);
+   else if(!this.arena)for(const m of this.mobs){
+     const dx=m.x-h.x;
+     if(m.hp<=0||Math.abs(m.y-h.y)>40||dx*(k.dir||0)<0||Math.abs(dx)>=d)continue;
+     target=m;d=Math.abs(dx);
+   }
+   const budget=this.rushDistance(h);
+   const stop=Math.max(this.arena?43:31,Math.min(56,Math.round(plan.reach*.67)));
+   if(!target||d>budget+stop){warn('距离过远','OUT OF REACH');return}
+   if(!manual){
+     if(d<=plan.reach+(target.boss?29:17))return;
+     if(h!==this.player&&(target.plan||target.tell||target.swing||h.stamina<plan.cost+34))return;
+   }
+   if(h.stamina<plan.cost+12&&d>stop+3){
+     if(manual)warn('耐力不足','EXHAUSTED');
+     return;
+   }
+   h.face=this.arena?k.face:sgn(target.x-h.x);
+   h.sprintDir=h.tapDir=h.bufferJump=0;h.sprinting=false;
+   h.buffer='';h.action=null;
+   // At point blank G just starts the same strike, without taxing movement.
+   if(d<=stop+3)return key;
+   this.spend(h,12);
+   h.rushCD=h.rushMax;
+   h.rush={...plan,target,stop,remaining:budget,age:0,dir:h.face,
+     weapon:MugenGear.current(h),steel:h.meleeId};
+   h.rushColor=h.talents?.pursuit?'#ffda72':plan.color;
+   h.rushTrail.length=0;
+   this.burst(h.x,h.y-4,h.rushColor,6);this.sfx('blink');
+ }
+ approach(h,k){
+   const r=h.rush,m=r.target;
+   if(!m.hp||h.stun||h.dash||!h.ground||Math.abs(m.y-h.y)>46||
+      r.weapon!==MugenGear.current(h)||r.steel!==h.meleeId){
+     h.rush=null;return;
+   }
+   const d=this.arena?Math.hypot(m.x-h.x,m.z-h.z):(m.x-h.x)*r.dir;
+   const gap=d-r.stop;
+   h.face=this.arena?k.face:r.dir;
+   if(gap<=1||r.remaining<1){
+     h.rush=null;h.vx=0;
+     if(d<0||d>r.reach+(m.boss?29:17))return;
+     this.burst(h.x,h.y-8,h.rushColor,6);
+     return r.key;
+   }
+   // Weighted launch and deceleration keep the landing inside melee range,
+   // even if the target steps toward us. Never follow a retreat indefinitely.
+   const speed=(25-r.weight*.8)*(r.age===0?.64:1);
+   const step=Math.min(gap,r.remaining,speed,Math.max(7,gap*.65));
+   h.vx=step*h.face;r.remaining-=step;r.age++;
+   h.rushTrail.push({x:h.x,y:h.y,z:h.z,age:h.age,dir:h.face});
+ }
  move(h,k){
    const mine=h===this.player;
    h.age++;this.locker?.tick(h);dec(h,'dizzy');
-   dec(h,'rest');dec(h,'tired');dec(h,'hyper');
+   dec(h,'rest');dec(h,'tired');dec(h,'hyper');dec(h,'rushCD');
+   while(h.rushTrail.length&&h.age-h.rushTrail[0].age>=7)h.rushTrail.shift();
+   if(h.rush){
+     if(k.weapon||k.weaponSlot!=null||k.dash||k.guard||h.stun)h.rush=null;
+     else k={...k,jump:false,drop:false};
+   }
    if(!h.rest&&!h.dash&&!h.charging&&!h.busy)h.stamina=Math.min(100,h.stamina+(h.guard?.26:1.04));
    if(h.poison>0&&(--h.poison)%40===0&&h.hp>1){
      const venom=Math.min(h.hp-1,Math.max(1,Math.round((mine?3:2.4)*(1-(h.load?.defense||0)))));
@@ -560,8 +642,12 @@ class Run {
    h.vx=(h.stun||h.guard?0:h.dash?h.dodgeDir*(h.sliding?11*(1-evade*.62):(1+5.7*Math.sin(Math.PI*evade))*(24/h.evasion)):
     dir*pace*(mine?3.45:dist(h,this.player)>160?4.5:3.4)*(h.charging?.6:h.busy?.35:1));
    if(!h.dash&&this.styles)h.vx*=this.styles.on(h,'pace',k)??1;
+   const manual=tap('rush'),light=k.jPress||tap('j');
+   let strike;
+   if(!h.rush&&(manual||light&&h.talents?.pursuit))strike=this.acquireRush(h,k,manual);
+   if(h.rush)strike=this.approach(h,k);
    const action=h.action;
-   MugenSquad.tick(this,h,h.dash?{weaponSlot:k.weaponSlot}:k);
+   MugenSquad.tick(this,h,h.dash?{weaponSlot:k.weaponSlot}:strike?{...k,rushStrike:strike}:k);
    if(h.action!==action&&h.action?.key==='U'&&h.book.ult)this.heal(h,h.book.ult*5);
    if(h.dash)this.burst(h.x-12*h.face,h.y-23,cyan,2);
    h.x=clamp(h.x+h.vx+h.drift+(h.drive||0)*h.face,18,this.room.width-18);
@@ -847,12 +933,12 @@ class Run {
    if(this.state!=='run'||this.stop||this.styles?.pending)return;
    if(this.freeze){
      // Preserve one-shot loadout taps during the short hit-stop.
-     for(const name of ['item','tag','slot','weaponSlot']){
+     for(const name of ['item','tag','slot','weaponSlot','rush','jPress']){
        if(k[name]!=null&&k[name]!==false)(this.queued??={})[name]=k[name];
      }
      this.freeze--;return;
    }
-   if(this.queued){k={...this.queued,...k,tag:k.tag||this.queued.tag};this.queued=null}
+   if(this.queued){k={...this.queued,...k,tag:k.tag||this.queued.tag,rush:k.rush||this.queued.rush,jPress:k.jPress||this.queued.jPress};this.queued=null}
    this.t++;this.elapsed++;
    if(this.itemEffects.length)this.itemEffects=this.itemEffects.filter(e=>this.t-e.start<e.duration);
    if(this.banner&&!--this.banner.life)this.banner=null;

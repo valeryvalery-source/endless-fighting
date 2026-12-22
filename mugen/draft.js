@@ -90,6 +90,27 @@ function illustrate(c,system,id,t,family){
     }
    }
    gem(48,29,9,mid);gem(48,29,6,glow);star(48,29,4);
+  }else if(id==='pursuit'){
+   // Dash, blade contact, then return to the ready pose.
+   const f=t%28,x=28+Math.round(24*Math.min(1,f/6,(28-f)/12));
+   const hit=f>=6&&f<12;
+   gem(75,27,11,ink);gem(75,27,8,hit?light:'#ff5762');gem(75,27,5,shade);
+   for(const d of [-1,1]){
+    box(74,26+d*10,3,4,light);box(73+d*10,26,5,2,light);
+   }
+   for(let i=0;i<5;i++){
+    const y=21+i*4;
+    line(Math.max(2,x-31+(t+7*i)%11),y+2,x-6,y,i%2?glow:mid,2);
+   }
+   line(x-2,32,x-15,42,ink,5);line(x-1,33,x-14,42,a,2);
+   line(x-1,33,x+7,35,ink,6);line(x+7,35,x+4,42,ink,5);
+   line(x,34,x+8,36,mid,3);line(x+8,36,x+5,42,a,2);
+   line(x-4,30,x+2,22,ink,9);line(x-2,32,x+3,24,a,5);
+   box(x+1,16,11,10,ink);box(x+2,17,9,4,a);box(x+6,22,6,2,glow);
+   line(x+5,24,x-16,19,mid,3);line(x+3,24,x-12,22,glow);
+   line(x+5,27,x+23,26,ink,5);line(x+6,28,x+23,27,light,2);
+   box(x+10,25,2,9,a);
+   if(hit)star(75,27,13-(f-6)*2,light);
   }else if(family==='chain'){
    for(let j=-1;j<=1;j++){
     const x=47+j*12,y=28-j*5;

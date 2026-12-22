@@ -28,7 +28,7 @@ const melee=endlessCast.map(({id})=>MugenSquad.make(id)).filter(h=>h.id!=='x'&&[
 assert.equal(melee.length,8);
 for(const {id,system} of melee){
  const {g,h,m,tick}=arena(id);
- assert.equal(MugenStyles.get(h).cards.length,18);
+ assert.equal(MugenStyles.get(h).cards.length,19);
  h.hp-=36;
  const before=h.hp;
  tick(1,{j:true});tick(40);

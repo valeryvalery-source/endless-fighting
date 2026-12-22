@@ -192,10 +192,56 @@ function deckShots(g,fire,target){
  }
 }
 
+// Scale the ground lunge to the 352px deck. J is a defensive blast here,
+// so Pursuit responds to two deliberate directional taps, never held movement.
+function deckRush(g,dx,dy,tap){
+ const direction=Math.sign(dx)+Math.sign(dy)*3;
+ if(direction&&direction!==g.lastMove){
+   if(g.pursuit&&direction===g.tapDir&&g.f-g.tapAt<=16){
+     tap=true;g.tapDir=0;
+   }else{g.tapDir=direction;g.tapAt=g.f}
+ }
+ g.lastMove=direction;
+ if(g.rushCD)g.rushCD--;
+ if(g.dash||g.impact>5){g.rush=null;return}
+ if(!g.rush&&tap&&!g.rushCD){
+   let target,range=g.rushRange+31;
+   for(const m of g.mobs){
+     const x=m.x-g.x,y=m.y-g.y,d=hypot(x,y);
+     if(m.hp<=0||d>range||direction&&x*dx+y*dy<d*.66)continue;
+     target=m;range=d;
+   }
+   if(!target||range<50)return;
+   g.rush={target,left:g.rushRange};
+   g.rushCD=g.rushMax;g.trail.length=0;
+   g.attack=0;g.rushCut=false;
+   g.sound('blink');g.burst(g.x,g.y,gold,6);
+ }
+ if(!g.rush)return;
+ const {target,left}=g.rush;
+ if(target.hp<=0){g.rush=null;return}
+ const x=target.x-g.x,y=target.y-g.y,d=hypot(x,y);
+ const step=min(left,11,max(0,d-31));
+ g.sx=x/(d||1);g.sy=y/(d||1);
+ if(x)g.face=Math.sign(x);
+ g.trail.push({x:g.x,y:g.y});
+ g.x=clamp(g.x+g.sx*step,15,W-15);
+ g.y=clamp(g.y+g.sy*step,31,H-18);
+ g.rush.left-=step;
+ if(d-step<=31||g.rush.left<=0){
+   g.rush=null;
+   if(hypot(g.x-target.x,g.y-target.y)<50)return target;
+ }
+}
 function swarm(opt){
  const g=common(opt,24,5);
  Object.assign(g,{mobs:[],bullets:[],kills:0,next:12,serial:0,attack:0,cd:0,pulse:0,dash:0,jMax:162,qMax:96});
  g.system=deckCopy[opt.system]?opt.system:null;g.quickStep=!!opt.quickStep;
+ g.meleeRush=!!opt.meleeRush||g.system==='blade'||g.system==='fist';
+ g.pursuit=opt.pursuit||0;
+ g.rushRange=round((180+(g.pursuit?60+12*(g.pursuit-1):0))*W/640);
+ g.rushBlade=opt.rushBlade;
+ g.rushCD=0;g.rushMax=120;g.rush=null;
  if(g.quickStep)g.qMax=68;
  g.traits=new Set(opt.traits||[]);
  g.pips=g.system==='orbit'?2:0;g.traces=[];g.volley=0;g.beat=0;g.trail=[];
@@ -209,7 +255,7 @@ function swarm(opt){
     type:(this.theme*4+mode+(i%5===0?1:0))%32,speed:.45+this.rand()*.25+this.heat*.26,
     vx:0,vy:0,delay:42+floor(this.rand()*60),tell:0,flash:0,rush:0,stun:0});
  };
- g.advance=function({dx=0,dy=0,j,q}){
+ g.advance=function({dx=0,dy=0,j,q,rush}){
    const n=hypot(dx,dy);
    if(n>1){dx/=n;dy/=n}
    this.walk=n>.1;
@@ -218,7 +264,10 @@ function swarm(opt){
      this.q=this.qMax;this.dash=10;this.trail.length=0;this.inv=max(this.inv,this.quickStep?8:14);
      this.sx=n?dx:this.face;this.sy=dy;this.sound('blink');
    }
-   if(this.dash){
+   const arrival=this.meleeRush&&deckRush(this,dx,dy,rush);
+   if(arrival||this.rush){
+     dx=dy=0;
+   }else if(this.dash){
      this.trail.push({x:this.x,y:this.y});
      this.dash--;this.burst(this.x,this.y,cyan,2);
      const speed=this.quickStep?4.1:2+1.6*sin(PI*this.dash/10);
@@ -240,7 +289,7 @@ function swarm(opt){
    }
    if(this.pulse)this.pulse--;
    if(this.cd)this.cd--;
-   if(this.attack)this.attack--;
+   if(this.attack&&!--this.attack)this.rushCut=false;
    this.traces=this.traces.filter(a=>--a.life>0);
    let nearest=null,range=reach;
    for(const m of this.mobs){
@@ -248,26 +297,33 @@ function swarm(opt){
      m.hit=0;
      if(d<range){nearest=m;range=d}
    }
-   if(nearest&&!this.cd){
+   if(arrival)nearest=arrival;
+   if(arrival||nearest&&!this.cd&&!this.rush){
      this.angle=atan2(nearest.y-this.y,nearest.x-this.x);this.face=cos(this.angle)<0?-1:1;
      const gap={gun:this.walk?10:20,bow:30,orbit:18,fist:16};
-     this.cd=gap[this.system]||21;this.attack=12;this.beat=this.beat%3+1;
-     this.sound(({gun:'rifle',bow:'railBow',orbit:'pulse',fist:'light'})[this.system]||'blade');
+     this.rushCut=!!arrival;
+     const style=arrival&&this.system!=='fist'?'blade':this.system;
+     this.cd=gap[style]||21;this.attack=12;this.beat=this.beat%3+1;
+     this.sound(({gun:'rifle',bow:'railBow',orbit:'pulse',fist:'light'})[style]||'blade');
+     if(arrival)this.burst(nearest.x,nearest.y,gold,8);
    }
    if(j&&!this.j){
      this.j=this.jMax;this.pulse=20;
      this.sound('pulse');this.burst(this.x,this.y,cyan,18);
      this.bullets=this.bullets.filter(b=>hypot(b.x-this.x,b.y-this.y)>85);
    }
-   if(this.system)deckShots(this,this.attack===12,nearest);
+   // A non-melee pilot carrying an armament gets one sword swing on
+   // arrival. Do not also trigger a volley, grant ammo, or fill a Core.
+   const meleeFallback=!this.system||this.rushCut&&this.system!=='blade'&&this.system!=='fist';
+   if(this.system)deckShots(this,this.attack===12&&!meleeFallback,nearest);
    this.mobs=this.mobs.filter((m,i)=>{
      const x=this.x-m.x,y=this.y-m.y,d=max(.5,hypot(x,y)),u=x/d,v=y/d;
-     const sweep=!this.system&&this.attack===12&&d<54&&(cos(this.angle)*u+sin(this.angle)*v<.25);
+     const sweep=meleeFallback&&this.attack===12&&d<54&&(cos(this.angle)*u+sin(this.angle)*v<.25);
      const blast=this.pulse===20&&d<86;
      if(blast||sweep||m.hit){
        m.hp-=((blast?2.32:sweep?1:0)+m.hit)*(.52+this.power);
        m.flash=6;m.stun=max(m.stun,m.slow||0,blast?27:9);m.slow=0;
-       const push=blast||reach===50?10:2;
+       const push=blast||sweep||reach===50?10:2;
        m.tell=m.rush=0;m.delay=50;m.x-=u*push;m.y-=v*push;
        this.burst(m.x,m.y,blast?cyan:gold,5);
        if(m.hp<=0){
@@ -649,7 +705,8 @@ function ring(c,g,t){
 // simulation tick, so the animation opens on contact and follows through.
 // These are render samples only, with no extra damage or gameplay RNG.
 function deckPose(g,t){
- const {hero:id,system:s}=g;
+ const {hero:id}=g;
+ const s=g.rushCut&&g.system!=='fist'?'blade':g.system;
  const attack=g.attack>0,cast=g.pulse>4,dash=g.dash>0,hit=g.impact>5;
  const side=attack?cos(g.angle)<0?-1:1:g.face;
  const face=dash?Math.sign(g.sx)||g.face:side;
@@ -672,6 +729,8 @@ function deckPose(g,t){
      actor.ground=false;pose='jump';
      hop=round(sin(progress*PI)*5);
    }
+ }else if(g.rush){
+   pose='walk';actor.vx=6*face;actor.sprinting=true;frame=t*3;
  }else if(cast||attack){
    const heavy=cast||g.beat===3;
    progress=cast?(20-g.pulse)/16:(12-g.attack)/12;
@@ -695,6 +754,14 @@ function deckPose(g,t){
    }
    if(!cast)progress=.25+.75*progress;
  }
+ if((g.rush||g.rushCut)&&!dash&&!hit&&(g.rushBlade||!['fist','blade'].includes(g.system))){
+   delete actor.fieldGun;
+   actor.meleeId=g.rushBlade||'knife';
+   actor.fieldKnife=window.MugenGear?.blades[actor.meleeId]?.color||cyan;
+   if(g.rushCut){
+     pose='light';actor.action={key:'J',time:15-g.attack,start:3,length:15,reverse:g.beat===2};
+   }
+ }
  return {pose,face,progress,actor,hop,frame};
 }
 function deckPilot(c,g,t,color,reduce){
@@ -713,12 +780,12 @@ function deckPilot(c,g,t,color,reduce){
    drawFighter(c,g.hero,pose,frame,progress,actor);
    c.restore();
  };
- if(g.dash&&!reduce){
+ if((g.dash||g.rush)&&!reduce){
    const {sx,sy}=g;
    for(const i of [-12,-4,7,11]){
      const length=17+(abs(i)*5)%16,dist=8+abs(i)*.6;
      const X=x-sx*dist-sy*i,Y=y-sy*dist+sx*i;
-     line(c,abs(i)>9?cyan:color,X,Y,X-sx*length,Y-sy*length);
+     line(c,abs(i)>9?(g.rush?gold:cyan):color,X,Y,X-sx*length,Y-sy*length);
    }
    for(const age of [5,3,1]){
      const prev=g.trail.at(-age);
@@ -748,7 +815,7 @@ function meleeArc(c,g,color,reduce){
  if(!g.attack)return;
  const {angle:a,x,y}=g,u=1-g.attack/12;
  const side=g.beat===2?-1:1;
- if(g.system==='fist'){
+ if(g.system==='fist'&&!(g.rushCut&&g.rushBlade)){
    // Stagger three distinct knuckle smears behind the impact star.
    const reach=22+21*sin((.3+.7*u)*PI);
    const headX=x+reach*cos(a),headY=y+reach*sin(a);
@@ -761,7 +828,7 @@ function meleeArc(c,g,color,reduce){
    arc(c,gold,x,y,r,a-.6,1.2,2);
    return;
  }
- if(g.system&&g.system!=='blade')return;
+ if(g.system&&g.system!=='blade'&&!g.rushCut)return;
  const d=a+side*(reduce?.92:-1.75+min(1,u*1.42)*3.54);
  const r=g.beat===3?48:43;
  for(let i=0;i<24;i++){
@@ -903,6 +970,10 @@ function drawSwarm(c,g,t,p,reduce){
  };
  const color=window.MugenSquad?.stats(g.hero)?.color||deckColor[g.system]||cyan;
  deckBurst(c,g,color,reduce);
+ if(g.rush){
+   const {x,y}=g.rush.target;
+   for(let i=0;i<4;i++)arc(c,gold,x,y-5,17,i*PI/2+.46,.64,2);
+ }
  for(const m of g.mobs.slice().sort((a,b)=>a.y-b.y))foe(m);
  deckBeams(c,g,color,reduce);
  meleeArc(c,g,color,reduce);
@@ -1175,7 +1246,7 @@ function paint(c,back,g,t,reduce){
 // The same four-direction pad can be rolled under one thumb while the other
 // holds an ability. A completed swipe changes exactly one lane in the runner.
 const commands={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',
- KeyD:'right',ArrowRight:'right',KeyJ:'j',Space:'j',KeyQ:'q',KeyK:'q'};
+ KeyD:'right',ArrowRight:'right',KeyJ:'j',Space:'j',KeyQ:'q',KeyK:'q',KeyG:'rush'};
 const button=(k,s,name=s)=>'<button type="button" data-sortie="'+k+'" aria-label="'+name+'">'+s+'</button>';
 const copy={
  swarm:[
@@ -1200,6 +1271,10 @@ class Sortie{
    const info=this.info=copy[kind].map(pair=>pick(...pair));
    if(kind==='swarm'&&this.g.quickStep)info[3]=pick('滑步','Quickstep');
    if(kind==='swarm'&&deckCopy[this.g.system])info[1]=pick('坚持 24 秒，避开红圈。','Survive 24s. Dodge red rings. ')+pick(...deckCopy[this.g.system]);
+   if(this.g.meleeRush){
+     info[1]+=pick(' 突击贴近敌人并挥击，途中可受伤。',' Rush closes in and strikes. You can still take damage.');
+     if(this.g.pursuit)info[1]+=pick(' 追身可双击方向键突击。',' Pursuit lets you double-tap a direction to rush.');
+   }
    if(kind==='maze'&&this.g.responders.length)info[1]=pick(
      '集齐两枚电芯，从右下角撤离。扫描指路，相移穿电网。9 秒没靠近目标就会失联，队友须沿黄线经过 1、2 号站赶到 SOS。',
      'Scan for two cells, then exit bottom right. Phase through beams. No progress for 9s? Teammates must follow the gold line through 1 and 2 to SOS.');
@@ -1211,7 +1286,9 @@ class Sortie{
    el.className='sf-root sf-'+kind;
    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
    el.setAttribute('aria-label',info[0]);
-   const actions=button('j',info[2]+'<small>'+(this.runner?'W':'J')+'</small>',info[2])+
+   const rush=pick('突击','Rush');
+   const actions=(this.g.meleeRush?button('rush',rush+'<small>G</small>',rush):'')+
+     button('j',info[2]+'<small>'+(this.runner?'W':'J')+'</small>',info[2])+
      button('q',info[3]+'<small>'+(this.runner?'S':'Q')+'</small>',info[3]);
    el.innerHTML=`<div class="sf-board">
     <header><b></b><strong></strong><span></span>${button('pause','Ⅱ',pick('暂停','Pause'))}</header>
@@ -1220,7 +1297,7 @@ class Sortie{
     <div class="sf-input">
      <div class="sf-dpad">${button('left','◀',pick('左','Left'))}${button('right','▶',pick('右','Right'))}
        ${this.runner?'':button('up','▲',pick('上','Up'))+button('down','▼',pick('下','Down'))}</div>
-     <div class="sf-actions">${actions}</div>
+     <div class="sf-actions${this.g.meleeRush?' sf-rush':''}">${actions}</div>
     </div>
    </div><div class="sf-shade"></div>`;
    parent.append(el);
@@ -1231,7 +1308,7 @@ class Sortie{
    if(kind==='maze')this.callsign=select('.sf-chin b');
    this.canvas=select('canvas');this.ctx=this.canvas.getContext('2d');this.ctx.imageSmoothingEnabled=false;
    this.back=plate(this.g);this.pad=select('.sf-dpad');this.controls={};
-   for(const key of ['left','right','up','down','j','q'])this.controls[key]=select('[data-sortie='+key+']');
+   for(const key of ['left','right','up','down','j','q','rush'])this.controls[key]=select('[data-sortie='+key+']');
    el.oncontextmenu=e=>e.preventDefault();
    el.onclick=e=>{
      const b=e.target.closest('[data-sortie]')?.dataset.sortie;
@@ -1280,10 +1357,13 @@ class Sortie{
    const title=end?g.won?info[4]:g.hp?pick('时间耗尽','Time up'):pick('失去联络','Signal lost'):
      mode==='ready'?info[0]:pick('已暂停','Paused');
    const touch=matchMedia('(pointer:coarse)').matches;
-   const controls=touch?this.runner?pick('划动换道 · 点跳跃或按住下蹲','Swipe lanes. Tap Jump or hold Duck.'):
+   let controls=touch?this.runner?pick('划动换道 · 点跳跃或按住下蹲','Swipe lanes. Tap Jump or hold Duck.'):
      pick('左手移动，右手点','Move on left, tap ')+info[2]+pick('或',' or ')+info[3]:
      this.runner?pick('A / D 换道　W 跳跃　S 下蹲','A / D lanes　W jump　S duck'):
      pick('方向键移动','Move with arrows')+'　J '+info[2]+'　Q '+info[3];
+   if(g.meleeRush)controls=touch?
+     pick('左手移动　右手突击、震退或','Move with your left thumb. Tap Rush, Burst or ')+info[3]:
+     controls+'　G '+pick('突击','Rush');
    shade.hidden=false;
    shade.innerHTML=`<section>
     <div class="sf-lead"><canvas width="110" height="110"></canvas>
@@ -1351,7 +1431,7 @@ class Sortie{
      if(active.has('down'))active.add('q');
    }
    this.g.step({dx:press.has('right')-press.has('left'),dy:press.has('down')-press.has('up'),
-    j:press.has('j'),q:active.has('q')});
+    j:press.has('j'),q:active.has('q'),rush:this.pending.has('rush')});
    for(const [k,b] of Object.entries(this.controls))if(b)b.classList.toggle('sf-down',active.has(k));
    this.pending.clear();
    if(this.g.done){
@@ -1388,10 +1468,12 @@ class Sortie{
          pick('沿黄线 ','Follow ')+['1 → 2 → SOS','2 → SOS','SOS'][r.lit];
      }else if(g.reunited&&g.f-g.reunion<150)this.score.textContent=pick('营救成功','Reunited');
    }
-   for(const k of ['j','q']){
+   for(const k of ['j','q','rush']){
      const button=this.controls[k];
-     button.style.setProperty('--charge',(1-g[k]/g[k+'Max'])*100+'%');
-     button.classList.toggle('sf-cooling',!!g[k]);
+     if(!button)continue;
+     const cooldown=k==='rush'?g.rushCD:g[k];
+     button.style.setProperty('--charge',(1-cooldown/g[k+'Max'])*100+'%');
+     button.classList.toggle('sf-cooling',!!cooldown);
    }
  }
  tick(t,ms){

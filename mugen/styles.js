@@ -1,9 +1,9 @@
-// Elite rewards. Every rank is saved in the run, independent of the room's
+// Boss rewards. Every rank is saved in the run, independent of the room's
 // temporary effects. Combat still exposes a Set for checking unlocked moves.
 (() => {
 'use strict';
 const specs=new Map();
-const card=(id,zh,en,effect,english,family)=>({id,name:[zh,en],desc:[effect,english],family});
+const card=(id,zh,en,effect,english,family,up)=>({id,name:[zh,en],desc:[effect,english],family,up});
 const shared=[
  card('redline','乘胜追击','Momentum','连击达 5 后，直接攻击伤害 +2。','At 5+ combo, deal 2 more damage per direct hit.','chain'),
  card('breacher','攻坚','Siege','对精英和首领的直接伤害 +2。','Direct hits on elites and bosses deal +2 damage.','assault'),
@@ -14,7 +14,9 @@ const shared=[
  card('relayArc','接力电弧','Tag spark','主动换上场时放电，周围敌人受到 8 点伤害。','Tag in to zap nearby enemies for 8 damage.','relay'),
  card('cover','交叉掩护','Cover fire','由电脑操控时，直接攻击伤害 +2。','Deal +2 direct damage while fighting as an AI ally.','relay'),
  card('rebound','逆震','Rebuff','成功弹反时，反击额外造成 6 点伤害。','A successful parry adds 6 damage to the counter.','chain'),
- card('runner','穿风','Slipstream','闪避后 2 秒内，直接攻击伤害 +2。','Direct hits deal +2 damage for 2s after a dash.','chain')
+ card('runner','穿风','Slipstream','闪避后 2 秒内，直接攻击伤害 +2。','Direct hits deal +2 damage for 2s after a dash.','chain'),
+ card('pursuit','追身','Pursuit','点按近战轻击，自动追上攻击范围外的敌人。突击距离 +60。','Tap a melee light attack to rush out-of-reach foes. Rush range +60.','chain',
+   ['突击距离 +12','Rush range +12'])
 ];
 const schools={
  blade:[

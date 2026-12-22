@@ -191,7 +191,7 @@ html[lang=en] .mg-launch button{font-size:.9em}
  box-shadow:0 .1em #040418,inset 0 .06em #ffffff27;
  text-shadow:0 .08em #090a26;
 }
-.mg-pad :is([data-key=left],[data-key=right],[data-key=jump],[data-key=drop],[data-key=guard],[data-key=dash],[data-key=weapon]){left:calc(var(--x) * var(--g))}
+.mg-pad :is([data-key=left],[data-key=right],[data-key=jump],[data-key=drop],[data-key=guard],[data-key=dash],.mg-tool){left:calc(var(--x) * var(--g))}
 .mg-pad :is([data-key=j],[data-key=k],[data-key=l],[data-key=u],[data-key=tag],[data-key=use]){right:calc(var(--x) * var(--g))}
 .mg-pad [data-key=right],.mg-pad [data-key=j]{--r:0;--x:1}
 .mg-pad [data-key=left],.mg-pad [data-key=k]{--r:0;--x:0}
@@ -200,9 +200,20 @@ html[lang=en] .mg-launch button{font-size:.9em}
 .mg-pad [data-key=drop]{--r:1;--x:2;--rim:#92c5ff;--cap:#bce5ff;--face:#1a2851}
 .mg-pad [data-key=guard],.mg-pad [data-key=u]{--r:1;--x:0}
 .mg-pad [data-key=dash],.mg-pad [data-key=use]{--r:2;--x:0}
-.mg-pad [data-key=tag],.mg-pad [data-key=weapon]{--r:2;--x:1}
-.touch .mg-pad :is([data-key=tag],[data-key=use],[data-key=weapon],[data-key=dash]){font-size:calc(.289 * var(--k))}
-.touch .mg-pad [data-key=weapon]{--rim:#5cdab3;--cap:#9affd1;--face:#123740;--bevel:#265767}
+.mg-pad [data-key=tag],.mg-pad .mg-tool{--r:2;--x:1}
+.touch .mg-pad :is([data-key=tag],[data-key=use],.mg-tool,[data-key=dash]){font-size:calc(.289 * var(--k))}
+.touch .mg-pad .mg-tool{--rim:#5cdab3;--cap:#9affd1;--face:#123740;--bevel:#265767}
+#mugen.touch .mg-pad [data-key=rush]{
+ --rim:#ffa575;--cap:#ffe49d;--face:#63293c;--bevel:#974232;
+ flex-direction:column;gap:.12em;line-height:1;
+}
+#mugen.touch .mg-pad [data-key=rush][data-timer]:not([data-timer=""]){
+ --rim:#9685ac;--cap:#d4c3dd;--face:#332444;--bevel:#5b4764;
+}
+.mg-pad [data-key=rush][data-timer]:not([data-timer=""]):after{
+ content:attr(data-timer);font-size:.82em;color:#ffb36b
+}
+.mg-pad [data-key=rush].low[data-timer]:after{color:#ff8d8d}
 .touch .mg-pad [data-key=tag]{--rim:#e699ff;--cap:#f8c1ff;--face:#391e50;--bevel:#63298b}
 .touch .mg-pad [data-key=u]{--rim:#efb14e;--cap:#ffdb53;--face:#432046;--bevel:#703351}
 .touch .mg-pad :is([data-key=j],[data-key=k]){border-radius:50%;--rim:#69eaff;--cap:#8cffff;--face:#113260;--bevel:#205488;font-size:calc(.39 * var(--k))}
@@ -213,7 +224,7 @@ html[lang=en] .mg-launch button{font-size:.9em}
 .sprinting .mg-pad :is([data-key=left],[data-key=right]).pressed{--rim:#80ffcb;--cap:#8effd4;--face:#156354}
 .sprinting .mg-pad :is([data-key=left],[data-key=right]).pressed:before{content:'疾跑';color:#acffcf}
 html[lang=en] .sprinting .mg-pad :is([data-key=left],[data-key=right]).pressed:before{content:'RUN'}
-html[lang=en] .touch .mg-pad :is([data-key=weapon],[data-key=dash],[data-key=guard],[data-key=tag],[data-key=use]){font-size:calc(.258 * var(--k))}
+html[lang=en] .touch .mg-pad :is(.mg-tool,[data-key=dash],[data-key=guard],[data-key=tag],[data-key=use]){font-size:calc(.258 * var(--k))}
 #mugen .mg-pad button.pressed{background:#4456ae;border-color:white;color:#fff;box-shadow:inset 0 0 0 .14em #ffffff31;transform:translateY(1px)}
 .touch.ride .mg-pad,.ride .mg-slots,.mg-compact,.mg-reads{display:none}
 html[lang=en] .mg-leader b{font-size:1.05em}
@@ -435,12 +446,12 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
    position:relative;inset:auto;width:100%;height:100%;min-height:0;
    grid-row:calc(5 - var(--r));grid-column:calc(1 + var(--x));
  }
- #mugen.touch .mg-pad :is([data-key=j],[data-key=k],[data-key=l],[data-key=u],[data-key=tag],[data-key=use],[data-key=weapon]){
+ #mugen.touch .mg-pad :is([data-key=j],[data-key=k],[data-key=l],[data-key=u],[data-key=tag],[data-key=use],.mg-tool){
    grid-column:calc(5 - var(--x));
  }
  .touch .mg-pad [data-key=drop]{--x:1}
  .touch .mg-pad [data-key=jump]{--r:2}
- .touch .mg-pad [data-key=weapon]{--r:3;--x:0}
+ .touch .mg-pad .mg-tool{--r:3;--x:0}
  .touch .mg-pad [data-key=reload]{--r:3;--x:1}
  .touch:not(.ride) .mg-view{flex:0 1 auto;width:100%;min-height:0;aspect-ratio:16/9}
  .touch:not(.ride) .mg-view canvas{object-fit:contain}
@@ -492,7 +503,7 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  #mugen.mg-duel .mg-pad [data-key=right]{--r:1;--x:2}
  #mugen.mg-duel .mg-pad [data-key=drop]{--r:0;--x:1}
  #mugen.mg-duel .mg-pad [data-key=guard]{--r:0;--x:0}
- #mugen.mg-duel .mg-pad [data-key=weapon]{--r:0;--x:2}
+ #mugen.mg-duel .mg-pad .mg-tool{--r:0;--x:2}
 }
 @media(aspect-ratio>11/10){
  #mugen.touch .mg-pad [data-key=dash]{grid-column:5}

@@ -76,12 +76,48 @@ for(const kind of ['runner','maze','swarm']){
  g.step({dx:1,j:true,q:true});assert.deepEqual([g.hp,g.score,g.f],atEnd);
 }
 // Simulate a single deck target to verify aiming, class meters and card interactions.
-const duel=(system,traits=[],d=35)=>{
- const g=make({kind:'swarm',seed:21,stage:1,power:.55,system,traits});
+const duel=(system,traits=[],d=35,opt={})=>{
+ const g=make({kind:'swarm',seed:21,stage:1,power:.55,system,traits,...opt});
  g.spawn();g.next=1e6;
  Object.assign(g.mobs[0],{x:g.x+d,y:g.y,hp:100,maxHp:100,speed:0});
  return g;
 };
+// The deck scales ground distance to 352px. A rush must close in rather
+// than teleport, and contact uses a single normal swing with class effects.
+for(const system of ['blade','fist','orbit','bow','gun']){
+ const g=duel(system,[],130,{meleeRush:true}),start=g.x,m=g.mobs[0];
+ const pips=g.pips;
+ g.step({rush:true});
+ assert(g.rush&&g.x>start&&g.x<start+20&&!g.inv&&!g.dash);
+ assert.equal(g.rushCD,120);
+ for(let n=0;n<8;n++)g.step();
+ assert(!g.rush&&g.rushCut&&g.x===start+99);
+ assert.equal(m.hp,100-(.52+g.power));
+ assert.equal(g.pips,pips+Number(system==='fist'||system==='blade'));
+ assert(!g.rounds&&!g.volley);
+ m.x-=130;g.step({rush:true});
+ assert(!g.rush&&g.rushCD===111);
+}
+{
+ const g=duel('blade',[],110);
+ g.step({rush:true,dx:-1});
+ assert(!g.rushCD,'explicit input cannot target a foe behind you');
+ g.step({rush:true});g.step({q:true,dy:-1});
+ assert(!g.rush&&g.dash&&g.q&&g.inv);
+ const hit=duel('fist',[],110);
+ hit.bullets.push({x:hit.x+11,y:hit.y,vx:0,vy:0});
+ hit.step({rush:true});hit.step();
+ assert(!hit.rush&&hit.hp===4);
+ const ranged=duel('gun',[],99,{pursuit:1});
+ ranged.step({rush:true});assert(!ranged.rush&&!ranged.rushCD);
+}
+for(const [pursuit,d,ok] of [[0,123,false],[1,148,true],[1,168,false],[2,168,true]]){
+ const g=duel('blade',[],d,{pursuit});
+ g.step({dx:1});g.step({dx:1});
+ assert(!g.rush,'holding a direction must not move the player automatically');
+ g.step();g.step({dx:1});
+ assert.equal(!!g.rush,ok);
+}
 {
  const g=duel('blade',['bloodWard','bloodWell']);
  g.pips=2;g.step();assert(g.ward&&g.pips===0&&g.echo);

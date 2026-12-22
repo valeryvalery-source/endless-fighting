@@ -155,7 +155,8 @@ class Arena{
    const kit=h.slots.findIndex(key=>key!=='empty'&&!MugenGear.usesAmmo(h,key));
    if(kit>=0&&MugenGear.usesAmmo(h)&&(!ranged||d<70))return {weaponSlot:kit};
    if(!hold&&range(h,g.player)>390)advance(h,angle(h,g.player),1.4);
-   return {advance:d>reach?1:0,strafe:d<reach*.7?(i%2?1:-1):0,j:hold&&a%58<9,
+   return {jPress:!!h.talents?.pursuit&&!hold&&a%20===0,
+    advance:d>reach?1:0,strafe:d<reach*.7?(i%2?1:-1):0,j:hold&&a%58<9,
     k:hold&&!ranged&&a%170>=136,l:hold&&!h.cd&&a%93<4,u:d<147&&h.energy>=100};
  }
  fighter(h,keys){
@@ -175,6 +176,10 @@ class Arena{
    if(h.dash){
      if(!was)h.evadeYaw=yaw+atan2(v,u||(!v?-1:0));
      advance(h,h.evadeYaw,abs(step));
+   }else if(h.rush){
+     // The lock already accounts for both axes. A diagonal input should
+     // neither divide the approach speed nor add a strafe term.
+     advance(h,yaw,step);
    }else{
      const f=max(1,hypot(u,v));
      const weight=h.knife&&!h.rulerMode?MugenGear.blades[h.meleeId].weight:0;
@@ -187,8 +192,8 @@ class Arena{
    }
    if(m&&range(h,m)<42)advance(h,angle(m,h),42-range(h,m));
    bound(h);
-   h.marching=!!(u||v)&&!h.stun&&!h.busy;h.bank=v*.55;
-   if(h.marching)h.stride+=u<0?-.68:.74;
+   h.marching=!!(u||v||h.rush)&&!h.stun&&!h.busy;h.bank=h.rush?0:v*.55;
+   if(h.marching)h.stride+=h.rush?2.42:u<0?-.68:.74;
  }
  step(k){
    const g=this.g,p=g.player;

@@ -63,7 +63,7 @@ function weapon(c,x,y,h){
  const u=a?min(1,a.time/max(a.start,1)):0,v=a?min(1,(a.length-a.time)/9):0;
  const pull=h.charging?h.charge:sin(u*PI),slam=sin(u*1.57)*v;
  const rest=blade?.id==='great'||blade?.id==='axe'?1.12:.56;
- c.rotate(rest-(rest+.34)*pull+slam*(gun?-.65:2.1-rest));
+ c.rotate(h.rush?1.87:rest-(rest+.34)*pull+slam*(gun?-.65:2.1-rest));
  if(gun||!blade&&h.system==='gun'&&!h.rulerMode){
    px(c,ink,-3,-18,7,24);px(c,'#465580',-2,-15,5,18);px(c,sun,0,-16,2,9);
    if(a&&abs(a.time-a.start)<3)px(c,white,-5,-21,11,6);
@@ -103,7 +103,7 @@ function hero(c,h,t){
  }
  if(h.blink%3===1)c.globalAlpha*=.55;
  MugenStride(c,{x:0,y:-13,hero:h.id,duel:h,weapon,f:h.stride,bank:h.bank||0,
-   slide:slide||spin>.42?1:0,land:h.guard?3:0,impact:h.stun?7:0},t);
+   slide:slide||spin>.42?1:0,land:h.guard||h.rush?3:0,impact:h.stun?7:0},t);
  if(h.charging){px(c,ink,-15,1,30,4);px(c,sun,-14,2,h.charge*28,2)}
  if(h.action?.key==='U'||h.orbitBlade||h.lounge){
    for(let j=0;j<10;j++){
@@ -230,6 +230,27 @@ function draw(c,g,reduce,compact){
  }
  for(const wave of a.pulses){
    c.save();c.globalAlpha=wave.life/16;footprint(wave,1,'#ffed9b');c.restore();
+ }
+ for(const h of g.heroes)if(h.rushTrail?.length){
+   // A pair of bright tracks in perspective. The target and warning stay
+   // visible between the rails even with the camera at point blank.
+   c.save();
+   for(const [i,v] of h.rushTrail.entries()){
+     const next=h.rushTrail[i+1]||h,age=h.age-v.age;
+     c.globalAlpha=(1-age/7)*(reduce?.55:1);
+     for(const side of [-1,1]){
+       const left=side*12,track=o=>point(o.x-dz*left,o.z+dx*left,2);
+       const u=track(v),w=track(next);
+       if(u.depth<66||w.depth<66)continue;
+       line(c,h.rushColor,u.x,u.y,w.x,w.y,3);
+       if(!reduce){
+         const height=side===1?17:28;
+         const b=at(v,height),e=at(next,height);
+         line(c,i%2?white:h.rushColor,b.x+side*17*b.s,b.y,e.x+side*17*e.s,e.y,2);
+       }
+     }
+   }
+   c.restore();
  }
  const actors=[...g.objects.filter(o=>!o.active),...g.mobs,...g.heroes].map(b=>({b,...at(b)}));
  actors.sort((l,r)=>r.depth-l.depth);

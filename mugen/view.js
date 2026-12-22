@@ -178,6 +178,14 @@ function styleGauge(c,g,h,compact){
  text(c,'◆'+g.styles.total(h.kit),compact?174:134,y+(compact?13:7),compact?15:10,gold,'right',compact?44:36);
  return true;
 }
+// Round up so the final simulation tick never displays as 0.0s.
+function rushStatus(g){
+ const h=g.player,cd=h.rushCD||0;
+ if(cd)return {label:(Math.ceil(cd/6)/10).toFixed(1)+'s',fill:1-cd/h.rushMax};
+ const cost=g.rushCost(h);
+ if(h.stamina<cost)return {label:pick('回气','Rest'),fill:h.stamina/cost,low:true};
+ return {label:'',fill:1};
+}
 function panel(c,g,touch,compact){
  const {room:r,player:p}=g,active=hero(p.id);
  if(!compact){
@@ -257,22 +265,29 @@ function panel(c,g,touch,compact){
  rect(c,'#06071cea',0,320,640,40);
  rect(c,'#535186',0,320,640,1);
  weapon(c,p,active,touch);
- for(const [i,[key,name,v,col,stamp]] of [
+ const actions=[
    ['Q',g.quickStep?pick('滑步','Quickstep'):pick('翻滚','Roll'),1-p.dashCD/(p.recover||44),cyan,''],
    ['L',active.skill,1-p.cd/p.cdMax,mint,p.cd>0?Math.ceil(p.cd/60)+'s':''],
    ['U',active.ult,p.energy/100,gold,floor(p.energy)+'%']
- ].entries()){
-   const x=282+111*i;
-   if(MugenSquad.dry(p,key)){
-     text(c,key,x,334,14,red,'left');
-     text(c,name,x+15,334,11,lilac,'left',85);
-     text(c,p.system==='bow'?pick('箭已用尽','NO ARROWS'):pick('换弹 R','RELOAD R'),x,349,10,red,'left',97);
-     continue;
+ ];
+ const melee=g.canRush(p);
+ if(melee){
+   const r=rushStatus(g);
+   actions.splice(1,0,['G',pick('突击','Rush'),r.fill,r.low?red:'#ffb36b',r.label]);
+ }
+ let x=282;
+ for(const [key,name,v,col,stamp] of actions){
+   const width=!melee?111:key==='Q'||key==='G'?77:100;
+   const dry=MugenSquad.dry(p,key);
+   text(c,key,x,334,14,dry?red:v>=1?col:lilac,'left');
+   text(c,name,x+15,334,11,v>=1&&!dry?white:lilac,'left',width-23);
+   if(dry){
+     text(c,p.system==='bow'?pick('箭已用尽','NO ARROWS'):pick('换弹 R','RELOAD R'),x,349,10,red,'left',width-10);
+   }else{
+     bar(c,x,347,width-(stamp?39:10),4,v,col);
+     if(stamp)text(c,stamp,x+width-8,349,10,col,'right',28);
    }
-   text(c,key,x,334,14,v>=1?col:lilac,'left');
-   text(c,name,x+15,334,11,v>=1?white:lilac,'left',85);
-   bar(c,x,347,stamp?72:97,4,v,col);
-   text(c,stamp,x+101,349,10,col,'right',27);
+   x+=width;
  }
 }
 function flames(c,x,y,t){
@@ -303,6 +318,37 @@ function impact(c,x,y,s,col){
  rect(c,col,x-s,y-1,2*s,3);rect(c,col,x-1,y-s,3,2*s);
  rect(c,white,x-s/2,y,s,1);rect(c,white,x,y-s/2,1,s);
  rect(c,white,x-2,y-2,5,5);
+}
+// Foot positions keep the wake attached during braking and interruptions.
+function pursuit(c,h,t,reduce){
+ const pts=h.rushTrail;
+ if(!pts?.length)return;
+ const color=h.rushColor;
+ c.save();
+ for(let i=pts.length-1;i>=0;i--){
+   const p=pts[i],age=h.age-p.age;
+   if(!reduce&&h.rush&&(age===2||age===5)){
+     c.save();c.globalAlpha=age===2?.30:.13;
+     c.translate(p.x,p.y);c.scale(p.dir*.73,.73);
+     MugenSquad.draw(c,h,t-age);c.restore();
+   }
+   c.globalAlpha=(1-age/7)*(reduce?.47:1);
+   const next=pts[i+1]||h;
+   const x=round(p.x),dx=round(next.x)-x;
+   rect(c,color,x,p.y-3,dx,2);
+   if(reduce)continue;
+   for(let j=0;j<3;j++){
+     const u=1+(i+3*j)%4;
+     rect(c,j===1?white:color,x-p.dir*(j*6+3),p.y-9-j*11-u,dx,1+(u%2));
+   }
+ }
+ if(h.rush&&h.rush.target.hp){
+   const target=h.rush.target;
+   c.globalAlpha=.92;
+   for(const d of [-1,1])for(let i=0;i<5;i++)
+     rect(c,color,target.x+d*(17+i),target.y-4-i,2,2);
+ }
+ c.restore();
 }
 function drawField(c,g,touch,reduce,compact=false){
  const r=g.room,t=g.t,cam=round(g.cam);
@@ -380,6 +426,7 @@ function drawField(c,g,touch,reduce,compact=false){
  }
  for(const h of [...g.heroes.filter(a=>a!==g.player),g.player]){
    const x=round(h.x),y=round(h.y),a=h===g.player;
+   pursuit(c,h,t,reduce);
    if(h.guard){
      c.beginPath();c.arc(x,y-33,36,0,Math.PI*2);c.fillStyle='#3afaff40';c.fill();
      c.strokeStyle=h.guardAge<=10?'#fff':cyan;c.lineWidth=2;c.stroke();
@@ -479,5 +526,5 @@ function drawField(c,g,touch,reduce,compact=false){
  c.globalAlpha=1;c.restore();
  panel(c,g,touch,compact);c.restore();
 }
-window.MugenView={draw:drawField,vitals};
+window.MugenView={draw:drawField,vitals,rushStatus};
 })();
