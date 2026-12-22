@@ -206,7 +206,7 @@ class Cabinet {
       <div class="mg-art"><canvas width="166" height="37" aria-label="MUGEN"></canvas>
        <p>${pick('无线模式','ENDLESS MODE')}</p></div>
       <div class="mg-start-copy"><strong>${pick('四航线远征','Star Chart')}</strong>
-      <div>${pick('首战周姐　每页末尾挑战首领','Fight Zhou first · Boss on every chart')}</div></div>
+      <div>${pick('整备背包后进入星图　首战周姐','Gear up → Star map · Zhou awaits')}</div></div>
      </section>
      <section class="mg-team">
        <div class="mg-leader"><b>${t(Factions.fullNames[this.faction])}</b><span>${pick('选择阵营','Choose faction')}</span></div>
@@ -217,9 +217,9 @@ class Cabinet {
         <p>${pick('先选位置<br>再点头像替换','Pick slot,<br>then hero')}</p></div>
        <div class="mg-pilot">${pick('街机署名','Initials')}<input id="mg-call" aria-label="${pick('街机署名','Initials')}" maxlength="4" autocomplete="off" spellcheck="false" value="${this.name}" ${this.touch?'hidden':''}>${this.touch?btn('initials',this.name+' · '+pick('修改','Edit')):''} <span>${pick('本机记分','Local scores')}</span></div>
        <div class="mg-launch">
-       ${btn('outfit','<strong>'+pick('装备背包','Backpack')+'</strong><small>'+(s?pick('继续存档','Load save'):pick('开启新挑战','Start run'))+'</small>','mg-outfit')}
+       ${s&&s.stop!=='atlas'?btn('outfit','<strong>'+pick('装备背包','Backpack')+'</strong><small>'+pick('继续存档','Load save')+'</small>','mg-outfit'):''}
        ${s?btn('resumeSave',pick('继续','Resume')+' · '+s.level+'–'+(1+(s.path?.length||0)),'gold'):''}
-       ${btn('start',(s?pick('新挑战','New run'):pick('开始挑战','Start run'))+icon('next'),s?'':'gold')}</div>
+       ${btn('start',(s?pick('新挑战','New run'):pick('整备出发','Gear up'))+icon('next'),s?'':'gold')}</div>
      </section>
     </div>
    </div>`;
@@ -269,7 +269,6 @@ class Cabinet {
  }
  start(save,outfit=false){
    this.clear();
-   this.pendingPack=outfit;
    this.ids=save?save.ids.map(id=>id==='x'?'jessie':id):this.ids;
    this.faction=factionOf(this.ids);
    this.runner=save?safeName(save.name):this.name;
@@ -280,6 +279,10 @@ class Cabinet {
      save:state=>this.write('run',{...state,name:this.runner}),
      end:record=>this.finish(record)
    });
+   // Only intercept a chart on launch. Closing the pack, completing a node
+   // and resuming a fight must not start another preflight.
+   this.initialPack=this.run.stop==='atlas'&&!this.run.styles?.pending&&this.run.state==='run';
+   this.pendingPack=outfit||this.initialPack;
    this.run.checkpoint();
    delete this.root.dataset.control;
    this.root.className='mg-play'+(this.touch?' touch':'');
@@ -354,6 +357,7 @@ class Cabinet {
    this.panel=new MugenPack(this);
  }
  closePack(){
+   this.initialPack=false;
    this.panel.destroy();
    if(this.merchant){
      const shop=this.merchant;this.merchant=null;
@@ -540,9 +544,10 @@ class Cabinet {
     [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。每人每种道具限一件。穿任一重甲无法疾跑。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. One of each item per hero. Any heavy piece disables sprinting. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
     [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 1.2 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars pay 1.2 gold.')],
     [pick('出招','Strikes'),pick('J 连击，K 蓄力，L 技能，U 必杀。Q 翻滚，手持短激光刃时滑步。C 防御，精准防御能弹反并恢复耐力。','Hold J to chain hits. Hold and release K. L skill, U super, Q rolls or quicksteps with a laser knife. Tap C to parry for stamina, hold to guard.')],
-    [pick('近战','Melee'),pick('背包的「近战」可选四把武器。耐力耗尽时松开攻击和防御回气。打空敌人韧性后追击，伤害提高 35%。拾取金色核心可获得 5 秒霸体，受伤但不会被打断。','Choose a blade in Pack → Melee. Rest between attacks. Break enemy poise for +35% damage. Gold cores prevent stagger for 5s. Damage still applies.')],
-    [pick('突击','Rush'),pick('按 G 或点「突击」贴近敌人并出招。额外消耗 12 耐力，冷却 2 秒。途中会受伤。习得「追身」后，点近战轻击也能突击。','Press G or tap Rush to close in and strike. Costs 12 extra stamina and recharges in 2s. You can be hit. Pursuit lets you rush by tapping a melee light attack.')],
-    [pick('首领','Boss'),pick('自动锁定目标。W / S 前进后退，A / D 绕行。避开红色攻击区，趁敌人收招时还击。','Automatic lock. W / S move forward and back, A / D circle. Escape the red area and punish the recovery.')],
+    [pick('近战','Melee'),pick('在背包的武器栏直接点选四把近战武器。耐力耗尽时松开攻击和防御回气。打空敌人韧性后追击，伤害提高 35%。拾取金色核心可获得 5 秒霸体，受伤但不会被打断。','Equip a blade directly in the Weapons tab. Rest between attacks. Break enemy poise for +35% damage. Gold cores prevent stagger for 5s. Damage still applies.')],
+    [pick('突击','Rush'),pick('按 G 或点右侧「突击」贴近敌人并出招。额外消耗 12 耐力，冷却 2 秒。途中会受伤。习得「追身」后，点近战轻击也能突击。','Press G or tap Rush to close in and strike. Costs 12 extra stamina and recharges in 2s. You can be hit. Pursuit lets you rush by tapping a melee light attack.')],
+    [pick('首领','Boss'),pick('自动锁定目标。W / S 前进后退，A / D 绕行。避开红色攻击区，趁敌人收招时还击。紫圈预告增援，打倒首领可消除召唤兵。','Automatic lock. W / S move forward and back, A / D circle. Dodge red strikes and punish the recovery. Purple rings mark reinforcements. Drop the boss to dispel them.')],
+    [pick('破舱','Breach'),pick('巡逻机强攻前会锁定位置。横移躲避磁轨炮和扇射，离开爆破弹落点。射击发光核心或近距离用 Q 脉冲都能打断。','Drones lock on before heavy fire. Sidestep rail and fan shots. Leave the mortar zone. Hit the glowing core or pulse at close range to interrupt.')],
     [pick('配合','Team'),pick('Tab 或 E 轮换，点头像指定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','Tab or E cycles heroes. Tap a portrait to tag a specific hero. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
     [pick('战绩','Scores'),pick('通关数优先，再比区域数、得分和用时。连击中换人命中加 100，三人接力再加 400。暂停可提前结算。','Stages first, then rooms, score and time. Land a tag combo for 100, all three for another 400. Pause to bank a score.')]
    ];

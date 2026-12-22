@@ -117,15 +117,76 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   }
 }
 {
+  // Only the encounter version of Zhou gains the HP and direct damage bonus.
+  const g=start(),b=g.mobs[0],p=g.player;
+  assert.equal(b.rival,'zhou');
+  assert.equal(b.maxHp,2016);
+  const hurt=attacker=>{
+    p.hp=p.maxHp;p.inv=0;
+    g.hurt(p,20,b.x,{attacker});
+    return p.maxHp-p.hp;
+  };
+  const base=MugenBeasts.rival('x');
+  assert.equal(base.hp,1);
+  const factor=1.55+g.heat*.7;
+  assert.equal(hurt(base),Math.round(20*factor));
+  assert.equal(hurt(b),Math.round(30*factor));
+  p.guard=true;p.guardAge=20;
+  assert.equal(hurt(b),0);
+}
+{
+  // The arena must leave its pre-existing guards alone and clean up portals,
+  // avoid a wave after victory and never award kills for dismissed summons.
+  const themes=new Set();
+  for(let k=0;k<8;k++){
+    const g=start();g.node.boss=null;g.node.theme=k;
+    if(k===7)g.level=10;
+    g.enter();g.nextScene();
+    const a=g.arena,b=g.mobs[0],guard=g.mobs.slice(1);
+    themes.add(g.room.theme);
+    b.hp=Math.ceil(b.maxHp*.71);a.reinforce(b);
+    assert(!a.call);
+    b.hp=Math.floor(b.maxHp*.69);a.reinforce(b);
+    assert.equal(a.call.pads.length,1);
+    for(let t=1;t<72;t++)a.reinforce(b);
+    assert.equal(g.mobs.length,guard.length+1);
+    a.reinforce(b);
+    const add=g.mobs.at(-1);
+    assert(add.summoned&&add.awake&&add.rethink>0&&!add.boss);
+    assert.equal(Math.floor(add.type/4),g.room.theme);
+    assert(Math.hypot(add.x-520,add.z)<=314.001);
+    b.hp=Math.floor(b.maxHp*.3);a.reinforce(b);assert(!a.call);
+    g.t=300;
+    if(!guard.length){
+      if(k%2===0)add.hp=0;
+      a.reinforce(b);assert.equal(a.call.pads.length,k%2?1:2);
+      if(k!==0){
+        for(let t=0;t<72;t++)a.reinforce(b);
+        assert.equal(g.mobs.filter(m=>m.hp&&m.summoned).length,2);
+        g.t=900;a.reinforce(b);assert(!a.call);
+      }
+    }else{
+      assert.equal(guard.length,2);
+      a.reinforce(b);assert(!a.call);
+    }
+    b.hp=0;
+    for(let t=0;t<80;t++)a.reinforce();
+    assert(!a.call);
+    assert(!g.mobs.some(m=>m.summoned&&m.hp));
+    assert(guard.every(m=>m.hp));assert.equal(g.kills,0);
+  }
+  assert.equal(themes.size,8);
+}
+{
   // Win with inputs, then claim exactly one talent draft and return to the map.
   const g=start('great'),boss=g.mobs[0];
   for(let i=0;i<4400&&g.state==='run';i++){
     const p=g.player,dist=Math.hypot(p.x-boss.x,p.z-boss.z);
-    g.step({jump:dist>65,j:true});
+    g.step({jump:dist>65,j:true,u:p.energy>=100,l:dist<88&&!p.cd});
   }
   assert.equal(boss.hp,0);assert(boss.enraged);
   assert.equal(g.state,'transit');g.arrive();
   assert.equal(g.stop,'atlas');assert(g.styles.pending);
-  assert.equal(g.kills,1);
+  assert.equal(g.kills,4); // Zhou, then two waves of 1 and 2 guards.
 }
 console.log('Arena: all fighters, squad scaling, evade timing, valor, boss patterns, parry, poise, resume and victory passed.');

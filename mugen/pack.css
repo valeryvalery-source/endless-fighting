@@ -34,7 +34,7 @@
 .pk-band aside span:last-child{color:var(--gold)}
 .pk-band aside i{width:.78em;height:.78em;margin-right:.46em;background:linear-gradient(90deg,#fab121 22%,#fff488 22% 46%,#f99514 46% 72%,#ffdc39 72%);border-block:.12em solid #ffeb6d;outline:.1em solid #b5691d}
 .pk-close{border:.12em solid #888bc0;padding:.65em .77em;background:#0c102b}
-.pk-party,.pk-slots,.pk-reserve,.pk-crystals,.pk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.68em}
+.pk-party,.pk-slots,.pk-crystals,.pk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.68em}
 .pk-party{padding:.75em 1em}
 #mugen .pk-member{min-height:4.1em;padding:.25em .65em .25em .1em;border:.13em solid #484975;background:#121431;text-align:left;gap:.55em}
 .pk-member .face{display:block;width:4em;flex:none}
@@ -74,10 +74,11 @@
 #mugen .pk-weapon.picked,#mugen .pk-weapon.over{border-color:var(--aqua);box-shadow:inset 0 0 0 .13em #2994c9,0 .16em #276492;background:#16406a}
 .pk-weapon.dragged{opacity:.38}
 .pk-ghost{position:fixed;transform:translate(-50%,-50%);width:9.4em;z-index:2;box-shadow:0 .4em .8em #03041988;background:#191e42ed;border:.16em solid var(--aqua)}
-.pk-reserve{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pk-storage{display:flex;align-items:center;gap:.48em;margin-top:.65em}
+.pk-storage b{font-size:.9em;color:var(--text);white-space:nowrap}
+.pk-reserve{display:grid;flex:1;grid-template-columns:repeat(auto-fill,minmax(6.05em,1fr));gap:.42em}
 #mugen .pk-reserve .pk-weapon{padding:.3em;font-size:.86em}
-.pk-reserve canvas{width:min(100%,6.7em)}
-.pk-reserve p{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:5.25em;padding:1em;font-size:.92em;line-height:1.5;color:#a1add5;background:#0d102b;border:.12em dashed var(--trim)}
+.pk-reserve canvas{width:min(100%,5em)}
 .pk-detail,.pk-book,.pk-abilities article{border:.12em solid #525883;background:linear-gradient(154deg,#23274a,#131534);padding:1em}
 .pk-detail{display:flex;flex-direction:column;gap:.74em;box-shadow:inset 0 .18em var(--class)}
 .pk-body h3{font-size:1.25em;font-weight:400;color:#fff2c1}
@@ -132,7 +133,6 @@
  .pk-slots .pk-weapon{min-height:7.45em}
  .pk-weapon span{font-size:.95em}
  .pk-slots small{font-size:.8em}
- .pk-reserve p{min-height:4em;padding:.62em}
  .pk-detail{padding:.8em;gap:.52em}
  .pk-note:empty{display:none}
  .pk-detail h3{font-size:1.14em}
@@ -160,7 +160,6 @@
  .pk-instruction{min-height:1.66em}
  .pk-detail{padding:.76em;gap:.56em}
  .pk-body{padding:.52em .68em}
- .pk-reserve p{min-height:3.8em}
  .pk-pane1,.pk-pane2{min-height:16em}
  .pk-book{max-height:15em}
  .pk-crystals canvas{width:6em}
@@ -304,4 +303,81 @@
  .pk-blade-detail{gap:.2em}
  .pk-blade-sample p{font-size:.86em;line-height:1.2}
  .pk-blade-detail table td,.pk-blade-detail table th{padding-block:.08em}
+}
+
+/* The weapon bench includes a full rack of free, interchangeable blades. */
+.pk-depart{white-space:nowrap;padding:.62em .84em;min-height:2.8em}
+.pk-depart svg{width:1.04em}
+.pk-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55em}
+#mugen .pk-switch{
+ position:relative;min-width:0;cursor:grab;touch-action:none;flex-direction:column;
+ background:linear-gradient(145deg,#23294f,#10122f);border:.12em solid #4e588c;border-top-color:var(--edge);
+ box-shadow:0 .18em #050518;gap:.18em;padding:.27em .08em .48em;
+}
+.pk-switch canvas{width:min(100%,6.52em)}
+.pk-switch span{color:var(--edge);font-size:.95em}
+.pk-switch small{color:var(--text);font-size:.84em}
+.pk-switch.dragged{opacity:.4}
+#mugen .pk-switch.fitted{
+ border-color:var(--edge);background:linear-gradient(145deg,#303e6d,#1c2546);
+ box-shadow:inset 0 -.15em var(--edge),0 .18em #050518;
+}
+.pk-switch.fitted::before{
+ content:'';position:absolute;left:.26em;top:.26em;width:.82em;height:.68em;background:var(--edge);
+ clip-path:polygon(0 27%,20% 27%,20% 46%,40% 46%,40% 28%,60% 28%,60% 8%,100% 8%,100% 35%,80% 35%,80% 55%,60% 55%,60% 74%,40% 74%,40% 95%,20% 95%,20% 75%,0 75%);
+}
+@media(max-aspect-ratio:6/5){
+ #mugen .pk-depart{font-size:.93em;gap:.23em;min-height:3.32em;padding:.3em .48em}
+ .pk-quick{gap:.33em}
+ .pk-switch canvas{width:5em;max-width:100%}
+ .pk-switch span{font-size:.88em}
+ .pk-switch small{font-size:.78em}
+ html[lang=en] .pk-switch span{font-size:.75em}
+}
+@media(max-width:480px){
+ .pk-band:has(.pk-depart) canvas{display:none}
+}
+@media(min-aspect-ratio:6/5) and (max-height:520px){
+ .pk-quick{gap:.4em}
+ #mugen .pk-switch{padding:.18em .06em .32em;gap:.08em}
+ .pk-switch canvas{width:5.35em;max-width:100%}
+}
+
+/* Keep the four choices in view when reserve weapons fill up. */
+@media(min-aspect-ratio:6/5){
+ .pk-board:has(.pk-storage) .pk-band{min-height:4.65em}
+ .pk-board:has(.pk-storage) .pk-band canvas{width:5.85em}
+ .pk-board:has(.pk-storage) .pk-band>div{display:flex;align-items:center;gap:1em}
+ #mugen .pk-board:has(.pk-storage) .pk-style{margin:0}
+ .pk-board:has(.pk-storage) .pk-party{padding-block:.42em}
+ .pk-inventory:has(.pk-storage) .pk-slots{margin-bottom:.42em}
+ .pk-inventory:has(.pk-storage) .pk-slots .pk-weapon{min-height:6em;padding-block:.31em}
+ .pk-inventory:has(.pk-storage) .pk-slots canvas{width:6em}
+ .pk-inventory:has(.pk-storage) .pk-instruction{min-height:1.66em}
+ .pk-inventory:has(.pk-storage) .pk-switch canvas{width:5.35em}
+}
+@media(max-height:630px) and (max-aspect-ratio:6/5){
+ .pk-pane0{gap:.44em;padding:.44em}
+ .pk-pane0 .pk-instruction{min-height:1.4em;padding-bottom:.24em}
+ .pk-pane0 .pk-detail p{line-height:1.22}
+ .pk-pane0 .pk-detail .pk-up{min-height:2.6em}
+ .pk-storage b{font-size:.82em}
+}
+@media(max-height:335px) and (min-aspect-ratio:6/5){
+ .pk-pane0 .pk-stats{padding-block:.44em}
+ .pk-pane0 .pk-detail{padding:.54em}
+}
+@media(max-height:520px) and (min-aspect-ratio:6/5),(max-height:720px) and (max-aspect-ratio:6/5){
+ /* The first displaced weapon fits alongside the three occupied slots. */
+ .pk-inventory:has(.pk-reserve>:only-child){
+  display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);column-gap:.45em;align-content:start;
+ }
+ .pk-inventory>:is(.pk-instruction,.pk-quick){grid-column:1/-1}
+ .pk-storage:has(.pk-reserve>:only-child){
+  grid-column:2;grid-row:2;flex-direction:column;align-items:stretch;gap:.2em;margin:0 0 .45em;text-align:center;
+ }
+ .pk-storage:has(.pk-reserve>:only-child) .pk-reserve{grid-template-columns:minmax(0,1fr)}
+ .pk-storage:has(.pk-reserve>:only-child) b{font-size:.8em}
+ .pk-inventory:has(.pk-reserve>:only-child) .pk-slots small{font-size:.72em}
+ .pk-slots .pk-weapon canvas{max-width:100%}
 }

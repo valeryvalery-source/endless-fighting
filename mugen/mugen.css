@@ -493,20 +493,24 @@ html[lang=en] :is(.mg-objective,.mg-armory){font-size:1em}
  .mg-signal :is(h2,p,nav,[data-signal]){grid-column:2}
 }
 
-/* The right thumb can roll while the left thumb holds a direction. */
+/* Keep Rush/Swap beside Roll on the right, even when switching weapons. */
 #mugen.touch .mg-pad [data-key=dash]{--rim:#73ffe5;--cap:#b1fff9;--face:#103e47;--bevel:#1d6968}
 @media(aspect-ratio<=11/10){
  #mugen.touch .mg-pad [data-key=dash]{left:auto;right:0}
  #mugen.touch .mg-pad [data-key=use]{left:0;right:auto}
+ #mugen.touch .mg-pad .mg-tool{left:auto;right:var(--g)}
+ #mugen.touch .mg-pad [data-key=tag]{left:calc(var(--x) * var(--g));right:auto}
  #mugen.mg-duel .mg-pad [data-key=jump]{--r:2;--x:1}
  #mugen.mg-duel .mg-pad [data-key=left]{--r:1;--x:0}
  #mugen.mg-duel .mg-pad [data-key=right]{--r:1;--x:2}
  #mugen.mg-duel .mg-pad [data-key=drop]{--r:0;--x:1}
  #mugen.mg-duel .mg-pad [data-key=guard]{--r:0;--x:0}
- #mugen.mg-duel .mg-pad .mg-tool{--r:0;--x:2}
+ #mugen.mg-duel .mg-pad [data-key=tag]{--r:0;--x:2}
 }
 @media(aspect-ratio>11/10){
  #mugen.touch .mg-pad [data-key=dash]{grid-column:5}
  #mugen.touch .mg-pad [data-key=use]{grid-column:1}
+ #mugen.touch .mg-pad .mg-tool{grid-area:3/4}
+ #mugen.touch .mg-pad [data-key=tag]{grid-area:2/5}
 }
 #mugen.mg-duel .mg-pad :is([data-key=left],[data-key=right]):before{display:none}

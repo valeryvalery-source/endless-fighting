@@ -52,13 +52,15 @@ function draw(c,g,t=g.f){
  const lead=['river','nikolaos','lily','zenith','fei','tony','james'].includes(id)?1:-1;
  const landing=g.land?sin(PI*g.land/7):0;
  const bump=g.impact?sin(PI*(g.impact+.5)/14):0;
+ const p=g.pose,h=g.duel,tuck=p?.tuck||0;
  const step=g.duel&&!g.duel.marching?0:(1-air)*wave;
- const hip=round(crouch?-6:-18+abs(step)*2+landing*4+bump*2);
- const sway=round((crouch?1.5:2.5)*aisle+step*1.2);
- const spine=sway+round(aisle*3.5-step*1.7+(crouch?3:bump*5)+air*lead);
- const chest=hip+(crouch?-5:-12)+round(landing+bump*3);
- const hx=spine+round(aisle*1.5+(crouch?1:0)),hy=chest-(crouch?6:8)+round(bump*2);
- const trail=round(2*sin(phase-.8)-aisle*6),width=6+bulk;
+ const lean=p?p.twist:0,breath=p?p.breathing:0;
+ const hip=round(crouch?-6:-18+abs(step)*2+(p?p.drop*.53+tuck*13:landing*4+bump*2));
+ const sway=round((crouch?1.5:2.5)*aisle+step*1.2+lean*.63);
+ const spine=sway+round(aisle*3.5-step*1.7+(crouch?3:p?lean*.58:bump*5)+air*lead);
+ const chest=hip+(crouch?-5:-12)+round(p?p.drop*.47+breath*.62+tuck*4:landing+bump*3);
+ const hx=spine+round(aisle*1.5+(crouch?1:0)+(p?1+p.impact*3+p.rush*2:0)),hy=chest-(crouch?6:8)+round(p?p.block+p.impact*2:bump*2);
+ const trail=round(2*sin(phase-.8)-aisle*6+(p?breath*1.7-lean*1.35:0)),width=6+bulk;
  const flare=t?sin(t*.27):0;
  c.save();c.translate(round(g.x),round(g.y)+13);
  if(glow)c.globalAlpha=.73;
@@ -94,6 +96,38 @@ function draw(c,g,t=g.f){
  // half-cycle it plants and the opposite heel lifts, with a tucked knee in air.
  for(const d of [-1,1]){
    const reach=d*step;
+   // In the arena a planted toe stays on the floor through windup and
+   // recoil. The rear knee collapses first, then extends into the lunge.
+   if(p&&!crouch){
+     const lift=max(0,reach),toe=d>0?0:-3;
+     const stance=7+max(0,bulk*.6)+p.block*2+(p.fist?1:0);
+     const x=round(d*(stance+lift*3+p.drive*(p.mass?5:3)+p.rush*2-tuck*3)-lift*aisle*6);
+     const y=round(-3+toe-lift*(p.rush?9:6)+p.impact*(d<0?2:-2));
+     const bend=p.drop*.55+(p.pull+p.drive)*(d<0?3:1);
+     const kx=round(.32*sway+.62*x+d*(2+lift*2+bend*.47)+aisle);
+     const ky=round((hip+y)/2-bend*.43-lift*3);
+     const pants=id==='lee'||id==='yang'?pearl:id==='tony'?steel:id==='lily'?leaf:coal;
+     limb(sway+d*3,hip,kx,ky,2,pants);
+     rod(sway+d*4,hip+1,kx+2*d,ky,pants[2]);
+     limb(kx,ky,x,y,2,soles);
+     rod(kx+2*d,ky,x+2*d,y,soles[2]);
+     cut(kx-3,ky-2,7,5,ink);cut(kx-2,ky-2,5,4,soles[1]);
+     box(kx-2,ky-2,4,1,soles[3]);dot(kx+d*2,ky,light);
+     const heel=x+(d>0?1:-1);
+     cut(heel-4,y-3,9,7,ink);cut(heel-3,y-2,7,4,soles[1]);
+     box(heel-2,y-2,4,1,soles[2]);box(heel-3,y+1,7,1,soles[0]);
+     if(lift>.34){
+       cut(heel-3,y-2,7,6,ink);
+       for(let i=0;i<3;i++)box(heel-2,y-2+i*2,5,1,i?steel[1]:steel[2]);
+     }else{
+       box(heel-3,y+2,7,1,soles[2]);box(heel+d-2,y+2,4,1,light);
+       if((p.rush||p.drive>.7)&&t)for(let i=0;i<3;i++){
+         const u=(i*3+t)%9;
+         box(heel+d*(5+u),y+2-round(sin(u*.36)*i*2),2,1,i?light:ice);
+       }
+     }
+     continue;
+   }
    const back=max(0,reach);
    const raised=(d===lead?.86:.28)*air;
    const kx=round(sway+d*(4+abs(step)+raised*7)+aisle);
@@ -156,21 +190,53 @@ function draw(c,g,t=g.f){
    const drive=fist||pan||id==='fei'||id==='zenith';
    const lift=drive?(d===lead?0:11):bow?(d===1?9:2):5;
    const span=drive?1:bow&&d===1?-3:id==='zoe'||id==='scarlett7'?6:4;
-   const ex=x+round(d*(3+air*span+bump*2+(crouch?2:0)));
-   const ey=y+round(crouch?3:5-ahead*5-air*lift-bump*7);
+   let ex=x+round(d*(3+air*span+bump*2+(crouch?2:0)));
+   let ey=y+round(crouch?3:5-ahead*5-air*lift-bump*7);
    let px=crouch?spine+d*(d<0?18:10):ex+round(d*(air*(span+1)+ahead*2+bump*3));
    let py=crouch?(d<0?-3:-9):ey+round(1-ahead*6-air*(lift-2)+bump*2);
-   if(g.duel&&!crouch){
-     const h=g.duel,a=h.action;
-     const cut=a?min(1,a.time/max(1,a.start)):0;
-     const pull=h.charging?1:sin(PI*cut);
-     const force=sin(PI/2*cut)*(a?min(1,(a.length-a.time)/8):1);
-     if(h.guard){px=x+4*d;py=y-7}
-     else if(d>0){
-       px=x+6+round(4*pull-9*force);py=y+round(9-16*pull-9*force);
-       if(h.primary||h.system==='gun'&&!h.knife&&!h.rulerMode){px=x+5;py=y+1-round(3*force)}
-     }else if(a||h.charging){px=x-6;py=y-round(6*force)}
-     if(d===1&&g.weapon)g.weapon(c,px,py,h);
+   if(p&&crouch){
+     if(tuck){
+       ex=spine+9*d;ey=chest+3;px=spine+6*d;py=chest-2;
+     }else if(d>0){
+       // A quickstep leaves the knife extended alongside the lead hand.
+       rod(px,py,px+15,py-4,ink,5);rod(px,py,px+15,py-4,p.color,3);
+       rod(px+2,py,px+15,py-4,ice);
+     }
+   }
+   if(p&&!crouch){
+     const {drive,pull,block,impact,brace,kickback,rush,reload}=p;
+     // Counter-rotate the shoulders. Gun recoil travels through the elbow,
+     // while a charged swing draws the armed hand high and behind the head.
+     const active=d>0;
+     const bounce=round(p.breathing*.7);
+     let reach=5+ahead*2,lift=(active?6:1)+bounce-ahead*4;
+     if(p.gun){
+       reach=active?5+brace-kickback:3+reload*3;
+       lift=active?3-6*brace-3*kickback+4*reload:4-6*brace+reload;
+     }else if(p.bow){
+       reach=active?6+3*brace:4;
+       lift=active?4-5*brace:3-8*brace;
+     }else if(p.fist){
+       reach=active?5+3*pull-2*drive:4+2*drive;
+       lift=active?-2+10*pull-9*drive:-4-2*pull+6*drive;
+     }else if(p.orb){
+       reach=active?7+3*pull+2*drive:5+drive*4;
+       lift=active?4-7*pull-9*drive+bounce:4-8*pull-2*drive;
+     }else if(active){
+       reach=6+6*pull+5*drive;
+       lift=7-14*pull-7*drive;
+       if(p.reverse&&!p.mass)lift=6+3*pull-12*drive;
+       if(p.tool==='axe')lift=6-17*pull+3*drive;
+     }else{
+       reach=4+3*drive;
+       lift=3-8*pull+6*drive;
+     }
+     if(block){reach=3;lift=-5}
+     if(impact){reach+=impact*5;lift-=impact*6}
+     if(rush){reach=active?7:5;lift=active?5:-4}
+     px=round(x+d*reach);py=round(y+lift);
+     ex=round((x+px)*.5+d*(2+2*pull+.7*block));ey=round((y+py)*.5+4+2*drive);
+     if(!tuck&&(active||h.twinStaff&&p.side))g.weapon(px,py,h,p,{rod,box,cut,dot},d);
    }
    const cuff=id==='tony'?ruby:bow?steel:coal;
    limb(x,y,ex,ey,2+Number(bulk>2),coat);limb(ex,ey,px,py,james?4:2,cuff);
@@ -187,7 +253,7 @@ function draw(c,g,t=g.f){
      cut(x-4,y-3,9,5,ink);cut(x-3,y-3,7,4,honey[2]);box(x-2,y-3,5,1,honey[3]);
      for(let i=-2;i<=2;i+=2)box(x+i,y+1,1,2,honey[1]);
    }
-   if(crouch&&d<0&&t){
+   if(crouch&&!tuck&&d<0&&t){
      for(let i=0;i<4;i++){
        const a=(t+i*4)%13;
        box(px-round(a*(.48+i*.25)),py+round(a*(.28+i*.15)),2,2,i%2?ice:honey[2]);
@@ -223,6 +289,7 @@ function draw(c,g,t=g.f){
    for(let i=0;i<3;i++)box(x-3+3*i,y+5,2,1,light);
    break;
  case 'sample':
+   if(h?.rulerMode)break;
    rod(x+8,y-5,sway-8,end,ink,4);rod(x+8,y-5,sway-8,end,steel[2],2);
    for(let i=0;i<6;i++)dot(x+7-i*2,y-4+3*i,ice);
    break;
@@ -270,6 +337,7 @@ function draw(c,g,t=g.f){
    }
    box(x-4,y+8,2,2,ruby[2]);break;
  case 'zenith':
+   if(p?.side)break;
    rod(x+10,y-9,sway-9,end,ink,5);rod(x+10,y-9,sway-9,end,cinnamon[1],3);
    rod(x+10,y-9,sway-9,end,cinnamon[2]);rod(sway-5,end-5,sway-9,end,honey[2],3);
    break;
@@ -281,10 +349,151 @@ function draw(c,g,t=g.f){
    for(const d of [-1,1])rod(x+d*7,y+1,x,y+7,cinnamon[2],3);
    box(x-3,y+5,7,2,light);box(x-1,y+3,3,7,light);box(x-1,y+5,2,2,ice);break;
  }
+ // Shoulder-camera close-ups expose the seams, illuminated insignia and
+ // loose kit on each uniform. Keep these off the smaller sprint sprites.
+ if(p&&!crouch){
+   const ox=x,oy=y+4;
+   function wing(d,n,col){
+     for(let i=0;i<n;i++){
+       const a=x+d*(3+i),b=oy+round((n-i)*.5);
+       box(a,b,1,2,col);dot(a,b+2,ink);
+     }
+   }
+   function star(x,y,c){
+     box(x-3,y,7,1,c);box(x,y-3,1,7,c);
+     for(const d of [-1,1]){dot(x+d,y+1,c);dot(x+d,y-1,c)}
+     dot(x,y,ice);
+   }
+   function canister(x,y,p){
+     cut(x-2,y-1,5,8,ink);box(x-1,y,3,5,p[1]);box(x-1,y,1,4,p[2]);
+     box(x-1,y+1,3,2,p[3]);dot(x,y+5,light);
+   }
+   switch(id){
+   case 'pan':
+     for(const d of [-1,1]){
+       rod(ox+d*9,y-3,ox+d*10,y+1,honey[2],2);
+       box(ox+d*8-1,y-3,4,1,honey[3]);dot(ox+d*9,y,honey[1]);
+     }
+     rod(x-5,y+6,sway-3,hip-2,steel[1],2);
+     box(x+2,oy,4,1,ruby[2]);box(x+3,oy-1,2,3,ruby[2]);
+     rod(x-6,y,sway+4,end-1,ice);dot(x-7,y-2,copper[3]);break;
+   case 'zoe':
+     for(const d of [-1,1])wing(d,5,amethyst[2]);
+     star(sway+2,hip-1,light);rod(sway+3,hip+1,sway+trail+6,end+2,amethyst[2]);break;
+   case 'river':
+     for(const d of [-1,1]){
+       rod(x+5*d,oy,x+2*d,hip-1,cinnamon[1],2);dot(x+4*d,oy+1,honey[3]);
+     }
+     box(x-2,oy,5,3,coal[0]);box(x-1,oy,3,1,honey[2]);dot(x,oy+1,honey[3]);break;
+   case 'lee':
+     for(const d of [-1,1])wing(d,4,sky[1]);
+     box(x-2,oy-1,5,5,sky[0]);star(x,oy+1,light);
+     rod(x-4,hip,sway+trail-8,end+1,sky[1],2);break;
+   case 'james':
+     for(const d of [-1,1]){
+       cut(x+8*d-3,y-2,7,6,cinnamon[2]);box(x+8*d-2,y-2,5,1,honey[2]);
+       box(x+8*d-1,y,3,1,cinnamon[1]);
+       rod(x+6*d,oy+1,sway+d*5,hip-1,cinnamon[1],2);
+     }
+     star(x,oy+2,honey[2]);break;
+   case 'sample':
+     for(const d of [-1,1])canister(sway+d*5,hip-2,d>0?amethyst:sky);
+     if(!h.rulerMode)for(let j=0;j<=4;j++)box(x+7-j*3,y-3+j*4,2,1,ice);break;
+   case 'jessie':
+   case 'lily':
+     for(let i=0;i<3;i++){
+       const u=x-10+i*3,v=y-6+i%2*2;
+       rod(u,v,x-4,oy+3,ink,2);rod(u,v,x-4,oy+3,steel[2]);
+       box(u-1,v-1,3,4,lily?ruby[2]:sky[2]);box(u,v-2,1,4,ice);
+     }
+     break;
+   case 'nikolaos':
+     for(const d of [-1,1]){
+       canister(x+8*d,oy-2,forest);
+       rod(x+7*d,oy+6,sway+d*4,hip+2,steel[1],2);
+       dot(x+6*d,y+1,ice);
+     }
+     box(x-4,oy,8,3,forest[0]);box(x-3,oy+1,7,1,leaf[3]);
+     box(x-2,hip-3,5,1,forest[0]);box(x-2,hip-1,5,1,forest[0]);break;
+   case 'scarlett7':
+     for(const d of [-1,1])wing(d,4,rose[0]);
+     star(sway+3,hip,ice);rod(sway-2,hip+2,sway-5+trail,end+4,rose[3],2);break;
+   case 'yang':
+     for(const d of [-1,1]){
+       rod(x+d*5,oy-2,sway+d*2,hip-2,pearl[3],2);
+       box(x+6*d-1,y+1,3,2,pearl[2]);dot(x+7*d,y+2,ice);
+       rod(sway,hip,sway+d*4,hip-2,ruby[1],2);
+     }
+     dot(sway,hip-1,rose[3]);break;
+   case 'leo':
+     for(let i=4;i<20;i++){
+       const u=x+round(trail*i/16);
+       dot(u+round(i*.22),y+i,coal[0]);dot(u-2-round(i*.22),y+i,steel[1]);
+     }
+     for(const d of [-1,1])wing(d,4,honey[2]);
+     star(x,oy+3,honey[2]);break;
+   case 'tony':
+     for(let i=-3;i<=3;i++)box(x+i,oy+2,1,abs(i)%2+1,ruby[2]);
+     canister(sway-4,hip-3,ruby);canister(sway+4,hip-3,leaf);break;
+   case 'seer':
+     for(const d of [-1,1])wing(d,4,copper[2]);
+     cut(x-3,oy,7,6,sky[0]);star(x,oy+2,light);break;
+   case 'leoni':
+     for(const d of [-1,1]){wing(d,5,forest[2]);canister(sway+d*5,hip-3,forest)}
+     star(x,oy+3,honey[2]);break;
+   case 'fei':
+     for(const d of [-1,1]){
+       box(sway+d*5-1,hip-1,3,4,coal[1]);box(sway+d*5-1,hip,3,1,cinnamon[2]);
+     }
+     star(x+5,oy,light);
+     rod(x-8,y-6,x-4,y,ivory[2]);break;
+   case 'zenith':
+     for(const d of [-1,1]){
+       wing(d,5,ivory[2]);box(sway+d*5-1,hip-2,3,3,cinnamon[2]);
+     }
+     box(sway-4,hip,9,1,cinnamon[3]);dot(sway,hip,ruby[2]);break;
+   case 'steve':
+     for(const d of [-1,1]){
+       wing(d,5,sky[2]);rod(x+6*d,y-2,x+7*d,y+1,light,2);
+       rod(x+4*d,oy+3,sway+5*d,hip+2,steel[1]);dot(x+6*d,y-2,ice);
+     }
+     box(x-2,oy+6,5,1,light);canister(sway+6,hip-2,sky);break;
+   }
+ }
  // Distinct crowns and hair silhouettes are readable even on a narrow phone.
  const u=hx,v=hy;
  const tall=id==='tony'?4:0;
  const hwidth=james?7:6;
+ if(p){
+   // Crown silhouette in stepped rows, with a cool key light on the left
+   // and a reflected rim on the right. Napes overlap the collar.
+   const crown=[2,4,5,6,6,6,6,6,6,6,5,5,4,3];
+   for(let j=0;j<crown.length+tall;j++){
+     const k=j<3?j:max(3,j-tall);
+     const r=crown[k]+Number(james),b=v-6-tall+j;
+     box(u-r-1,b,2*r+3,1,ink);
+     if(j===0||k===13)continue;
+     const level=k<=3?2:k<9?1:0;
+     box(u-r,b,2*r+1,1,hair[0]);box(u-r,b,2*r-(k%2),1,hair[level]);
+     if(k<9)box(u-r,b,1+(k<5),1,hair[2]);
+     if(j<4)box(u-r+1,b,5-j,1,hair[3]);
+     if(k>=4&&k<9)dot(u+r,b,hair[2]);
+     if(k>6&&k<13)for(let m=-1;m<=1;m++)box(u+m*3-round((k-8)*.27),b,2,1,hair[k<10?1:0]);
+   }
+   for(const d of [-1,1]){
+     const b=u+5*d;
+     if(['tony','james','fei','lee','leo','river'].includes(id)){
+       box(b+(d<0?-1:0),v+1,2,3,cinnamon[2]);dot(b,v+1,ivory[2]);
+     }
+   }
+   if(id==='leo'||id==='fei'||james||id==='river'){
+     for(let k=-1;k<=1;k++){
+       const a=u+k*3-2;
+       rod(a,v-3,a+2,v-6+(k===1?1:0),hair[2],2);dot(a+2,v-6,hair[3]);
+       rod(a+1,v-1,a+3,v-4,hair[1]);
+     }
+   }
+ }else{
  cut(u-hwidth-1,v-6-tall,2*hwidth+3,14+tall,ink);
  cut(u-hwidth,v-5-tall,2*hwidth+1,12+tall,hair[0]);
  cut(u-hwidth,v-5-tall,hwidth*2,9+tall,hair[1]);
@@ -292,6 +501,7 @@ function draw(c,g,t=g.f){
  box(u-4,v-6-tall,9,1,hair[3]);
  box(u-hwidth+2,v-5-tall,6,1,hair[3]);box(u+hwidth-2,v-3,2,4,hair[2]);
  for(let i=0;i<4;i++)box(u-5+3*i,v+2-(i%2),2,3+i%3,hair[1]);
+ }
  if(pan){
    for(const d of [-1,1]){
      tuft(u+4*d,v-1,u+6*d,v-10,3,coal);rod(u+5*d,v-4,u+6*d,v-8,light);
@@ -345,6 +555,56 @@ function draw(c,g,t=g.f){
    }
  }
  if(id==='leoni')box(u-6,v-1,13,2,coal[0]);
+ if(p){
+   if(pan){
+     // Split pointed ears, cheek tufts and a scarf trailing the turn.
+     for(const d of [-1,1]){
+       for(let j=0;j<7;j++){
+         const u1=u+(6+round((6-j)*.45))*d;
+         box(u1-1,v-10+j,3,1,ink);dot(u1,v-10+j,j>2?cinnamon[2]:coal[2]);
+       }
+       rod(u+4*d,v+2,u+7*d,v+4,coal[2],2);dot(u+7*d,v+3,steel[2]);
+     }
+     box(u-6,v+5,13,2,ruby[1]);box(u-5,v+5,8,1,ruby[2]);
+     const tip=u-13+trail;
+     rod(u-4,v+5,tip,v+9,ink,4);rod(u-4,v+5,tip,v+9,ruby[1],2);
+     rod(u-4,v+4,tip,v+8,ruby[2]);dot(tip,v+8,rose[3]);
+   }else if(yang){
+     for(const d of [-1,1]){
+       const a=u+d*7;
+       rod(a-2,v-2,a+1,v-3,steel[2]);
+       rod(a+d*3,v+2,a+d*2+trail,v+7,ruby[1],2);dot(a+d*2+trail,v+8,rose[2]);
+     }
+     for(let i=-2;i<=2;i++)box(u+3*i-1,v-7+abs(i),2,2,i%2?pearl[2]:ruby[1]);
+   }else if(id==='steve'){
+     box(u-5,v-1,11,1,steel[1]);box(u-2,v,5,2,ink);box(u-1,v+1,3,1,steel[2]);
+     box(u+5,v,5,1,steel[2]);box(u+8,v+1,3,1,ink);
+     box(u-6,v+5,13,1,ice);
+   }else if(id==='nikolaos'){
+     for(const d of [-1,1]){
+       cut(u+6*d-2,v-1,5,6,ink);box(u+6*d-1,v,3,3,forest[2]);dot(u+6*d,v,ice);
+     }
+     box(u-4,v+2,9,1,forest[2]);box(u-2,v+3,5,1,light);
+   }else if(id==='jessie'){
+     for(const d of [-1,1]){
+       rod(u+d*4,v,u+d*9,v-3,ink,3);rod(u+d*4,v,u+d*9,v-3,ivory[2]);
+     }
+     box(u-3,v-8,5,1,cinnamon[3]);dot(u-3,v-7,ice);
+   }else if(id==='zoe'||id==='scarlett7'||id==='sample'||id==='zenith'||lily){
+     for(let k=0;k<3;k++){
+       const side=lily?-7:id==='zenith'?2:-4;
+       const a=u-4+3*k,b=a+side+round(trail*.64);
+       rod(a,v+2,b,v+9-k%2*2,hair[2]);dot(a,v+3,hair[3]);
+     }
+     if(id==='sample'||id==='zoe'){
+       cut(u+4,v,4,5,ink);box(u+5,v+1,2,3,light);dot(u+5,v+1,ice);
+     }
+     if(id==='zenith'){
+       rod(u-7,v-2,u+5,v-2,ruby[1],2);dot(u-6,v-4,rose[2]);
+       box(u+5,v+1,2,4,pearl[3]);
+     }
+   }
+ }
  if(g.impact)for(const d of [-1,1]){
    const a=u+d*(11+round(bump*4));
    rod(a,v-4,a+d*3,v-8,hot,2);box(a-1,v-4,2,2,ice);

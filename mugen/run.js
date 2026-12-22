@@ -211,7 +211,7 @@ class Run {
    const mult=(1.55+this.heat*.7+(this.rank-1)*.24)*(this.risk?1.18:1);
    const shield=!blocked&&h.book.shield&&!h.protectedOnce?h.book.shield:0;
    if(shield){h.protectedOnce=true;this.ring(h.x,h.y-26,cyan,44)}
-   const direct=Math.round(damage*mult*(1-.3*shield)*(1-(h.load?.defense||0)));
+   const direct=Math.round(damage*(opt.attacker?.attackScale??1)*mult*(1-.3*shield)*(1-(h.load?.defense||0)));
    let loss=blocked?0:Math.max(1,h===this.player?direct:Math.round(direct*.8));
    if(!blocked&&this.styles){
      loss=this.styles.on(h,'hurt',loss,opt)??loss;

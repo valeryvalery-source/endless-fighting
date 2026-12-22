@@ -1350,7 +1350,7 @@ function rival(id){
   return {rival:id,zh:z?'周姐':x?'X 的幻影':hero?.name||id,
     en:z?'Zhou':x?'Phantom X':hero?.en||id,
     style:z?'leap':'dash',color:z?'#d88aff':x?'#82f5ff':hero?.color||'#ff643d',
-    hp:1,speed:z?1.04:x?1.13:1,fly:false};
+    hp:z?1.5:1,attackScale:z?1.5:1,speed:z?1.04:x?1.13:1,fly:false};
 }
 function drawRival(ctx,m,t){
   const id=m.rival,age=m.age??t;

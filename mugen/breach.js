@@ -17,6 +17,12 @@ const enemyTypes=[
  {hp:3,armor:'#8134ca',trim:'#ce89ff',eye:'#b8fbff',height:.87,rate:164,damage:9},
  {hp:4,armor:'#ef7835',trim:'#ffc338',eye:'#fff5c3',height:1.13,rate:195,damage:16}
 ];
+// Wind-up is in ticks. Each attack snapshots the player's position just once.
+const heavyAttacks=[
+ {name:['磁轨炮','RAIL'],wind:66,speed:.185,dmg:26,angles:[0],color:'#ff5263',sound:'chargedRelease'},
+ {name:['扇形齐射','FAN'],wind:90,speed:.106,dmg:19,angles:[-.24,-.12,0,.12,.24],color:'#ef80ff',sound:'mindfire'},
+ {name:['爆破弹','MORTAR'],wind:84,speed:.098,dmg:34,angles:[0],radius:1.35,color:'#ffb129',sound:'heavy'}
+];
 function map(rand,layout){
  const wall=new Uint8Array(MW*MH);
  const block=(x,y,t=1)=>wall[x+MW*y]=t;
@@ -48,6 +54,7 @@ class Boarding{
   this.ads=0;this.score=0;this.done=false;this.won=false;
   this.hit=this.damaged=this.recoil=this.cool=this.reload=this.pulse=this.ring=this.bob=0;
   this.foes=[];this.shots=[];this.fx=[];this.sfx=opt.sfx||(()=>{});
+  this.nextHeavy=0;
   const pool=[[5.9,6.15],[8.6,6.95],[3.6,1.7],[13.7,10.6],[12.5,3.55],[5.4,11.42],[9.5,1.5],[14,6.7],[3.5,9.6],[7.5,8.6]];
   const n=this.total=6+min(4,floor(opt.stage/2)+floor(opt.index/5));
   for(let i=0;i<n;i++){
@@ -109,23 +116,67 @@ class Boarding{
   if(this.reload||!this.reserve||this.mag===10)return;
   this.reload=57;this.sfx('reload');
  }
+ windUp(e,a){
+  // One warning at a time. A lone survivor alternates with regular fire.
+  const heavy=this.tick>=this.nextHeavy&&!e.lastHeavy;
+  e.lastHeavy=heavy;
+  e.aim=a;
+  if(heavy){
+   e.heavy=heavyAttacks[e.type];
+   e.mark={x:this.p.x,y:this.p.y};
+   e.charge=e.heavy.wind;
+   this.nextHeavy=this.tick+e.charge+100;
+   this.sfx('chargeStart');
+  }else e.charge=e.type===2?50:34;
+ }
+ cancel(e,stun){
+  e.charge=0;e.cool=max(e.cool,32);e.heavy=e.mark=null;e.stun=stun;
+ }
+ fire(e,d){
+  const stats=enemyTypes[e.type],heavy=e.heavy;
+  const speed=heavy?.speed??(.053+.002*this.heat+(e.type===2?.011:0));
+  const burst=heavy?.angles??(e.type===1?[-.165,0,.165]:[0]);
+  for(const off of burst)this.shots.push({
+   x:e.x,y:e.y,dx:speed*cos(e.aim+off),dy:speed*sin(e.aim+off),
+   dmg:heavy?.dmg??stats.damage,heavy,mark:e.mark
+  });
+  e.cool=stats.rate-3*this.heat+floor(this.rand()*24);
+  if(heavy)this.sfx(heavy.sound);
+  else if(d<5)this.sfx('needle');
+  e.heavy=e.mark=null;
+ }
+ impact(s){
+  if(this.damaged)return;
+  this.damaged=33;this.hp=max(0,this.hp-s.dmg);this.sfx('smash');
+  this.bearing=atan2(-s.dy,-s.dx);
+ }
+ advance(s){
+  const radius=s.heavy?.radius;
+  if(radius&&dist(s,s.mark)<=s.heavy.speed){
+   // The shell lands at the original mark, never on an updated aim point.
+   if(dist(this.p,s.mark)<=radius&&this.visible(this.p,s.mark))this.impact(s);
+   this.sfx('sunquake');
+   for(let i=0;i<32;i++)this.fx.push({...s.mark,z:.07,a:i*PI/16,t:18,blast:true});
+   return false;
+  }
+  s.x+=s.dx;s.y+=s.dy;
+  if(this.tile(s.x,s.y))return false;
+  if(radius||dist(this.p,s)>.285||!this.visible(this.p,s))return true;
+  this.impact(s);
+  return false;
+ }
  enemy(e){
-  const p=this.p,stats=enemyTypes[e.type],d=dist(p,e),a=atan2(p.y-e.y,p.x-e.x);
+  const p=this.p,d=dist(p,e),a=atan2(p.y-e.y,p.x-e.x);
   if(e.flash)e.flash--;
   if(e.stun){e.stun--;return}
   const see=this.visible(p,e);
   if(e.charge){
-   if(!see){e.charge=0;e.cool=32;return}
-   if(!--e.charge){
-    const speed=.053+.002*this.heat+(e.type===2?.011:0);
-    const burst=e.type===1?[-.165,0,.165]:[0];
-    for(const off of burst)this.shots.push({x:e.x,y:e.y,dx:speed*cos(e.aim+off),dy:speed*sin(e.aim+off),dmg:stats.damage});
-    e.cool=stats.rate-3*this.heat+floor(this.rand()*24);
-    if(d<5)this.sfx('needle');
-   }
+   if(!see){this.cancel(e,0);return}
+   if(!--e.charge)this.fire(e,d);
+   else if(e.heavy)return; // Hold position so the telegraph stays accurate.
   }else if(see){
    if(e.cool>0)e.cool--;
-   if(d<8.5&&e.cool===0){e.charge=e.type===2?50:34;e.aim=a;return}
+   if(d<8.5&&e.cool===0){this.windUp(e,a);return}
    const f=d>4?.021:d<1.8?-.024:0,side=sin(this.tick*.026+e.phase)*.019;
    this.move(e,cos(a)*f-sin(a)*side,sin(a)*f+cos(a)*side);
   }else if(this.tick>60){
@@ -163,7 +214,7 @@ class Boarding{
   if(k.q&&!this.pulse){
    this.ring=19;this.pulse=195;this.sfx('blink');
    for(const e of this.foes)if(e.hp&&dist(e,p)<4.3&&this.visible(p,e)){
-    this.crit=false;this.hurt(e,3);e.stun=70;e.charge=0;
+    this.crit=false;this.hurt(e,3);this.cancel(e,70);
    }
    this.shots=this.shots.filter(s=>dist(s,p)>4.3);
   }
@@ -174,23 +225,19 @@ class Boarding{
    if(target){
     const {e,crit}=target;this.crit=crit;
     this.hurt(e,crit?2:1);
+    if(crit&&e.heavy&&e.hp){this.cancel(e,45);this.sfx('reloadCancel')}
     if(crit)this.score+=25;
    }
    if(!this.mag)this.load();
   }
-  this.fx=this.fx.filter(s=>{s.x+=.035*cos(s.a);s.y+=.035*sin(s.a);s.z+=(s.t-10)*.006;return --s.t>0});
+  this.fx=this.fx.filter(s=>{
+   const speed=s.blast ? .075 : .035;
+   s.x+=speed*cos(s.a);s.y+=speed*sin(s.a);s.z+=(s.t-10)*.006;
+   return --s.t>0&&!this.tile(s.x,s.y);
+  });
   this.foes=this.foes.filter(e=>e.hp);
   for(const e of this.foes)this.enemy(e);
-  this.shots=this.shots.filter(s=>{
-   s.x+=s.dx;s.y+=s.dy;
-   if(this.tile(s.x,s.y))return false;
-   if(dist(p,s)>.285)return true;
-   if(!this.damaged){
-    this.damaged=33;this.hp=max(0,this.hp-s.dmg);this.sfx('smash');
-    this.bearing=atan2(-s.dy,-s.dx);
-   }
-   return false;
-  });
+  this.shots=this.shots.filter(s=>this.advance(s));
   if(!this.hp)this.done=true;
   if(!this.foes.length&&dist(p,this.door)<1.15){
    this.done=this.won=true;this.score+=this.hp*3+max(0,840-floor(this.tick/3));this.sfx('win');
@@ -381,14 +428,48 @@ class Render{
    if(x+size<0||x-size>W)return;
    list.push({x,y:round(horizon+(.68-z)*f/d),size,d,s,kind});
   }
+  // Ground beacons follow the locked trajectories, including in a scope.
+  // Sample them against the wall buffer before drawing enemies and the gun.
+  const beacon=(a,v,tint)=>{
+   a-=p.x;v-=p.y;
+   const d=dx*a+dy*v;
+   if(d<=.2)return;
+   const x=round(W/2+f*(dx*v-dy*a)/d),y=round(horizon+.64*f/d);
+   if(y>H||x<0||x>=W||d>=depth[x])return;
+   const r=clamp(round(9/d),1,6);
+   b(tint+'65',x-r-1,y-1,2*r+3,3);b(tint,x-r,y,2*r+1);
+  };
+  const heavy=g.foes.find(e=>e.heavy)||g.shots.find(s=>s.heavy?.radius);
+  if(heavy){
+   const {color,radius,angles}=heavy.heavy;
+   if(radius){
+    for(let i=0;i<120;i++){
+     const a=i*PI/60;
+     if(i%10<8)beacon(heavy.mark.x+radius*cos(a),heavy.mark.y+radius*sin(a),color);
+    }
+   }else for(const off of angles){
+    const u=cos(heavy.aim+off),v=sin(heavy.aim+off);
+    const phase=g.opt.reduce?0:g.tick*.2%4;
+    for(let i=0;i<120;i++){
+     const d=(i+phase)*.1,a=heavy.x+u*d,h=heavy.y+v*d;
+     if(g.tile(a,h))break;
+     if(i%4<3)beacon(a,h,color);
+    }
+   }
+  }
   for(const e of g.foes)project(e,g.height(e),enemyTypes[e.type].height,'bot');
-  for(const s of g.shots)project(s,.69,.064,'orb');
-  for(const s of g.fx)project(s,s.z,.022,'spark');
+  for(const s of g.shots)project(s,s.heavy?.radius ? .84 : .69,s.heavy ? .104 : .064,'orb');
+  for(const s of g.fx)project(s,s.z,s.blast ? .052 : .022,'spark');
   for(const {x,y,size,d,s,kind} of list.sort((a,b)=>b.d-a.d)){
    if(kind!=='bot'){
     if(d>depth[x])continue;
     const rad=clamp(size,1,14);
-    if(kind==='orb'){dot('#ff4a49a8',x,y,rad+3);dot(gold,x,y,rad);dot(pearl,x,y,max(1,rad-2))}
+    if(s.heavy){
+     const col=s.heavy.color;
+     dot(col+'5c',x,y,rad+6);dot(col,x,y,rad+1);dot(pearl,x,y,max(1,round(rad*.55)));
+     b(col+'bb',x-2*rad-3,y,4*rad+7);b(pearl,x-rad-1,y,2*rad+3);
+    }else if(kind==='orb'){dot('#ff4a49a8',x,y,rad+3);dot(gold,x,y,rad);dot(pearl,x,y,max(1,rad-2))}
+    else if(s.blast){dot('#ff732c88',x,y,rad+2);b(gold,x-1,y-1,rad,rad)}
     else b(s.t%2?gold:pearl,x,y,rad,rad);
     continue;
    }
@@ -400,11 +481,19 @@ class Render{
    if(r<=l)continue;
    c.save();c.beginPath();c.rect(l,0,r-l,H);c.clip();
    c.drawImage(spr,left,top,size,size);
-   if(s.charge){b(ink,x-13,top-5,26,4);b(gold,x-12,top-4,round(24*(1-s.charge/(s.type===2?50:34))),2)}
+   if(s.heavy){
+    const {wind,color}=s.heavy,t=1-s.charge/wind,cy=y-size*.09;
+    const r=size*(.49-.28*t);
+    for(let i=0;i<12;i++){
+     const a=i*PI/6+(g.opt.reduce?0:t*PI),u=x+r*cos(a),v=cy+r*sin(a);
+     dot(color+'90',u,v,3);b(i%3?color:pearl,u-1,v-1,3,3);
+    }
+    b(color+'88',left,cy-2,size,5);b(pearl,x-size*.24,cy,size*.48,1);
+   }else if(s.charge){b(ink,x-13,top-5,26,4);b(gold,x-12,top-4,round(24*(1-s.charge/(s.type===2?50:34))),2)}
    if(s.stun)for(let i=0;i<3;i++)b(ice,x-7+i*6,top+3*sin(i+g.tick*.2),3,3);
    c.restore();
   }
-  this.gun();this.hud();
+  this.gun();this.hud(heavy);
  }
  gun(){
   const {g,c,tint}=this,{b,p,dot}=pens(c);
@@ -455,7 +544,7 @@ class Render{
   b(tint,46,11,6,3);b(tint,60,11,6,3);
   c.restore();
  }
- hud(){
+ hud(heavy){
   const {g,c,tint}=this,{b,p,dot}=pens(c),me=g.p,x=W/2,y=mid;
   const active=g.foes.length>0;
   if(g.damaged){
@@ -483,6 +572,41 @@ class Render{
   b('#030c28cb',6,6,57,45);b(tint,6,6,18);b(tint,62,43,1,8);
   g.walls.forEach((w,i)=>{if(w)b(w===4?ice:'#456089',9+(i%MW)*3,9+floor(i/MW)*3,3,3)});
   const px=9+me.x*3,py=9+me.y*3;
+  if(heavy){
+   const {name,wind,radius}=heavy.heavy;
+   const clear=radius&&dist(me,heavy.mark)>radius;
+   const color=clear?ice:heavy.heavy.color;
+   // A shot from the side is best avoided by moving forward or backward.
+   const hint=radius?(clear?pick('已脱离','CLEAR'):pick('离开落点','MOVE')):
+    abs(cos(heavy.aim-me.a))<.707?pick('前后移','FWD / BACK'):pick('横移','STRAFE');
+   c.save();
+   c.fillStyle=ink;c.globalAlpha=.91;c.fillRect(x-79,7,158,23);c.globalAlpha=1;
+   b(color,x-79,7,3,23);b(color,x+76,7,3,23);
+   for(let i=0;i<3;i++){
+    const u=68-i*4;
+    p(color,x-u-3,11,x-u+3,17,x-u-3,23,x-u,17);
+    p(color,x+u+3,11,x+u-3,17,x+u+3,23,x+u,17);
+   }
+   c.fillStyle=pearl;c.textAlign='center';c.font='bold 12px monospace';
+   c.fillText(pick(...name)+pick(' · ',' / ')+hint,x,21,105);
+   b('#485176',x-53,25,106,2);
+   b(color,x-53,25,106*(1-(heavy.charge||0)/wind),2);
+   const mx=9+heavy.mark.x*3,my=9+heavy.mark.y*3;
+   if(radius){
+    c.strokeStyle=color;c.lineWidth=1;c.beginPath();c.arc(mx,my,radius*3,0,2*PI);c.stroke();
+    if(!clear){
+     // At zero distance most of the blast radius is below the camera.
+     // Four converging arcs around the reticle keep the warning in view.
+     const r=22+17*(heavy.charge||0)/wind;
+     for(let i=0;i<4;i++){
+      const a=i*PI/2;
+      c.lineWidth=2;c.beginPath();c.arc(x,y,r,a+.44,a+1.13);c.stroke();
+     }
+    }
+   }
+   if(heavy.charge)dot(color,9+heavy.x*3,9+heavy.y*3,3);
+   c.restore();
+  }
   for(const e of g.foes)b(e.charge?gold:hot,8+e.x*3,8+e.y*3,3,3);
   c.save();c.translate(px,py);c.rotate(me.a);p(pearl,5,0,-2,-2,-1,0,-2,2);c.restore();
   // Highlight wind-ups outside the viewport before the first shot.
@@ -491,7 +615,9 @@ class Render{
    const a=angle(atan2(e.y-me.y,e.x-me.x)-me.a);
    if(abs(a)<.76-g.ads*.22)continue;
    c.save();c.translate(x,y);c.rotate(a);
-   p(ink,-9,-50,0,-56,9,-50,0,-52);p(gold,-6,-51,0,-55,6,-51,0,-53);c.restore();
+   if(e.heavy){p(ink,-13,-49,0,-61,13,-49,0,-53);p(e.heavy.color,-10,-50,0,-59,10,-50,0,-54)}
+   else{p(ink,-9,-50,0,-56,9,-50,0,-52);p(gold,-6,-51,0,-55,6,-51,0,-53)}
+   c.restore();
   }
   if(!active){
    const a=angle(atan2(g.door.y-me.y,g.door.x-me.x)-me.a);
@@ -595,7 +721,7 @@ class Breach{
    pick('击毁巡逻机，跟随箭头进入青色舱门。','Destroy the drones. Follow the arrow to the cyan exit.');
   this.panel.innerHTML=`<div><small>BREACH &nbsp; // &nbsp; ${opt.index+1} / ${opt.count}</small>
    <h2>${title}</h2><p>${text}</p>
-   ${end?'':`<aside>${pick('WASD 移动 · 鼠标或 ← → 转向 · J 开火 · Shift 聚焦','WASD move · mouse or ← → turn · J fire · Shift focus')}<br>${pick('左摇杆移动，右手拖动画面瞄准，按住开火也能转向。','Move with the pad. Drag the view or FIRE to aim.')}<br>${pick('独立备弹 40 发 · R 装弹 · Q 震退弹幕，击晕近敌','40 spare rounds · R reload · Q stun & clear shots')}</aside>`}
+   ${end?'':`<aside>${pick('WASD 移动 · 鼠标或 ← → 转向 · J 开火 · Shift 聚焦','WASD move · mouse or ← → turn · J fire · Shift focus')}<br>${pick('左摇杆移动，右手拖动画面瞄准，按住开火也能转向。','Move with the pad. Drag the view or FIRE to aim.')}<br>${pick('独立备弹 40 发 · R 装弹 · Q 震退弹幕，击晕近敌','40 spare rounds · R reload · Q stun & clear shots')}<br>${pick('强攻预警时横移躲避，射击发光核心可打断蓄力。','Strafe on warning. Shoot the glowing core to interrupt.')}</aside>`}
    <footer>${end?'':'<button data-br="exit">'+pick('保存离开','Save & exit')+'</button>'}<button data-br="go">${ready?pick('进入战斗','Engage'):pick('继续','Continue')}</button></footer></div>`;
   this.panel.hidden=false;
  }

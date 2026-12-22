@@ -9,6 +9,9 @@ const turn=a=>atan2(sin(a),cos(a));
 const pick=(z,e)=>window.I18n?.en?e:z;
 const center={x:520,z:0};
 const blue='#75ffff',gold='#ffdc68';
+// One light reinforcement at 70%, then a pincer at 35%. Use local
+// ground creatures and never replace permanent stage guards.
+const waves=[.70,.35],guards=[[0,1],[6,4],[8,9],[13,12],[16,17],[20,22],[24,25],[28,31]];
 const sets=[
  ['rush','sweep','blast'],['cleave','lunge','sweep'],['blast','cleave','rush'],
  ['rain','sweep','blast'],['rush','lunge','cleave'],['rain','lunge','rush'],
@@ -32,7 +35,7 @@ function bound(a){
 class Arena{
  constructor(g){
    this.g=g;this.yaw=0;this.pulses=[];this.victory=0;
-   this.theme=g.room.theme;
+   this.theme=g.room.theme;this.call=null;this.calls=0;this.nextCall=0;
    g.room.platforms=[];
    g.objects=[{kind:'valor',x:444,y:308,z:-71,active:false},{kind:'med',x:564,y:308,z:175,active:false}];
    for(const [i,h] of g.heroes.entries()){
@@ -54,7 +57,10 @@ class Arena{
  }
  target(h){
    const live=this.g.mobs.filter(m=>m.hp);
-   return live.find(m=>m.boss)||live.sort((a,b)=>range(a,h)-range(b,h))[0];
+   const nearest=live.sort((a,b)=>range(a,h)-range(b,h))[0];
+   // CPU teammates can peel a nearby attacker without jerking the player's camera.
+   if(h!==this.g.player&&nearest?.summoned&&range(nearest,h)<156)return nearest;
+   return live.find(m=>m.boss)||nearest;
  }
  contact(h,m,x,w,r,opt){
    const d=range(m,h),forward=(x-h.x)*h.face;
@@ -116,6 +122,57 @@ class Arena{
    g.burst(m.x,288,m.color,11);g.sfx(parried?'parry':hard?'sunquake':'cleave');
    if(hard)g.shake=max(g.shake,4);
  }
+ reinforce(boss){
+   const g=this.g;
+   if(!boss){
+     this.call=null;
+     for(const m of g.mobs)if(m.summoned&&m.hp){
+       m.hp=0;
+       g.burst(m.x,m.y-22,'#c89aff',10);
+     }
+     return;
+   }
+   if(this.call){
+     const {pads}=this.call;
+     if(--this.call.left)return;
+     this.call=null;
+     for(const [i,pad] of pads.entries()){
+       const m=g.spawn(pad.type,pad.x,308);
+       const yaw=angle(pad,g.player);
+       Object.assign(m,{z:pad.z,heading:yaw,awake:true,summoned:true,
+         face:cos(yaw)<0?-1:1,rethink:29+i*18,cycle:i});
+       g.burst(m.x,288,m.color,9);
+     }
+     g.sfx('launch');
+     return;
+   }
+   if(this.calls>=waves.length||g.t<this.nextCall||boss.hp>boss.maxHp*waves[this.calls]||
+      boss.stun||boss.freeze||boss.tell)return;
+   const companions=g.mobs.filter(m=>!m.boss&&m.hp);
+   const count=min(this.calls+1,2-companions.filter(m=>m.summoned).length,3-companions.length);
+   if(count<=0)return;
+   const pads=[],p=g.player,dir=angle(p,boss);
+   for(let i=0;i<count;i++){
+     // Project onto the player's forward flanks, then find clear footing even
+     // when the party has the boss pinned against the outer rail.
+     const side=(i===0?1:-1)*(this.calls===0?1:-1);
+     let best,score=-Infinity;
+     for(const a of [.72,1.04,.42,1.42,1.84,2.18]){
+       const v={x:p.x,z:p.z};
+       advance(v,dir+side*a,min(235,max(157,range(p,boss)+33)));
+       bound(v);
+       const d=min(...[...g.heroes,...g.mobs,...pads].filter(t=>t.hp!==0).map(t=>range(v,t)));
+       const quality=min(94,d)-abs(.72-a)*19;
+       if(quality>score){best=v;score=quality}
+     }
+     best.type=guards[this.theme][(i+this.calls)%2];
+     pads.push(best);
+   }
+   this.call={pads,left:72,duration:72};this.calls++;this.nextCall=g.t+252;
+   boss.vx=0;
+   g.notice(pick('首领召援  ·  留意光圈','REINFORCEMENTS  ·  WATCH THE RIFTS'),'#efacff');
+   g.banner.life=72;g.sfx('chargeStart');
+ }
  enemy(m){
    const g=this.g;
    m.age++;
@@ -126,6 +183,7 @@ class Arena{
      m.enraged=true;g.notice(pick('二阶段 · 攻势加速','PHASE II  ·  FASTER STRIKES'),'#ff8178');
      g.sfx('finisher');g.ring(m.x,275,'#ff623c',100);
    }
+   if(m.boss&&this.call)return;
    if(m.tell){if(!--m.tell)this.hit(m);return}
    if(m.exposed){m.exposed--;return}
    const living=g.heroes.filter(h=>h.hp);
@@ -203,13 +261,14 @@ class Arena{
      if(!h.hp&&h.steveAssist)MugenSquad.guest(g,h);
      if(h.hp&&h!==p)this.fighter(h,this.ally(h,i,this.target(h)));
    }
-   for(const m of g.mobs)if(m.hp)this.enemy(m);
+   for(const m of g.mobs)if(m.hp&&(!m.summoned||!g.bossDown))this.enemy(m);
    g.missiles();
    for(const o of g.objects)if(!o.active&&o.z===undefined)o.z=this.lane(o.x);
    if(p.hp){
      g.devices(k);
      if(g.prompt){g.prompt.x=220;g.prompt.y=158}
    }
+   this.reinforce(g.mobs.find(m=>m.boss&&m.hp>0));
    g.mobs=g.mobs.filter(m=>m.hp>0);
    if(!p.hp){
      const i=g.heroes.findIndex(h=>h.hp>0);

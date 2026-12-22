@@ -307,7 +307,7 @@ const roster=h=>I18n.cast.find(a=>a.id===h.id);
 const btn=(key,text,cls='',props='')=>'<button type="button" data-pack="'+key+'" class="'+cls+'" '+props+'>'+text+'</button>';
 const art=id=>'<canvas data-pk-ink="'+id+'" width="112" height="56"></canvas>';
 const weaponArt=(h,id)=>art(id==='side'?h.id:id==='knife'?h.meleeId:id);
-const tabs=[['武器','Weapons'],['元素','Elements'],['技能','Skills'],['道具','Items'],['护甲','Armor'],['永恒','Relics'],['近战','Melee']];
+const tabs=[['武器','Weapons'],['元素','Elements'],['技能','Skills'],['道具','Items'],['护甲','Armor'],['永恒','Relics'],['试招','Moves']];
 const ammoIcon='<i class="pk-ammo" aria-hidden="true"></i>';
 const tone=ok=>sound.play(ok?'charge':'back');
 class Pack {
@@ -327,7 +327,7 @@ class Pack {
      e.stopPropagation();
      // Some touch browsers dispatch a synthetic mouse click to a replacement
      // tile after pointerup. It must not undo the selection or equip twice.
-     if(e.detail&&(b.dataset.pkItem||performance.now()<this.ignoreClicksUntil))return;
+     if(e.detail&&(b.dataset.pkItem||b.dataset.pkBlade||performance.now()<this.ignoreClicksUntil))return;
      if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pack]')!==b)return;
      this.act(b.dataset.pack);
    });
@@ -349,6 +349,9 @@ class Pack {
  }
  head(p){
    const e=p.elements.find(a=>a.id===p.element);
+   const leave=this.cab.initialPack?
+     btn('leave',pick('进入星图','Star map')+icon('next'),'pk-depart gold'):
+     btn('leave','<span>'+pick('返回','Return')+'</span> ×','pk-close','aria-label="'+pick('关闭背包','Close pack')+'"');
    const style=this.g.styles&&window.MugenStyles?.get(this.h);
    const details=style?btn('style',pick('天赋','Talents')+' · '+pick(...style.name)+
     '<b>'+this.g.styles.total(this.i)+'</b>'+icon('next'),'pk-style',
@@ -356,7 +359,7 @@ class Pack {
    return '<div class="pk-band"><canvas width="88" height="64" data-pk-ink="bag"></canvas>'+
      '<div><h2>'+pick('战术背包','Field pack')+'<b>'+p.role+'</b></h2>'+details+'</div>'+
      '<aside><span>$ '+this.d.cash+'</span><span><i></i>'+this.d.coins+'</span></aside>'+
-     btn('leave','<span>'+pick('返回','Return')+'</span> ×','pk-close','aria-label="'+pick('关闭背包','Close pack')+'"')+'</div>'+
+     leave+'</div>'+
      '<div class="pk-party">'+this.g.heroes.map((h,n)=>this.portrait(h,n)).join('')+'</div>'+
      '<div class="pk-tools"><nav>'+[0,6,1,2,3,4,5].map(n=>btn('tab:'+n,pick(...tabs[n]),n===this.tab?'chosen':'','aria-pressed="'+(n===this.tab)+'"')).join('')+'</nav>'+
      (e?'<span style="color:'+e.color+'">'+art('e-'+e.id)+e.name+'</span>':'')+'</div>';
@@ -377,8 +380,25 @@ class Pack {
      'pk-weapon'+(held?' held':'')+(chosen?' picked':''),
      'data-pk-item="'+id+'" data-pk-slot="'+n+'" aria-pressed="'+chosen+'"');
  }
+ quickBlades(p){
+   const slot=p.slots.indexOf('knife'),empty=p.slots.indexOf('empty');
+   const to=this.vacant>=0?this.vacant:slot>=0?slot:empty>=0?empty:1;
+   const hint=slot<0&&empty<0?
+     pick('替换 02 · 原武器移至备用栏','Replaces 02 · Old weapon goes to reserve'):
+     pick('点击装备至武器栏 0','Tap to equip in slot 0')+(to+1);
+   const tile=b=>{
+     const fitted=slot>=0&&b.id===this.h.meleeId;
+     const name=pick(b.zh,b.en),step=b.id==='knife'?pick('滑步','Step'):pick('翻滚','Roll');
+     return btn('equip:'+b.id,art(b.id)+'<span>'+name+'</span><small>'+step+' · '+pick('配重 ','Wt ')+b.weight+'</small>',
+       'pk-switch'+(fitted?' fitted':''),
+       'style="--edge:'+b.color+'" data-pk-blade="'+b.id+'" aria-pressed="'+fitted+'"');
+   };
+   return '<div class="pk-instruction"><b>'+pick('近战快换','Melee')+'</b><span>'+hint+'</span></div>'+
+     '<div class="pk-quick">'+Object.values(MugenGear.blades).map(tile).join('')+'</div>';
+ }
  arms(p){
    const id=this.pending||p.current,w=this.d.weapon(this.i,id);
+   const spare=p.reserve.filter(k=>k!=='knife');
    const held=id===p.current,l=this.g.locker,k=l.kits[this.i],cost=l.price(this.i);
    const growth=this.g.styles?.growth??1,attack=this.h.load.attack*growth;
    const pct=Math.round(attack*100),damage=v=>Math.max(1,Math.round(v*attack));
@@ -394,10 +414,9 @@ class Pack {
       (this.pending?pick('点目标位置互换，再点原位取消','Tap destination to swap or source to cancel'):
        this.vacant>=0?pick('点选武器装入空位','Tap a weapon to fill this slot'):pick('拖拽或依次点按武器与目标位','Drag or tap a weapon and slot'))+'</span></div>'+
      '<div class="pk-slots">'+p.slots.map((k,j)=>this.item(p,k,j)).join('')+'</div>'+
-     '<div class="pk-instruction"><b>'+pick('备用武器','Reserve')+' · '+p.reserve.length+'</b><span>'+
-     (this.cab.touch?pick('「换武」按顺序切换','Swap follows this order'):pick('F 按顺序切换','F cycles in slot order'))+'</span></div>'+
-     '<div class="pk-reserve">'+(p.reserve.length?p.reserve.map(k=>this.item(p,k,-1)).join(''):
-       '<p>'+pick('购入的武器存放在这里，拖入武器栏即可装备。','Purchased weapons appear here. Drag one into a slot.')+'</p>')+'</div></section>'+
+     this.quickBlades(p)+
+     (spare.length?'<div class="pk-storage"><b>'+pick('备用武器','Reserve')+' · '+spare.length+'</b>'+
+     '<div class="pk-reserve">'+spare.map(k=>this.item(p,k,-1)).join('')+'</div></div>':'')+'</section>'+
      '<section class="pk-detail"><h3>'+w.name+'　'+ammo+'</h3><p>'+w.description+'</p>'+
      '<div class="pk-stats">'+values.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
      '<div class="pk-rank">'+pick('攻击 ','ATK ')+pct+'% · Lv.'+k.rank+
@@ -544,7 +563,13 @@ class Pack {
    }
    if(action==='blade'){this.focus=id;sound.play('move')}
    else if(action==='equip'){
-     const ok=this.d.armBlade(this.i,id);tone(ok);key='blade:'+id;
+     // All four blades share one holster. A drag or a selected empty slot
+     // overrides the default position. armBlade saves the whole loadout.
+     const to=n===undefined?this.vacant:Number(n);
+     if(to>=0)this.d.move(this.i,'knife',to,false);
+     const ok=this.d.armBlade(this.i,id);tone(ok);
+     this.pending='';this.vacant=-1;
+     key=(this.tab===6?'blade:':'equip:')+id;
    }else if(action==='upgrade'){
      const ok=l.upgrade(this.i);
      this.msg=ok?pick('强化成功','Upgraded'):pick('无法强化','Cannot upgrade');
@@ -603,7 +628,8 @@ class Pack {
    const b=e.target.closest('[data-pack]');
    if(!b||b.disabled||this.drag||e.button!==0)return;
    this.ignoreClicksUntil=0;
-   if(!b.dataset.pkItem){
+   const id=b.dataset.pkBlade?'knife':b.dataset.pkItem;
+   if(!id){
      // A completed drag may suppress the next click on mobile. Act on release
      // only over the original control; a native pan sends pointercancel.
      // Opening a different panel waits for the native click so the same
@@ -615,9 +641,9 @@ class Pack {
    if(e.pointerType==='touch'&&this.hit(e)!==b)return;
    e.preventDefault();
    this.el.setPointerCapture(e.pointerId);
-   this.drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,b,id:b.dataset.pkItem};
+   this.drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,b,id};
  }
- hit(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pk-slot]')}
+ hit(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pk-slot],[data-pk-blade]')}
  move(e){
    const d=this.drag;
    if(!d||e.pointerId!==d.pointer)return;
@@ -637,8 +663,8 @@ class Pack {
    if(this.target(d,b))b.classList.add('over');
  }
  target(d,b){
-   if(!b||b===d.b)return null;
-   const to=Number(b.dataset.pkSlot),from=Number(d.b.dataset.pkSlot);
+   if(!b||b===d.b||b.dataset.pkBlade)return null;
+   const to=Number(b.dataset.pkSlot),from=Number(d.b.dataset.pkSlot??-1);
    if(to>=0)return [d.id,to];
    if(from>=0)return [b.dataset.pkItem,from];
    return null;
@@ -655,7 +681,10 @@ class Pack {
    }
    const b=this.hit(e),dest=this.target(d,b);
    this.cancel();
-   if(dest&&d.ghost)this.swap(...dest);
+   if(dest&&d.ghost){
+     if(d.b.dataset.pkBlade)this.act(d.b.dataset.pack+':'+dest[1]);
+     else this.swap(...dest);
+   }
    else if(!d.ghost&&b===d.b)this.act(b.dataset.pack);
  }
  cancel(){

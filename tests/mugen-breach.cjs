@@ -39,6 +39,63 @@ assert.equal(cover.reload,0);
 const ambush=make();
 for(let i=0;i<2200&&!ambush.done;i++)ambush.step();
 assert(ambush.done&&!ambush.won);
+// Each drone has a different heavy. Advance a real fight at 60 Hz, including
+// the first wind-up tick, to catch re-aiming and uninterruptible casts.
+const wait=(g,n,k={})=>{while(n-->0)g.step(k)};
+function duel(type,range=3){
+ const g=make(),e=g.foes[0];
+ g.foes=[e];
+ Object.assign(e,{type,hp:type+2,cool:0,x:g.p.x+range,y:g.p.y});
+ g.step();
+ assert(e.heavy&&e.charge>=60);
+ return g;
+}
+for(const type of [0,1,2]){
+ const g=duel(type),e=g.foes[0];
+ wait(g,e.charge-1);
+ assert(!g.shots.length&&g.hp===100);
+ g.step();
+ assert.equal(g.shots.length,[1,5,1][type]);
+ wait(g,40);
+ assert.equal(g.hp,100-[26,19,34][type]);
+ const dodge=duel(type,8.3);
+ wait(dodge,18);
+ wait(dodge,48,{side:1});
+ wait(dodge,123);
+ assert.equal(dodge.hp,100);
+ for(const key of ['fire','q']){
+  const stop=duel(type);
+  wait(stop,stop.foes[0].charge-1);
+  stop.step({[key]:true,assist:true});
+  assert(!stop.foes.length||stop.foes[0].stun&&!stop.foes[0].heavy);
+  wait(stop,50);
+  assert(!stop.shots.length&&stop.hp===100);
+ }
+}
+const hidden=duel(0,4.4);
+Object.assign(hidden.p,{x:4.5,y:3.5});
+Object.assign(hidden.foes[0],{x:6.5,y:3.5});
+hidden.step();
+assert(!hidden.foes[0].heavy&&!hidden.foes[0].charge);
+const squad=make();
+for(const e of squad.foes)e.cool=0;
+squad.step();
+assert.equal(squad.foes.filter(e=>e.heavy).length,1);
+const shell=duel(2);
+wait(shell,shell.foes[0].charge);
+shell.step({q:true});
+wait(shell,50);
+assert(!shell.shots.length&&shell.hp===100);
+// The blast is within range, but a bulkhead separates player and impact.
+const splash=duel(2);
+wait(splash,splash.foes[0].charge);
+const mark={x:6.32,y:4.45};
+Object.assign(splash.shots[0],mark,{mark});
+Object.assign(splash.p,{x:5.57,y:5.32});
+assert(splash.empty(mark.x,mark.y)&&splash.empty(splash.p.x,splash.p.y));
+assert(!splash.visible(splash.p,mark));
+splash.step();
+assert(!splash.shots.length&&splash.hp===100&&splash.fx.some(e=>e.blast));
 const angle=t=>Math.atan2(Math.sin(t),Math.cos(t));
 let minHp=100;
 for(let seed=0;seed<60;seed++){
@@ -56,4 +113,4 @@ for(let seed=0;seed<60;seed++){
  const t=g.tick;g.step({fire:true});assert.equal(g.tick,t);
  minHp=Math.min(g.hp,minHp);
 }
-console.log('PASS boarding layouts, reload, EMP, defeat, cover and 60 simulated escapes. Lowest HP',minHp);
+console.log('PASS boarding layouts, reload, heavy attacks, interrupts, EMP, defeat, cover and 60 simulated escapes. Lowest HP',minHp);
