@@ -1,4 +1,7 @@
-const ORIGIN = 'https://valeryvalery-source.github.io';
+const GAME_ORIGINS = new Set([
+  'https://valeryvalery-source.github.io',
+  'https://endless-fighting.viktorxu1551.workers.dev'
+]);
 const TICKETS = 'https://endless-fighting-link.glisteningkingfisher512.chatgpt.site/ticket';
 const LIMIT = 16 * 1024;
 const encoder = new TextEncoder();
@@ -17,7 +20,7 @@ export default {
     }
     const route = /^\/(apac|weur)\/play$/.exec(url.pathname);
     if (!route) return reject(404);
-    if (request.headers.get('Origin') !== ORIGIN ||
+    if (!GAME_ORIGINS.has(request.headers.get('Origin')) ||
         request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reject(403);
     const protocols = request.headers.get('Sec-WebSocket-Protocol') || '';
     const match = /^endless,\s*ticket\.([0-9a-f]{32})$/.exec(protocols);

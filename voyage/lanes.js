@@ -4,8 +4,7 @@
 'use strict';
 const service='endless-fighting-link.glisteningkingfisher512.chatgpt.site';
 const now=()=>performance.now();
-// Each player explicitly opts in on this browser. Only the over-the-wire
-// single-use pass (not the PIN or the credential) is sent to a regional host.
+// Rooms use a one-time seat pass. The PIN and session keys stay on the PIN service.
 const labels=['SG','FRA'],setting='endless.regional.1';
 function address(value){
  if(typeof value!=='string')return '';
@@ -17,7 +16,7 @@ function cloudAddress(value){
  const m=/^(?:https:\/\/)?((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2}workers\.dev)\/?$/i.exec(value.trim());
  return m?m[1].toLowerCase():'';
 }
-const defaults=[];
+const defaults={cloud:'endless-fighting.viktorxu1551.workers.dev'};
 function saved(){
  try{
   const data=JSON.parse(localStorage.getItem(setting));
@@ -48,7 +47,7 @@ function settings(){
   <option value="auto">${pick('自动 · 推荐','Automatic · Recommended')}</option>
   <option value="render">Render · SG / FRA</option>
   <option value="cloud">Cloudflare · AP / EU</option>
-  ${defaults.length?'<option value="public">'+pick('仅直连和公共中继','Direct and public relay only')+'</option>':''}
+  <option value="public">${pick('仅直连和公共中继','Direct and public relay only')}</option>
  </select>
  <label data-mode="render">${pick('新加坡','Singapore')}<input aria-label="SG" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="96" placeholder="… .onrender.com"></label>
  <label data-mode="render">${pick('法兰克福','Frankfurt')}<input aria-label="FRA" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="96" placeholder="… .onrender.com"></label>
@@ -60,16 +59,21 @@ function settings(){
  </form>`;
  const inputs=[...el.querySelectorAll('input')];
  const prior=saved(),select=el.querySelector('select');
- if(prior.cloud){select.value='cloud';inputs[2].value=prior.cloud}
+ if(prior.cloud){
+  select.value=prior===defaults?'auto':'cloud';
+  inputs[2].value=prior.cloud;
+ }
  else{
-  if(prior!==defaults)select.value=prior.some(Boolean)?'render':defaults.length?'public':'auto';
+  select.value=prior.some(Boolean)?'render':'public';
   inputs.slice(0,2).forEach((input,i)=>input.value=prior[i]||'');
  }
  const error=el.querySelector('[role=alert]');
  select.onchange=()=>{
   error.textContent='';
   for(const label of el.querySelectorAll('[data-mode]'))label.hidden=label.dataset.mode!==select.value;
-  el.querySelector('.lane-help').textContent=select.value==='auto'||select.value==='public'?
+  el.querySelector('.lane-help').textContent=select.value==='auto'?
+   pick('内置亚太和西欧节点，按全队延迟选区。服务可见 IP 和对局操作。','Built-in Asia-Pacific and Western Europe routes are ranked by team latency. Nodes see IP addresses and inputs.'):
+   select.value==='public'?
    pick('无需填写地址。房主和队员建议使用相同的线路设置。','No addresses needed. Use matching settings across the team.'):
    pick('所有队员填写相同的服务根地址。只使用可信节点，节点可见 IP 和对局操作。','Use identical trusted service addresses on all devices. Nodes see IP addresses and game inputs.');
  };

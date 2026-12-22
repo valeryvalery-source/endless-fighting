@@ -51,6 +51,16 @@ async function cloud(){
  const {cloudAddress}=GameLanes;
  assert.equal(cloudAddress('HTTPS://Node.team.Workers.dev/'),'node.team.workers.dev');
  for(const v of [null,'foo.workers.dev','https://u:p@foo.bar.workers.dev','demo.a.workers.dev/apac/play','ws://demo.a.workers.dev','a.b.workers.dev.untrusted','a.b.workers.dev?x=1'])assert.equal(cloudAddress(v),'');
+ for(const stored of [null,'[]']){
+  global.localStorage.getItem=()=>stored;
+  const automatic=new GameLanes({side:0,key:'local-only'},true,()=>{});
+  automatic.startRegions();
+  await new Promise(resolve=>setImmediate(resolve));
+  const [edge,...regional]=sockets.splice(0);
+  assert.deepEqual(regional.map(s=>s.url),stored===null?
+   ['apac','weur'].map(r=>'wss://endless-fighting.viktorxu1551.workers.dev/'+r+'/play'):[]);
+  automatic.close();assert.equal(edge.readyState,3);
+ }
  global.localStorage.getItem=()=>JSON.stringify({cloud:'endless.team.workers.dev'});
  const lane=new GameLanes({side:1,pin:'0000',key:'local-only'},false,()=>{});
  lane.startRegions();assert(!lane.best);

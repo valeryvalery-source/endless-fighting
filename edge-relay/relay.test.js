@@ -63,6 +63,12 @@ test('health is public, other entry points require the game origin and single-us
   assert.deepEqual(await res.json(),{ok:true});
   const token = grant('1',0);
   assert.equal((await join(token,'/apac/play','https://example.com')).status,403);
+  const mirror='https://endless-fighting.viktorxu1551.workers.dev';
+  assert.equal((await join(token,'/apac/play',mirror+'.invalid')).status,403);
+  const other=await join(grant('15',1),'/apac/play',mirror);
+  assert.equal(other.status,101);
+  other.webSocket.accept();
+  other.webSocket.close(1000);
   assert.equal((await join(token,'/us/play')).status,404);
   assert.equal((await join(token,'/apac/play?pin=1234')).status,400);
   assert.equal((await join('1234')).status,403);
