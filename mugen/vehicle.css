@@ -86,3 +86,9 @@
 @media (pointer:coarse){
  #game .vh-road .vh-panel footer small,.vh-road .vh-keys{display:none}
 }
+
+.vh-crew header b{color:var(--accent);padding-right:.5em;white-space:nowrap;font-size:.87em}
+.vh-crew .vh-overlay .vh-keys{display:grid;text-align:left;gap:.26em;overflow-wrap:anywhere}
+.vh-crew .vh-overlay .vh-mine{color:var(--accent);font-weight:bold}
+#game .vh-crew footer button:disabled{opacity:.35;cursor:default}
+#game .vh-crew footer [data-vh=fire]{background:linear-gradient(to right,var(--hot) var(--guard,100%),#151a34 var(--guard,100%))}

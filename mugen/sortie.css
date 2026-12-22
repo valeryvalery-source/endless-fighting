@@ -115,3 +115,8 @@
 .sf-maze .sf-chin b,.sf-maze .sf-chin span,.sf-maze header span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sf-maze.sf-sos .sf-chin{font-size:.91em;min-height:2.27em}
 .sf-maze.sf-sos .sf-chin span{flex-shrink:0;max-width:64%}
+
+.sf-crew header{padding-right:.8em;gap:.4em}
+.sf-crew header b{white-space:nowrap}
+.sf-crew header strong{font-size:1.05em}
+.sf-crew .sf-lead small{overflow-wrap:anywhere}

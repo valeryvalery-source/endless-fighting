@@ -9,7 +9,7 @@ const distance=(m,x,y)=>Math.hypot(m.x-x,eye(m)-y);
 const nearest=(g,x,y,r,allow=()=>true)=>g.mobs
  .filter(m=>m.hp&&allow(m)&&distance(m,x,y)<=r)
  .sort((a,b)=>distance(a,x,y)-distance(b,x,y));
-const tell=(g,h,msg,col)=>{if(h===g.player)g.label(h.x,h.y-78,msg,col)};
+const tell=(g,h,msg,col)=>{if(g.controlled(h))g.label(h.x,h.y-78,msg,col)};
 const secondary={proc:true,super:true,push:0,stun:3};
 function explosion(g,h,x,y,r,n,color){
  g.ring(x,y,color,r);g.ring(x,y,'#fffde5',r*.6);g.burst(x,y,color,15);g.sfx('detonate');
@@ -58,7 +58,7 @@ MugenStyles.register('bow',{
  tick(g,h,k){
   // An archer providing covering fire shouldn't always run into knife range.
   // Leave rescues, objectives, dodges, different weapons and terrain to AI.
-  if(h===g.player||!k.face||h.primary||h.knife||k.guard||k.dash||h.stun)return;
+  if(g.controlled(h)||!k.face||h.primary||h.knife||k.guard||k.dash||h.stun)return;
   const m=g.mobs.find(e=>e.serial===h.focus&&e.hp);
   if(!m||Math.abs(m.y-h.y)>73)return;
   const d=Math.abs(m.x-h.x);
@@ -110,7 +110,7 @@ MugenStyles.register('bow',{
    v.refund=r;
     h.cd=r===3?0:Math.max(0,h.cd-120);
     g.ring(m.x,eye(m),r===3?amber:mint,r===3?54:32);
-    if(h===g.player)g.label(m.x,eye(m)-44,'×'+r+(h.cd?pick('  技能 −2秒','  Skill −2s'):pick('  技能就绪','  Skill ready')),r===3?amber:mint);
+    if(g.controlled(h))g.label(m.x,eye(m)-44,'×'+r+(h.cd?pick('  技能 −2秒','  Skill −2s'):pick('  技能就绪','  Skill ready')),r===3?amber:mint);
     if(r===3)g.sfx('charge');
   }
   if(!v.split&&h.traits.has('prism')){v.split=true;split(g,h,m)}

@@ -17,6 +17,7 @@ class Cabin{
    this.deck=[];this.event=null;this.last=null;this.feedback=null;
    this.next=90+floor(this.rnd()*48);
  }
+ get pilots(){return this.g.heroes.filter(h=>h.hp&&this.g.controlled(h))}
  get title(){return this.type==='plane'?pick('高空运输机','Airlift'):pick('城际列车','Express')}
  // Draw a shuffled cycle without repeating the last event at the seam.
  start(){
@@ -33,26 +34,36 @@ class Cabin{
    g.sfx('chargeStart');
  }
  end(won,action){
-   const g=this.g,p=g.player,a=this.event;
+   const g=this.g,a=this.event;
    this.event=null;
    this.next=g.t+166+floor(this.rnd()*78);
    this.feedback={won,action,until:g.t+48};
    if(won){
-     p.stamina=min(100,p.stamina+24);g.gain(p,12);
-     g.ring(p.x,p.y-30,teal,44);g.sfx('charge');
+     for(const p of this.pilots){
+       p.stamina=min(100,p.stamina+24);g.gain(p,12);
+       g.ring(p.x,p.y-30,teal,44);
+     }
+     g.sfx('charge');
    }else if(a.kind!=='cargo'){
-     g.hurt(p,8,p.x-55*a.sign,{frontal:false,stun:17,push:6});
-     g.burst(p.x,p.y-28,red,10);g.shake=max(5,g.shake);g.sfx('smash');
+     for(const p of this.pilots){
+       g.hurt(p,8,p.x-55*a.sign,{frontal:false,stun:17,push:6});
+       g.burst(p.x,p.y-28,red,10);
+     }
+     g.shake=max(5,g.shake);g.sfx('smash');
    }
  }
- step(k){
+ step(k,pilots=[{h:this.g.player,k}]){
    const g=this.g,p=g.player;
    if(this.feedback&&g.t>=this.feedback.until)this.feedback=null;
    if(g.open||!p.hp||!g.mobs.some(m=>m.hp>0)&&g.wave===g.room.waves.length){
      this.event=null;return;
    }
-   const dir=k.dir||0,light=k.jPress||k.j&&!this.prevJ,turn=k.dirPress||dir!==this.prevDir;
-   this.prevDir=dir;this.prevJ=!!k.j;
+   // Independent input edges keep a held shot from hiding a teammate's tap.
+   const inputs=pilots.filter(({h})=>h.hp).map(({h,k})=>{
+     const i=g.coop?h.kit:0,dir=k.dir||0,prev=this.previous?.[i];
+     (this.previous??=[])[i]={dir,j:k.j};
+     return {guard:k.guard,light:k.jPress||k.j&&!prev?.j,turn:k.dirPress||dir!==prev?.dir?dir:0};
+   });
    if(!this.event){
      if(g.t>=this.next&&!p.stun)this.start();
      return;
@@ -62,14 +73,13 @@ class Cabin{
      this.cargo(a);
      return;
    }
-   // Read the cabinet's active player's pad once. Companion AI and held
-   // auto-fire never contribute taps. A tag does not restart the timer.
+   // Shared drills advance once per frame, regardless of the pilot count.
    if(a.kind==='brace'){
-     a.grip=!!k.guard;
+     a.grip=inputs.some(i=>i.guard);
      a.done=a.grip?a.done+1:0;
    }else if(a.kind==='steer'){
-     if(turn&&dir===(a.done?-a.sign:a.sign))a.done++;
-   }else if(light)a.done++;
+     if(inputs.some(i=>i.turn===(a.done?-a.sign:a.sign)))a.done++;
+   }else if(inputs.some(i=>i.light))a.done++;
    if(a.done===(a.kind==='brace'?23:2)){
      this.end(true,pick('应急成功','Stabilized'));return;
    }
@@ -77,23 +87,25 @@ class Cabin{
    else if(a.time===30||a.time===60)g.sfx('select');
  }
  cargo(a){
-   const g=this.g,p=g.player;
+   const g=this.g,pilots=this.pilots;
+   const cams=pilots.map(h=>h.cam??g.cam);
+   const left=min(...cams),right=max(...cams)+640;
    if(a.phase==='warning'){
      if(--a.time>0)return;
      a.phase='incoming';
-     a.x=a.sign>0?g.cam-22:g.cam+662;
+     a.x=a.sign>0?left-22:right+22;
      a.speed=a.sign*(6.3+min(2.4,(g.level-1)*.14));
      g.sfx('launch');
    }
    a.x+=a.speed;
    if(a.phase==='return'){
      for(const m of g.mobs)if(m.hp>0&&!a.hit.has(m)&&abs(m.x-a.x)<29&&abs(m.y-24-a.lane)<38){
-       a.hit.add(m);g.damage(p,m,33,{environment:true,stun:19,push:4,color:gold});
+       a.hit.add(m);g.damage(a.defender||g.player,m,33,{environment:true,stun:19,push:4,color:gold});
        g.burst(m.x,a.lane,gold,9);
      }
-   }else if(abs(p.x-a.x)<24&&abs(p.y-26-a.lane)<36){
+   }else for(const p of pilots)if(abs(p.x-a.x)<24&&abs(p.y-26-a.lane)<36){
      if(p.guard&&p.face===-a.sign&&!p.stun){
-       a.phase='return';a.hit=new Set();a.speed*=-1.45;
+       a.phase='return';a.defender=p;a.hit=new Set();a.speed*=-1.45;
        g.ring(a.x,a.lane,teal,40);g.sfx('parry');return;
      }
      if(g.hurt(p,9,a.x,{heavy:true,stun:14,push:6})){
@@ -101,7 +113,7 @@ class Cabin{
        this.end(false,pick('被货物撞击','Impact'));return;
      }
    }
-   if(a.x<max(-26,g.cam-100)||a.x>min(g.room.width+26,g.cam+740)){
+   if(a.x<max(-26,left-100)||a.x>min(g.room.width+26,right+100)){
      this.end(true,a.phase==='return'?pick('反弹成功','Reflected'):pick('闪避成功','Dodged'));
    }
  }

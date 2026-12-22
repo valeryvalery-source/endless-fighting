@@ -1718,7 +1718,7 @@ function updateHUD(){
   const loc=$('#hud .location'),wait=performance.now()-online.lastFrame>800;
   loc.classList.toggle('net-wait',wait);
   setText(loc,wait?pick('等待对手连接…','Waiting for peer…'):
-   (online.link.direct?pick('直连','DIRECT'):pick('中继','RELAY'))+'  ·  '+(online.side+1)+'P  ·  '+stages[stage][0]);
+   (online.link.direct?pick('直连','DIRECT'):pick('中继','RELAY')+(online.link.rtt?' '+online.link.rtt+' ms':''))+'  ·  '+(online.side+1)+'P  ·  '+stages[stage][0]);
  }
  if(station)updateStation();
  else{

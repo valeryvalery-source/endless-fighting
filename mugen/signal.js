@@ -6,7 +6,7 @@ const {pick}=I18n;
 class Signal{
  constructor(parent,g,reduce,leave){
    this.g=g;this.leave=leave;this.reduce=reduce;this.t=0;
-   this.who=g.slot;
+   this.who=g.coop?.side??g.slot;
    const n=g.node,kind=n.event;
    const chest=g.stop==='chest';
    const fight=kind==='duel',enemy=fight?MugenBeasts.rival(n.boss):null;
@@ -14,6 +14,8 @@ class Signal{
    const title=fight?pick(enemy.zh,enemy.en):kind==='chest'?pick('失落货箱','Lost cargo'):kind==='shop'?pick('神秘商人','Mystery trader'):pick(...games[n.game]);
    const hint=fight?n.boss==='x'?pick('浅蓝色的剑光穿透舰桥。雷达上没有生命信号。','An icy blade crosses the bridge. The scanner reads no life signs.'):
      pick('对方切入了航线。击败拦截者，额外获得 $240 和 0.8 枚金币。','Hostile intercept. Defeat the rival for $240 and 0.8 bonus gold.'):
+     chest&&g.coop?pick('每位队员开启自己的补给箱。','Each pilot opens a personal supply crate.'):
+     kind==='arcade'&&g.coop?pick('每人挑战一次。全队星数相加，最高三星，每人各选一张奖励卡。','Play once each. Stars add up to three. Each pilot picks a reward.'):
      chest?pick('选择收货队员，现金由全队共享。','Choose a recipient. The crew shares the cash.'):
      kind==='arcade'?pick('挑战只限一次。每星 $200，成功还可选卡。','One attempt. Win $200 per star and choose a card.'):
      kind==='shop'?pick('有客人想在边境做一笔交易。','A trader is waiting at the frontier.'):pick('探测到漂流货物。','A cargo unit has drifted into range.');
@@ -27,11 +29,11 @@ class Signal{
    parent.append(e);
    this.c=e.querySelector('canvas').getContext('2d');
    const nav=e.querySelector('nav'),go=e.querySelector('[data-signal=go]');
-   if(chest){
+   if(chest&&!g.coop){
      nav.innerHTML=g.ids.map((id,i)=>'<button data-member="'+i+'">'+I18n.cast.find(a=>a.id===id).name+'</button>').join('');
    }
    this.paint=()=>{
-     nav.hidden=!chest||!!n.loot;
+     nav.hidden=!!g.coop||!chest||!!n.loot;
      nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===this.who));
      go.textContent=chest&&!n.loot?pick('开启货箱','Open cargo'):fight?pick('迎战','Engage'):pick('继续','Continue');
      if(n.loot)e.querySelector('p').textContent=n.loot;
@@ -56,7 +58,7 @@ class Signal{
  key(e){
    if(e.repeat)return true;
    if(['Enter','Space','KeyJ'].includes(e.code))this.press();
-   else if(['ArrowRight','ArrowLeft','Tab'].includes(e.code)){
+   else if(!this.g.coop&&['ArrowRight','ArrowLeft','Tab'].includes(e.code)){
      this.who=(this.who+(e.code==='ArrowLeft'?2:1))%3;
      this.paint();
    }

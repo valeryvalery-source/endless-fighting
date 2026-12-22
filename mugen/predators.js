@@ -5,7 +5,9 @@ const {abs,min,max,round,cos,sin,hypot,PI}=Math;
 const bound=(v,a,b)=>min(b,max(a,v));
 const mix=(x,y,u)=>x+(y-x)*u;
 const foot=308, danger='#ff533f', hot='#ffd357', white='#fff8cf';
-const screen=(g,x)=>x>=g.cam+8 && x<=g.cam+632;
+const screen=(g,x)=>g.coop?
+  g.heroes.some(h=>h.hp&&g.controlled(h)&&x>=h.cam+8&&x<=h.cam+632):
+  x>=g.cam+8&&x<=g.cam+632;
 const head=m=>m.y-(m.boss?42:23);
 const edge=(g,m,x)=>bound(x,m.boss?40:16,g.room.width-(m.boss?40:16));
 // Risk routes raise pressure immediately, including at the late-game heat cap.
@@ -123,7 +125,7 @@ function victim(g,m) {
     const cover=h.inv>8?38:guarded?30:0;
     const crowded=occupied(g,m,h,melee)?134:0;
     const exposed=h.reload||h.stun||h.stamina<16?21:0;
-    const cost=abs(h.x-m.x)+abs(h.y-m.y)*.78+(h===g.player?0:20)+(screen(g,h.x)?0:400)
+    const cost=abs(h.x-m.x)+abs(h.y-m.y)*.78+(h===g.player||g.coop&&g.controlled(h)?0:20)+(screen(g,h.x)?0:400)
       +(m.prey===h?-19:0)+cover+crowded-exposed;
     if(cost<score){score=cost;target=h}
   }
@@ -162,7 +164,7 @@ function walk(g,m,h,skill){
   // Never kite offscreen. Ranged enemies backpedal briefly after shooting.
   const climbing=lane && abs(gap)>40;
   let dir=range>(climbing?4:want)?1:0;
-  const canRetreat=d>0?m.x>g.cam+48:m.x<g.cam+592;
+  const cam=h.cam??g.cam,canRetreat=d>0?m.x>cam+48:m.x<cam+592;
   if(!climbing && canRetreat){
     if(yielding){
       // Hold the second rank. Step back when the front rank is attacking.
@@ -183,7 +185,7 @@ function walk(g,m,h,skill){
   }
   if(!canRetreat||off||climbing)m.evade=0;
   if(range>1&&!m.exposed&&!m.evade)m.face=d>0?1:-1;
-  m.vx=off?Math.sign(g.player.x-m.x)*max(3.65,pace):dir*m.face*pace;
+  m.vx=off?Math.sign(g.coop?d:g.player.x-m.x)*max(3.65,pace):dir*m.face*pace;
   if(m.rest>0 && !off)m.vx=0;
   m.x=edge(g,m,m.x+m.vx);
   if(m.fly){

@@ -51,12 +51,13 @@ class Briefing{
    </section>`;
    cab.root.append(el);
    this.ctx=el.querySelector('canvas').getContext('2d');
+   if(g.coop)el.querySelector('[data-brief=pack]').remove();
    this.buttons=Array.from(el.querySelectorAll('button'));
    el.onclick=e=>{
      const b=e.target.closest('button');
      if(b)this.press(b.dataset.brief);
    };
-   this.buttons[1].focus({preventScroll:true});
+   this.buttons.at(-1).focus({preventScroll:true});
    this.tick(0,0);
    if(!quiet)sound.play('intelOpen');
  }
@@ -67,9 +68,9 @@ class Briefing{
  key(e){
    if(e.repeat)return true;
    if(['ArrowLeft','ArrowRight','Tab'].includes(e.code)){
-     this.buttons[+(document.activeElement===this.buttons[0])].focus({preventScroll:true});
+     this.buttons[+(this.buttons.length>1&&document.activeElement===this.buttons[0])].focus({preventScroll:true});
      sound.play('move');
-   }else if(e.code==='KeyB')this.press('pack');
+   }else if(e.code==='KeyB'&&!this.cab.net)this.press('pack');
    else if(['Space','Enter'].includes(e.code))this.press(document.activeElement?.dataset.brief||'go');
    else if(e.code==='KeyJ'||e.code==='Escape')this.press('go');
    return true;

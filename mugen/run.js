@@ -38,7 +38,16 @@ class Run {
  static compare(a,b){
    return b.cleared-a.cleared||b.rooms-a.rooms||b.score-a.score||a.elapsed-b.elapsed;
  }
+ // The shared lead drives AI formations. The local slot is for rendering
+ // and controls only and must never influence combat or the random stream.
  get player(){return this.heroes[this.slot]}
+ get localSlot(){return this.coop?.side??this.slot}
+ get localPlayer(){return this.heroes[this.localSlot]}
+ get viewer(){return this.localPlayer.hp?this.localPlayer:this.player}
+ get viewCam(){return this.viewer.cam??this.cam}
+ get prompt(){return this.prompts[this.localSlot]}
+ controlled(h){return this.coop?!!this.coop.names[h.kit]:h===this.player}
+ livingSlot(){return this.heroes.findIndex(h=>h.hp&&(!this.coop||this.controlled(h)))}
  get record(){
    return {cleared:this.level-1,rooms:this.rooms,index:this.index,score:this.score,kills:this.kills,
     combo:this.bestCombo,elapsed:this.elapsed,ids:this.ids.slice()};
@@ -74,7 +83,7 @@ class Run {
    this.t=0;this.freeze=this.shake=this.cam=this.wave=this.nextWave=this.tagCD=this.door=0;
    this.chain=this.comboTime=this.roomHits=this.roomPoints=this.relay=0;
    this.lastSound={};this.effects=[];this.mobs=[];this.shots=[];
-   this.prompt=null;this.open=false;this.banner=null;this.state='run';
+   this.prompts=[];this.open=false;this.banner=null;this.state='run';
    this.heroes=this.ids.map((id,i)=>{
      const h=MugenSquad.make(id),s=party?.[i];
      h.maxHp+=this.perks[3]*20;
@@ -175,6 +184,12 @@ class Run {
  swap(i,forced=false){
    const h=this.heroes[i];
    if(!h||h.hp<=0||i===this.slot||(!forced&&this.tagCD))return;
+   if(this.coop){
+     // A KO reassigns the formation lead without interrupting another
+     // pilot's action, changing their input history, or granting immunity.
+     if(forced&&this.controlled(h))this.slot=i;
+     return;
+   }
    if(!forced&&(this.player.stun||this.player.dash||this.player.rush))return;
    this.player.guard=false;this.slot=i;
    this.tagCD=forced?0:42;
@@ -199,7 +214,7 @@ class Run {
  }
  spend(h,n){
    if(h.stamina<n){
-     if(h===this.player&&!(h.tired>0)){
+     if(this.controlled(h)&&!(h.tired>0)){
        this.label(h.x,h.y-73,pick('耐力不足','EXHAUSTED'),gold);
        h.tired=38;
      }
@@ -207,7 +222,7 @@ class Run {
    }
    h.stamina-=n;h.rest=31;return true;
  }
- get quickStep(){return MugenGear.current(this.player)==='knife'&&this.player.meleeId==='knife'}
+ get quickStep(){return MugenGear.current(this.localPlayer)==='knife'&&this.localPlayer.meleeId==='knife'}
  hurt(h,damage,sourceX,opt={}){
    if(h.hp<=0||h.inv||h.invincible||this.open)return false;
    let blocked=h.guard&&(opt.frontal??((sourceX-h.x)*h.face>=-5));
@@ -222,7 +237,7 @@ class Run {
    const shield=!blocked&&h.book.shield&&!h.protectedOnce?h.book.shield:0;
    if(shield){h.protectedOnce=true;this.ring(h.x,h.y-26,cyan,44)}
    const direct=Math.round(damage*MugenSquad.hurtScale(this,h,opt.attacker)*(opt.attacker?.attackScale??1)*mult*(1-.3*shield)*(1-(h.load?.defense||0)));
-   let loss=blocked?0:Math.max(1,h===this.player?direct:Math.round(direct*.8));
+   let loss=blocked?0:Math.max(1,this.controlled(h)?direct:Math.round(direct*.8));
    if(loss&&h.ward){
      const absorbed=Math.min(h.ward,loss);
      loss-=absorbed;h.ward-=absorbed;
@@ -235,7 +250,7 @@ class Run {
    }
    h.hp=Math.max(0,h.hp-loss);
    h.inv=blocked?8:27;
-   if(this.arena&&h===this.player)this.arena.defend(h,blocked,counter,broken,!!opt.heavy);
+   if(this.arena&&this.controlled(h))this.arena.defend(h,blocked,counter,broken,!!opt.heavy);
    if(blocked){
      this.burst(h.x+15*h.face,h.y-36,cyan);this.sfx(counter?'parry':'block');
      if(counter){
@@ -269,12 +284,18 @@ class Run {
    this.burst(h.x,h.y-30,red,6);
    this.gain(h,loss*.68);
    this.roomHits++;
-   if(h===this.player){
+   if(this.controlled(h)){
      this.chain=this.comboTime=this.relay=0;
      this.shake=5;this.freeze=3;
    }
    if(!h.hp){
      h.vx=h.vy=h.drive=0;h.stun=h.inv=h.taunt=h.ward=0;h.signal=null;h.y=this.ground(h.x,h.y);
+     if(this.coop){
+       MugenSquad.reset(h);
+       h.reload=h.bufferLife=h.guardAge=h.rescue=0;h.buffer='';
+       h.swapPending=h.reloadPending=h.guard=false;h.previous={};h.prev={};
+       if(this.controlled(h))this.notice(pick('队友倒地 · 靠近按住互动救援','Ally down · Hold Use nearby to revive'),red);
+     }
      this.sfx('ko');this.ring(h.x,h.y-33,red,48);
    }
    return true;
@@ -288,7 +309,7 @@ class Run {
    try{this.resolveHit(h,m,base,opt)}finally{this.noMeter=saved}
  }
  resolveHit(h,m,base,opt){
-   const cpu=h!==this.player;
+   const cpu=!this.controlled(h);
    const guard=m.shield>0&&(h.x-m.x)*m.face>0;
    const direct=this.styles&&!opt.proc&&!opt.environment&&!opt.dot;
    const wasBroken=m.broken,burning=m.burn;
@@ -330,9 +351,9 @@ class Run {
      if(!opt.super)this.gain(h,Math.min(n*.48,8));
      this.comboTime=96;this.chain++;this.bestCombo=Math.max(this.chain,this.bestCombo);
      // Only heroes actually driven by the player can extend a tag chain.
-     if(!cpu&&!(this.relay&(1<<this.slot))){
+     if(!cpu&&!(this.relay&(1<<h.kit))){
        const first=!this.relay;
-       this.relay|=1<<this.slot;
+       this.relay|=1<<h.kit;
        if(!first){
          const trio=this.relay===7;
          this.score+=trio?400:100;
@@ -539,7 +560,7 @@ class Run {
  acquireRush(h,k,manual){
    const key=MugenSquad.rushKey(h);
    const warn=(zh,en)=>{
-     if(manual&&h===this.player)this.label(h.x,h.y-70,pick(zh,en),gold);
+     if(manual&&this.controlled(h))this.label(h.x,h.y-70,pick(zh,en),gold);
    };
    if(!key){warn('需要近战武器','MELEE ONLY');return}
    if(!manual&&key!=='J')return;
@@ -558,7 +579,7 @@ class Run {
    if(!target||d>budget+stop){warn('距离过远','OUT OF REACH');return}
    if(!manual){
      if(d<=plan.reach+(target.boss?29:17))return;
-     if(h!==this.player&&(target.plan||target.tell||target.swing||h.stamina<plan.cost+34))return;
+     if(!this.controlled(h)&&(target.plan||target.tell||target.swing||h.stamina<plan.cost+34))return;
    }
    if(h.stamina<plan.cost+12&&d>stop+3){
      if(manual)warn('耐力不足','EXHAUSTED');
@@ -600,7 +621,7 @@ class Run {
    h.rushTrail.push({x:h.x,y:h.y,z:h.z,age:h.age,dir:h.face});
  }
  move(h,k){
-   const mine=h===this.player;
+   const mine=this.controlled(h);
    h.age++;this.locker?.tick(h);dec(h,'dizzy');
    dec(h,'rest');dec(h,'tired');dec(h,'hyper');dec(h,'rushCD');
    while(h.rushTrail.length&&h.age-h.rushTrail[0].age>=7)h.rushTrail.shift();
@@ -689,13 +710,13 @@ class Run {
    }
    h.wasGround=h.ground;h.prev={...k};
  }
- device(o,k){
-   if(o.field)return MugenRoute.field(this,o,k);
-   const h=this.player,dx=h.x-o.x,dy=h.y-o.y;
+ device(o,k,h=this.player,first=true){
+   if(o.field)return MugenRoute.field(this,o,k,h);
+   const dx=h.x-o.x,dy=h.y-o.y;
    const close=Math.abs(dx)<44&&Math.abs(dy)<35&&(!this.arena||Math.abs(o.z-h.z)<37);
    const interact=(zh,en)=>{
      if(!close||o.active)return false;
-     this.prompt={text:pick(zh,en),x:o.x,y:o.y-62};
+     this.prompts[h.kit]={text:pick(zh,en),x:o.x,y:o.y-62};
      return k.use&&!h.stun;
    };
    const cycle=(this.t+(o.offset||0))%172;
@@ -736,7 +757,7 @@ class Run {
        h.ground=false;h.pad=28;h.vy=-13.7;h.jumpCount=1;h.y-=3;
        this.sfx('spring');this.ring(o.x,o.y,cyan,30);
      }
-     o.active=h.pad>13;break;
+     o.active=h.pad>13||(!first&&o.active);break;
     case 'belt':
      if(Math.abs(dx)<o.w/2&&dy===0)h.x+=o.dir*1.42;
      break;
@@ -749,7 +770,7 @@ class Run {
       const w=saw?24:laser?17:o.kind==='vent'?23:32;
       const height=saw?28:laser?319:o.kind==='vent'?65:25;
       if(o.active&&Math.abs(h.x-o.x)<w&&-dy<height&&dy<=4)this.hurt(h,laser?10:7,o.x);
-      if(o.active)for(const m of this.mobs)if(!m.boss&&m.hp>0&&m.awake&&m.y>o.y-height&&Math.abs(m.x-o.x)<w&&!m.flash)
+      if(first&&o.active)for(const m of this.mobs)if(!m.boss&&m.hp>0&&m.awake&&m.y>o.y-height&&Math.abs(m.x-o.x)<w&&!m.flash)
         this.damage(h,m,3,{dot:true});
     }
    }
@@ -777,23 +798,36 @@ class Run {
      return false;
    });
  }
- devices(k){
-   this.prompt=null;
-   for(const o of this.objects)this.device(o,k);
+ devices(k,pilots=[{h:this.player,k}]){
+   this.prompts=[];
+   const live=pilots.filter(({h})=>h.hp);
+   for(const o of this.objects){
+     // An active field has one owner and one clock, even with three users.
+     if(o.field&&o.active){
+       this.device(o,{},this.heroes[o.owner]||this.player);
+       continue;
+     }
+     for(const [i,{h,k}] of live.entries()){
+       if(h.hp)this.device(o,k,h,i===0);
+       if(o.field&&o.active)break;
+     }
+   }
    for(const a of this.heroes)if(!a.hp){
-     if(dist(a,this.player)<49){
-       this.prompt={text:pick('按住救援','Hold to revive'),x:a.x,y:a.y-65};
-       if(k.use&&!this.player.stun){
-         if(++a.rescue>=75){
-           a.hp=Math.round(a.maxHp*.38);a.rescue=0;a.inv=88;
-           this.ring(a.x,a.y-25,mint,52);this.sfx('heal');
-         }
-       }else a.rescue=Math.max(0,a.rescue-2);
-     }else a.rescue=0;
+     let nearby=false,help=false;
+     for(const {h,k} of live)if(h.hp&&dist(a,h)<49){
+       this.prompts[h.kit]={text:pick('按住救援','Hold to revive'),x:a.x,y:a.y-65};
+       nearby=true;
+       if(k.use&&!h.stun)help=true;
+     }
+     if(!help)a.rescue=nearby?Math.max(0,a.rescue-2):0;
+     else if(++a.rescue>=75){
+       a.hp=Math.round(a.maxHp*.38);a.rescue=0;a.inv=88;
+       this.ring(a.x,a.y-25,mint,52,a.z);this.sfx('heal');
+     }
    }
  }
  get objective(){return this.objects.find(o=>o.key||o.kind==='beacon')}
- progress(k){
+ progress(k,pilots=[{h:this.player,k}]){
    const room=this.room,goal=this.objective;
    if(!this.mobs.length&&this.wave<room.waves.length){
      if(++this.nextWave===54){this.nextWave=0;this.waveIn()}
@@ -803,10 +837,21 @@ class Run {
      this.charges=[];this.sfx('select');
      this.notice(this.roomHits?pick('出口开启','Exit open'):pick('无伤！出口开启','Flawless! Exit open'),mint);
    }
-   if(Math.abs(this.player.x-room.exit)<57&&this.player.ground&&this.player.y>300&&this.open){
-     this.prompt={text:pick('出发','Depart'),x:room.exit,y:202};
-     if(k.use||k.dir===1&&++this.door>=12)this.depart();
-   }else this.door=0;
+   const atExit=pilots.filter(({h})=>this.open&&h.hp&&Math.abs(h.x-room.exit)<57&&h.ground&&h.y>300);
+   for(const {h} of atExit)this.prompts[h.kit]={text:pick('出发','Depart'),x:room.exit,y:202};
+   if(!atExit.length)this.door=0;
+   else if(atExit.some(({k})=>k.use)||atExit.some(({k})=>k.dir===1)&&++this.door>=12)this.depart();
+ }
+ // A human pilot must remain alive to direct the squad and use the exit.
+ checkLead(){
+   if(this.player.hp&&this.controlled(this.player))return true;
+   const next=this.livingSlot();
+   if(next<0){
+     this.state='over';this.events.end?.(this.record);return false;
+   }
+   this.swap(next,true);
+   this.notice(pick('队友倒地 · 靠近按住互动救援','Ally down · Hold Use nearby to revive'),red);
+   return true;
  }
  depart(){
    if(this.state!=='run'||this.stop||this.styles?.pending||!this.open)return;
@@ -893,7 +938,7 @@ class Run {
      const i=this.stop==='runner'?this.node.runner:this.slot;
      for(const [j,h] of this.heroes.entries())if(h.hp&&(all||j===i))
        h.hp=Math.max(0,h.hp-Math.round((all?(j===this.slot?16:13):24)*this.penalty));
-     if(!this.player.hp)this.slot=this.heroes.findIndex(h=>h.hp);
+     if(!this.player.hp)this.slot=this.livingSlot();
      if(this.slot<0){this.slot=0;this.state='over';this.events.end?.(this.record);return}
      this.nextScene();this.checkpoint();return;
    }
@@ -957,22 +1002,32 @@ class Run {
    }
    this.state='run';this.checkpoint();
  }
- step(k={}){
+ step(host={},guest={},third={}){
+   const pads=this.coop?this.coop.names.map((name,i)=>name&&[host,guest,third][i]||{}):[host];
    if(this.state==='transit'){
      this.travel++;
-     if(k.skip)this.skipTrip=true;
+     if(pads.some(k=>k.skip))this.skipTrip=true;
      if(this.travel>=126||this.travel>16&&this.skipTrip)this.arrive();
      return;
    }
    if(this.state!=='run'||this.stop||this.styles?.pending)return;
    if(this.freeze){
-     // Preserve one-shot loadout taps during the short hit-stop.
-     for(const name of ['item','tag','slot','weaponSlot','rush','jPress']){
-       if(k[name]!=null&&k[name]!==false)(this.queued??={})[name]=k[name];
+     // Each pilot has a separate queue for short taps during hit-stop.
+     this.queued??=pads.map(()=>({}));
+     for(const [i,k] of pads.entries()){
+       for(const name of ['item','tag','slot','weaponSlot','rush','jPress','weapon','reload','dash','jump','drop','j','k','l','u','dirPress']){
+         if(k[name]!=null&&k[name]!==false)this.queued[i][name]=k[name];
+       }
      }
      this.freeze--;return;
    }
-   if(this.queued){k={...this.queued,...k,tag:k.tag||this.queued.tag,rush:k.rush||this.queued.rush,jPress:k.jPress||this.queued.jPress};this.queued=null}
+   if(this.queued){
+     for(const [i,q] of this.queued.entries()){
+       const k=pads[i]={...pads[i]};
+       for(const name in q)if(k[name]==null||k[name]===false)k[name]=q[name];
+     }
+     this.queued=null;
+   }
    this.t++;this.elapsed++;
    if(this.itemEffects.length)this.itemEffects=this.itemEffects.filter(e=>this.t-e.start<e.duration);
    if(this.banner&&!--this.banner.life)this.banner=null;
@@ -982,11 +1037,18 @@ class Run {
      e.x+=e.vx;e.y+=e.vy;if(e.kind==='spark')e.vy+=.24;
      return --e.life>0;
    });
-   if(k.tag)this.swap((this.slot+(this.heroes[(this.slot+1)%3].hp?1:2))%3);
-   else if(k.slot!=null)this.swap(k.slot);
-   const p=this.player;
-   for(const m of this.mobs)if(Math.abs(p.x-m.x)<359||m.x>=this.cam&&m.x<this.cam+640)m.awake=true;
-   if(k.item!=null)this.locker?.use(this.slot,k.item);
+   if(!this.coop){
+     const k=pads[0];
+     if(k.tag)this.swap((this.slot+(this.heroes[(this.slot+1)%3].hp?1:2))%3);
+     else if(k.slot!=null)this.swap(k.slot);
+   }
+   const pilots=pads.map((k,i)=>({h:this.coop?this.heroes[i]:this.player,k})).filter(({h})=>this.controlled(h));
+   const k=this.coop?pads[this.slot]:pads[0];
+   for(const {h,k} of pilots){
+     const cam=h.cam??this.cam;
+     if(h.hp)for(const m of this.mobs)if(Math.abs(h.x-m.x)<359||m.x>=cam&&m.x<cam+640)m.awake=true;
+     if(k.item!=null)this.locker?.use(h.kit,k.item);
+   }
    for(const m of this.mobs){
      dec(m,'marked');dec(m,'weakened');
      const wave=m.repulsion;
@@ -1005,32 +1067,32 @@ class Run {
      if(m.poiseWait)dec(m,'poiseWait');
      else if(!m.broken)m.poise=Math.min(m.maxPoise,m.poise+.5);
    }
-   if(this.arena){this.arena.step(k);return}
-   this.move(p,k);
+   if(this.arena){this.arena.step(k,pilots);return}
+   for(const {h,k} of pilots)if(h.hp)this.move(h,k);
    for(const [i,h] of this.heroes.entries()){
      if(!h.hp&&h.steveAssist)MugenSquad.guest(this,h);
-     if(h.hp&&p!==h)this.move(h,this.follow(h,i));
+     if(h.hp&&!this.controlled(h))this.move(h,this.follow(h,i));
    }
-   const aim=clamp(p.x-284+p.face*26,0,this.room.width-640);
-   this.cam=clamp(this.cam+(aim-this.cam)*.139,p.x-562,p.x-78);
-   this.cam=clamp(this.cam,0,this.room.width-640);
+   // Track every human viewport on every peer. Enemy visibility is the
+   // union of these viewports, independent of whose screen is rendering.
+   for(const {h} of pilots){
+     const aim=clamp(h.x-284+h.face*26,0,this.room.width-640);
+     const last=h.cam??this.cam;
+     const cam=clamp(clamp(last+(aim-last)*.139,h.x-562,h.x-78),0,this.room.width-640);
+     if(this.coop)h.cam=cam;
+     if(h===this.player)this.cam=cam;
+   }
    for(const m of this.mobs.slice()){
      if(!m.hp||!m.awake)continue;
      m.age++;dec(m,'venom');dec(m,'stun');dec(m,'flash');dec(m,'freeze');
      if(m.burn&&!(--m.burn%24))this.damage(m.burner,m,3,{dot:true,noMeter:m.noBurnMeter,color:'#ff6d34'});
      if(m.hp>0)MugenAI.tick(this,m);
    }
-   this.missiles();this.anomaly();this.cabin?.step(k);
-   if(p.hp)this.devices(k);
+   this.missiles();this.anomaly();this.cabin?.step(k,pilots);
+   if(this.player.hp||this.coop)this.devices(k,pilots);
    this.mobs=this.mobs.filter(m=>m.hp>0);
-   if(!p.hp){
-     const next=this.heroes.findIndex(h=>h.hp>0);
-     if(next<0){
-       this.state='over';this.events.end?.(this.record);return;
-     }
-     this.swap(next,true);
-     this.notice(pick('队友倒地 · 靠近按住 H 救援','Ally down · Hold H nearby to revive'),red);
-   }else this.progress(k);
+   if(!this.player.hp||!this.controlled(this.player))this.checkLead();
+   else this.progress(k,pilots);
  }
 }
 window.MugenRun=Run;

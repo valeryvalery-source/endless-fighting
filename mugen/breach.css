@@ -55,3 +55,9 @@
  .br-bar,.br-stats{height:2.18em}
  .br-overlay>div{padding:.85em 1.1em}
 }
+
+.br-crew .br-bar{padding-right:.7em}
+.br-crew .br-overlay aside{overflow-wrap:anywhere}
+.br-crew .br-mine{color:var(--glint);font-weight:bold}
+.br-crew .br-off,.br-crew .br-actions button:disabled{opacity:.35;cursor:default}
+.br-crew .br-actions [data-br=fire]{background:linear-gradient(to right,#ff936a var(--guard,100%),#9b84ac var(--guard,100%))}

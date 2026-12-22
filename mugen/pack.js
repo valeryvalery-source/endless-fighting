@@ -312,7 +312,7 @@ const ammoIcon='<i class="pk-ammo" aria-hidden="true"></i>';
 const tone=ok=>sound.play(ok?'charge':'back');
 class Pack {
  constructor(cab){
-   this.cab=cab;this.g=cab.run;this.d=this.g.depot;this.i=this.g.slot;
+   this.cab=cab;this.g=cab.run;this.d=this.g.depot;this.i=this.g.coop?.side??this.g.slot;
    this.tab=0;this.focus='';this.pending='';this.vacant=-1;this.msg='';
    this.frozen=[...cab.root.children].filter(n=>!n.inert);
    for(const n of this.frozen)n.inert=true;
@@ -345,11 +345,13 @@ class Pack {
    return btn('hero:'+n,this.cab.io.portrait(a.i)+
      '<span><strong>'+a.name+'</strong><i style="--hp:'+pct+'%"></i>'+
      '<small><b>HP '+Math.ceil(h.hp)+'/'+h.maxHp+'</b><b>'+ammoIcon+MugenGear.read(h).label+'</b></small></span>',
-     'pk-member'+(n===this.i?' chosen':''),'aria-pressed="'+(n===this.i)+'"');
+     'pk-member'+(n===this.i?' chosen':''),(this.g.coop&&n!==this.i?'disabled ':'')+'aria-pressed="'+(n===this.i)+'"');
  }
  head(p){
    const e=p.elements.find(a=>a.id===p.element);
-   const leave=this.cab.initialPack?
+   const leave=this.g.coop&&!this.cab.merchant?
+     btn('leave',pick('整备完成','Ready')+icon('next'),'pk-depart gold'):
+     this.cab.initialPack?
      btn('leave',pick('进入星图','Star map')+icon('next'),'pk-depart gold'):
      btn('leave','<span>'+pick('返回','Return')+'</span> ×','pk-close','aria-label="'+pick('关闭背包','Close pack')+'"');
    const style=this.g.styles&&window.MugenStyles?.get(this.h);
@@ -570,7 +572,7 @@ class Pack {
    if(action==='style'&&this.g.styles){sound.play('select');this.cab.inspectDraft(this.i);return}
    this.msg='';
    if(action==='hero'||action==='tab'){
-     if(action==='hero')this.i=Number(id);
+     if(action==='hero'){if(this.g.coop)return;this.i=Number(id)}
      else this.tab=Number(id);
      this.pending=this.focus='';this.vacant=-1;sound.play('select');
      this.render(key,true);return;

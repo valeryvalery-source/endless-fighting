@@ -521,7 +521,7 @@ function stamp(h,opt){
 function activate(g,h,m,id){
  const [color,zh,en]=elements[id],y=m.y-(m.boss?44:24);
  g.ring(m.x,y,color,38);g.burst(m.x,y,color,7);
- if(h===g.player)g.label(m.x,y-39,pick(zh,en),color);
+ if(g.controlled(h))g.label(m.x,y-39,pick(zh,en),color);
  switch(id){
    case 'fire':m.burn=Math.max(m.burn,120);m.burner=h;m.noBurnMeter=g.noMeter;break;
    case 'ice':m.freeze=Math.max(m.freeze,m.boss?7:42);break;

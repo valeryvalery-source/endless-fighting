@@ -152,6 +152,9 @@ class Boarding{
   this.bearing=atan2(-s.dy,-s.dx);
  }
  advance(s){
+  if(this.guard&&dist(s,this.p)<1.6&&this.visible(s,this.p)){
+   this.score+=5;this.sfx('block');return false;
+  }
   const radius=s.heavy?.radius;
   if(radius&&dist(s,s.mark)<=s.heavy.speed){
    // The shell lands at the original mark, never on an updated aim point.
@@ -206,7 +209,8 @@ class Boarding{
   this.move(p,(cos(p.a)*y-sin(p.a)*x)*speed,(sin(p.a)*y+cos(p.a)*x)*speed);
   this.bob+=hypot(x,y)*.16;
   if(this.tick%12===1)this.flood();
-  for(const key of ['hit','damaged','cool','recoil','pulse','ring'])if(this[key])this[key]--;
+  for(const key of ['hit','damaged','cool','recoil','pulse','ring','guard','guardCD'])if(this[key])this[key]--;
+  if(k.guard&&!this.guardCD){this.guard=14;this.guardCD=66;this.sfx('block')}
   if(this.reload&&!--this.reload){
    const n=min(10-this.mag,this.reserve);
    this.mag+=n;this.reserve-=n;
@@ -557,6 +561,14 @@ class Render{
    c.translate(x,y);c.rotate(angle);
    p(hot,-13,-42,0,-49,13,-42,0,-44);c.restore();
   }
+  if(g.guard){
+   c.save();c.strokeStyle=ice;c.lineWidth=2;
+   for(let i=0;i<6;i++){
+    const a=i*PI/3;
+    c.beginPath();c.arc(x,y,32,a+.08,a+.94);c.stroke();
+   }
+   c.restore();
+  }
   if(g.ring){
    c.save();c.globalAlpha=g.ring/20;c.strokeStyle=ice;c.lineWidth=4;
    c.beginPath();c.arc(x,y,(20-g.ring)*12,0,PI*2);c.stroke();c.restore();
@@ -654,7 +666,25 @@ class Breach{
   this.hp=el.querySelector('.br-stats b');this.rounds=el.querySelector('em');
   this.count=el.querySelector('.br-bar strong');this.stick=el.querySelector('.br-move i');
   this.power=el.querySelector('[data-br=q]');this.panel=el.querySelector('.br-overlay');
-  this.keys=new Set();this.mode='ready';this.clear();
+  if(opt.coop){
+   const {names,side}=opt.coop,three=names.length===3;
+   this.el.classList.add('br-crew');
+   const move=pick('移动','Move'),guns=pick('射击','Aim'),support=pick('护卫','Guard');
+   const load=' · R '+pick('装填','Load');
+   this.roles=['WASD '+move+(three?'':' · Q EMP'),
+    pick('鼠标或 ← → 瞄准 · J 开火','Mouse / ← → aim · J fire')+(three?'':load),
+    'J '+support+' · Q EMP'+load];
+   this.guardSeat=side===2;
+   el.querySelector('.br-stats span').textContent='P'+(side+1)+' · '+[move,guns,support][side];
+   el.querySelector('[data-br=pause]').remove();
+   this.stick.parentElement.classList.toggle('br-off',side!==0);
+   this.power.disabled=side!==(three?2:0);
+   el.querySelector('[data-br=r]').disabled=side!==(three?2:1);
+   this.fireButton=el.querySelector('[data-br=fire]');
+   this.fireButton.disabled=side===0;
+   if(this.guardSeat)this.fireButton.firstChild.nodeValue=pick('拦截 ','GUARD ');
+  }
+  this.keys=new Set();this.taps=new Set();this.mode='ready';this.clear();
   this.el.addEventListener('contextmenu',e=>e.preventDefault());
   this.el.addEventListener('click',e=>{
    const k=e.target.closest('[data-br]')?.dataset.br;
@@ -664,7 +694,9 @@ class Breach{
   });
   const down=e=>{
    if(this.mode!=='play')return;
-   const a=e.target.closest('[data-br]')?.dataset.br;
+   const button=e.target.closest('[data-br]');
+   if(button?.disabled||button?.classList.contains('br-off'))return;
+   const a=button?.dataset.br;
    const id=e.pointerId;
    if(a==='q')this.pulse=true;
    else if(a==='r')this.load=true;
@@ -712,7 +744,7 @@ class Breach{
   this.draw();this.overlay();
  }
  clear(){
-  this.keys.clear();this.hover=this.look=this.joy=null;this.acc=this.pan=this.tilt=this.dx=this.dy=0;
+  this.keys.clear();this.taps.clear();this.hover=this.look=this.joy=null;this.acc=this.pan=this.tilt=this.dx=this.dy=0;
   this.stick.style.transform='';this.pulse=this.tap=this.load=false;
  }
  overlay(){
@@ -723,7 +755,18 @@ class Breach{
   this.panel.innerHTML=`<div><small>BREACH &nbsp; // &nbsp; ${opt.index+1} / ${opt.count}</small>
    <h2>${title}</h2><p>${text}</p>
    ${end?'':`<aside>${pick('WASD 移动 · 鼠标或 ← → 转向 · J 开火 · Shift 聚焦','WASD move · mouse or ← → turn · J fire · Shift focus')}<br>${pick('左摇杆移动，右手拖动画面瞄准，按住开火也能转向。','Move with the pad. Drag the view or FIRE to aim.')}<br>${pick('独立备弹 40 发 · R 装弹 · Q 震退弹幕，击晕近敌','40 spare rounds · R reload · Q stun & clear shots')}<br>${pick('强攻预警时横移躲避，射击发光核心可打断蓄力。','Strafe on warning. Shoot the glowing core to interrupt.')}</aside>`}
-   <footer>${end?'':'<button data-br="exit">'+pick('保存离开','Save & exit')+'</button>'}<button data-br="go">${ready?pick('进入战斗','Engage'):pick('继续','Continue')}</button></footer></div>`;
+   <footer>${end?'':'<button data-br="exit">'+(opt.coop?pick('全队退出','End session'):pick('保存离开','Save & exit'))+'</button>'}<button data-br="go">${ready?pick('进入战斗','Engage'):pick('继续','Continue')}</button></footer></div>`;
+  if(opt.coop&&!end){
+   const list=this.panel.querySelector('aside');
+   list.replaceChildren();
+   opt.coop.names.forEach((name,i)=>{
+    const row=document.createElement('div');
+    row.textContent='P'+(i+1)+' '+name+' · '+this.roles[i];
+    row.classList.toggle('br-mine',i===opt.coop.side);list.append(row);
+   });
+   list.append(pick('射手拖动画面瞄准或按 Shift 聚焦。击中发光核心打断蓄力。','Drag to aim. Shift to focus. Shoot glowing cores to interrupt attacks.'));
+   if(opt.coop.names.length===3)list.append(pick(' 护卫在弹幕靠近时按 J 拦截。',' The guard can press J to block incoming shots.'));
+  }
   this.panel.hidden=false;
  }
  draw(){
@@ -735,6 +778,7 @@ class Breach{
   put(this.rounds,g.reload?pick('装填中','LOADING'):g.reserve||g.mag?g.mag+' / '+g.reserve:pick('使用脉冲','USE Q'));
   put(this.power,g.pulse?(g.pulse/60).toFixed(1)+'s':pick('脉冲 Q','EMP Q'));
   this.power.classList.toggle('spent',!!g.pulse);
+  if(this.guardSeat)this.fireButton.style.setProperty('--guard',100-100*(g.guardCD||0)/66+'%');
  }
  play(){
   if(this.closed)return;
@@ -747,7 +791,7 @@ class Breach{
   if(save)this.opt.onExit();else this.opt.onFinish(this.g.won,this.g.score);
  }
  destroy(){this.closed=true;this.el.remove()}
- pause(){if(this.mode==='play'){this.clear();this.mode='pause';this.overlay()}}
+ pause(){if(this.mode==='play'){this.clear();if(this.opt.coop)return;this.mode='pause';this.overlay()}}
  blur(){this.pause()}
  key(e){
   if(this.closed||e.repeat)return true;
@@ -756,7 +800,7 @@ class Breach{
    if(k==='Escape'||k==='KeyP')this.pause();
    else if(k==='KeyQ')this.pulse=true;
    else if(k==='KeyR')this.load=true;
-   else{this.keys.add(k);if(k==='KeyJ'||k==='Space')this.tap=true}
+   else{this.keys.add(k);if(this.opt.coop)this.taps.add(k);if(k==='KeyJ'||k==='Space')this.tap=true}
   }else if(['Enter','NumpadEnter','KeyJ','Space'].includes(k)){
    if(document.activeElement?.dataset.br==='exit')this.leave(true);else this.play();
   }else if(['Escape','KeyP'].includes(k)){
@@ -767,21 +811,43 @@ class Breach{
   return true;
  }
  up(code){this.keys.delete(code)}
- tick(t,ms){
+ read(){
+  const key=k=>Number(this.keys.has(k)||this.taps.has(k));
+  const input={forward:clamp(this.dy+key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown'),-1,1),
+   side:clamp(this.dx+key('KeyD')-key('KeyA'),-1,1),turn:key('ArrowRight')-key('ArrowLeft'),pan:this.pan,tilt:this.tilt,
+   scope:this.look?.scope||key('ShiftLeft')||key('ShiftRight'),assist:true,fire:this.look?.fire||this.tap||key('KeyJ')||key('Space'),
+   reload:this.load,q:this.pulse};
+  this.taps.clear();this.pan=this.tilt=0;this.pulse=this.load=this.tap=false;
+  return input;
+ }
+ netInput(){
+  const k=this.read();
+  // Quantize relative mouse deltas before simulation on every client.
+  return [round(100*k.forward),round(100*k.side),k.turn,round(10000*clamp(k.pan,-1,1)),round(10000*clamp(k.tilt,-1,1)),
+   +k.fire+2*k.scope+4*k.reload+8*k.q];
+ }
+ netValid(p){
+  return Array.isArray(p)&&p.length===6&&p.every(Number.isInteger)&&abs(p[0])<=100&&abs(p[1])<=100&&abs(p[2])<=1&&
+   abs(p[3])<=10000&&abs(p[4])<=10000&&p[5]>=0&&p[5]<=15;
+ }
+ netStep([move,aim,guard]){
   if(this.closed||this.mode!=='play')return;
-  this.acc+=min(ms,100)*.06;
-  const key=k=>Number(this.keys.has(k));
-  if(this.acc<1)return;
-  while(this.acc>=1&&!this.g.done){
-   this.acc--;
-   this.g.step({forward:clamp(this.dy+key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown'),-1,1),
-    side:clamp(this.dx+key('KeyD')-key('KeyA'),-1,1),turn:key('ArrowRight')-key('ArrowLeft'),pan:this.pan,tilt:this.tilt,
-    scope:this.look?.scope||key('ShiftLeft')||key('ShiftRight'),assist:true,fire:this.look?.fire||this.tap||key('KeyJ')||key('Space'),
-    reload:this.load,q:this.pulse});
-   this.pan=this.tilt=0;this.pulse=this.load=this.tap=false;
-  }
+  this.g.step({forward:move[0]/100,side:move[1]/100,turn:aim[2],pan:aim[3]/10000,tilt:aim[4]/10000,
+   fire:aim[5]&1,scope:aim[5]&2,assist:true,reload:(guard||aim)[5]&4,q:(guard||move)[5]&8,guard:guard&&guard[5]&1});
+  this.update();
+ }
+ update(){
   this.draw();
   if(this.g.done){this.clear();this.mode='result';this.overlay()}
+ }
+ tick(t,ms){
+  if(this.closed||this.mode!=='play'||this.opt.coop)return;
+  this.acc+=min(ms,100)*.06;
+  if(this.acc<1)return;
+  while(this.acc>=1&&!this.g.done){
+   this.acc--;this.g.step(this.read());
+  }
+  this.update();
  }
 }
 window.MugenBreach=Breach;

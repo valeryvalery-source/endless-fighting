@@ -144,7 +144,7 @@ class Styles{
  bonus(h,m,o){
    const t=h.talents,range=Math.abs(h.x-m.x);
    return (m.boss||m.elite?2*(t.breacher||0):0)+(m.hp===m.maxHp?6*(t.opening||0):0)+
-    (this.g.chain>=5?2*(t.redline||0):0)+(h!==this.g.player?2*(t.cover||0):0)+
+    (this.g.chain>=5?2*(t.redline||0):0)+(!this.g.controlled(h)?2*(t.cover||0):0)+
     (this.g.t<h.style.windUntil?2*(t.runner||0):0)+(2*h.hp<=h.maxHp?3*(t.avenger||0):0)+
     (h.system==='blade'&&2*h.hp<=h.maxHp&&range<=120?3*h.extra('bloodOath'):0)+
     (o.light&&range<=96?2*(t.ironRally||0):0)+(o.stride? t.gunStride||0:0)+

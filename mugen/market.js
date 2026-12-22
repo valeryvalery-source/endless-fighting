@@ -13,7 +13,7 @@ const btn=(id,text,cls='',disabled=false)=>'<button type="button" data-shop="'+i
 class Market {
  constructor(cab,opt={}){
    this.cab=cab;this.g=cab.run;this.d=this.g.depot;this.l=this.g.locker;
-   this.i=this.d.gift?.i??this.g.slot;
+   this.i=this.g.coop?.side??this.d.gift?.i??this.g.slot;
    this.sel=0;this.msg='';this.station=opt.shop||this.g.stop;this.mood='idle';this.elapsed=0;this.chatter=0;
    const isHall=this.station==='arcade'||this.d.gift||this.d.receipt;
    this.wizard=this.station==='mystery';
@@ -50,16 +50,42 @@ class Market {
    if(!ticket)return false;
    n=ticket.kind;
    const Cart=n===3?MugenBarrage:n===2?MugenCipher:MugenArcade;
+   const party=this.cab.net?.party;
+   const report=stars=>{
+     if(!party)return d.finish(stars);
+     // The games emit a result before Continue, but a confirmed skip
+     // may emit only Finish. Both paths share the same ticket.
+     if(this.localStars!=null||this.closed)return;
+     this.localStars=stars;
+     const how=this.el.querySelector('.arc-how,.cy-how');
+     if(how){
+       how.textContent=pick('个人成绩 ','Your score ')+stars+' ★ · '+pick('按全队成绩发奖','Rewards use the team score');
+       for(const row of this.el.querySelectorAll('.cy-info,.cy-fee'))row.textContent='';
+       this.el.querySelector('[data-arc=claim],[data-cipher=claim]').textContent=pick('继续','Continue');
+     }
+     party.arcade(stars,(teamStars,allStars)=>{
+       if(this.closed||d.ticket!==ticket)return;
+       this.scores=allStars;
+       d.finish(teamStars);
+       if(!this.arcade)this.render(true);
+     });
+   };
    this.arcade=new Cart(this.el,{...ticket,level:Math.max(6,this.g.level+5),faction:this.cab.faction,
      theme:this.g.room.theme,reduce:this.cab.io.reduce,
-     reward:s=>'+$'+s*200+'  +'+(s===3?3:1)+' ◆',
-     onResult:stars=>d.finish(stars),
+     reward:s=>party?pick('按全队成绩发奖','Rewards use the team score'):'+$'+s*200+'  +'+(s===3?3:1)+' ◆',
+     onResult:report,
      onFinish:stars=>{
-       this.arcade=null;if(d.ticket)d.finish(stars);this.sel=0;
-       if(d.gift)this.render(true);else this.cab.closeMarket();
+       if(d.ticket)report(stars);
+       this.arcade=null;this.sel=0;
+       if(party||d.gift)this.render(true);else this.cab.closeMarket();
      }});
    return true;
  }
+ get waiting(){return this.localStars!=null&&!!this.d.ticket}
+ // A pack opened at the counter returns its last selected recipient.
+ // Keep online purchases bound to the local pilot on that path as well.
+ get i(){return this.g.coop?.side??this.recipient}
+ set i(index){this.recipient=index}
  get h(){return this.g.heroes[this.i]}
  get list(){
    if(this.d.gift)return this.d.gift.options.map(id=>({id}));
@@ -93,7 +119,8 @@ class Market {
     ['永恒藏品会陪你走过下一次轮回。','Eternal relics last across runs.'],
     ['元素核心十枚金币，概不赊账。','Elemental cores cost ten gold.']
    ]:[
-    ['货架全队共享，买之前选好队员。','Pick the recipient first. Stock is shared.'],
+    this.g.coop?['只为自己的角色购买补给。','Buy supplies for your own fighter.']:
+      ['货架全队共享，买之前选好队员。','Pick the recipient first. Stock is shared.'],
     ['八格橱窗，只有右下角的弹药常备。','Eight slots. Only ammo is guaranteed.'],
     ['备用弹、线圈和箭都得分开备。','Bullets, coils and arrows travel separately.'],
     ['挑件限购品，咱们谈谈价钱。','One limited item per stop. Name your price.']
@@ -141,7 +168,7 @@ class Market {
    const actor=btn('talk','<canvas width="160" height="126" data-ink="dealer"></canvas>'+
      '<span class="mk-bubble" aria-live="polite">'+greeting+'</span>','mk-trader '+this.mood);
    const team=this.g.heroes.map((h,n)=>btn('hero'+n,this.cab.io.portrait(cast(h).i)+
-    '<span>'+cast(h).name+'</span>',n===this.i?'here':'')).join('');
+    '<span>'+cast(h).name+'</span>',n===this.i?'here':'',this.g.coop&&n!==this.i)).join('');
    return this.heading('MUGEN　/　'+pick('第 '+this.g.level+' 阶段','STAGE '+this.g.level),this.title)+
      '<div class="mk-floor"><aside>'+actor+'</aside><div class="mk-counter">'+
      this.list.map((o,j)=>this.offer(o,j)).join('')+'</div></div>'+
@@ -149,12 +176,17 @@ class Market {
      btn('bag',pick('背包','Pack'))+btn('roll',pick('换一批','Refresh')+' ↻')+'</nav></div>'+this.detail();
  }
  prize(){
+   if(this.waiting)return '<section class="mk-ended" aria-live="polite"><h3>'+
+     pick('等待队友完成挑战','Waiting for teammates')+'</h3><p>'+
+     pick('个人成绩 ','Your score ')+this.localStars+' ★　·　'+pick('全员完成后发放奖励','Rewards unlock when everyone finishes')+'</p>'+
+     btn('hangar',pick('退出联机','Leave co-op'),'mk-leave')+'</section>';
    const gift=this.d.gift,r=this.d.receipt;
-   if(!gift)return this.heading('MUGEN',this.title)+'<section class="mk-ended"><p>'+pick('挑战已结束。','Attempt settled.')+
+   const scores=this.scores?'<p>'+this.scores.map((s,i)=>'P'+(i+1)+'　'+Number(s)+' ★').join('　·　')+'</p>':'';
+   if(!gift)return this.heading(scores?pick('全队 0 ★','Team 0 ★'):'MUGEN',this.title)+'<section class="mk-ended">'+scores+'<p>'+pick('挑战已结束。','Attempt settled.')+
     (r?.penalty?' −$'+r.penalty:'')+(r?.hp?' −10 HP':'')+'</p>'+btn('leave',pick('继续','Continue'),'mk-pay')+'</section>';
-   const sign='★'.repeat(gift.stars)+'　+$'+gift.credit+' +'+(gift.stars===3?3:1)+' ◆';
+   const sign=(scores?pick('全队 ','Team '):'')+'★'.repeat(gift.stars)+'　+$'+gift.credit+' +'+(gift.stars===3?3:1)+' ◆';
    return this.heading(sign,pick('奖励卡包','Prize pack'))+'<div class="mk-draft">'+
-     '<h3>'+cast(this.h).name+' · '+pick('选一张免费卡','Choose a free card')+'</h3>'+
+     scores+'<h3>'+cast(this.h).name+' · '+pick('选一张免费卡','Choose a free card')+'</h3>'+
      '<div class="mk-grid">'+this.list.map((o,j)=>this.offer(o,j)).join('')+'</div></div>'+this.detail();
  }
  render(fresh=false,focus=''){
@@ -203,6 +235,11 @@ class Market {
  }
  action(key){
    sound.unlock();const d=this.d;
+   if(this.waiting){
+     if(key==='hangar')this.cab.hangar();
+     return;
+   }
+   if(this.g.coop&&key.startsWith('hero'))return;
    if(this.bidding&&key!=='bid'){
      this.bidding=false;this.say('idle',pick('慢慢挑。','Take your time.'));
      if(key==='leave'){this.render();return}
@@ -220,7 +257,7 @@ class Market {
    if(key==='buy'){
      const o=this.list[this.sel],c=this.info(o.id);
      if(d.gift){
-       if(d.take(o.id)){sound.play('charge');this.cab.closeMarket()}
+       if(d.gift.i===this.i&&d.take(o.id)){sound.play('charge');this.cab.closeMarket()}
        return;
      }
      const ok=this.l.buy(this.i,o);
@@ -254,6 +291,7 @@ class Market {
    if(this.arcade)return this.arcade.key(e);
    const code=e.code;
    if(e.repeat)return true;
+   if(this.waiting&&code==='Escape'){this.action('hangar');return true}
    if(['Escape','KeyB','KeyP'].includes(code)){if(!this.d.gift)this.action('leave');return true}
    if(this.bidding&&(code==='Space'||code==='KeyJ')){this.action('bid');return true}
    if(['Enter','Space','NumpadEnter'].includes(code)){if(this.el.contains(document.activeElement))document.activeElement.click();return true}
@@ -292,6 +330,7 @@ class Market {
    if(f!==this.last){this.last=f;this.frame=f;this.draw(f)}
  }
  destroy(){
+   this.closed=true;
    this.arcade?.destroy();this.el.remove();
    for(const node of this.cab.root.children)node.inert=false;
  }

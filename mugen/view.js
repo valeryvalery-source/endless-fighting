@@ -83,7 +83,7 @@ function labelY(marker,x,y){
 }
 // Keep the health, power and ammunition in the same places after a tag.
 // Canvas HUD for keyboard play, native touch-size cards on mobile.
-function squad(c,h,i,selected){
+function squad(c,h,i,selected,name){
  const x=8+112*i,on=h.hp>0,low=h.hp<h.maxHp*.26;
  const hp=low?red:mint,en=h.energy>=100?gold:'#a2afff',ammo=!h.maxAmmo?lilac:h.ammo===0?red:h.ammo<=h.maxAmmo*.25?gold:cyan;
  plate(c,x,5,109,40,selected?'#173559fa':'#0d102df5',selected?cyan:'#474d81');
@@ -91,7 +91,7 @@ function squad(c,h,i,selected){
  face(c,h.id,x+1,7,32);
  plate(c,x+2,28,12,13,selected?cyan:ink);
  text(c,i+1,x+8,34,11,selected?ink:white,'center',10,false);
- text(c,on?hero(h.id).name:pick('倒地','DOWN'),x+34,13,11,on?white:red,'left',71);
+ text(c,on?name||hero(h.id).name:pick('倒地','DOWN'),x+34,13,11,on?white:red,'left',71);
  // HP and U icons are deliberately distinct even with all colours removed.
  rect(c,hp,x+33,23,9,3);rect(c,hp,x+36,20,3,9);
  text(c,Math.ceil(h.hp),x+44,25,12,hp,'left',23);
@@ -165,7 +165,7 @@ function vitals(el,h){
  }
 }
 const weaponIcons=new Map();
-function weapon(c,p,active,touch){
+function weapon(c,p,active,touch,coop){
  const id=p.primary?p.model:p.rulerMode?'ruler':p.knife?p.meleeId:p.id,accent=p.primary?cyan:p.knife?gold:mint;
  if(!weaponIcons.has(id)){
    const icon=document.createElement('canvas');
@@ -193,6 +193,9 @@ function weapon(c,p,active,touch){
  if(p.sprinting){
    text(c,pick('疾跑','RUN'),242,333,12,mint,'center',50);
    text(c,'>>>',242,348,12,cyan,'center',50);
+ }else if(coop){
+   text(c,'P'+(p.kit+1),242,333,12,cyan,'center',50);
+   text(c,p.hp?pick('联机','CO-OP'):pick('倒地','DOWN'),242,348,11,p.hp?white:red,'center',50);
  }else if(touch){
    text(c,pick('点头像','Tap face'),242,333,11,cyan,'center',50);
    text(c,pick('换人','to tag'),242,348,11,white,'center',50);
@@ -219,16 +222,16 @@ function styleGauge(c,g,h,compact){
 }
 // Round up so the final simulation tick never displays as 0.0s.
 function rushStatus(g){
- const h=g.player,cd=h.rushCD||0;
+ const h=g.localPlayer||g.player,cd=h.rushCD||0;
  if(cd)return {label:(Math.ceil(cd/6)/10).toFixed(1)+'s',fill:1-cd/h.rushMax};
  const cost=g.rushCost(h);
  if(h.stamina<cost)return {label:pick('回气','Rest'),fill:h.stamina/cost,low:true};
  return {label:'',fill:1};
 }
 function panel(c,g,touch,compact){
- const {room:r,player:p}=g,active=MugenSquad.kit(p.id);
+ const {room:r,localPlayer:p}=g,active=MugenSquad.kit(p.id);
  if(!compact){
-   g.heroes.forEach((h,i)=>squad(c,h,i,g.slot===i));
+   g.heroes.forEach((h,i)=>squad(c,h,i,g.localSlot===i,g.coop?.names[i]));
    plate(c,344,5,138,40,'#0a0a26f5','#575197');
    text(c,pick(g.level+'阶 ','S'+g.level+'  ')+(g.path.length+1)+'/'+(g.routeLength||8),349,14,11,gold,'left',57);
    text(c,g.cabin?.title||pick(...R.places[r.theme]),476,14,11,white,'right',66);
@@ -287,7 +290,7 @@ function panel(c,g,touch,compact){
  }
  if(g.banner)text(c,g.banner.text,320,90,15,g.banner.color,'center',342);
  if(g.prompt){
-   const x=clip(g.prompt.x-g.cam,71,569),y=clip(g.prompt.y,93,282);
+   const x=g.arena?220:clip(g.prompt.x-g.viewCam,71,569),y=g.arena?158:clip(g.prompt.y,93,282);
    const station=g.prompt.station;
    const label=(touch?(station?pick('互动 · ','Use · '):''):'H  ')+g.prompt.text;
    const col=station?R.fieldInfo[station.kind][2]:gold;
@@ -307,7 +310,7 @@ function panel(c,g,touch,compact){
  // Keep the lower readout on the non-playable floor, away from the action.
  rect(c,'#06071cea',0,320,640,40);
  rect(c,'#535186',0,320,640,1);
- weapon(c,p,active,touch);
+ weapon(c,p,active,touch,g.coop);
  const remaining=p.invincible||p.signal?.left;
  const actions=[
    ['Q',g.quickStep?pick('滑步','Quickstep'):pick('翻滚','Roll'),1-p.dashCD/(p.recover||44),cyan,''],
@@ -395,7 +398,7 @@ function pursuit(c,h,t,reduce){
  c.restore();
 }
 function drawField(c,g,touch,reduce,compact=false){
- const r=g.room,t=g.t,cam=round(g.cam);
+ const r=g.room,t=g.t,cam=round(g.viewCam);
  c.save();c.imageSmoothingEnabled=false;
  if(g.state==='transit'){
    const u=g.travel/126;
@@ -473,8 +476,8 @@ function drawField(c,g,touch,reduce,compact=false){
    }
  }
  let marker;
- for(const h of [...g.heroes.filter(a=>a!==g.player),g.player]){
-   const x=round(h.x),y=round(h.y),a=h===g.player;
+ for(const h of [...g.heroes.filter(a=>a!==g.viewer),g.viewer]){
+   const x=round(h.x),y=round(h.y),a=h===g.viewer;
    pursuit(c,h,t,reduce);
    if(h.guard){
      c.beginPath();c.arc(x,y-33,36,0,Math.PI*2);c.fillStyle='#3afaff40';c.fill();
@@ -505,6 +508,7 @@ function drawField(c,g,touch,reduce,compact=false){
        rect(c,'#090e29d9',x-12,y+5,24,13);
        text(c,touch?'▼':'S ▼',x,y+11,10,cyan,'center',23);
      }
+     if(g.coop)continue;
      const clock=reduce?0:t,size=compact?1.15:1;
      let tip=y-(h.dizzy&&h.stun?84:71);
      if(g.prompt&&abs(g.prompt.x-x)<94){
@@ -585,8 +589,37 @@ function drawField(c,g,touch,reduce,compact=false){
    }
  }
  c.globalAlpha=1;c.restore();
+ if(g.coop)nameplates(c,g,h=>({x:h.x-cam,y:h.y-(h.dizzy&&h.stun?96:82)}),compact);
  if(!g.preview)panel(c,g,touch,compact);
  g.cabin?.hud(c,touch,compact);c.restore();
 }
-window.MugenView={draw:drawField,vitals,rushStatus,leader,labelY};
+// Both projections use screen-space ID plates. Reserve the local marker
+// first, then offset overlapping names when teammates share a pickup.
+function nameplates(c,g,project,compact){
+ const placed=[],top=compact&&!g.banner&&!g.arena?48:110;
+ const pilots=g.heroes.filter(h=>g.controlled(h));
+ pilots.sort((a,b)=>Number(b===g.localPlayer)-Number(a===g.localPlayer));
+ for(const h of pilots){
+   const at=project(h),own=h===g.localPlayer;
+   const side=at.x<0?-1:at.x>640?1:0;
+   const name=g.coop.names[h.kit],col=!h.hp?red:own?gold:cyan;
+   const title=(side<0?'◀ ':'')+name+(side>0?' ▶':'');
+   const w=clip(title.length*(compact?10:8)+18,42,96);
+   let x=clip(at.x,w/2+3,637-w/2),y=side?142+25*h.kit:clip(at.y,top,282);
+   if(g.prompt){
+     const px=g.arena?220:g.prompt.x-g.viewCam,py=g.arena?158:clip(g.prompt.y,93,282);
+     if(abs(x-px)<75+w/2&&abs(y-py)<27)y=py-26>=top?py-26:py+35;
+   }
+   for(let n=0;n<3&&placed.some(p=>abs(p.x-x)<(p.w+w)/2+2&&abs(p.y-y)<21);n++){
+     if(y-22>=top)y-=22;
+     else x=clip(x+(x<320?1:-1)*100,w/2+3,637-w/2);
+   }
+   placed.push({x,y,w});
+   plate(c,x-w/2,y-9,w,18,'#080922ed',col);
+   text(c,title,x,y-1,compact?14:12,col,'center',w-6,false);
+   if(!side&&own&&h.hp)pointer(c,x,y+10,col);
+   if(!h.hp)bar(c,x-w/2+2,y+9,w-4,3,h.rescue/75,mint);
+ }
+}
+window.MugenView={draw:drawField,vitals,rushStatus,leader,labelY,nameplates};
 })();

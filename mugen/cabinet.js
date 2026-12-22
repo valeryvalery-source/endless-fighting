@@ -30,7 +30,7 @@ function quickBelt(){
    '<div><kbd>Tab</kbd>'+pick('换人','Tag')+'</div>'+row('item')+'</div>';
 }
 function paintBelt(buttons,g){
- const h=g.player,held=MugenGear.current(h),kit=g.locker.kits[g.slot];
+ const h=g.localPlayer,held=MugenGear.current(h),kit=g.locker.kits[g.localSlot];
  for(let i=0;i<buttons.length;i++){
    const b=buttons[i],item=i>=3,j=i%3,id=item?kit.quick[j]:h.slots[j],empty=!id||id==='empty';
    const sprite=empty?'':id==='side'?h.id:id==='knife'?h.meleeId:id;
@@ -41,7 +41,7 @@ function paintBelt(buttons,g){
      b.dataset.sprite=sprite;
    }
    const active=!item&&id===held;
-   const blocked=empty||(item&&!g.locker.usable(g.slot,id));
+   const blocked=empty||(item&&!g.locker.usable(g.localSlot,id));
    let name=pick('空位','Empty'),label='—',value=0,loading=false,low=false,detail='';
    if(!empty&&item){
      const data=MugenLocker.stock[id];
@@ -183,13 +183,19 @@ class Cabinet {
    return Array.isArray(a)?a.filter(valid).sort(MugenRun.compare).slice(0,10):[];
  }
  clear(){
-   if(this.run&&this.held('k'))MugenSquad.cancelCharge(this.run.player);
+   if(!this.net&&this.run&&this.held('k'))MugenSquad.cancelCharge(this.run.player);
    this.keys.clear();this.points.clear();this.taps.clear();this.portraits.clear();this.arrows.clear();
    this.root.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'));
  }
- leave(){this.stylePack?.destroy();this.stylePack=null;this.merchant?.destroy();this.merchant=null;this.panel?.destroy();this.panel=null;this.clear();this.ac.abort();this.root.replaceChildren()}
+ leave(){this.net?.stop();this.net=null;this.stylePack?.destroy();this.stylePack=null;this.merchant?.destroy();this.merchant=null;this.panel?.destroy();this.panel=null;this.clear();this.ac.abort();this.root.replaceChildren()}
  soundBtn(){return icon(this.io.muted()?'mute':'sound')}
  hangar(){
+   if(this.net){
+     this.net.stop();this.net=null;
+     this.merchant?.destroy();this.merchant=null;
+     this.stylePack?.destroy();this.stylePack=null;
+     this.release();this.backToBrief=false;
+   }
    this.mode='hangar';this.clear();this.run=null;this.acc=0;
    const {root,io}=this,s=this.save,record=this.records[0];
    const kit=MugenSquad.kit(this.ids[this.slot]);
@@ -198,6 +204,7 @@ class Cabinet {
    <canvas class="mg-dusk" width="640" height="360"></canvas>
    <div class="mg-wrap">
     <header>${btn('exit',icon('back')+' '+pick('主菜单','Home'))}
+    ${btn('crew',pick('联机合作','Co-op'),'mg-net-entry')}
     <div class="mg-record">${pick('最高纪录','BEST')}　<b>${record?record.cleared+' '+pick('关','ST')+'  /  '+record.score:'——'}</b></div>
     ${btn('rules',pick('玩法','Guide'))}${btn('board',pick('战绩榜','Scores'))}
     ${btn('mute',this.soundBtn())}${document.fullscreenEnabled?btn('full',icon('full')):''}</header>
@@ -284,13 +291,17 @@ class Cabinet {
      credits:this.io.credits,
      sfx:(key,source)=>sound.play(key,source),
      swap:h=>sound.scene('battle',h.id),
-     save:state=>this.write('run',{...state,name:this.runner}),
+     save:state=>!this.net&&this.write('run',{...state,name:this.runner}),
      end:record=>this.finish(record)
    });
    // Only intercept a chart on launch. Closing the pack, completing a node
    // and resuming a fight must not start another preflight.
    this.initialPack=this.run.stop==='atlas'&&!this.run.styles?.pending&&this.run.state==='run';
    this.pendingPack=outfit||this.initialPack;
+   if(this.net){
+     this.run.coop=this.net.party.coop;
+     this.runner=this.run.coop.names[this.run.coop.side];
+   }
    this.run.checkpoint();
    delete this.root.dataset.control;
    this.root.className='mg-play'+(this.touch?' touch':'');
@@ -311,6 +322,12 @@ class Cabinet {
      ['left','◀'],['right','▶'],['jump','▲',pick('跳跃','Jump')],['drop','▼',pick('下落','Drop through platform')],['guard',pick('防','Guard')],['dash',pick('翻滚','Roll')],
      ['weapon',pick('换武','Swap')],['reload',pick('换弹','R'),pick('装弹或换线圈','Reload or replace coil')],['use',pick('互动','Use')],['tag',pick('换人','Tag')],['j',pick('轻','J')],['k',pick('重','K')],['l',pick('技','L')],['u',pick('必','U')]
     ].map(([k,n,label=n])=>'<button data-key="'+k+'" aria-label="'+label+'">'+n+'</button>').join('')}</div></div>`;
+   if(this.net){
+     this.root.classList.add('mg-linked');
+     this.root.querySelector('.mg-belt>div:nth-of-type(2)').className='mg-net-hud';
+     this.root.querySelectorAll('.mg-trio button span').forEach((el,i)=>el.textContent=this.run.coop.names[i]||'CPU');
+     this.root.querySelector('.mg-pad [data-key=tag]').disabled=true;
+   }
    this.c=this.root.querySelector('.mg-view canvas').getContext('2d');
    this.belt=[...this.root.querySelectorAll('.mg-belt button')];
    this.weaponKey=this.root.querySelector('.mg-pad [data-key=weapon]');
@@ -328,6 +345,7 @@ class Cabinet {
    this.freezeControls(false);
    if(this.run.styles?.pending){this.draft();return}
    if(this.run.state==='upgrade'){this.upgrade();return}
+   if(this.net&&this.run.stop==='atlas'&&!this.net.party.prepared)this.pendingPack=true;
    if(this.run.state==='run'&&this.pendingPack){
      this.paint();this.pack();return;
    }
@@ -337,7 +355,7 @@ class Cabinet {
    if(this.run.state==='run'&&this.run.intel&&this.run.index===0&&!this.run.node.briefed){
      this.briefing();return;
    }
-   sound.scene('battle',this.run.player.id);
+   sound.scene('battle',this.run.localPlayer.id);
    this.paint();
  }
  briefing(quiet=false){
@@ -349,7 +367,7 @@ class Cabinet {
  closeBriefing(pack=false){
    const g=this.run;
    this.release();
-   if(pack){
+   if(pack&&!this.net){
      this.mode='game';this.backToBrief=true;this.pack();return;
    }
    if(!g.node.briefed&&g.index===0){
@@ -379,8 +397,11 @@ class Cabinet {
      this.panel.el.querySelector('[data-pack=style]')?.focus({preventScroll:true});
    }else this.resume();
  }
- pack(){
+ pack(confirmed=false){
    if(this.run?.state!=='run'||!['game','pause'].includes(this.mode))return;
+   if(this.net&&!confirmed&&!this.run.stop){
+     this.net.party.openPack=true;return;
+   }
    this.pendingPack=false;
    this.clear();this.root.querySelector('.mg-shade')?.remove();
    this.mode='pack';this.freezeControls(true);sound.scene('pause');
@@ -395,6 +416,7 @@ class Cabinet {
      this.mode='market';shop.el.hidden=false;shop.render(true);return;
    }
    this.panel=null;
+   if(this.net){this.net.party.preparedKit();return}
    if(this.backToBrief){this.backToBrief=false;this.briefing(true);return}
    this.resume();
  }
@@ -410,7 +432,8 @@ class Cabinet {
      sound.scene('menu');
      this.panel=new MugenAtlas(this.root,{
        seed:g.seed,stage:g.level,routeLength:g.routeLength,path:g.path,faction:this.faction,cash:g.depot.cash,coins:g.depot.coins,reduce:this.io.reduce,
-       onPick:node=>{if(g.selectNode(node)){this.release();this.resume()}},
+       coop:g.coop,
+       onPick:node=>{if(this.net){this.net.party.launch(node);return}if(g.selectNode(node)){this.release();this.resume()}},
        onPack:()=>{this.release();this.pendingPack=true;this.resume()},
        onExit:exit
      });
@@ -421,7 +444,14 @@ class Cabinet {
      sound.scene('battle',h.id);
      this.sceneClock=0;
      this.panel=new Mode(this.root,{
-       kind:g.stop,hero:h.id,system:h.system,quickStep:g.quickStep,
+       coop:g.coop,crew:g.coop?.names.map((name,i)=>{
+         const a=g.heroes[i];
+         return {hero:a.id,system:a.system,quickStep:MugenGear.current(a)==='knife'&&a.meleeId==='knife',
+           meleeRush:g.canRush(a)||a.system==='blade'||a.system==='fist',pursuit:a.talents?.pursuit||0,
+           rushBlade:a.knife&&!a.rulerMode?a.meleeId:null,traits:[...a.traits],
+           power:a.load.attack*(1+g.perks[0]*.15)*g.styles.growth};
+       }),
+       kind:g.stop,hero:h.id,system:h.system,quickStep:g.coop?MugenGear.current(h)==='knife'&&h.meleeId==='knife':g.quickStep,
        meleeRush:g.canRush(h)||h.system==='blade'||h.system==='fist',pursuit:h.talents?.pursuit||0,
        rushBlade:h.knife&&!h.rulerMode?h.meleeId:null,
        traits:[...h.traits],power:h.load.attack*(1+g.perks[0]*.15)*g.styles.growth,faction:this.faction,
@@ -465,8 +495,8 @@ class Cabinet {
  paint(){
    const g=this.run,small=this.compact?.matches&&g.state!=='transit';
    MugenView.draw(this.c,g,this.touch,this.io.reduce,small);
-   this.root.classList.toggle('sprinting',!!g.player.sprinting);
-   const melee=g.canRush(g.player);
+   this.root.classList.toggle('sprinting',!!g.localPlayer.sprinting);
+   const melee=g.canRush(g.localPlayer);
    const controls=[g.quickStep,!!g.arena,melee,I18n.en].join('/');
    if(this.root.dataset.control!==controls){
      this.root.dataset.control=controls;
@@ -498,7 +528,7 @@ class Cabinet {
    const info=g.arena?g.open?pick('首领击破','Boss down'):pick('▲▼ 进退　◀▶ 绕行','▲▼ Move　◀▶ Circle'):g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
      o&&!o.active?pick(...R.tasks[r.task])+(o.kind==='beacon'?' '+Math.round(o.pulse*100)+'%':''):
      g.mobs.length?pick('清除敌人 × ','Enemies × ')+g.mobs.length:pick('等待增援','Incoming');
-   const a=MugenSquad.kit(g.player.id),p=g.player,weapon=MugenGear.read(p),id=MugenGear.current(p);
+   const a=MugenSquad.kit(g.localPlayer.id),p=g.localPlayer,weapon=MugenGear.read(p),id=MugenGear.current(p);
    const ammo=weapon.loading&&p.reloadID===id?Math.round(weapon.progress*100)+'%':
      weapon.gun||id==='side'&&p.system==='bow'?weapon.label:'∞';
    const short=n=>n<10000?n:n<1e6?Math.floor(n/1000)+'k':Math.floor(n/1e6)+'m';
@@ -508,7 +538,7 @@ class Cabinet {
     '$'+short(g.depot.cash),String(short(g.depot.coins))];
    this.readouts.forEach((el,i)=>{if(el.textContent!==lines[i])el.textContent=lines[i]});
    const remaining=Math.ceil((p.invincible||p.signal?.left||0)/60);
-   const stamp=[g.slot,remaining,Math.ceil(p.cd/60),Math.floor(p.energy),MugenSquad.dry(p,'L'),MugenSquad.dry(p,'U')].join('.');
+   const stamp=[g.localSlot,remaining,Math.ceil(p.cd/60),Math.floor(p.energy),MugenSquad.dry(p,'L'),MugenSquad.dry(p,'U')].join('.');
    if(this.readout.dataset.value!==stamp){
      this.readout.dataset.value=stamp;
      const status=(key,value)=>MugenSquad.dry(p,key)?
@@ -518,7 +548,7 @@ class Cabinet {
    }
    this.gauge.forEach((el,i)=>{
      const h=g.heroes[i],values=el.querySelectorAll('meter');
-     el.classList.toggle('on',i===g.slot);el.classList.toggle('down',h.hp<=0);
+     el.classList.toggle('on',i===g.localSlot);el.classList.toggle('down',h.hp<=0);
      values[0].value=h.hp/h.maxHp*100;values[1].value=h.energy;MugenView.vitals(el,h);
    });
  }
@@ -534,17 +564,22 @@ class Cabinet {
    sound.scene('pause');sound.play('win');
    this.sheet('upgrade',g.index===0&&(g.level-1)%10===0?pick('升入第 '+g.rank+' 阶','Tier '+g.rank+' reached'):
      pick('第 '+(g.level-1)+' 阶段通过','Stage '+(g.level-1)+' clear'),
-     '<p>'+pick('选择一项全队强化，持续至本次挑战结束。','Pick a squad upgrade for the rest of this run.')+'</p><div class="mg-buffs">'+
+     '<p>'+(this.net?pick('投票选择全队强化。平票时采用房主的选择。','Vote for a squad bonus. Host breaks ties.'):pick('选择一项全队强化，持续至本次挑战结束。','Pick a squad upgrade for the rest of this run.'))+'</p><div class="mg-buffs">'+
      g.choices.map((i,n)=>{
        const a=R.traits[i];
        return btn('buff'+i,'<em>0'+(n+1)+'</em><b>'+pick(a[0],a[1])+'</b><span>'+pick(a[2],a[3])+'</span>');
-     }).join('')+'</div>',btn('dock',pick('保存并返回','Save & exit')));
+     }).join('')+'</div>',btn('dock',this.net?pick('退出组队','Leave crew'):pick('保存并返回','Save & exit')));
  }
  stats(){
    const r=this.run.record;
    return '<div class="mg-tally">'+[[r.cleared,pick('通关','Stages')],[r.rooms,pick('场景','Scenes')],[r.kills,pick('击破','Kills')],[r.score,pick('得分','Score')]].map(([v,label])=>'<div><b>'+v+'</b>'+label+'</div>').join('')+'</div>';
  }
  finish(r){
+   if(this.net){
+     sound.scene('off');sound.play('lose');
+     this.sheet('over',pick('合作任务结束','Co-op run complete'),this.stats()+'<p>'+this.run.coop.names.join(' · ')+'</p>',
+       btn('dock',pick('返回整备','Hangar'),'gold'));return;
+   }
    const entry={...r,name:this.runner};
    const scores=[entry,...this.records].sort(MugenRun.compare);
    this.write('scores',scores.slice(0,10));this.write('run',null);
@@ -557,6 +592,11 @@ class Cabinet {
  }
  pause(){
    if(this.mode!=='game')return;
+   if(this.net){
+     this.sheet('pause',pick('联机小队','Online squad'),this.stats()+'<p>'+
+       pick('队伍正在等待你。离开将结束全队任务，单人存档不受影响。','Your crew is waiting. Leaving ends the mission for everyone. Your solo save is safe.')+'</p>',
+       btn('unpause',pick('继续','Resume'),'gold')+btn('dock',pick('退出组队','Leave crew')));return;
+   }
    if(this.run.state==='transit'){
      this.run.arrive();this.root.classList.remove('ride');
      if(this.run.styles?.pending){this.draft();return}
@@ -573,6 +613,9 @@ class Cabinet {
  }
  rules(){
    const tips=[
+    [pick('联机合作','Online co-op'),pick('填写 ID，用四位 PIN 组队。房主选阵营和航线，2 人可带电脑队友，3 人各选一名英雄。联机只保留本局进度，离开会结束全队任务。','Enter an ID and share a four-digit PIN. The host chooses a faction and route. Pick one hero each. A CPU fills a duo’s third seat. Co-op is session-only. Leaving ends the run for all.')],
+    [pick('个人整备','Loadout'),pick('联机时每人独立购物、装备道具和学习天赋。按 B 或点背包可让全队暂停整备。全员确认后继续。阶段强化投票决定，平票由房主决定。','Buy gear, equip items and learn talents individually. Press B or tap the pack to regroup. Everyone confirms before moving on. Vote on team bonuses, with the host breaking ties.')],
+    [pick('线路','Connection'),pick('优先尝试直连。三人局中，队友可以代为转发。无法直连时会使用中继，旁边的毫秒数是到中继的往返时间。请保持游戏在前台。','The game attempts a direct connection. A third pilot can forward inputs. The fallback relay shows its round trip in milliseconds. Keep the game in the foreground.')],
     [pick('星图','Chart'),pick('沿航线选择下一站。走完八个节点通过一个阶段，第四站可去商店，车战不限弹药，沿公路直达首领。','Pick a connected node. Clear eight nodes per stage. The market is at stop four. Convoy has unlimited ammo and a continuous road.')],
     [pick('传奇档案','Legends'),pick('从机库或背包技能页进入预览。按 J、K、L、U 试招，空格暂停，R 重播。预览不会消耗物资。','Preview moves in the hangar or pack. J, K, L and U select attacks, Space pauses, R replays. No supplies are spent.')],
     [pick('应急','Emergency'),pick('列车和机舱内有突发事件，由你响应屏幕提示。时机正确的格挡能把来物反弹给敌人。','Follow prompts on trains and planes. Time your guard to bounce incoming cargo back at enemies.')],
@@ -600,6 +643,9 @@ class Cabinet {
     (rows.length?'<ol class="mg-scores">'+grid+'</ol>':'<p>'+pick('完成挑战或在暂停菜单结算，留下你的第一个纪录。','Finish a run or bank it from Pause to post your first score.')+'</p>'),btn('close',pick('返回','Back'),'gold'));
  }
  action(key){
+   if(key==='crew'&&this.mode==='hangar'){
+     this.net=new MugenNetwork(this,teamIDs);return;
+   }
    if(key==='initials'){
      const input=this.root.querySelector('#mg-call');
      this.root.querySelector('[data-m=initials]').hidden=true;
@@ -637,7 +683,7 @@ class Cabinet {
      else {this.mode='game';this.pause()}
      return;
    }
-   if(key.startsWith('buff')){this.run.choose(+key.slice(4));this.resume();return}
+   if(key.startsWith('buff')){if(this.net){this.net.party.vote(+key.slice(4));return}this.run.choose(+key.slice(4));this.resume();return}
    if(this.mode==='hangar'&&/^[fsh]/.test(key))this.arrange(key);
  }
  held(key){
@@ -656,7 +702,7 @@ class Cabinet {
      this.pressed(old);
      if(cancel&&!this.held(old)){
        this.taps.delete(old);
-       if(old==='k')MugenSquad.cancelCharge(this.run.player);
+       if(!this.net&&old==='k')MugenSquad.cancelCharge(this.run.player);
      }
    }
    if(!key)return;
@@ -693,6 +739,7 @@ class Cabinet {
      if(!e.repeat)this.pack();
      return true;
    }
+   if(this.mode==='sync')return true;
    if(code==='Escape'||code==='KeyP'){
      if(!e.repeat){
        if(this.mode==='game')this.pause();
@@ -728,9 +775,10 @@ class Cabinet {
  }
  blur(){
    if(this.panel){this.panel.blur();return}
-   this.clear();if(this.mode==='game')this.pause();
+   this.clear();if(!this.net&&this.mode==='game')this.pause();
  }
  tick(t,ms){
+   if(this.net?.party){this.net.party.tick(t,ms);return}
    if(this.panel){this.sceneClock=(this.sceneClock||0)+Math.min(100,ms)*.06;this.panel.tick(t,ms);return}
    if(this.mode==='hangar'){
      const step=this.io.reduce?0:Math.floor(t/53);

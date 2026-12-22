@@ -193,10 +193,10 @@
     const empty=!h.ammo&&MugenGear.usesAmmo(h);
     const target=h.swapTarget;
     h.swapPending=false;h.swapTarget=null;
-    const changed=target?MugenGear.wield(h,target):MugenGear.next(h,h!==g.player);
+    const changed=target?MugenGear.wield(h,target):MugenGear.next(h,!g.controlled(h));
     if(!changed)return;
     h.chain=h.chainLeft=0;
-    if(h!==g.player)return;
+    if(!g.controlled(h))return;
     const en=window.I18n?.en,text=MugenGear.read(h).name;
     g.label(h.x,h.y-72,(empty?(en?'EMPTY · ':'弹尽 · '):'')+text,
       h.primary?guns[h.model].color:h.knife?edgeColor(h):stats(h.id).color);
@@ -216,7 +216,7 @@
     key==='U'&&h.id==='fei'&&!!volleyGun(h);
   const dry=(h,key)=>requiresAmmo(h,key)&&(h.system==='bow'?!h.armory.arrows:!h.armory.mags[key==='U'?volleyGun(h):MugenGear.nativeGun(h)]);
   const ammoCost=(h,charged)=>Math.min(h.ammo,charged?2:1);
-  const ally=(g,h)=>h!==g.player&&g.heroes.includes(h);
+  const ally=(g,h)=>!g.controlled(h)&&g.heroes.includes(h);
   function spend(g,h){
     const a=h.action,slot=a.held?.id||a.arm||MugenGear.nativeGun(h),store=h.armory.mags;
     if(!store[slot])return false;
@@ -225,7 +225,7 @@
     MugenGear.sync(h);
     if(ally(g,h))h.lastSupportShot=h.age;
     if(!store[slot]&&MugenGear.canReload(h,slot))h.autoMagazine=slot;
-    if(!store[slot]&&h===g.player){
+    if(!store[slot]&&g.controlled(h)){
       const en=window.I18n?.en,coil=slot==='rail';
       const message=coil?(en?'COIL BURNT':'线圈烧毁'):en?'EMPTY':'弹匣已空';
       g.label(h.x,h.y-74,h.autoMagazine===slot?(en?'AUTO RELOAD':'自动装填'):message,'#ff9466');
@@ -235,7 +235,7 @@
   // Reloads transfer ammunition on the final frame. Hits, active dodges
   // and swapping the weapon before then never spend the old or new supply.
   function loadWeapon(g,h){
-    const id=MugenGear.current(h),cpu=h!==g.player;
+    const id=MugenGear.current(h),cpu=!g.controlled(h);
     if(h.swapPending||h.stun||h.guard||h.dash){
       if(h.reload){h.reload=0;h.busy=false;g.sfx('reloadCancel')}
       h.reloadPending=false;
@@ -797,7 +797,7 @@
     const salvo=(damage,kind='bullet',r=6,opts={})=>
       fire(g,h,damage,13,r,kind,{life:31,pierce:true,...opts});
     const line=(from,to,gap)=>n>=from&&n<=to&&(n-from)%gap===0;
-    if(h===g.player&&((id==='fei'&&n===44)||(id==='zenith'&&n===76))){
+    if(g.controlled(h)&&((id==='fei'&&n===44)||(id==='zenith'&&n===76))){
       const shout=window.SuperArts?.lines[id];
       if(shout)g.label(x,y-106,shout,color);
     }
@@ -1046,7 +1046,7 @@
         start:8,elapsed:0,time:0};
       h.busy=true;h.pose='light';h.variant='jab';h.route='J';
       h.charging=h.chargeWalking=false;
-      if(h===g.player)g.label(h.x,h.y-70,h.model==='rail'&&h.primary?
+      if(g.controlled(h))g.label(h.x,h.y-70,h.model==='rail'&&h.primary?
         (window.I18n?.en?'R · COIL':'R · 线圈'):(window.I18n?.en?'R · LOAD':'R · 装填'),'#fcad6a');
       return;
     }
@@ -1132,7 +1132,7 @@
         if(dry(h,key.toUpperCase())){
           const gun=key==='u'?volleyGun(h):MugenGear.nativeGun(h);
           if(gun&&MugenGear.canReload(h,gun)){h.autoMagazine=gun;continue}
-          if(h===g.player)g.label(h.x,h.y-72,h.system==='bow'?(window.I18n?.en?'NO ARROWS':'箭已用尽'):(window.I18n?.en?'NO AMMO':'弹药耗尽'),'#ff786a');
+          if(g.controlled(h))g.label(h.x,h.y-72,h.system==='bow'?(window.I18n?.en?'NO ARROWS':'箭已用尽'):(window.I18n?.en?'NO AMMO':'弹药耗尽'),'#ff786a');
           continue;
         }
         h.buffer=key;h.bufferLife=10;break;
@@ -1161,7 +1161,7 @@
       h.charge=0;
       begin(g,h,keys.rushStrike);
     }else if(!h.action&&!h.charging){
-      if(h.swapPending||h!==g.player&&!MugenGear.usable(h))swap(g,h);
+      if(h.swapPending||!g.controlled(h)&&!MugenGear.usable(h))swap(g,h);
       const key=(h.buffer==='u'||keys.u)&&h.energy>=100&&!dry(h,'U')?'U':
         (h.buffer==='l'||keys.l)&&!h.cd&&!dry(h,'L')?'L':
         h.buffer==='k'||keys.k?'K':keys.j||h.buffer==='j'?'J':'';
@@ -1170,7 +1170,7 @@
       else if(key==='K'){
         h.charging=true;h.charge=0;h.chargeStep=0;
         h.route='K';h.pose='heavy';h.variant='charge';
-        if(h===g.player)g.sfx('chargeStart');
+        if(g.controlled(h))g.sfx('chargeStart');
       }else if(key)begin(g,h,key);
       else h.pose=!h.ground?'jump':Math.abs(h.vx)>.15?'walk':'idle';
     }
@@ -1182,7 +1182,7 @@
         h.chargeWalking=!!(h.ground&&Math.abs(h.vx)>.15);
         h.progress=.05+.12*h.charge;
         if(h.primary)h.barrelPitch=trajectory(g,h,h.model).pitch;
-        if(last<1&&h.charge===1&&h===g.player)g.sfx('charge');
+        if(last<1&&h.charge===1&&g.controlled(h))g.sfx('charge');
         return;
       }
       begin(g,h,'K');
@@ -1225,7 +1225,7 @@
         },h.variant);
         if(heavy&&(axe||massive)){
           g.ring(h.x+h.face*(axe?reach*.85:reach*.55),h.y-7,b.color,axe?33:51);
-          if(h===g.player)g.shake=Math.max(g.shake,axe?4:5);
+          if(g.controlled(h))g.shake=Math.max(g.shake,axe?4:5);
         }
       }
       return;
@@ -1779,5 +1779,5 @@
     if(h.buffer==='k')h.buffer='';
     if(h.charging)reset(h);
   }
-  window.MugenSquad={drawSignals,badge,kit,inSignal,taunt,hurtScale,teamPower,contact,supportAI,make,tick,draw,stats,rushKey,rushProfile,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,volleyGun,superBeats,callSteve,guest,intercept};
+  window.MugenSquad={reset,drawSignals,badge,kit,inSignal,taunt,hurtScale,teamPower,contact,supportAI,make,tick,draw,stats,rushKey,rushProfile,drawShot,field,setPiece,drawGuest,arms,signature,blades,knife,ruler,cancelCharge,requiresAmmo,dry,volleyGun,superBeats,callSteve,guest,intercept};
 })();

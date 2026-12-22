@@ -111,6 +111,13 @@ class RoomLink{
   this.room.limit(60000,'expired');
   this.room.io.changed();
   this.room.greet();
+  if(window.EndlessWire&&window.RTCPeerConnection)this.native=new EndlessWire.Channel(
+   this.session,1-this.room.side,true,conn=>{
+    if(this.stopped){conn.close();return}
+    this.directCursor=undefined;this.conn=null;clearTimeout(this.iceTimer);
+    const old=this.peer;this.peer=null;
+    this.bind(conn);old?.destroy();
+   });
  }
  tryDirect(tag){
   if(!window.Peer||!window.RTCPeerConnection)return;
@@ -133,18 +140,19 @@ class RoomLink{
     this.bind(conn);
    });
    peer.on('call',call=>call.close());
-   peer.on('error',()=>{if(!this.conn?.open)this.fallback()});
+   peer.on('error',()=>{if(this.peer===peer&&!this.conn?.open)this.fallback()});
   }catch{this.fallback()}
  }
  bind(conn){
   if(!conn||this.stopped)return;
   this.conn=conn;
   this.iceTimer=setTimeout(()=>{if(!this.direct)this.fallback()},12000);
-  conn.on('open',()=>{
+  const opened=()=>{
    if(conn!==this.conn||this.stopped)return;
    this.pair();
    this.sendDirect();
-  });
+  };
+  if(conn.open)opened();else conn.on('open',opened);
   conn.on('data',batch=>{
    if(conn!==this.conn||this.stopped)return;
    this.pair();
@@ -205,10 +213,10 @@ class RoomLink{
   if(!this.direct&&this.paired&&time-this.lastSuccess>15000){this.room.fail('signal');return}
   // Keep the registration alive during direct play. Pipeline short batches
   // during relayed play so a single slow HTTP response cannot block the next.
-  const interval=this.direct?15000:!this.paired?1100:playing?75:300;
+  const interval=this.direct?15000:!this.paired?1100:playing?55:300;
   const due=time-this.lastRequest>=interval-2;
   const urgent=!playing&&!this.direct&&this.box.packets.length>0&&time-this.lastRequest>80;
-  if(this.pending<(playing?4:1)&&(due||urgent)){
+  if(this.pending<(playing?6:1)&&(due||urgent)){
    this.lastRequest=time;
    this.exchange();
   }
@@ -216,6 +224,7 @@ class RoomLink{
  }
  async exchange(){
   this.pending++;
+  const sent=performance.now();
   try{
    const data=await request({...this.session,op:'sync',seq:this.seq++,...this.box.snapshot()});
    if(this.stopped)return;
@@ -225,6 +234,7 @@ class RoomLink{
     return;
    }
    this.lastSuccess=performance.now();
+   this.rtt=Math.round(this.rtt?this.rtt*.8+(this.lastSuccess-sent)*.2:this.lastSuccess-sent);
    if(data.paired)this.pair();
    if(data.peer)this.consume(data.peer);
   }catch{ /* The next request retransmits any unacknowledged inputs. */ }
@@ -240,6 +250,7 @@ class RoomLink{
   clearTimeout(this.timer);
   clearTimeout(this.iceTimer);
   this.release();
+  this.native?.close();
   this.peer?.destroy();
  }
 }

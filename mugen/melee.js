@@ -19,7 +19,7 @@ function first(h,opt){
 function pulse(g,h,x,y,r,n,color,extra={}){
  g.ring(x,y,color,r);g.ring(x,y,white,r*.61);
  g.burst(x,y,color,12);
- if(h===g.player)g.shake=Math.max(g.shake,5);
+ if(g.controlled(h))g.shake=Math.max(g.shake,5);
  let count=0;
  for(const m of g.mobs){
   if(!m.hp||Math.hypot(m.x-x,(center(m)-y)*1.35)>r)continue;
@@ -35,7 +35,7 @@ function absorb(g,h,n){
   s.ward=Math.min(30+4*h.extra('bloodWard'),before+h.hp+n-h.maxHp);
   if(s.ward>before){
    g.ring(h.x,h.y-29,blood,34);
-   if(h===g.player)g.label(h.x,h.y-61,T('血甲 ','WARD ')+s.ward,blood);
+   if(g.controlled(h))g.label(h.x,h.y-61,T('血甲 ','WARD ')+s.ward,blood);
   }
  }
  g.heal(h,n);
@@ -137,7 +137,7 @@ function wind(g,h){
  if(s.force===3)return;
  if(++s.force===3){
   g.ring(h.x,h.y-29,amber,37);
-  if(h===g.player){g.label(h.x,h.y-69,T('满劲','READY'),amber);g.sfx('charge')}
+  if(g.controlled(h)){g.label(h.x,h.y-69,T('满劲','READY'),amber);g.sfx('charge')}
  }
 }
 function erase(g,h,r,reflect){
@@ -184,7 +184,7 @@ MugenStyles.register('fist',{
    g.fx('arc',x-12*h.face,y+17,white,15,{tx:x+21*h.face,ty:y-82});
    g.burst(x,y-27,amber,16);
    if(m.hp)g.damage(h,m,65+8*h.extra('ironBreak'),{proc:true,color:amber,super:true,stun:36,push:8});
-   if(h===g.player)g.label(x,y-57,T('破军','BREAK'),amber);
+   if(g.controlled(h))g.label(x,y-57,T('破军','BREAK'),amber);
   }
  },
  hurt(g,h,n){

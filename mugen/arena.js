@@ -217,7 +217,7 @@ class Arena{
    const live=this.g.mobs.filter(m=>m.hp);
    const nearest=live.sort((a,b)=>range(a,h)-range(b,h))[0];
    // CPU teammates can peel a nearby attacker without jerking the player's camera.
-   if(h!==this.g.player&&nearest?.summoned&&range(nearest,h)<156)return nearest;
+   if(!this.g.controlled(h)&&nearest?.summoned&&range(nearest,h)<156)return nearest;
    return live.find(m=>m.boss)||nearest;
  }
  contact(h,m,x,w,r,opt){
@@ -260,7 +260,7 @@ class Arena{
    if(b.type!=null)b.reaction={t,age:b.age,side,force};
  }
  impact(h,m,o,damage,guard,broken){
-   const g=this.g,player=h===g.player,ko=m.boss&&!m.hp;
+   const g=this.g,player=g.controlled(h),ko=m.boss&&!m.hp;
    if(m.boss){
      m.chip=Math.max(m.chip||0,m.hp+damage);
      m.chipAt=g.t;
@@ -388,7 +388,7 @@ class Arena{
      if(!h.hp||!this.inside(a,h))continue;
      // A late dodge must cross a real strike. Existing invulnerability,
      // standing outside the mark and the tail of a roll do not qualify.
-     if(m.boss&&h===g.player&&h.inv&&h.dash&&h.evasion-h.dash<6){
+     if(m.boss&&g.controlled(h)&&h.inv&&h.dash&&h.evasion-h.dash<6){
        evaded=true;h.stamina=min(100,h.stamina+12);h.rushCD=0;
        g.ring(h.x,304,blue,58,h.z);g.sfx('blink');
        g.notice(pick('精准闪避 · 突击就绪','PERFECT EVADE  ·  RUSH READY'),blue);
@@ -516,7 +516,7 @@ class Arena{
  }
  fighter(h,keys){
    const g=this.g,m=this.target(h);
-   const yaw=m?angle(h,m):this.yaw;
+   const yaw=m?angle(h,m):h.viewYaw??this.yaw;
    const face=cos(yaw)<0?-1:1;
    const u=keys.advance||0,v=keys.strafe||0;
    const prev=h.x,push=h.drift;
@@ -550,42 +550,45 @@ class Arena{
    h.marching=!!(u||v||h.rush)&&!h.stun&&!h.busy;h.bank=h.rush?0:v*.55;
    if(h.marching)h.stride+=h.rush?2.42:u<0?-.68:.74;
  }
- step(k){
-   const g=this.g,p=g.player;
+ step(k,pilots=[{h:this.g.player,k}]){
+   const g=this.g;
    this.pulses=this.pulses.filter(a=>--a.life>0);
    this.impacts=this.impacts.filter(e=>g.t-e.t<22);
    if(this.kick&&g.t-this.kick.t>=16)this.kick=null;
-   const aim=p.dash||p.rush?-1:p.action?.key==='U'?.85:p.charging?.85*p.charge:p.guard?.32:0;
-   this.dolly+=(aim-this.dolly)*.14;
    for(const m of g.mobs)if(m.chip>m.hp&&g.t-m.chipAt>13)
      m.chip=max(m.hp,m.chip-m.maxHp*.012);
-   this.fighter(p,{...k,advance:Number(!!k.jump)-Number(!!k.drop),strafe:k.dir||0});
+   for(const {h,k} of pilots)if(h.hp){
+     const aim=h.dash||h.rush?-1:h.action?.key==='U'?.85:h.charging?.85*h.charge:h.guard?.32:0;
+     const prev=g.coop?h.viewDolly||0:this.dolly;
+     const dolly=prev+(aim-prev)*.14;
+     if(g.coop)h.viewDolly=dolly;
+     if(h===g.player)this.dolly=dolly;
+     this.fighter(h,{...k,advance:Number(!!k.jump)-Number(!!k.drop),strafe:k.dir||0});
+   }
    for(const [i,h] of g.heroes.entries()){
      if(!h.hp&&h.steveAssist)MugenSquad.guest(g,h);
-     if(h.hp&&h!==p)this.fighter(h,this.ally(h,i,this.target(h)));
+     if(h.hp&&!g.controlled(h))this.fighter(h,this.ally(h,i,this.target(h)));
    }
    for(const m of g.mobs)if(m.hp&&(!m.summoned||!g.bossDown))this.enemy(m);
    g.missiles();
    for(const o of g.objects)if(!o.active&&o.z===undefined)o.z=this.lane(o.x);
-   if(p.hp){
-     g.devices(k);
-     if(g.prompt){g.prompt.x=220;g.prompt.y=158}
-   }
+   if(g.player.hp||g.coop)g.devices(k,pilots);
    this.reinforce(g.mobs.find(m=>m.boss&&m.hp>0));
    g.mobs=g.mobs.filter(m=>m.hp>0);
-   if(!p.hp){
-     const i=g.heroes.findIndex(h=>h.hp>0);
-     if(i<0){g.state='over';g.events.end?.(g.record);return}
-     g.swap(i,true);
-     g.notice(pick('队友倒地 · 靠近按住互动救援','Ally down · Hold Use nearby to revive'),gold);
-   }
+   if(!g.checkLead())return;
    const target=this.target(g.player);
    if(target){
-     const diff=turn(angle(g.player,target)-this.yaw);
-     this.yaw+=Math.sign(diff)*min(abs(diff)*.32,.21);
+     // Each pilot orbits the same lock from their own shoulder camera.
+     for(const {h} of g.coop?pilots:[{h:g.player}]){
+       const prev=g.coop?h.viewYaw||0:this.yaw;
+       const diff=turn(angle(h,target)-prev);
+       const yaw=prev+Math.sign(diff)*min(abs(diff)*.32,.21);
+       if(g.coop)h.viewYaw=yaw;
+       if(h===g.player)this.yaw=yaw;
+     }
    }else{
      if(!this.victory){g.sfx('win');g.open=true;g.notice(pick('首领击破','BOSS DOWN'),gold)}
-     if(++this.victory>=83||this.victory>=26&&k.use)g.depart();
+     if(++this.victory>=83||this.victory>=26&&pilots.some(({h,k})=>h.hp&&k.use))g.depart();
    }
  }
 }

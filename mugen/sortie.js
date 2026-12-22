@@ -33,12 +33,14 @@ function common(opt,seconds,hp){
     this.burst(this.x,this.y,red,18);this.sound('hit');
     return true;
   },
-  step(input={}){
-    if(this.done)return;
+  elapse(){
     this.f++;if(this.impact)this.impact--;
     this.inv=max(0,this.inv-1);this.j=max(0,this.j-1);this.q=max(0,this.q-1);
     this.fx=this.fx.filter(p=>{p.x+=p.vx;p.y+=p.vy;return --p.life>0});
-    this.advance(input);
+  },
+  step(input={}){
+    if(this.done)return;
+    this.elapse();this.advance(input);
     if(!this.hp||this.f>=this.limit||this.cleared){
       this.done=true;
       this.won=this.hp>0&&(this.kind!=='maze'||this.cleared===true);
@@ -255,6 +257,14 @@ function swarm(opt){
     type:(this.theme*4+mode+(i%5===0?1:0))%32,speed:.45+this.rand()*.25+this.heat*.26,
     vx:0,vy:0,delay:42+floor(this.rand()*60),tell:0,flash:0,rush:0,stun:0});
  };
+ g.waves=function(){
+   if(this.f>=this.next){
+     const wave=floor(this.f/480);
+     const count=(this.serial?wave+1:4)+(this.team?.length||1)-1;
+     for(let i=0;i<count&&this.mobs.length<32;i++)this.spawn();
+     this.next=this.f+round(38-this.heat*8-wave*2);
+   }
+ };
  g.advance=function({dx=0,dy=0,j,q,rush}){
    const n=hypot(dx,dy);
    if(n>1){dx/=n;dy/=n}
@@ -281,12 +291,7 @@ function swarm(opt){
      this.burst(W/2,H/2,red,28);this.sound('chargedRelease');
      if(hypot(this.x-W/2,this.y-H/2)<44)this.hurt();
    }
-   if(this.f>=this.next){
-     const wave=floor(this.f/480);
-     const count=this.serial?wave+1:4;
-     for(let i=0;i<count&&this.mobs.length<32;i++)this.spawn();
-     this.next=this.f+round(38-this.heat*8-wave*2);
-   }
+   if(!this.crewMember)this.waves();
    if(this.pulse)this.pulse--;
    if(this.cd)this.cd--;
    if(this.attack&&!--this.attack)this.rushCut=false;
@@ -316,7 +321,7 @@ function swarm(opt){
    // arrival. Do not also trigger a volley, grant ammo, or fill a Core.
    const meleeFallback=!this.system||this.rushCut&&this.system!=='blade'&&this.system!=='fist';
    if(this.system)deckShots(this,this.attack===12&&!meleeFallback,nearest);
-   this.mobs=this.mobs.filter((m,i)=>{
+   this.mobs=this.mobs.filter(m=>{
      const x=this.x-m.x,y=this.y-m.y,d=max(.5,hypot(x,y)),u=x/d,v=y/d;
      const sweep=meleeFallback&&this.attack===12&&d<54&&(cos(this.angle)*u+sin(this.angle)*v<.25);
      const blast=this.pulse===20&&d<86;
@@ -334,9 +339,19 @@ function swarm(opt){
          return false;
        }
      }
+     return true;
+   });
+   if(!this.crewMember)this.threats([this]);
+ };
+ // Resolve each enemy and bullet once after every pilot has acted. An enemy
+ // picks the closest live pilot and holds that aim through the wind-up.
+ g.threats=function(pilots){
+   this.mobs.forEach((m,i)=>{
+     const target=pilots.reduce((a,b)=>!a.hp||b.hp&&hypot(b.x-m.x,b.y-m.y)<hypot(a.x-m.x,a.y-m.y)?b:a);
+     const x=target.x-m.x,y=target.y-m.y,d=max(.5,hypot(x,y)),u=x/d,v=y/d;
      m.age++;
      if(m.flash)m.flash--;
-     if(m.stun){m.stun--;return true}
+     if(m.stun){m.stun--;return}
      if(m.rush){
        m.rush--;m.swing=m.rush;m.vx=m.aimX*3.6;m.vy=m.aimY*3.6;
      }else if(m.tell){
@@ -359,12 +374,11 @@ function swarm(opt){
        if(dist<15&&dist>.01){m.vx+=a*.026;m.vy+=l*.026}
      }
      m.x=clamp(m.x+m.vx,-8,W+8);m.y=clamp(m.y+m.vy,-8,H+8);
-     if(d<13&&this.hurt()){m.x-=u*14;m.y-=v*14;m.stun=12}
-     return true;
+     if(d<13&&target.hp&&target.hurt()){m.x-=u*14;m.y-=v*14;m.stun=12}
    });
    this.bullets=this.bullets.filter(b=>{
      b.x+=b.vx;b.y+=b.vy;
-     if(hypot(this.x-b.x,this.y-b.y)<9){this.hurt();return false}
+     for(const h of pilots)if(h.hp&&hypot(h.x-b.x,h.y-b.y)<9){h.hurt();return false}
      return b.x>0&&b.x<W&&b.y>0&&b.y<H;
    });
  };
@@ -515,7 +529,7 @@ function maze(opt){
            this.score+=220;this.burst(this.x,this.y,gold,18);this.sound('charge');
          }
          if(this.scan)this.path=this.trail();
-         if(!this.keys.length&&this.cell===this.exit){this.cleared=true;this.score+=200}
+         if(!this.keys.length&&this.cell===this.exit){this.cleared=true;if(!this.crewMember)this.score+=200}
        }
      }
    }
@@ -588,8 +602,58 @@ function runner(opt){
  };
  return g;
 }
+// Only the world owns the clock, waves, route objectives and result. Crew
+// members keep their own moves, equipment, cooldowns and hit protection.
+// Slot order resolves simultaneous pickups, regardless of the local seat.
 function make(opt){
- return opt.kind==='swarm'?swarm(opt):opt.kind==='maze'?maze(opt):runner(opt);
+ const build=opt.kind==='swarm'?swarm:opt.kind==='maze'?maze:runner;
+ if(!opt.coop)return build(opt);
+ const g=build({...opt,squad:[]});
+ const team=g.team=opt.coop.names.map((_,slot)=>{
+   const spec=opt.crew?.[slot];
+   const h=build({...opt,hero:opt.squad?.[slot]||opt.hero,...spec,squad:[]});
+   h.crewMember=true;h.slot=slot;
+   if(g.kind==='swarm')h.x+=(slot-(opt.coop.names.length-1)/2)*48;
+   if(g.kind==='runner')h.rows=g.rows;
+   return h;
+ });
+ g.advance=function(inputs){
+   const deck=this.kind==='swarm',grid=this.kind==='maze';
+   if(deck)this.waves();
+   const prior=this.chips;
+   for(const h of team){
+     h.elapse();h.sound=this.sound;
+     if(!h.hp)continue;
+     if(deck){h.mobs=this.mobs;h.bullets=this.bullets}
+     if(grid)h.keys=this.keys;
+     h.advance(inputs[h.slot]);
+     if(deck){this.mobs=h.mobs;this.bullets=h.bullets}
+     if(grid)this.keys=h.keys;
+   }
+   if(deck){
+     this.threats(team);
+     this.kills=team.reduce((n,h)=>n+h.kills,0);
+   }else if(grid){
+     for(const h of team){
+       if(h.keys!==this.keys&&h.scan){h.keys=this.keys;h.path=h.trail()}
+       h.keys=this.keys;
+       if(h.hp&&!this.keys.length&&h.cell===this.exit)this.cleared=true;
+     }
+   }else this.chips=team.reduce((n,h)=>n+h.chips,0);
+   // Reach a downed ally to get them back on their feet. Runners can't
+   // turn around, so the next two shards count as the rescue instead.
+   for(const h of team)if(!h.hp){
+     if(this.kind==='runner'){
+       h.saved=(h.saved||0)+this.chips-prior;
+       if(h.saved<2)continue;
+       h.saved=0;
+     }else if(!team.some(a=>a.hp&&hypot(a.x-h.x,a.y-h.y)<18))continue;
+     h.hp=1;h.inv=100;h.sound('heal');h.burst(h.x,h.y,green,16);
+   }
+   this.hp=max(...team.map(h=>h.hp));
+   this.score=team.reduce((n,h)=>n+h.score,0)+(this.cleared?200:0);
+ };
+ return g;
 }
 
 
@@ -808,6 +872,7 @@ function deckPilot(c,g,t,color,reduce){
      b(c,i<g.pips?deckColor[g.system]:'#493f63',x-8+i*6,y+16,4,2);
    }
  }
+ if(g.crewMember)return;
  if(y-hop<47){
    const side=x<44?1:-1;
    window.MugenView?.leader?.(c,x+side*20,y-4-hop,t,.67,side*PI/2);
@@ -970,16 +1035,25 @@ function drawSwarm(c,g,t,p,reduce){
      b(c,ink,m.x-9,m.y+11,18,4);b(c,m.mode===1?gold:red,m.x-8,m.y+12,16*m.hp/m.maxHp,2);
    }
  };
- const color=window.MugenSquad?.stats(g.hero)?.color||deckColor[g.system]||cyan;
- deckBurst(c,g,color,reduce);
- if(g.rush){
-   const {x,y}=g.rush.target;
-   for(let i=0;i<4;i++)arc(c,gold,x,y-5,17,i*PI/2+.46,.64,2);
+ const pilots=g.team||[g];
+ const tint=h=>window.MugenSquad?.stats(h.hero)?.color||deckColor[h.system]||cyan;
+ for(const h of pilots)if(h.hp){
+   deckBurst(c,h,tint(h),reduce);
+   if(h.rush){
+     const {x,y}=h.rush.target;
+     for(let i=0;i<4;i++)arc(c,gold,x,y-5,17,i*PI/2+.46,.64,2);
+   }
  }
  for(const m of g.mobs.slice().sort((a,b)=>a.y-b.y))foe(m);
- deckBeams(c,g,color,reduce);
- meleeArc(c,g,color,reduce);
- deckPilot(c,g,t,color,reduce);
+ for(const h of pilots){
+   if(h.hp){
+     const color=tint(h);
+     deckBeams(c,h,color,reduce);
+     meleeArc(c,h,color,reduce);
+     deckPilot(c,h,t,color,reduce);
+   }
+   if(g.team)crewTag(c,h,h.x+spacing(g.team,h,20),max(6,h.y-31));
+ }
  for(const o of g.bullets){
    diamond(c,ink,o.x,o.y,6);diamond(c,red,o.x,o.y,5);diamond(c,white,o.x,o.y,2);
  }
@@ -1042,7 +1116,34 @@ function rescueMarkers(c,g,t){
    else{b(c,white,u+2,y-18,1,2);b(c,white,u,y-17,1,2)}
  }
 }
-function drawMaze(c,g,t){
+const seats=[cyan,gold,'#ff8dc5'];
+// Spread labels only when the corresponding heroes overlap.
+function spacing(team,h,width){
+ const near=team.filter(a=>abs(a.x-h.x)<width&&abs(a.y-h.y)<12);
+ return (near.indexOf(h)-(near.length-1)/2)*width;
+}
+function crewTag(c,h,x,y){
+ x=clamp(x,10,W-10);
+ if(!h.hp){
+   diskCross(c,h.x,h.y);
+   y=h.y-12;
+ }
+ const col=seats[h.slot];
+ tile(c,ink,x-9,y-5,19,11,2);
+ b(c,col,x-6,y+4,13,1);
+ c.save();c.fillStyle=col;c.textAlign='center';c.font='bold 9px monospace';
+ c.fillText('P'+(h.slot+1),round(x),round(y)+3);c.restore();
+}
+function diskCross(c,x,y){
+ tile(c,ink,x-7,y-7,15,15,3);b(c,green,x-1,y-5,3,11);b(c,green,x-5,y-1,11,3);
+}
+function drawMaze(c,g,t,p,reduce,local){
+ if(g.team&&local.scan){
+   for(let i=1;i<local.path.length;i++){
+     const a=local.path[i-1],z=local.path[i];
+     line(c,seats[local.slot],mx(a),my(a),mx(z),my(z),2);
+   }
+ }
  if(g.scan||g.rescue)for(let i=1;i<g.path.length;i++){
    const a=g.path[i-1],z=g.path[i],q=(t%24)/24;
    if(g.rescue){
@@ -1079,6 +1180,17 @@ function drawMaze(c,g,t){
    if(!(t%30))spark(c,u+7,v-6,2,white);
  }
  if(g.rescue){c.restore();rescueMarkers(c,g,t)}
+ if(g.team){
+   for(const h of g.team.filter(a=>a!==local).concat(local)){
+     const col=seats[h.slot];
+     if(h.hp){
+       tile(c,ink,h.x-7,h.y+5,14,4,1);b(c,col,h.x-5,h.y+7,10,2);
+       fighter(c,h,t,h.x,h.y+7,.283);ring(c,h,t);
+     }
+     crewTag(c,h,h.x+spacing(g.team,h,20),h.y-17);
+   }
+   return;
+ }
  tile(c,ink,g.x-7,g.y+5,14,4,1);
  tile(c,'#57faff33',g.x-9,g.y-10,19,19);
  b(c,cyan,g.x-5,g.y+7,10,2);
@@ -1180,7 +1292,7 @@ function barrier(c,x,y,size,type,t){
  c.restore();
 }
 function depth(q){return (1-q)/(1+1.25*q)}
-function drawRoad(c,g,t,p){
+function drawRoad(c,g,t,p,reduce,local){
  const moving=t*.015+t*t*.000004;
  for(let k=0;k<16;k++){
    const q=(k+1-(moving%1))/14;
@@ -1218,6 +1330,7 @@ function drawRoad(c,g,t,p){
    }
  };
  for(let i=g.rows.length-1;i>=0;i--)if(g.rows[i].at>=g.f)drawRow(g.rows[i]);
+ function drawRunner(g){
  tile(c,'#030617bc',g.x-17,220,34,7);
  if(!g.air)for(let i=0;i<4;i++){
    const a=(t+i*5)%19;
@@ -1226,7 +1339,18 @@ function drawRoad(c,g,t,p){
  if(window.MugenStride)MugenStride(c,g,t);
  else fighter(c,g,t,g.x,g.y+13,.55,g.air?'jump':g.slide?'guard':'walk');
  ring(c,g,t);
- window.MugenView?.leader?.(c,g.x,g.y-(g.slide?22:41),t,.7);
+ if(g.crewMember)crewTag(c,g,g.x,g.y-(g.slide?22:41));
+ else window.MugenView?.leader?.(c,g.x,g.y-(g.slide?22:41),t,.7);
+ }
+ if(g.team){
+   for(const h of g.team.filter(a=>a!==local).concat(local)){
+     if(!h.hp)continue;
+     c.save();
+     c.translate(h.x+spacing(g.team,h,22),224);c.scale(.76,.76);c.translate(-h.x,-224);
+     if(h!==local)c.globalAlpha=.7;
+     drawRunner(h);c.restore();
+   }
+ }else drawRunner(g);
  for(const row of g.rows)if(row.at<g.f)drawRow(row);
 }
 function plate(g){
@@ -1235,12 +1359,13 @@ function plate(g){
  ({runner:skyline,maze:mazePlate,swarm:deck})[g.kind](c,g,p);
  return sheet;
 }
-function paint(c,back,g,t,reduce){
+function paint(c,back,g,t,reduce,local=g){
  c.drawImage(back,0,0);
  const clock=reduce?0:t;
- ({runner:drawRoad,maze:drawMaze,swarm:drawSwarm})[g.kind](c,g,clock,themes[g.theme],reduce);
+ ({runner:drawRoad,maze:drawMaze,swarm:drawSwarm})[g.kind](c,g,clock,themes[g.theme],reduce,local);
  for(const o of g.fx)b(c,o.color,o.x,o.y,o.life>10?3:1,2);
- if(!reduce&&g.impact){
+ if(g.team)for(const h of g.team)for(const o of h.fx)b(c,o.color,o.x,o.y,o.life>10?3:1,2);
+ if(!reduce&&local.impact){
    b(c,red,0,0,W,2);b(c,red,0,H-2,W,2);
  }
 }
@@ -1270,17 +1395,22 @@ class Sortie{
    this.opt=opt;
    this.g=make(opt);
    this.g.sound=cue=>sound.play(cue);
-   const {hero,kind}=this.g;
+   const me=this.me=this.g.team?.[opt.coop?.side]||this.g;
+   const {hero,kind}=me;
    const info=this.info=copy[kind].map(pair=>pick(...pair));
-   if(kind==='swarm'&&this.g.quickStep)info[3]=pick('滑步','Quickstep');
-   if(kind==='swarm'&&deckCopy[this.g.system])info[1]=pick('坚持 24 秒，避开红圈。','Survive 24s. Dodge red rings. ')+pick(...deckCopy[this.g.system]);
-   if(this.g.meleeRush){
+   if(kind==='swarm'&&me.quickStep)info[3]=pick('滑步','Quickstep');
+   if(kind==='swarm'&&deckCopy[me.system])info[1]=pick('坚持 24 秒，避开红圈。','Survive 24s. Dodge red rings. ')+pick(...deckCopy[me.system]);
+   if(me.meleeRush){
      info[1]+=pick(' 突击贴近敌人并挥击，途中可受伤。',' Rush closes in and strikes. You can still take damage.');
-     if(this.g.pursuit)info[1]+=pick(' 追身可双击方向键突击。',' Pursuit lets you double-tap a direction to rush.');
+     if(me.pursuit)info[1]+=pick(' 追身可双击方向键突击。',' Pursuit lets you double-tap a direction to rush.');
    }
-   if(kind==='maze'&&this.g.responders.length)info[1]=pick(
+   if(kind==='maze'&&me.responders.length)info[1]=pick(
      '集齐两枚电芯，从右下角撤离。扫描指路，相移穿电网。9 秒没靠近目标就会失联，队友须沿黄线经过 1、2 号站赶到 SOS。',
      'Scan for two cells, then exit bottom right. Phase through beams. No progress for 9s? Teammates must follow the gold line through 1 and 2 to SOS.');
+   if(opt.coop){
+     if(kind==='maze')info[1]=pick('分头收集两枚电芯。扫描指路，相移穿过电网。任一人抵达右下出口即可通关。','Split up for both cells. Scan for a route and phase through beams. One player must reach the exit.');
+     info[1]+=kind==='runner'?pick(' 队友集齐两枚晶片能救回倒地的你。',' Allies can revive you by collecting two shards.'):pick(' 靠近绿色十字救起队友。',' Reach a green cross to revive a teammate.');
+   }
    this.heroName=I18n.cast.find(h=>h.id===hero)?.name||hero;
    this.parent=parent;this.runner=kind==='runner';this.mode='ready';
    this.keys=new Set();this.touch=new Map();this.pending=new Set();
@@ -1290,7 +1420,7 @@ class Sortie{
    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
    el.setAttribute('aria-label',info[0]);
    const rush=pick('突击','Rush');
-   const actions=(this.g.meleeRush?button('rush',rush+'<small>G</small>',rush):'')+
+   const actions=(me.meleeRush?button('rush',rush+'<small>G</small>',rush):'')+
      button('j',info[2]+'<small>'+(this.runner?'W':'J')+'</small>',info[2])+
      button('q',info[3]+'<small>'+(this.runner?'S':'Q')+'</small>',info[3]);
    el.innerHTML=`<div class="sf-board">
@@ -1300,12 +1430,18 @@ class Sortie{
     <div class="sf-input">
      <div class="sf-dpad">${button('left','◀',pick('左','Left'))}${button('right','▶',pick('右','Right'))}
        ${this.runner?'':button('up','▲',pick('上','Up'))+button('down','▼',pick('下','Down'))}</div>
-     <div class="sf-actions${this.g.meleeRush?' sf-rush':''}">${actions}</div>
+     <div class="sf-actions${me.meleeRush?' sf-rush':''}">${actions}</div>
     </div>
    </div><div class="sf-shade"></div>`;
    parent.append(el);
    const select=s=>el.querySelector(s);
    this.shade=select('.sf-shade');
+   if(opt.coop){
+     el.classList.add('sf-crew');
+     select('[data-sortie=pause]').remove();
+     this.crewHud=select('.sf-chin b');
+     this.crewHud.style.color=seats[me.slot];
+   }
    this.hp=select('header b');this.timer=select('header strong');this.infoLine=select('header span');
    this.score=select('.sf-chin span');this.progress=select('.sf-track div');
    if(kind==='maze')this.callsign=select('.sf-chin b');
@@ -1364,7 +1500,7 @@ class Sortie{
      pick('左手移动，右手点','Move on left, tap ')+info[2]+pick('或',' or ')+info[3]:
      this.runner?pick('A / D 换道　W 跳跃　S 下蹲','A / D lanes　W jump　S duck'):
      pick('方向键移动','Move with arrows')+'　J '+info[2]+'　Q '+info[3];
-   if(g.meleeRush)controls=touch?
+   if(this.me.meleeRush)controls=touch?
      pick('左手移动　右手突击、震退或','Move with your left thumb. Tap Rush, Burst or ')+info[3]:
      controls+'　G '+pick('突击','Rush');
    shade.hidden=false;
@@ -1373,8 +1509,9 @@ class Sortie{
     <div><small>${this.heroName}</small><h2>${title}</h2></div></div>
     <p>${end?this.caption()+'　·　'+((g.f/60).toFixed(1))+'s':help}</p>
     <div class="sf-help">${end?pick('战斗得分 ','Score ')+g.score:controls}</div>
-    <nav>${end?'':button('quit',pick('返回机库','Hangar'))}${button('go',end?pick('继续','Continue'):mode==='ready'?pick('出发','Start'):pick('继续','Resume'))}</nav>
+    <nav>${end?'':button('quit',g.team?pick('全队退出','End session'):pick('返回机库','Hangar'))}${button('go',end?pick('继续','Continue'):mode==='ready'?pick('出发','Start'):pick('继续','Resume'))}</nav>
    </section>`;
+   if(g.team)shade.querySelector('small').textContent='P'+(this.me.slot+1)+' · '+this.opt.coop.names[this.me.slot]+' / '+this.heroName;
    this.intro=shade.querySelector('canvas').getContext('2d');
    shade.querySelector('[data-sortie=go]').focus({preventScroll:true});
    this.drawIntro();
@@ -1382,7 +1519,7 @@ class Sortie{
  drawIntro(){
    const c=this.intro;
    c.clearRect(0,0,110,110);c.save();c.translate(43,103);
-   drawFighter(c,this.g.hero,this.mode==='result'?(this.g.won?'win':'idle'):'idle',this.opt.reduce?0:floor(this.af),0,{});
+   drawFighter(c,this.me.hero,this.mode==='result'?(this.g.won?'win':'idle'):'idle',this.opt.reduce?0:floor(this.af),0,{});
    c.restore();
  }
  play(){
@@ -1393,7 +1530,9 @@ class Sortie{
  }
  pause(){
    if(this.mode!=='play')return;
-   this.mode='pause';this.keys.clear();this.touch.clear();this.pending.clear();this.panel();
+   this.keys.clear();this.touch.clear();this.pending.clear();
+   if(this.opt.coop)return;
+   this.mode='pause';this.panel();
  }
  blur(){this.pause()}
  key(e){
@@ -1422,7 +1561,7 @@ class Sortie{
    else this.opt.onFinish(this.g.won,this.g.score);
  }
  destroy(){this.closed=true;this.el.remove()}
- step(){
+ netInput(){
    const active=new Set(this.pending);
    for(const code of this.keys)active.add(commands[code]);
    for(const t of this.touch.values())if(t.key)active.add(t.key);
@@ -1433,10 +1572,24 @@ class Sortie{
      if(active.has('up'))active.add('j');
      if(active.has('down'))active.add('q');
    }
-   this.g.step({dx:press.has('right')-press.has('left'),dy:press.has('down')-press.has('up'),
-    j:press.has('j'),q:active.has('q'),rush:this.pending.has('rush')});
+   const pad=[press.has('right')-press.has('left'),press.has('down')-press.has('up'),
+     +press.has('j')+2*active.has('q')+4*this.pending.has('rush')];
    for(const [k,b] of Object.entries(this.controls))if(b)b.classList.toggle('sf-down',active.has(k));
    this.pending.clear();
+   return pad;
+ }
+ netValid(p){
+   return Array.isArray(p)&&p.length===3&&p.every(Number.isInteger)&&abs(p[0])<=1&&abs(p[1])<=1&&p[2]>=0&&p[2]<=7;
+ }
+ unpack([dx,dy,k]){
+   return {dx,dy,j:k&1,q:k&2,rush:k&4};
+ }
+ netStep(pads){
+   if(this.closed||this.mode!=='play')return;
+   this.step(pads.map(p=>this.unpack(p)));this.render();
+ }
+ step(input=this.unpack(this.netInput())){
+   this.g.step(input);
    if(this.g.done){
      this.mode='result';this.panel();sound.play(this.g.won?'win':'lose');
    }
@@ -1450,15 +1603,20 @@ class Sortie{
  }
  render(){
    const g=this.g;
-   paint(this.ctx,this.back,g,this.mode==='ready'?floor(this.af):g.f,this.opt.reduce);
-   this.hp.textContent='♥'.repeat(g.hp)+'♡'.repeat(g.maxHp-g.hp);
+   const me=this.me||g;
+   paint(this.ctx,this.back,g,this.mode==='ready'?floor(this.af):g.f,this.opt.reduce,me);
+   if(g.team){
+     this.hp.textContent=g.team.map(h=>'P'+(h.slot+1)+'♥'+h.hp).join(' ');
+     this.hp.style.fontSize='.82em';
+     this.crewHud.textContent='P'+(me.slot+1)+' · '+(me.hp?this.heroName:pick('等待救援','Down'));
+   }else this.hp.textContent='♥'.repeat(g.hp)+'♡'.repeat(g.maxHp-g.hp);
    this.timer.textContent=((g.limit-g.f)/60).toFixed(1)+'s';
    this.timer.classList.toggle('sf-hurry',g.limit-g.f<=300);
    this.infoLine.textContent=this.caption();
    const duration=g.kind==='maze'?(g.rescue?rescueFrames:mazeSeconds*60):g.limit;
    this.progress.style.width=(g.limit-g.f)/duration*100+'%';
    this.score.textContent=pick('得分 ','Score ')+g.score;
-   if(g.kind==='maze'){
+   if(g.kind==='maze'&&!g.team){
      this.heroName=I18n.cast.find(h=>h.id===g.hero)?.name||g.hero;
      this.callsign.textContent=this.heroName;
      this.el.classList.toggle('sf-sos',!!(g.warning||g.rescue));
@@ -1474,13 +1632,13 @@ class Sortie{
    for(const k of ['j','q','rush']){
      const button=this.controls[k];
      if(!button)continue;
-     const cooldown=k==='rush'?g.rushCD:g[k];
-     button.style.setProperty('--charge',(1-cooldown/g[k+'Max'])*100+'%');
+     const cooldown=k==='rush'?me.rushCD:me[k];
+     button.style.setProperty('--charge',(1-cooldown/me[k+'Max'])*100+'%');
      button.classList.toggle('sf-cooling',!!cooldown);
    }
  }
  tick(t,ms){
-   if(this.closed)return;
+   if(this.closed||this.opt.coop&&this.mode==='play')return;
    if(this.portrait!==(innerWidth<innerHeight)){
      this.portrait=innerWidth<innerHeight;this.pause();
    }

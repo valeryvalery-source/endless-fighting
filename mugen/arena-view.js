@@ -359,7 +359,7 @@ function stage(c,g,camera,t){
    a.sky=document.createElement('canvas');a.sky.width=640;a.sky.height=360;
    MugenScene.draw(a.sky.getContext('2d'),g.room,128,0);
  }
- const pan=round((1+sin(a.yaw)) * 32);
+ const pan=round((1+sin(camera.yaw)) * 32);
  c.drawImage(a.sky,pan,4,576,277,0,0,640,168);
  px(c,'#090f3052',0,0,640,168);
  const theme=g.room.theme,lit=['#62ccff','#64e8fa','#ff804a','#78ffc0','#bdfaff','#ffac56','#ff5479','#ba94ff'][theme];
@@ -928,13 +928,13 @@ function model(c,m,q,point,t,reduce){
  c.restore();
 }
 function draw(c,g,reduce,compact){
- const {arena:a,player:p,t}=g,motion=reduce?0:t,stance=pose(p,motion);
+ const {arena:a,viewer:p,t}=g,motion=reduce?0:t,stance=pose(p,motion);
  // Change focal length around the planted foot. On contact a short impulse
  // travels toward the lock, followed by a smaller return along the same axis.
  const e=reduce?null:a.kick,age=e?t-e.t:0;
  const kick=e?e.force*(1-age/16)**2*cos(age*.49):0;
- const lean=reduce?0:a.dolly;
- const angle=a.yaw-.38-lean*.024;
+ const lean=reduce?0:p.viewDolly??a.dolly;
+ const yaw=p.viewYaw??a.yaw,angle=yaw-.38-lean*.024;
  const dx=cos(angle),dz=sin(angle),boom=171-8*lean;
  const focal=329+7*lean+12*kick,height=194*boom/focal;
  const point=(x,z=0,alt=0)=>{
@@ -947,7 +947,7 @@ function draw(c,g,reduce,compact){
  if(!reduce){
    c.translate(round(sin(t)*g.shake*.42-3*kick*(e?.side||1)),round(cos(t)*g.shake*.3+kick*3));
  }
- stage(c,g,{point},motion);
+ stage(c,g,{point,yaw},motion);
  MugenSquad.drawSignals(c,g,motion,point);
  function footprint(a,amount,col,iceWave=false){
    if(a.zones){
@@ -1116,7 +1116,7 @@ function draw(c,g,reduce,compact){
    if(q.depth>92)fields(c,h,q,at,t);
  }
  let marker;
- if(p.hp){
+ if(p.hp&&!g.coop){
    const q=at(p);
    const clear=stance.mass||stance.twirl?18:0;
    marker=MugenView.leader(c,q.x-clear,g.prompt?139:max(119,q.y-55*q.s*1.28),motion,g.prompt?1:1.35);
@@ -1173,6 +1173,10 @@ function draw(c,g,reduce,compact){
    c.save();c.globalAlpha=min(1,e.life/10)*(cpu?.78:1)*(1-i*.17);
    text(c,total+feedback,x,y,e.color,size,50);c.restore();
  }
+ if(g.coop)MugenView.nameplates(c,g,h=>{
+   const q=at(h),off=q.depth<104||q.y>383;
+   return {x:off?(q.x<320?-1:641):q.x,y:q.y-55*q.s*(h===p?1.28:1.08)-14};
+ },compact);
  if(!compact)text(c,pick('W S  进退    A D  绕行','W S  MOVE    A D  CIRCLE'),549,303,ice,12,159);
  c.restore();
 }

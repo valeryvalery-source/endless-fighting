@@ -19,7 +19,7 @@ function fill(g,h,n){
   s.cells=Math.min(3,s.cells+n);
   if(s.cells===3){
     g.ring(h.x,h.y-31,violet,39);
-    if(h===g.player){g.label(h.x,h.y-74,T('核心充满','CORE FULL'),violet);g.sfx('charge')}
+    if(g.controlled(h)){g.label(h.x,h.y-74,T('核心充满','CORE FULL'),violet);g.sfx('charge')}
   }
 }
 function end(g,h,m){
@@ -121,7 +121,7 @@ window.MugenStyles.register('orbit',{
     if(s.cells===3&&h.traits.has('coreEcho'))s.echo=180;
     s.cells=0;
     g.ring(m.x,middle(m),aqua,46);
-    if(h===g.player)g.sfx('pulse');
+    if(g.controlled(h))g.sfx('pulse');
   },
   tick(g,h){
     if(!h.hp)return;

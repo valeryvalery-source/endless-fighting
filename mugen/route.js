@@ -199,16 +199,17 @@ function make(level,index,node){
 }
 // The interaction consumes a single charge. The timer uses simulation frames,
 // so pausing, hit-stop and a reduced motion display all have identical timing.
-function field(g,o,k){
- const h=g.player,[zh,en,color]=fieldInfo[o.kind],english=window.I18n?.en;
+function field(g,o,k,h=g.player){
+ const [zh,en,color]=fieldInfo[o.kind],english=window.I18n?.en;
  if(!o.active){
    o.pulse=((g.t+o.offset)%114)/114;
    o.perfect=o.pulse>=.4&&o.pulse<.66;
    if(Math.abs(h.x-o.x)>48||Math.abs(h.y-o.y)>34||!h.ground)return;
    if(g.heroes.some(a=>!a.hp&&Math.hypot(a.x-h.x,1.35*(a.y-h.y))<49))return;
-   g.prompt={text:english?en:zh,x:o.x,y:o.y-83,station:o};
+   g.prompts[h.kit]={text:english?en:zh,x:o.x,y:o.y-83,station:o};
    if(!k.use||h.stun)return;
-   g.prompt=null;o.active=true;
+   g.prompts[h.kit]=null;o.active=true;
+   if(g.coop)o.owner=h.kit;
    g.ring(o.x,o.y-24,color,46);g.burst(o.x,o.y-21,color);
    g.sfx('charge');
    if(o.kind==='beat'){
@@ -225,7 +226,8 @@ function field(g,o,k){
    }
    o.duration=o.remaining={gravity:96,tide:70,mirror:240}[o.kind];
    o.touched=[];
-   if(o.kind==='mirror')g.notice(english?'Reflect · 4s · Follows tags':'折光盾 4 秒 · 换人继承',color);
+   if(o.kind==='mirror')g.notice(g.coop?(english?'Reflect · 4s':'折光盾 4 秒'):
+     (english?'Reflect · 4s · Follows tags':'折光盾 4 秒 · 换人继承'),color);
  }
  if(!o.remaining)return;
  const end=!--o.remaining;

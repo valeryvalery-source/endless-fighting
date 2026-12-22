@@ -404,6 +404,10 @@ class Atlas{
    this.dossier=q('.at-scene').getContext('2d');
    this.heading=q('.at-ident span');this.serial=q('.at-ident b');
    this.name=q('.at-meta strong');this.count=q('.at-meta em');this.details=q('.at-details p');
+   if(opts.coop){
+     q('[data-atlas=pack]')?.remove();
+     q('[data-atlas=exit]').textContent=t('退出组队','Leave crew');
+   }
    this.btn=q('[data-atlas=go]');this.zoomButton=q('[data-atlas=zoom]');
    this.rowNames=[...root.querySelectorAll('.at-row')];
    this.buttons=[...root.querySelectorAll('[data-node]')];
@@ -517,7 +521,8 @@ class Atlas{
    this.count.textContent=allowed?(node.kind==='boss'?'BOSS':node.count>1?t(node.count+' 场景',node.count+' rooms'):t('事件','Event')):
     done?t('已完成','Cleared'):t('预览','Preview');
    this.details.textContent=node.boss==='zhou'?t('穿过港口，迎战守在出口的周姐。','Cross the docks and face Sister Zhou at the exit.'):t(type[3],type[4]);
-   this.btn.textContent=allowed?t('出发　▶','Launch  ▶'):t('返回当前航线','Return to route');
+   this.btn.disabled=!!this.opts.coop?.side;
+   this.btn.textContent=this.opts.coop?.side?t('等待房主选路','Host picks route'):allowed?t('出发　▶','Launch  ▶'):t('返回当前航线','Return to route');
    this.buttons.forEach((b,j)=>{
      b.setAttribute('aria-pressed',String(node===this.nodes[j]));
      b.tabIndex=this.available.includes(this.nodes[j])?0:-1;
@@ -541,6 +546,7 @@ class Atlas{
    else this.layout();
  }
  launch(){
+   if(this.opts.coop?.side)return;
    if(this.motion||this.dead)return;
    if(this.active!==this.route){this.choose(this.route);return}
    if(this.zoom>1)this.magnify();
@@ -557,7 +563,7 @@ class Atlas{
    if(this.motion||this.dead)return;
    if(key==='go')this.launch();
    else if(key==='zoom')this.magnify();
-   else if(key==='pack')this.opts.onPack();
+   else if(key==='pack'&&!this.opts.coop)this.opts.onPack();
    else if(key==='exit')this.opts.onExit();
  }
  bind(){

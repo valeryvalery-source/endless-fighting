@@ -253,7 +253,7 @@ function describe(h,c,owned){
  return pick('本次升级 · ','Upgrade · ')+up+pick('。','.');
 }
 window.MugenDraft=class Draft{
- constructor(cab,inspect=false,index=cab.run.slot){
+ constructor(cab,inspect=false,index=cab.run.coop?.side??cab.run.slot){
   this.cab=cab;
   this.g=cab.run;
   this.s=this.g.styles;
@@ -286,7 +286,7 @@ window.MugenDraft=class Draft{
   const count=g.heroes.map((h,j)=>{
    const style=MugenStyles.get(h),a=actor(h);
    return btn('hero:'+j,this.cab.io.portrait(a.i)+'<span><b>'+a.name+'</b><small>'+text(style.name)+'　'+'◆'+s.total(j)+'</small></span>',
-    'style="--dc:'+style.color+'" aria-pressed="'+(i===j)+'"');
+    (g.coop&&j!==i?'disabled ':'')+'style="--dc:'+style.color+'" aria-pressed="'+(i===j)+'"');
   }).join('');
   const card=(v,j)=>{
    const n=level(hero,v);
@@ -297,8 +297,8 @@ window.MugenDraft=class Draft{
   const pages=this.pages>1?'<div class="dr-pages">'+btn('prev','◀')+'<span>'+(this.page+1)+' / '+this.pages+'</span>'+btn('next','▶')+'</div>':'';
   const shelf=detail?'<div class="dr-owned">'+this.list.map((v,j)=>btn('pick:'+j,'<em>Lv.'+level(hero,v)+'</em>'+text(v.name))).join('')+pages+
    '</div><div class="dr-zoom" aria-live="polite">'+picture+'<strong></strong><span></span></div>':this.list.map(card).join('');
-  const close=inspect?pick('返回','Back'):pick('保存退出','Save & exit');
-  const msg=detail?pick('效果持续至本次挑战结束','Active for this run'):pick('换人看天赋 · 每次全队伤害 +2%','Compare heroes · +2% squad damage');
+  const close=inspect?pick('返回','Back'):g.coop?pick('退出组队','Leave crew'):pick('保存退出','Save & exit');
+  const msg=detail?pick('效果持续至本次挑战结束','Active for this run'):g.coop?pick('各自学习一项天赋 · 全队伤害 +2%','One talent each · +2% squad damage'):pick('换人看天赋 · 每次全队伤害 +2%','Compare heroes · +2% squad damage');
   const none=pick('击败关底首领后可学习天赋','Defeat a route boss to learn a talent');
   const back=detail?inspect?'exit':'back':'owned';
   el.innerHTML='<div class="dr-main"><header><div><small>'+ (detail?'M U G E N':pick('关底首领已击败','BOSS DOWN'))+'　/　'+String(s.rank).padStart(2,'0')+'</small><strong role="heading" aria-level="2">'+title+'</strong></div>'+
@@ -337,7 +337,7 @@ window.MugenDraft=class Draft{
    if(v&&!this.detail&&this.s.choose(this.i,v.id))this.cab.closeDraft();
    return;
   }
-  if(kind==='hero'){this.i=+n;this.page=this.sel=0}
+  if(kind==='hero'){if(this.g.coop)return;this.i=+n;this.page=this.sel=0}
   if(kind==='next'||kind==='prev'){
    this.page=(this.page+(kind==='next'?1:-1)+this.pages)%this.pages;this.sel=0;
   }

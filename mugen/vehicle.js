@@ -171,8 +171,10 @@ class Convoy {
    p.barrel=this.car?-p.barrel:p.mag%2?1:-1;
    const side=p.barrel,v=7;
    const x=p.x+side*5,y=p.y-8,e=this.lock;
-   // The turret tracks in a narrow arc. The driver has to line up first.
-   const vx=e?clamp((e.x-x)*v/max(16,y-e.y),-2.9,2.9):0;
+   // The second seat can slew the gun while the driver dodges. Solo
+   // tracking and a centred co-op turret keep the original firing arc.
+   const arc=p.aim?5.4:2.9;
+   const vx=e?clamp((e.x-x)*v/max(16,y-e.y),-arc,arc):(p.aim||0)*arc;
    const charged=p.pierce>0;
    this.bullets.push({x,y,vx,vy:-v,friend:true,damage:p.power*(charged?2:1),life:42,
      pierced:charged?new Set():null});
@@ -253,7 +255,8 @@ class Convoy {
    const p=this.p;
    let best=Infinity;this.lock=null;
    for(const e of this.enemies){
-     const dx=abs(e.x-p.x),dy=p.y-e.y;
+     const dy=p.y-e.y;
+     const dx=abs(e.x-p.x-(p.aim||0)*max(0,dy-8)*5.4/7);
      if(dy<=7||e.y<7||dx>e.size+(this.car?25:20))continue;
      const d=dx+.16*dy;
      if(d<best){best=d;this.lock=e}
@@ -286,6 +289,8 @@ class Convoy {
            a.pierced.add(e.id);
          }
        }
+     }else if(p.guard&&hypot(a.x-p.x,a.y-p.y)<35){
+       this.sparks(a,4,aqua);this.score+=5;return false;
      }else if(this.flare&&hypot(a.x-this.flare.x,a.y-this.flare.y)<this.flare.r){
        this.sparks(a,3,gold);this.score+=5;return false;
      }else if(hypot(a.x-p.x,a.y-p.y)<(this.car?8:6)){
@@ -366,11 +371,15 @@ class Convoy {
      return o.y<253;
    });
  }
- step({x=0,y=0,fire=false,reload=false,dash=false}={}){
+ step({x=0,y=0,fire=false,reload=false,dash=false,aim=0,guard=false}={}){
    if(this.done)return;
    const p=this.p;
    this.f++;
-   for(const key of ['cd','dash','fire','inv','wingTime'])if(p[key])p[key]--;
+   for(const key of ['cd','dash','fire','inv','wingTime','guard','guardCD'])if(p[key])p[key]--;
+   if(aim||p.aim)p.aim=clamp((p.aim||0)+clamp(aim-(p.aim||0),-.085,.085),-1,1);
+   // A short point-defence window clears nearby rounds. Beams and rams
+   // still need steering or a dash, even when the screen is active.
+   if(guard&&!p.guardCD){p.guard=12;p.guardCD=54;this.cue('block')}
    if(p.reload&&!--p.reload){
      const n=min(magazine-p.mag,p.reserve);
      p.reserve-=n;p.mag+=n;
@@ -1138,6 +1147,15 @@ function render(c,g,t,reduce=false){
    b('#ffb671',x+1,7,(span-2)*g.boss.hp/g.boss.health);
    for(let i=1;i<9;i++)b(navy,x+i*span/9,6,1,6);
  }
+ if(p.aim)for(let d=22;d<p.y-10;d+=10){
+   const x=p.x+(d-8)*p.aim*5.4/7;
+   if(x<0||x>300)break;
+   const a=at(g,x,p.y-d);b(gold,a.x-1,a.y,3,2);
+ }
+ if(p.guard)for(let i=0;i<48;i++){
+   const a=at(g,p.x+35*cos(i*PI/24),p.y+35*sin(i*PI/24));
+   b(i%3?aqua:white,a.x-1,a.y,3,2);
+ }
  sprite(p,()=>{
    if(p.inv){
      const radius=car?23:16;
@@ -1200,7 +1218,7 @@ class Vehicle{
    this.opt=opt;
    const g=this.g=new Convoy(opt);
    g.cue=id=>sound.play(id);
-   this.mode='ready';this.keys=new Set();this.acc=0;this.time=0;
+   this.mode='ready';this.keys=new Set();this.taps=new Set();this.acc=0;this.time=0;
    const el=this.el=document.createElement('div');
    el.className='vh-screen '+(g.car?'vh-road':'vh-air');
    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
@@ -1221,7 +1239,26 @@ class Vehicle{
      this.dashButton.firstChild.nodeValue=pick(...g.wing.power);
      this.dashButton.title='Q · '+pick(...g.wing.tip);
    }
-   q('[data-vh=pause]').setAttribute('aria-label',pick('暂停','Pause'));
+   const pause=q('[data-vh=pause]');
+   pause.setAttribute('aria-label',pick('暂停','Pause'));
+   if(opt.coop){
+     const {names,side}=opt.coop,three=names.length===3;
+     const drive=g.car?pick('驾驶','Drive'):pick('飞行','Fly');
+     const dash=g.car?pick('闪避','Dash'):pick(...g.wing.power);
+     const load=g.car?'':' · R '+pick('装填','Load');
+     this.roles=[
+       drive+' ↔ ↕'+(three?'':' · Q '+dash),
+       pick('左右瞄准 · J 扫射','← → aim · J fire')+(three?'':load),
+       'J '+pick('拦截','Guard')+' · Q '+dash+load
+     ];
+     this.guardSeat=side===2;
+     this.el.classList.add('vh-crew');
+     pause.replaceWith(Object.assign(document.createElement('b'),{textContent:'P'+(side+1)+' '+[drive,pick('射手','Guns'),pick('护卫','Guard')][side]}));
+     this.dashButton.disabled=side!==(three?2:0);
+     this.fireButton.disabled=side===0;
+     if(!g.car)q('[data-vh=reload]').disabled=side!==(three?2:1);
+     if(this.guardSeat)this.fireButton.firstChild.nodeValue=pick('拦截','Guard');
+   }
    this.fields=['hull','quota','timer','mag','level','score'].map(k=>q('.vh-'+k));
    this.resize();
    el.oncontextmenu=e=>e.preventDefault();
@@ -1233,11 +1270,13 @@ class Vehicle{
    };
    el.onpointerdown=e=>{
      if(this.mode!=='play'||e.button!==0)return;
-     const b=e.target.closest('button')?.dataset.vh;
+     const button=e.target.closest('button');
+     if(button?.disabled)return;
+     const b=button?.dataset.vh;
      if(b==='dash')this.dash=true;
      else if(b==='reload')this.reload=true;
      else if(b==='fire'){this.trigger=e.pointerId;this.tapFire=true}
-     else if(b||this.drag)return;
+     else if(b||this.drag||this.guardSeat)return;
      else this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};
      el.setPointerCapture(e.pointerId);e.preventDefault();
    };
@@ -1271,9 +1310,12 @@ class Vehicle{
      ready?name(g.car):pick('已暂停','Paused');
    const goal=pick('击毁','Destroy ')+rival(g.car);
    const objective=end?pick('击毁 ','Kills ')+g.kills+'　·　'+g.score+' PTS':goal;
+   const coop=this.opt.coop;
    const info=end?g.won?pick('航道畅通，下一程准备出发。','Route clear. Ready to move on.'):
      g.p.hp?pick('目标逃脱。对准青色锁定框开火。','Target escaped. Fire when the cyan lock appears.'):
      pick('装甲损毁。用闪避穿过弹幕。','Hull down. Dash through enemy fire.'):
+     coop?pick('驾驶员拖动转向，射手左右拖动扫射。','The pilot drags to steer. The gunner drags sideways to aim and fire.')+
+      (coop.names.length===3?pick(' 按 J 拦截近身子弹。',' Guard with J as shots approach.'):''):
      g.car?pick('一路直达首领，弹药无限。拖动驾驶并开火。','Drive straight to the boss with unlimited ammo. Drag to steer and fire.'):
      pick('拖动扫射，每段自动补给。击毁达标可修复一格。','Drag to fire. Resupply each sector. Meet the quota to repair.');
    const tip=g.car?pick('避开空袭红线。蓝带无敌冲撞，绿带额外修复一格。','Dodge red airstrikes. Blue strips let you ram. Green also repairs.'):
@@ -1286,8 +1328,16 @@ class Vehicle{
    panel.innerHTML=`<section><small>${g.car?'HIGHWAY':'ORBIT　·　'+pick(...patterns[g.pattern])}　//　${pad(g.index+1)} – ${pad(g.count)}</small>
      <h2>${title}</h2>${wing}<strong>${objective}</strong>
      <p>${info}${end?'':' '+tip}</p>${end?'':'<div class="vh-keys">'+keys+'</div>'}
-     <nav>${end?'':'<button data-vh="exit">'+pick('退出','Exit')+'</button>'}
+     <nav>${end?'':'<button data-vh="exit">'+(coop?pick('全队退出','End session'):pick('退出','Exit'))+'</button>'}
       <button data-vh="go">${ready?pick('出发','Launch'):pick('继续','Continue')} ▶</button></nav></section>`;
+   if(coop&&!end){
+     const list=panel.querySelector('.vh-keys');list.replaceChildren();
+     coop.names.forEach((name,i)=>{
+       const row=document.createElement('div');
+       row.textContent='P'+(i+1)+' '+name+' · '+this.roles[i];
+       row.classList.toggle('vh-mine',i===coop.side);list.append(row);
+     });
+   }
    this.preview=panel.querySelector('canvas')?.getContext('2d');
    this.model();
    panel.querySelector('[data-vh=go]').focus({preventScroll:true});
@@ -1311,9 +1361,10 @@ class Vehicle{
  }
  pause(){
    if(this.mode!=='play')return;
-   this.mode='pause';this.keys.clear();this.dx=this.dy=0;
+   this.keys.clear();this.taps.clear();this.dx=this.dy=0;
    this.drag=this.trigger=null;this.reload=this.dash=this.tapFire=false;
-   this.overlay();
+   if(this.opt.coop)return;
+   this.mode='pause';this.overlay();
  }
  exit(){
    if(this.closed)return;
@@ -1328,7 +1379,7 @@ class Vehicle{
      if(k==='Escape'||k==='KeyP')this.pause();
      else if(k==='KeyQ')this.dash=true;
      else if(k==='KeyR'&&!this.g.car)this.reload=true;
-     else{this.keys.add(k);if(k==='KeyJ'||k==='Space')this.tapFire=true}
+     else{this.keys.add(k);if(this.opt.coop)this.taps.add(k);if(k==='KeyJ'||k==='Space')this.tapFire=true}
    }else if(['Enter','NumpadEnter','Space'].includes(k)){
      if(document.activeElement===this.panel.querySelector('[data-vh=exit]'))this.exit();
      else this.play();
@@ -1341,8 +1392,8 @@ class Vehicle{
    return true;
  }
  up(k){this.keys.delete(k)}
- step(){
-   const k=(a,b)=>this.keys.has(a)||this.keys.has(b);
+ read(){
+   const k=(a,b)=>this.keys.has(a)||this.keys.has(b)||this.taps.has(a)||this.taps.has(b);
    let x=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),y=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');
    if(this.dx||this.dy){
      const d=max(1,hypot(this.dx/2.47,this.dy/2.25));
@@ -1350,9 +1401,27 @@ class Vehicle{
      this.dx=d===1?0:this.dx-x*2.47;this.dy=d===1?0:this.dy-y*2.25;
    }
    const fire=!!(this.tapFire||this.drag||this.trigger!=null||k('KeyJ','Space'));
-   this.g.step({x,y,fire,reload:this.reload,dash:this.dash});
-   this.reload=this.dash=this.tapFire=false;
-   this.fireButton.classList.toggle('active',fire);
+   const input={x,y,fire,reload:!!this.reload,dash:!!this.dash};
+   this.taps.clear();this.reload=this.dash=this.tapFire=false;
+   return input;
+ }
+ netInput(){
+   const {x,y,fire,reload,dash}=this.read();
+   return [round(x*100),round(y*100),+fire+2*reload+4*dash];
+ }
+ netValid(p){
+   return Array.isArray(p)&&p.length===3&&p.every(Number.isInteger)&&abs(p[0])<=100&&abs(p[1])<=100&&p[2]>=0&&p[2]<=7;
+ }
+ netStep([pilot,guns,guard]){
+   if(this.closed||this.mode!=='play')return;
+   if(this.portrait!==(innerWidth<innerHeight))this.resize();
+   this.step({x:pilot[0]/100,y:pilot[1]/100,aim:guns[0]/100,fire:guns[2]&1,
+     reload:(guard||guns)[2]&2,dash:(guard||pilot)[2]&4,guard:guard&&guard[2]&1});
+   this.draw();
+ }
+ step(input=this.read()){
+   this.g.step(input);
+   this.fireButton.classList.toggle('active',!!(this.guardSeat?input.guard:input.fire));
    if(this.g.done){this.mode='result';sound.play(this.g.won?'win':'lose');this.overlay()}
  }
  draw(){
@@ -1368,9 +1437,10 @@ class Vehicle{
    ];
    this.fields.forEach((el,i)=>{if(stats[i]!==el.textContent)el.textContent=stats[i]});
    this.dashButton.style.setProperty('--cool',100-100*p.cd/cooldown+'%');
+   if(this.guardSeat)this.fireButton.style.setProperty('--guard',100-100*(p.guardCD||0)/54+'%');
  }
  tick(t,ms){
-   if(this.closed)return;
+   if(this.closed||this.opt.coop&&this.mode==='play')return;
    const rotate=this.portrait!==(innerWidth<innerHeight);
    if(rotate){this.resize();this.pause()}
    if(this.mode==='play'){
