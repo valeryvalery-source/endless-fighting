@@ -32,7 +32,7 @@ class Run {
    if(this.depot.ticket)this.depot.finish(0);
    if(this.depot.gift||this.depot.receipt)this.stop='arcade';
    else if(this.stop==='arcade'&&this.node&&this.depot.used[this.node.game]===this.level)this.leaveStop();
-   if(save?.upgrade)this.reward();
+   if(save?.upgrade){this.reward();this.entry.upgrade=true}
  }
  static compare(a,b){
    return b.cleared-a.cleared||b.rooms-a.rooms||b.score-a.score||a.elapsed-b.elapsed;
@@ -57,7 +57,7 @@ class Run {
  }
  enter(party,restoring=false){
    if(!restoring)this.depot.paid.clear();
-   this.queued=null;this.serial=0;
+   this.queued=null;this.serial=0;this.bossDown=false;this.itemEffects=[];
    const room=this.room=R.make(this.level,this.index,this.node);
    this.rank=room.rank;
    this.heat=Math.min(1,(this.level-1)/12+this.index*.012);
@@ -90,13 +90,7 @@ class Run {
  waveIn(){
    const wave=this.room.waves[this.wave++],normal=!this.room.boss&&this.room.scene==='fight';
    const rand=R.random(this.room.seed^Math.imul(1777,this.wave));
-   const squad=wave.map((a,i)=>{
-     const m=this.spawn(a.type,a.x,a.y,a.elite);
-     // Summoned minions can change serials on replay. Rewards belong to
-     // the original wave slot, not the order in which the AI spawned them.
-     m.rewardID=this.wave+'-'+i;
-     return m;
-   });
+   const squad=wave.map(a=>this.spawn(a.type,a.x,a.y,a.elite));
    if(normal){
      const count=wave.length>4&&rand()<.58?2:1;
      const arms=['rifle','shotgun','cannon'];
@@ -152,7 +146,7 @@ class Run {
      this.fx('spark',x,y,i%4?color:'#fffdea',9+Math.floor(this.rand()*11),{vx:s*Math.cos(a),vy:s*Math.sin(a)-1.4});
    }
  }
- gain(h,n){h.energy=Math.min(100,h.energy+n*(1+.25*this.perks[1]))}
+ gain(h,n){if(this.noMeter)return;h.energy=Math.min(100,h.energy+n*(1+.25*this.perks[1]))}
  heal(h,n){
    if(h.hp<=0)return;
    n=Math.min(h.maxHp-h.hp,Math.ceil(n));
@@ -187,6 +181,7 @@ class Run {
  hurt(h,damage,sourceX,opt={}){
    if(h.hp<=0||h.inv||h.dash||this.open)return false;
    const blocked=h.guard&&(sourceX-h.x)*h.face>=-5;
+   if(!blocked&&h.orbitBlade&&MugenSquad.intercept(this,h,sourceX))return false;
    const counter=blocked&&h.guardAge<=10;
    const mult=(1.55+this.heat*.7+(this.rank-1)*.24)*(this.risk?1.18:1);
    const shield=!blocked&&h.book.shield&&!h.protectedOnce?h.book.shield:0;
@@ -239,6 +234,13 @@ class Run {
  }
  damage(h,m,base,opt={}){
    if(m.hp<=0)return;
+   // Resolve the shot by its source even if the shooter swapped weapons.
+   // Damage triggered by the same hit (volts, talents) inherits its meter rule.
+   const saved=this.noMeter;
+   if(h.system!=='gun'&&(opt.primary||opt.channel==='gun'||opt.kind==='bullet'||opt.noMeter))this.noMeter=true;
+   try{this.resolveHit(h,m,base,opt)}finally{this.noMeter=saved}
+ }
+ resolveHit(h,m,base,opt){
    const cpu=h!==this.player;
    const guard=m.shield>0&&(h.x-m.x)*m.face>0;
    const direct=this.styles&&!opt.proc&&!opt.environment&&!opt.dot;
@@ -254,7 +256,7 @@ class Run {
    }
    if(!opt.dot){
      m.freeze=Math.max(m.freeze,Math.round((opt.freeze||0)*(m.boss?.15:1)));
-     if(opt.burn){m.burn=opt.burn;m.burner=h}
+     if(opt.burn){m.burn=opt.burn;m.burner=h;m.noBurnMeter=this.noMeter}
      if(!opt.super)this.gain(h,Math.min(n*.48,8));
      this.comboTime=96;this.chain++;this.bestCombo=Math.max(this.chain,this.bestCombo);
      // Only heroes actually driven by the player can extend a tag chain.
@@ -264,8 +266,8 @@ class Run {
        if(!first){
          const trio=this.relay===7;
          this.score+=trio?400:100;
-         if(trio)for(const ally of this.heroes)if(ally.hp)this.gain(ally,10);
-         this.notice(trio?pick('三人合击 +400  ·  充能','TRIPLE TAG +400  ·  METER'):
+         if(trio&&!this.noMeter)for(const ally of this.heroes)if(ally.hp)this.gain(ally,10);
+         this.notice(trio&&this.noMeter?pick('三人合击 +400','TRIPLE TAG +400'):trio?pick('三人合击 +400  ·  充能','TRIPLE TAG +400  ·  METER'):
            pick('换人连击 +100','TAG CHAIN +100'),trio?gold:cyan);
          this.sfx(trio?'chargedRelease':'charge');
        }
@@ -281,12 +283,12 @@ class Run {
    this.burst(m.x,y,opt.color||gold,opt.dot?2:7);
    if(!m.hp){
      this.kills++;
-     if(m.elite)this.styles?.earn(m);
+     if(m.boss&&this.room.boss)this.bossDown=true;
      if(h.talents?.reserve)this.gain(h,3*h.talents.reserve);
      if(h.talents?.bladeTithe&&Math.abs(h.x-m.x)<=120)this.heal(h,4*h.talents.bladeTithe);
      const cash=(m.boss?75:m.elite?22:6)+2*(h.book.luck||0);
      if(this.depot.credit('k'+m.serial,cash,m.boss?1:0))
-       this.label(m.x,y-31,'+$'+cash+(m.boss?'  +1 ◆':''),gold);
+       this.label(m.x,y-31,'+$'+cash+(m.boss?'  +0.4 ◆':''),gold);
      if(opt.channel==='blade'&&h.book.blood)this.heal(h,3*h.book.blood);
      if(this.room.shift===2&&!m.boss&&this.kills%2===0)
        this.charges.push({x:m.x,y:m.y-18,r:62,life:49,max:49});
@@ -455,7 +457,8 @@ class Run {
    this.styles?.on(h,'tick',k);
    const dir=k.dir||0;
    // Only two distinct presses in the same direction can latch a sprint.
-   if(mine&&dir&&(k.dirPress||dir!==h.prev.dir)){
+   if(h.load?.heavy){h.sprintDir=h.tapDir=0}
+   else if(mine&&dir&&(k.dirPress||dir!==h.prev.dir)){
      h.sprintDir=h.tapDir===dir&&this.t-h.tapTime<=16?dir:0;
      h.tapDir=h.sprintDir?0:dir;h.tapTime=this.t;
    }
@@ -541,7 +544,7 @@ class Run {
      if(close&&!o.active){
        if(o.kind==='med'&&this.heroes.every(a=>!a.hp||a.hp>=a.maxHp))break;
        o.active=true;
-       if(o.kind==='coin'){this.depot.credit('token'+o.x,55,1);this.score+=750;this.label(o.x,o.y-45,'+750');this.sfx('charge')}
+       if(o.kind==='coin'){const paid=this.depot.credit('token'+o.x,55,1);this.score+=750;this.label(o.x,o.y-45,paid?'+750  +0.4 ◆':'+750');this.sfx('charge')}
        else if(o.kind==='cell'){this.gain(h,24);this.sfx('heal');this.label(o.x,o.y-45,'U +24',cyan)}
        else {for(const a of this.heroes)this.heal(a,22);this.sfx('heal')}
        this.burst(o.x,o.y-16,cyan);
@@ -632,13 +635,13 @@ class Run {
    this.score+=this.roomPoints;this.rooms++;
    this.depot.credit('clear',this.room.boss?190:72);
    if(this.risk)this.depot.credit('risk',240,2);
-   if(this.room.scene!=='car'||this.room.boss)this.sfx('launch');
+   if(!['car','flight'].includes(this.room.scene)||this.room.boss)this.sfx('launch');
  }
  // The map, events and combat each have a separate random stream. Reloads
  // retain the chosen lane, the encounter roster and the result of a '?' roll.
  get chart(){return MugenAtlas.make(this.seed,this.level)}
  selectNode(node){
-   if(this.stop!=='atlas'||this.state!=='run')return false;
+   if(this.stop!=='atlas'||this.state!=='run'||this.styles?.pending)return false;
    const options=MugenAtlas.choices(this.chart,this.path);
    const selected=options.find(n=>n.id===node.id);
    if(!selected)return false;
@@ -647,15 +650,15 @@ class Run {
    const rand=R.random(seed),any=list=>list[Math.floor(rand()*list.length)];
    this.index=0;
    this.risk=0;
-   let kind=n.kind;
+   let kind=n.kind==='boss'?'battle':n.kind;
    if(kind==='mystery'){
      const draw=rand();
-     kind=draw<.46?'arcade':draw<.57?'chest':draw<.65?'shop':'duel';
+     kind=draw<.46?'arcade':draw<.47?'chest':draw<.55?'shop':'duel';
      if(kind==='duel'){
        const roster=window.I18n?.cast||window.endlessCast||[];
        const home=roster.find(a=>a.id===this.ids.find(id=>id!=='jessie'))?.faction;
        const rivals=roster.filter(a=>a.faction!==home&&!this.ids.includes(a.id)&&a.id!=='x');
-       n.boss=draw<.8?'x':draw<.87?'zhou':any(rivals)?.id||'x';
+       n.boss=draw<.74?'x':draw<.84?'zhou':any(rivals)?.id||'x';
        this.risk=1;
      }else if(kind==='arcade'){
        n.game=Math.floor(rand()*4);
@@ -666,11 +669,11 @@ class Run {
    n.scenes=Array(n.count).fill(kind==='car'||kind==='flight'?kind:'fight');
    if(kind==='battle'){
      const shuffle=['runner','swarm','maze','breach'];
-     // Keep the opening fight and final boss intact, with a change of
-     // pace after every one or two platform rooms.
-     for(let i=1;i<n.count-1;i+=2){
+     // Keep most of the route on foot. Vary the position of each detour.
+     const opening=this.level===1&&!this.path.length;
+     for(let i=opening?1:1+Math.floor(rand()*3);i<n.count-1;i+=3+Math.floor(rand()*2)){
        if(!shuffle.length)break;
-       const k=this.level===1&&!this.path.length&&i===1?shuffle.indexOf('breach'):Math.floor(rand()*shuffle.length);
+       const k=opening&&i===1?shuffle.indexOf('breach'):Math.floor(rand()*shuffle.length);
        n.scenes[i]=shuffle.splice(k,1)[0];
      }
    }
@@ -710,13 +713,16 @@ class Run {
    this.roomHits=1;
    const extra=clamp(Math.floor(score||0),0,9999);
    this.score+=extra;
-   if(this.room.boss){this.kills++;this.depot.credit('convoy',170,1)}
+   if(this.room.boss){this.bossDown=['car','flight'].includes(this.room.scene);this.kills++;this.depot.credit('convoy',170,1)}
    this.depart();
    this.roomPoints+=extra;
  }
  completeNode(party=this.party()){
    const combat=['battle','car','flight','duel'].includes(this.node.event);
-   this.path.push(this.node.id);
+   this.styles?.awardBoss();
+   // A legacy save may still be inside an event on the old fourth fork.
+   // Resolve that event, then offer the new final boss before advancing.
+   if(this.path.length<3||this.node.kind==='boss')this.path.push(this.node.id);
    this.index=0;this.node=null;this.risk=0;
    const cleared=this.path.length===4;
    if(cleared){this.level++;this.path=[]}
@@ -755,7 +761,7 @@ class Run {
    this.state='upgrade';this.choices=R.deal(this.level-1,this.perks);
  }
  choose(i){
-   if(this.state!=='upgrade'||!this.choices.includes(i))return;
+   if(this.styles?.pending||this.state!=='upgrade'||!this.choices.includes(i))return;
    this.perks[i]++;
    for(const h of this.heroes){
      if(i===3){h.maxHp+=20;if(h.hp)h.hp+=20}
@@ -780,6 +786,7 @@ class Run {
    }
    if(this.queued){k={...this.queued,...k,tag:k.tag||this.queued.tag};this.queued=null}
    this.t++;this.elapsed++;
+   if(this.itemEffects.length)this.itemEffects=this.itemEffects.filter(e=>this.t-e.start<e.duration);
    if(this.banner&&!--this.banner.life)this.banner=null;
    if(this.comboTime&&!--this.comboTime)this.chain=this.relay=0;
    dec(this,'shake');dec(this,'tagCD');
@@ -803,7 +810,7 @@ class Run {
    for(const m of this.mobs.slice()){
      if(!m.hp||!m.awake)continue;
      m.age++;dec(m,'venom');dec(m,'stun');dec(m,'flash');dec(m,'freeze');
-     if(m.burn&&!(--m.burn%24))this.damage(m.burner,m,3,{dot:true,color:'#ff6d34'});
+     if(m.burn&&!(--m.burn%24))this.damage(m.burner,m,3,{dot:true,noMeter:m.noBurnMeter,color:'#ff6d34'});
      if(m.hp>0)MugenAI.tick(this,m);
    }
    this.missiles();this.anomaly();

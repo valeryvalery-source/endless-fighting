@@ -206,7 +206,7 @@ class Depot {
    this.g=g;
    // Legacy budgets were tracked in coins, with the value of today's cash.
    this.cash=clamp(data.cash??((data.coins??0)+360),0,1e9);
-   this.coins=clamp(data.cash==null?0:data.coins,0,1e8);
+   this.coins=data.cash==null?0:data.coins;
    this.kits=g.ids.map((id,i)=>buildKit(id,data.kits?.[i]));
    this.shop=data.shop||'sam';
    this.receipt=data.receipt||null;
@@ -234,9 +234,13 @@ class Depot {
    h.cd=Math.min(h.cd,h.cdMax);
    return h;
  }
+ // Store tenths so fractional rewards survive spending and reloading.
+ get coins(){return this.goldTenths/10}
+ set coins(n){this.goldTenths=clamp(Math.round(n*10),0,1e9)}
+ awardGold(base){this.goldTenths+=base*4}
  credit(key,n,gold=0){
    if(this.paid.has(key)||n+gold<=0)return;
-   this.paid.add(key);this.cash+=n;this.coins+=gold;return true;
+   this.paid.add(key);this.cash+=n;this.awardGold(gold);return true;
  }
  info(i,k){
    const h=this.g.heroes[i],c=cards[k],n=amount(h.book,k);
@@ -408,7 +412,7 @@ class Depot {
    if(stars){
      const credit=stars*200;
      this.cash+=credit;
-     this.coins+=stars===3?3:1;
+     this.awardGold(stars===3?3:1);
      const options=this.deal(i,MugenRoute.random(seed+79),true).map(o=>o.id);
      this.gift={i,stars,credit,options};
      this.g.events?.credits?.(stars*100);
@@ -467,7 +471,7 @@ function activate(g,h,m,id){
  g.ring(m.x,y,color,38);g.burst(m.x,y,color,7);
  if(h===g.player)g.label(m.x,y-39,pick(zh,en),color);
  switch(id){
-   case 'fire':m.burn=Math.max(m.burn,120);m.burner=h;break;
+   case 'fire':m.burn=Math.max(m.burn,120);m.burner=h;m.noBurnMeter=g.noMeter;break;
    case 'ice':m.freeze=Math.max(m.freeze,m.boss?7:42);break;
    case 'toxin':m.venom=240;break;
    case 'void':g.heal(h,4);if(!m.boss)m.vx=Math.sign(h.x-m.x)*6;break;

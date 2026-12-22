@@ -366,7 +366,7 @@ class Pack {
    const available=n>=0&&l.usable(i,id);
    const desc=row?(n<0?pick('选一个快捷栏装入。','Choose a quick slot.'):available?'':id==='rescue'?pick('仅可用于倒地队员。','For a fallen hero.'):row.group==='items'?pick('需要战斗中有敌人。','Requires an active enemy.'):pick('当前无需使用。','Not needed right now.')):'';
    const effects=Object.keys(k.buffs).map(q=>l.info(i,q).name+' '+Math.ceil(k.buffs[q]/60)+'s').join('　');
-   return '<section><div class="pk-instruction"><b>'+pick('快捷道具','Quick items')+'</b><span>'+pick('每位成员可带三种','Three types per member')+'</span></div>'+
+   return '<section><div class="pk-instruction"><b>'+pick('快捷道具','Quick items')+'</b><span>'+pick('限每种一件 · 三个快捷栏','One each · 3 quick slots')+'</span></div>'+
     '<div class="pk-rack">'+k.quick.map((id,j)=>tile(id,id?'inspect:'+id:'empty:'+j,'0'+(j+1))).join('')+'</div>'+
     '<div class="pk-instruction"><b>'+pick('储物格','Storage')+' · '+bag.length+'</b><span>'+effects+'</span></div>'+
     (bag.length?'<div class="pk-rack">'+bag.map(id=>tile(id,'inspect:'+id,'')).join('')+'</div>':'<p class="pk-empty">'+pick('购买手雷或药水后，空余道具栏将自动填充。','Purchased grenades and potions fill open slots automatically.')+'</p>')+'</section>'+
@@ -374,7 +374,7 @@ class Pack {
      '<div class="pk-assign">'+[0,1,2].map(j=>btn('set:'+id+':'+j,(j===n?pick('卸下','Clear'):pick('装入','Slot '))+(j+1))).join('')+'</div>'+
      '<div class="pk-note" role="status">'+(this.msg||desc)+'</div>'+
      btn('use:'+n,pick('立即使用','Use now'),'pk-use',available?'':'disabled'):
-     '<p>'+pick('在星图的商店购买道具。','Buy items in the star map shop.')+'</p>')+'</section>';
+     '<p role="status">'+(this.msg||pick('在星图的商店购买道具。','Buy items in the star map shop.'))+'</p>')+'</section>';
  }
  armor(){
    const i=this.i,l=this.g.locker,k=l.kits[i],stats=this.h.load;
@@ -388,7 +388,7 @@ class Pack {
     (spare.length?'<div class="pk-rack pk-spares">'+spare.map(id=>tile(id,pick('备用','Spare'))).join('')+'</div>':'')+'</section>'+
     '<section class="pk-detail"><h3>'+ (row?row.name:pick('护甲与装备','Armor and gear'))+'</h3><p>'+(row?row.description:pick('护甲越重，防御越高，受击硬直越短。每点负重降低 1.5% 移速。','Heavy armor reduces damage and stagger. Each point of load costs 1.5% speed.'))+'</p>'+
     '<div class="pk-stats">'+values.map(([m,v],j)=>'<div><small>'+m+'</small><b>'+(j?Math.round(v*100)+'%':v)+'</b></div>').join('')+'</div>'+
-    '<div class="pk-note">'+(this.msg||pick('每个部位可穿戴一件。','One item per slot.'))+'</div>'+
+    '<div class="pk-note">'+(stats.heavy?pick('重装中 · 无法疾跑','Heavy armor · Sprint disabled'):this.msg||pick('每个部位可穿戴一件。','One item per slot.'))+'</div>'+
     (row?btn('wear:'+id,active?pick('卸下','Remove'):pick('穿戴','Equip'),'pk-use'):'')+'</section>';
  }
  archive(){
@@ -466,8 +466,20 @@ class Pack {
    }
    else if(action==='set'){tone(l.assign(this.i,id,Number(n)));this.focus=id}
    else if(action==='use'){
+     const item=l.kits[this.i].quick[Number(id)];
      const ok=l.use(this.i,Number(id));tone(ok);this.focus='';
-     this.msg=ok?pick('已使用','Used'):pick('无法使用','Unavailable');
+     this.msg=ok?pick('已使用 ','Used ')+l.info(this.i,item).name:pick('无法使用','Unavailable');
+     if(ok){
+       this.render(key);
+       const card=this.el.querySelector('.pk-member.chosen');
+       if(card&&!this.cab.io.reduce){
+         const glow=MugenLocker.stock[item].color;
+         card.animate([{boxShadow:'inset 0 0 1.4em '+glow,borderColor:glow},
+           {boxShadow:'inset 0 0 .4em '+glow,borderColor:glow,offset:.7},
+           {boxShadow:'inset 0 0 0 transparent'}],{duration:2200});
+       }
+       return;
+     }
    }else if(action==='wear'){tone(l.wear(this.i,id));this.focus=id}
    else if(action==='vacant'){
      if(this.pending){this.swap(this.pending,Number(id));return}

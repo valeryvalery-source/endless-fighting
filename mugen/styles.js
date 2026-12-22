@@ -68,10 +68,9 @@ class Styles{
  constructor(g,saved={}){
    this.g=g;
    this.rank=valid(saved.rank);
-   // Old drafts were tied to travel. Learned talents remain, unearned
-   // travel prompts do not become an elite reward on load.
-   this.queue=valid(saved.queue);
-   this.claims=new Set(saved.claims||[]);this.roomSeed=saved.roomSeed;
+   // Keep learned levels, discard unspent pre-boss (elite) drafts.
+   this.queue=saved.bossDraft===true?1:0;
+   this.roomSeed=saved.roomSeed;
    this.levels=g.ids.map((id,i)=>{
      const slot=saved.slots?.[i];
      if(slot?.id!==id)return {};
@@ -81,11 +80,11 @@ class Styles{
  }
  get pending(){return this.queue>0}
  snapshot(){
-   return {rank:this.rank,queue:this.queue,claims:[...this.claims],roomSeed:this.roomSeed,
+   return {rank:this.rank,bossDraft:this.pending,roomSeed:this.roomSeed,
     slots:this.slots.map((t,i)=>({id:this.g.ids[i],traits:[...t],levels:{...this.levels[i]}}))};
  }
  bind(){
-   if(this.roomSeed!==this.g.room.seed){this.roomSeed=this.g.room.seed;this.claims.clear()}
+   if(!this.pending)this.roomSeed=this.g.room.seed;
    this.g.heroes.forEach((h,i)=>{
      const spec=Styles.get(h);
      for(const key of this.slots[i])if(!spec?.cards.some(c=>c.id===key)){
@@ -100,7 +99,7 @@ class Styles{
  get growth(){return 1+this.rank*.02}
  total(i){return Object.values(this.levels[i]).reduce((a,b)=>a+b,0)}
  // Two independent pools: learn another class move or invest in an
- // existing one. A new roll is seeded once per defeated elite and hero.
+ // existing one. A new roll is seeded once per defeated boss and hero.
  offers(i){
    const h=this.g.heroes[i],spec=h&&Styles.get(h);
    if(!spec||!this.pending)return [];
@@ -115,16 +114,16 @@ class Styles{
    return hand;
  }
  bank(){
-   // Preserve the same fight-entry checkpoint and its paid elite serials.
-   // Reloading the room cannot be used to farm or reroll a killed elite.
    const g=this.g;
    if(!g.entry)return;
    g.entry.styles=this.snapshot();g.events.save?.(g.entry);
  }
- earn(m){
-   if(!m?.elite||m.hp!==0||m.boss||!this.g.mobs.includes(m)||this.claims.has(m.rewardID??m.serial))return false;
-   if(!this.g.heroes.some(h=>Styles.get(h)))return false;
-   this.claims.add(m.rewardID??m.serial);this.queue++;this.bank();
+ // Complete the route and persist the draft in a single checkpoint.
+ awardBoss(){
+   const g=this.g;
+   if(this.pending||!g.bossDown||!g.room.boss||g.state!=='transit'||
+      !['battle','car','flight'].includes(g.node?.event)||!g.heroes.some(h=>Styles.get(h)))return false;
+   this.roomSeed=g.room.seed;this.queue=1;
    return true;
  }
  choose(i,id){

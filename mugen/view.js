@@ -337,6 +337,7 @@ function drawField(c,g,touch,reduce,compact=false){
    c.beginPath();c.arc(a.x,a.y,a.r*u,0,Math.PI*2);c.strokeStyle=gold;c.stroke();
    text(c,'!',a.x,a.y-9,20,white);
  }
+ window.MugenItemFX?.draw(c,g,reduce);
  for(const m of g.mobs)MugenAI.draw(c,g,m,false);
  for(const m of g.mobs){
    if(m.x<cam-80||m.x>cam+720)continue;

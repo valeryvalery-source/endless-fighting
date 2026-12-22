@@ -102,3 +102,69 @@ for(let faction=0;faction<6;faction++){
 }
 assert.deepEqual([...visible].sort(),poses.filter(x=>x!=='walk'&&x!=='wave').sort());
 console.log('Six ships • one connected floor • all activities reachable at three aspect ratios');
+
+// Visitor X is separate from every crew, even when his outpost is locked.
+// Use a lightweight host for the cabin so the same unit exercises its save.
+global.matchMedia=()=>({matches:false});
+global.document={createElement:()=>({})};
+global.icon=()=>'';
+global.sound={play(){},unlock(){}};
+const root={
+ querySelectorAll:()=>[],querySelector:()=>root,setAttribute(){},replaceChildren(){},
+ firstChild:{},style:{setProperty(){}}
+};
+const storage={sharkCat:'invalid'};
+const m={
+ routes:['pan','leo','steve','fei','yang'].map(id=>({members:[id]})),
+ unlocked:id=>id==='pan',hero:id=>({id}),skin:()=>'',
+ get:key=>storage[key],put:(key,value)=>{assert.equal(key,'sharkCat');storage[key]=value}
+};
+class VisitorTest extends Cabin{
+ faces(){}
+ resize(){}
+ render(){}
+}
+const room=new VisitorTest({m,root,id:'pan'});
+assert.equal(room.cat.bond,0);
+assert.equal(room.fleet.length,5);
+for(let i=0;i<5;i++){
+ room.port=i;
+ room.board((i+1)%5);
+ assert.equal(room.guest,null);
+ room.board(i);
+ assert.equal(room.guest.h.id,'x');
+ assert.equal(room.actors.length,room.people.length+1);
+ assert.notEqual(room.guest.n,room.active.n);
+ assert.equal(room.people.length,1);
+ assert.equal(room.people[0].h.id,m.routes[i].members[0]);
+ assert.equal(room.hangar.id,room.active.h.id);
+ room.visit();
+ assert.notEqual(room.port,i);assert.equal(room.guest,null);
+ assert(room.stay>=32&&room.stay<=56);
+}
+assert.equal(storage.sharkCat,'invalid');
+room.watch(true);
+room.key('KeyJ');assert.equal(room.cat.fed,0);
+room.key('KeyK');assert(room.cat.fed>0);
+const again=new VisitorTest({m,root,id:'pan'});
+assert.equal(again.cat.fed,room.cat.fed);assert.equal(again.cat.bond,2);
+assert.equal(again.caring,false);
+const kitty=again.cat;
+kitty.x=50;kitty.y=60;
+const pattern=new Set();
+for(const act of ['feed','pet']){
+ kitty.care(act,0);
+ for(let i=0;i<60;i++){
+  let hash=1;
+  kitty.draw({fillRect(x,y,w,h){
+   assert([x,y,w,h].every(Number.isInteger));
+   assert(x>=0&&x+w<=100&&y>=0&&y+h<=70&&w>0&&h>0);
+   assert.match(this.fillStyle,/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i);
+   hash=Math.imul(31,hash)+x+y*100+w*1e4;
+  }},i/30,true);
+  pattern.add(hash);
+ }
+ assert(pattern.size>15);
+ pattern.clear();
+}
+console.log('Random X visits • shark cat feeding, petting, animation bounds and separate save');

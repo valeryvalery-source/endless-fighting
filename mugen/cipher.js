@@ -315,12 +315,12 @@ class Cipher {
     pick('先给钥匙通电，解锁黄锁格。','Power the key to free the locked tile.'),
     pick('两个粉色齿轮会一起转动。','The two pink gears turn together.')
    ][this.board.rule];
-   const payout=pick('通关选一张技能卡。每星 $200，另得 1 金币，三星得 3 金币。','Clear and pick a skill card. $200 per star plus 1 gold, or 3 gold at three stars.');
+   const payout=pick('通关选一张技能卡。每星 $200，另得 0.4 金币，三星得 1.2 金币。','Clear and pick a skill card. $200 per star plus 0.4 gold, or 1.2 gold at three stars.');
    const left=this.find('how'),info=this.find('info'),cost=this.find('fee');
    const timeMarks=this.limit*6/10000+' / '+this.limit*3/10000;
    left.classList.toggle('cy-outcome',done&&this.stars>0);
    left.textContent=exit?pick('放弃后本次机会失效。','Giving up spends this attempt.'):done?
-     this.stars?'+$'+200*this.stars+(this.stars===3?pick('　＋3 金币','　+3 GOLD'):pick('　＋1 金币','　+1 GOLD')):
+     this.stars?'+$'+200*this.stars+(this.stars===3?pick('　＋1.2 金币','　+1.2 GOLD'):pick('　＋0.4 金币','　+0.4 GOLD')):
      pick('计时结束，信号已断开。','Out of time. Signal lost.'):how;
    info.textContent=done&&this.stars?pick('现在可以选择一张技能卡。','You can now pick a skill card.'):exit||done?'':active?
      pick('方向键选格，J 旋转。点辅助或按 H 自动修一格，仅一次。','Arrows move, J turns. Tap Fix or H to fix one tile once.'):payout;

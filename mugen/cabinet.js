@@ -205,7 +205,7 @@ class Cabinet {
       <div class="mg-art"><canvas width="166" height="37" aria-label="MUGEN"></canvas>
        <p>${pick('无线模式','ENDLESS MODE')}</p></div>
       <div class="mg-start-copy"><strong>${pick('四航线远征','Star Chart')}</strong>
-      <div>${pick('每区 5–10 幕　首领周姐','5–10 scenes per zone · Boss Zhou')}</div></div>
+      <div>${pick('首战周姐　每页末尾挑战首领','Fight Zhou first · Boss on every chart')}</div></div>
      </section>
      <section class="mg-team">
        <div class="mg-leader"><b>${t(Factions.fullNames[this.faction])}</b><span>${pick('选择阵营','Choose faction')}</span></div>
@@ -386,8 +386,8 @@ class Cabinet {
        squad:g.heroes.filter(a=>a.hp>0).map(a=>a.id),
        stage:g.level,seed:g.room.seed,theme:g.room.theme,index:g.index,count:n.count,reduce:this.io.reduce,
        onSegment:score=>{
-         // The road keeps its live canvas, vehicle and music across checkpoints.
-         if(g.stop!=='car'||g.room.boss)return;
+         // Convoys and flights keep their live canvas, vehicle and music across checkpoints.
+         if(!vehicle||g.room.boss)return;
          g.finishScene(true,score,this.sceneClock);this.sceneClock=0;
          g.arrive();
        },
@@ -502,10 +502,10 @@ class Cabinet {
     [pick('星图','Chart'),pick('沿航线选择下一站。走完四条路线通过一个阶段，车战不限弹药，沿公路直达首领。','Pick a connected node. Clear four routes per stage, with infinite ammo and a continuous road in Convoy.')],
     [pick('移动','Move'),pick('AD 移动，双击疾跑。W 二段跳，S 或 ↓ 下穿平台，C 防御。','AD move, double-tap to sprint. W jumps twice, S or ↓ drops through, C guards.')],
     [pick('整备','Refit'),pick('星图可进超市。三人共用货架。战斗中不掉弹药或宝箱，出发前备好弹匣、箭和线圈。','Visit the shared supermarket on the map. Stock up on ammo, arrows and coils before departure. No ammo or chest drops in fights.')],
-    [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。打空自动装弹，R 提前装弹或更换线圈。备弹有上限，弓手开局 9 支 L 箭。','Tap a weapon or press F to cycle. Auto-reload on empty. R tops up or fits a coil. Reserves are capped. Archers start with 9 L arrows.')],
-    [pick('天赋','Talents'),pick('击败带金色标记的精英后，点头像比较天赋。每次三选一，重复选择可升级，没有等级上限。点背包内的天赋查看详情。','Defeat a gold-marked elite. Tap a portrait to compare rolls. Pick one of three talents or level one up without a cap. Inspect talents in your pack.')],
-    [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。重甲抗伤抗硬直，移动更慢。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. Heavy armor resists damage and stagger but slows movement. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
-    [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 3 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars give 3 gold.')],
+    [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。打空自动装弹，R 提前装弹或更换线圈。非枪炮系开枪命中不充能。','Tap a weapon or press F to cycle. Auto-reload on empty. R tops up or fits a coil. Only gunners gain meter from gunfire.')],
+    [pick('天赋','Talents'),pick('击败战斗、车战或空战的关底首领后，点头像比较天赋。每次三选一，重复选择可升级，没有等级上限。点背包内的天赋查看详情。','Defeat the final boss of a combat, road or air route. Tap a portrait to compare rolls. Pick one of three talents or level one up without a cap. Inspect talents in your pack.')],
+    [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。每人每种道具限一件。穿任一重甲无法疾跑。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. One of each item per hero. Any heavy piece disables sprinting. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
+    [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 1.2 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars pay 1.2 gold.')],
     [pick('出招','Strikes'),pick('按住 J 连击，K 蓄力松开，L 技能，U 必杀。Q 闪避，C 防御，精准防御可弹反。','Hold J to chain hits. Hold and release K. L skill, U super, Q dodge. Tap C to parry or hold to guard.')],
     [pick('配合','Team'),pick('Tab 或 E 轮换，点头像指定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','Tab or E cycles heroes. Tap a portrait to tag a specific hero. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
     [pick('战绩','Scores'),pick('通关数优先，再比区域数、得分和用时。连击中换人命中加 100，三人接力再加 400。暂停可提前结算。','Stages first, then rooms, score and time. Land a tag combo for 100, all three for another 400. Pause to bank a score.')]

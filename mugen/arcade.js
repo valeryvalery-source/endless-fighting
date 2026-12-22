@@ -460,7 +460,7 @@ class Arcade {
         pick('按中间图案从左到右配对。','Match in the order shown, left to right.')][this.rule];
    const payout=this.flight?pick('11 秒内收集 5 / 8 / 11 张得 1 / 2 / 3 星。','11s. Catch 5 / 8 / 11 for 1 / 2 / 3 stars.'):
       pick('点牌或按 1–6 翻牌。','Tap cards or press 1–6.');
-   const prize=pick('每星 +$200。通关选卡并得 1 金币，三星得 3 金币。','$200 per star. Clear for a card and 1 gold, or 3 gold for 3 stars.');
+   const prize=pick('每星 +$200。通关选卡并得 0.4 金币，三星得 1.2 金币。','$200 per star. Clear for a card and 0.4 gold, or 1.2 gold for 3 stars.');
    this.find('how').textContent=exit?pick('放弃后无法领取本次奖励。','Leaving forfeits this reward.'):done?
       this.stars?pick('获得 '+this.stars+' 星，奖励 $'+this.stars*200+'。选一张技能卡带回小队。',this.stars+' ★ · +$'+this.stars*200+'. Pick a skill for your squad.'):
         pick('未获得星星。本次没有技能卡。','No stars this round. No skill card earned.'):

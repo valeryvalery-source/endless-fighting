@@ -92,4 +92,45 @@ function shop(g){
  while(l.price(1)!=null)assert(l.upgrade(1));
  assert(!l.upgrade(1));assert.equal(l.kits[1].rank,12);
 }
+{
+ // A heavy piece disables an already latched sprint, and double taps
+ // work again as soon as the last heavy piece is removed.
+ const g=game(),h=g.player,l=g.locker;
+ const tap=()=>{g.move(h,{dir:1,dirPress:true});g.move(h,{});g.move(h,{dir:1,dirPress:true})};
+ tap();assert(h.sprinting);
+ assert(l.grant(0,'headH'));assert(!h.sprinting&&h.load.heavy);
+ tap();assert(!h.sprinting);
+ assert(l.grant(0,'feetH'));assert(l.wear(0,'headH'));
+ tap();assert(!h.sprinting);
+ assert(l.wear(0,'feetH'));assert(!h.load.heavy);
+ tap();assert(h.sprinting);
+}
+{
+ const g=game(),q=shop(g),l=g.locker;
+ const start=g.depot.cash;
+ assert(!l.buy(0,q('tonic')));assert.equal(g.depot.cash,start);
+ assert(l.buy(0,q('haste')));assert(!l.buy(0,q('haste')));
+ assert(l.buy(1,q('haste')));
+ assert(l.use(0,2));assert(l.buy(0,q('haste')));
+ const save=structuredClone(g.entry);
+ save.locker.kits[0].stacks.tonic=5;
+ const restored=new MugenRun(team,save);
+ assert.equal(restored.locker.kits[0].stacks.tonic,1);
+ assert.equal(restored.depot.cash,save.depot.cash+4*MugenLocker.stock.tonic.price);
+ assert.equal(reload(restored).depot.cash,restored.depot.cash);
+}
+for(const id of MugenLocker.items){
+ const g=game(),l=g.locker,h=g.player;
+ if(!l.kits[0].stacks[id])assert(l.grant(0,id));
+ assert(!l.grant(0,id));
+ h.hp=id==='rescue'?0:30;h.energy=10;
+ g.mobs[0].awake=true;
+ const slot=l.kits[0].quick.indexOf(id);
+ assert(l.use(0,slot),id);
+ assert(!l.kits[0].stacks[id]);
+ assert.equal(g.itemEffects[0].id,id);assert(g.itemEffects[0].duration>=150);
+ assert(l.grant(0,id));
+ g.t=g.itemEffects[0].duration;g.freeze=0;g.step({});
+ assert.equal(g.itemEffects.length,0);
+}
 console.log('Shared store, three holsters, ammo, upgrades, armor, three-item belt, potions and collection passed.');

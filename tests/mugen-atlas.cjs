@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 global.window=global;
 require('../mugen/atlas.js');
 const {make,choices}=MugenAtlas;
+let treasures=0,ordinary=0,branches=0;
 const counts=new Set(),types=new Set();
 for(let seed=0;seed<80;seed++)for(const stage of [1,2,3,10,31,777]){
  const rows=make(seed,stage);
@@ -19,14 +20,23 @@ for(let seed=0;seed<80;seed++)for(const stage of [1,2,3,10,31,777]){
  const seen=new Set();
  let prior=[[]];
  for(const [depth,row] of rows.entries()){
-   if(stage!==1||depth!==0){
+   if(depth===3){
+     assert.equal(row.length,1);assert.equal(row[0].kind,'boss');
+   }else if(stage!==1||depth!==0){
      assert([4,5].includes(row.length));
-     for(const k of ['battle','car','flight','mystery'])assert(row.some(n=>n.kind===k));
+     const fights=row.filter(n=>n.kind==='battle').length;
+     assert(fights>=3);
+     branches+=row.length;ordinary+=fights;
+     treasures+=row.filter(n=>n.kind==='chest').length;
    }
    const reached=new Set(),paths=[];
    for(const path of prior){
      const options=choices(rows,path);
-     if(depth)assert(options.length>=2);
+     if(depth===3)assert.equal(options.length,1);
+     else{
+       if(depth)assert(options.length>=2);
+       assert(options.some(n=>n.kind==='battle'));
+     }
      for(const n of options){
        assert(row.includes(n));
        assert.equal(n.depth,depth);
@@ -51,5 +61,6 @@ for(let seed=0;seed<80;seed++)for(const stage of [1,2,3,10,31,777]){
  }
 }
 assert.deepEqual([...counts].sort((a,b)=>a-b),[5,6,7,8,9,10]);
-assert.deepEqual([...types].sort(),['battle','car','chest','flight','mystery','shop']);
+assert.deepEqual([...types].sort(),['battle','boss','car','chest','flight','mystery','shop']);
+assert(treasures>15&&treasures<95);assert(ordinary/branches>.60);
 console.log('Star chart deterministic generation, fixed Zhou start, reachable nodes and four-crossing paths passed.');

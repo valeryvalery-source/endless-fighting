@@ -63,3 +63,10 @@
  :lang(en) .cb-deck header .cb-label{left:42%;font-size:.84em}
  :lang(en) .cb-label span span{display:none}
 }
+.cb-actions[hidden]{display:none}
+.cb-rail .cb-guest::after,.cb-rail [data-cabin=cat]::after{
+ content:"X";position:absolute;bottom:-.27em;right:-.42em;
+ width:1.15em;background:#101633;border:1px solid currentColor;color:#98f9ff;text-align:center
+}
+.cb-rail [data-cabin=cat]::after{content:"♥";color:#ff8fba}
+.cb-deck .cb-care [data-care=pet]{color:#321e38;border-color:#ffcfdd;background:#ff96bd;box-shadow:0 .18em #9c4775,inset 0 -.13em #df6297}

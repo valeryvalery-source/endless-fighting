@@ -87,7 +87,21 @@ for(let seed=1;seed<=120;seed++){
    assert.equal(g.record.cleared,stage);assert(!g.path.length);
  }
 }
-assert.equal(items.size,6);assert.equal(scenes.size,7);assert(scenes.has('breach'));
+assert.deepEqual([...items].sort(),['battle','boss','car','chest','flight','mystery','shop']);assert.equal(scenes.size,7);assert(scenes.has('breach'));
+// Sample a broader range for the new 1% mystery treasure result.
+{
+ const g=sim(1);
+ let caches=0,trials=0;
+ for(let i=1;i<=4096;i++){
+   g.seed=Math.imul(0x9e3779b1,i)>>>0;g.path=[g.chart[0][0].id];g.stop='atlas';
+   const n=g.chart[1].find(a=>a.kind==='mystery');
+   if(!n)continue;
+   assert(g.selectNode(n));trials++;
+   if(g.node.event==='chest')caches++;
+   mysteries.add(g.node.boss||g.node.event);
+ }
+ assert(trials>1000&&caches>3&&caches/trials<.025);
+}
 for(const id of ['zhou','x','shop','chest','arcade'])assert(mysteries.has(id));
 assert(mysteries.size>6);
 {

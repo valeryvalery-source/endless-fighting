@@ -24,7 +24,8 @@ function make(seed,stage){
  }
  const rows=[];
  const treasure=rand(2)+1;
- for(let depth=0;depth<4;depth++){
+ // Keep the legacy lane widths, links and RNG stream for saved itineraries.
+ for(let depth=0;depth<3;depth++){
    const fixed=stage===1&&depth===0;
    const kinds=['battle','car','flight','mystery'];
    if(depth===treasure)kinds.push('chest');
@@ -51,6 +52,24 @@ function make(seed,stage){
    }
    rows.push(row);
  }
+ // Deal encounters independently of geometry. Non-combat branches are
+ // separated by at least one regular battle, even on a two-exit fork.
+ const pool=random(Math.imul(seed,0x9e3779b1)^Math.imul(stage,0x8f2b7d3b)^0x539ae7);
+ const support=['shop',pool(100)<12?'chest':'mystery'];
+ if(pool(2))support.reverse();
+ const vehicles=pool(2)?['flight','car']:['car','flight'];
+ for(const [depth,row] of rows.entries()){
+   if(row.length===1)continue;
+   const extras=depth?[vehicles[depth-1],support[depth-1]]:[['car','flight','mystery','shop'][pool(4)]];
+   const a=pool(row.length),b=(a+2+pool(row.length-3))%row.length;
+   for(const n of row){
+     n.kind=(n.lane===a?extras[0]:n.lane===b?extras[1]:null)||'battle';
+     n.count=['battle','car','flight'].includes(n.kind)?5+pool(6):1;
+   }
+ }
+ const boss={id:stage+'-3-0',depth:3,lane:0,kind:'boss',count:1,theme:pool(8),offset:0,next:[]};
+ for(const n of rows[2])n.next=[boss.id];
+ rows.push([boss]);
  return rows;
 }
 function choices(rows,path=[]){
@@ -64,9 +83,10 @@ function choices(rows,path=[]){
 }
 
 const types={
+ boss:['首领','Boss','#ff597f','击败守关首领，选取天赋并前往下一页。','Defeat the stage boss, pick a talent and advance.'],
  battle:['战斗','Combat','#ff856f','突破封锁，击败区域首领。','Break the blockade and defeat the boss.'],
  car:['公路追击','Convoy','#ffcd5d','无限机枪，一路冲到公路首领。','Unlimited fire. Drive straight to the boss.'],
- flight:['星际空战','Air raid','#67ecff','驾驶飞船闪避弹幕，击落拦截机。','Pilot your ship through enemy fire.'],
+ flight:['星际空战','Air raid','#67ecff','一路突围，摧毁敌方旗舰。','Fly through the blockade and destroy the flagship.'],
  mystery:['未知信号','Unknown','#dc9cff','信号源未明。可能是挑战，也可能是埋伏。','This signal may hide a challenge or an ambush.'],
  chest:['漂流宝箱','Treasure','#ffd36a','回收漂流中的物资，充实小队库存。','Salvage supplies from a drifting cache.'],
  shop:['补给站','Market','#79ffbf','停靠空间站，为小队采购补给。','Dock at the station and resupply the squad.']
@@ -152,6 +172,11 @@ function sky(w,h,seed){
  return a;
 }
 const marks={
+ boss:[
+ '.......3.......','..3...333...3..','..33.33333.33..','..33333333333..','...ooooooooo...',
+ '..1wwwwwwwww1..','.1wwwwwwwwwww1.','.1wdddwwwdddw1.','.1wddddwddddw1.','.11wddw1wddw11.',
+ '..11ww1d1ww11..','....11www11....','....1w1w1w1....','....2222222....'
+ ],
  battle:[
  'w2...........2w','w12.........21w','.w12.......21w.','..w12.....21w..','...w12...21w...','....w12.21w....','.....w121w.....',
  '......w1w......','.....21w12.....','..3.21w.w12.3..','...31w...w13...','..o33.....33o..','.oo..3...3..oo.','33...........33'
@@ -178,7 +203,7 @@ const marks={
  ]
 };
 function emblem(c,kind){
- const rows=marks[kind],colors={1:types[kind][2],2:({battle:'#db4659',flight:'#348bc6',mystery:'#a043d5',chest:'#c4722b',shop:'#34a578',car:'#ef7942'})[kind],w:white,3:gold,o:'#fe6b3e',d:'#334983'};
+ const rows=marks[kind],colors={1:types[kind][2],2:({boss:'#a52258',battle:'#db4659',flight:'#348bc6',mystery:'#a043d5',chest:'#c4722b',shop:'#34a578',car:'#ef7942'})[kind],w:white,3:gold,o:'#fe6b3e',d:'#334983'};
  rows.forEach((row,j)=>{
    for(let i=0;i<row.length;i++)if(row[i]!=='.')px(c,colors[row[i]],i-floor(row.length/2),j-floor(rows.length/2));
  });
@@ -280,7 +305,7 @@ function dossier(c,state,time){
    c.save();c.translate(110,98);c.scale(-.88,.88);
    ZhouArt.boss(c,{age:time,tell:k>=80&&k<104?104-k:0,wind:24,swing:k>=104&&k<120?120-k:0});
    c.restore();
- }else if(node.kind==='battle'&&window.MugenBeasts&&!node.boss){
+ }else if(['battle','boss'].includes(node.kind)&&window.MugenBeasts&&!node.boss){
    c.save();c.translate(102,96);c.scale(-.8,.8);MugenBeasts.draw(c,{type:32+state.finalTheme,age:time},time);c.restore();
  }
 }
@@ -322,7 +347,7 @@ class Atlas{
          ${btn('zoom','+')}
        </div>
        <div class="at-key">
-        ${Object.keys(types).map(k=>'<span><canvas width="17" height="17" data-symbol="'+k+'"></canvas>'+label(k)+'</span>').join('')}
+        ${Object.keys(types).filter(k=>this.nodes.some(n=>n.kind===k)).map(k=>'<span><canvas width="17" height="17" data-symbol="'+k+'"></canvas>'+label(k)+'</span>').join('')}
        </div>
      </div>
      <aside>
@@ -455,7 +480,7 @@ class Atlas{
    this.heading.textContent=label(node.kind);
    this.serial.textContent=fmt(node.depth+1)+' · '+String.fromCharCode(65+node.lane);
    this.name.textContent=sector(node);
-   this.count.textContent=allowed?(node.count>1?t(node.count+' 场景',node.count+' rooms'):t('事件','Event')):
+   this.count.textContent=allowed?(node.kind==='boss'?'BOSS':node.count>1?t(node.count+' 场景',node.count+' rooms'):t('事件','Event')):
     done?t('已完成','Cleared'):t('预览','Preview');
    this.details.textContent=node.boss==='zhou'?t('穿过港口，迎战守在出口的周姐。','Cross the docks and face Sister Zhou at the exit.'):t(type[3],type[4]);
    this.btn.textContent=allowed?t('出发　▶','Launch  ▶'):t('返回当前航线','Return to route');

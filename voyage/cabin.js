@@ -446,10 +446,14 @@ function layout(faction,w,h){
    stations[id]={x:left?5:w-53,y:top,w:48,h:height-5,tx:left?68:w-68,ty:base+(ids.length-i-1)*6,side};
   });
  }
- stations[v[11]]={x:w/2-34,y:h-40,w:68,h:32,tx:w/2,ty:h-48};
+ // Keep the visitor and working crew clear of the Alliance pet.
+ const aisle=faction===4&&w>=288?45:0;
+ stations[v[11]]={x:w/2-34,y:h-40,w:68,h:32,tx:w/2+aisle,ty:h-48};
  // Two spots on the rug let heroes stop to read or listen to the music.
  for(const sign of [-1,1]){
-  stations.push({tx:w/2+sign*(w/2-95)*.62,ty:round((h+44)/2),floor:true});
+  const off=faction===4&&!wide?(w===240?26:46):(w/2-95)*.62;
+  const ty=faction===4&&w===240?h-66:round((h+44)/2);
+  stations.push({tx:w/2+sign*off,ty,floor:true});
  }
  return stations;
 }
@@ -526,12 +530,135 @@ function crewList(m){
  if(m.unlocked('x'))fleet.push({index:5,name:'X',ship:pick('白洞前哨','Outpost X'),ids:['x']});
  return fleet;
 }
+// 小鲨猫 lives on the Alliance rug. Its save is separate from credits and recruits.
+const fur={
+ '#':'#0b0b1d','+':'#141426',d:'#212239',m:'#343649',l:'#4b5169',b:'#7484a6',
+ w:'#aff2fb',f:'#fffbed',r:'#a21e44',R:'#fa4144',p:'#ff9472',h:'#ff71ad',
+ o:'#d67932',y:'#ffbf42',Y:'#fff486',a:'#2e94ab',A:'#46e5c9'
+};
+const fin=[
+ '       ####','     ##bw+#','   ##bllm+#','  #bllmmmd#',' #bllmmmd+#',
+ '#bllmmmdd+#','#lmmmddd+#','mmmmmdd+#','mmmddd+#','mdd++##'
+],tail=[
+ '          ###','        ##bl#','       #blld#','      #bllmd#','     #bllmd+#',
+ '    #bllmmd#','   #blmmmd+#','  #blmmmd+#','  #lmmmd++#','##lmmmdd+#',
+ 'mllmmmdd+#','mmmmmmdd+#','ddmmmmdd++#','ddddmmmddd+#','++dddmmmmmd#',
+ '##++dddmmd+#','  ##++ddd+#','    ######'
+],head=[
+ '                #########',
+ '            ####bwwbbbbbl##',
+ '         ###bblllllllllllm##',
+ '        #bbllmmmmmmmmmmmmmlm#',
+ '      ##bllmmmmmmmmmmmmmmmmld#',
+ '    ##bllmmmmmmmmmmmmmmmmmmml#',
+ '   #bllmmmmmmmmmmmmmmmmmmmmmmd#',
+ '  #blmmmmmmmmmmmmmmmmmmmmmmmmd#',
+ ' #blmmmmmmmmmmmmmmmmmmmmmmmmmd#',
+ ' #lmmmmmmmmmmmmmmmmmm+mm+mmmmd#',
+ '#blmmmmmmmmmmmmmmmmmm+mm+m+mm+#',
+ '#lm+mmmmmmmmmmmmmmmmm+mm+m+md+#',
+ '#mm+mmmmmmmmmmmmmmmm+mm+mm+md#',
+ '#dmmmmmmmmmmmmmmmmmmmmmm+mmd+#',
+ ' #dmmmmmmmmmmmmmmmmmmmmmmmdd#',
+ '  #ddmmmmmmmmmmmmmmmmmmmddd#',
+ '   #+dddmmmmmmmmmmmmmddddd#',
+ '    ##+dddddddddddddddd++#',
+ '      ##+++ddddddddd+++##',
+ '        ###+++++++++###',
+ '           #########'
+],collar=[
+ '             ##','            #pR#','            #RR#','           #pRr#',
+ '           #RR#','          #pRr#','         #pRR#','        #pRR#',
+ '      ##pRR#','   ###pRRr#','###ppRRr##','#rRRrr##','######',
+ ' #+o+#',' #Yyy#',' #yyo#','  ###'
+],paw=[' #mmmd#','#llmmd+#','#mmmd++#','#mdmd++#',' #+#+##','  ###'],
+heart=[' ## ## ','#hh#hh#','#hfhhh#','#hhhhh#',' #hhh#','  #h#','   #'],
+fish=['     A','## ##wwA#','#A#Awwwwa#',' #aAfff#f#','#A#aAAAf#','## ##aa#','     #'];
+function pixels(c){
+ return (rows,x,y)=>{
+  for(const [j,row] of rows.entries()){
+   for(let i=0,k;i<row.length;i=k){
+    for(k=i+1;k<row.length&&row[k]===row[i];k++);
+    if(row[i]===' ')continue;
+    c.fillStyle=fur[row[i]];c.fillRect(x+i,y+j,k-i,1);
+   }
+  }
+ };
+}
+function sharkFace(c,x,y,happy,blink){
+ const sprite=pixels(c),{oval:o,box:b}=tools(c);
+ sprite(fin,x+25,y-1);sprite(head,x,y);
+ if(happy||blink){
+  sprite(['   ####','  #++++#',' #+    +#'],x+9,y+10);
+  if(happy)sprite(['hh h'],x+12,y+13);
+ }else{
+  o(fur['#'],x+14,y+10,6,6);o(fur.Y,x+14,y+10,5,5);
+  o('#050412',x+14,y+10,4,4);
+  b(fur.f,x+12,y+7,2,2);b(fur.w,x+16,y+12);
+ }
+}
+class SharkCat{
+ constructor(m){
+  this.m=m;this.start=-10;
+  let save;
+  try{save=JSON.parse(m.get('sharkCat','{}'))}catch{}
+  const valid=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+  this.bond=valid(save?.bond);this.fed=min(Date.now(),valid(save?.fed));
+ }
+ care(kind,t){
+  this.mode=kind;this.start=t;this.bond++;
+  if(kind==='feed')this.fed=Date.now();
+  this.m.put('sharkCat',JSON.stringify({bond:this.bond,fed:this.fed}));
+ }
+ mood(t){
+  if(t-this.start<2)return this.mode==='feed'?pick('咔嚓！小鱼干真香','Crunch! Delicious!'):pick('呼噜噜……再摸摸','Purr… more, please!');
+  return Date.now()-this.fed<3600000?pick('吃饱啦，摇着尾巴','Full and happy'):pick('想吃一条小鱼干','Craving a fish');
+ }
+ draw(c,t,selected){
+  const {oval:o,box:b}=tools(c),sprite=pixels(c),x=this.x-26,y=this.y-33;
+  const age=t-this.start,stroke=age<1.8&&this.mode==='pet',eat=age<1.8&&this.mode==='feed';
+  const chew=eat&&age>.52,joy=stroke||chew,pulse=sin(t*(joy?13:3));
+  const dx=stroke?round(pulse*2):eat?-2:0,dy=chew?round(2+pulse*1.5):eat?2:round(pulse);
+  o('#180d2e77',x+27,y+33,27,4);
+  if(selected){
+   o('#d881ad',x+26,y+33,24,3);
+   b('#ffcfb1',x+14,y+35,6);b('#ffcfb1',x+32,y+35,6);
+  }
+  o('#321d3a',x+26,y+32,20,2);
+  // Two rows of paws. The front paw bats at the fish before the first bite.
+  sprite(tail,x+39+round(pulse*2),y+11+round(cos(t*(joy?13:3))*2));
+  sprite(paw,x+17,y+26);sprite(paw,x+29,y+26);
+  o(fur['#'],x+32,y+20,12,11);o(fur.d,x+32,y+20,11,10);
+  o(fur.l,x+33,y+18,10,8);o(fur.m,x+32,y+20,10,9);
+  o(fur.d,x+35,y+25,6,5);o(fur.m,x+36,y+24,5,4);
+  sprite(paw,x+22-(eat&&!chew?3:0),y+28-(eat&&!chew?2:0));sprite(paw,x+34,y+27);
+  sprite(collar,x+18+dx,y+11+dy);
+  sharkFace(c,x+dx,y+2+dy,joy,t%4.2>4.03);
+  if(eat&&!chew){
+   sprite(fish,x-13+round(age*32),y+22-round(sin(age*PI/.52)*7));
+  }else if(chew){
+   for(let i=0;i<4;i++){
+    const p=(age*2+i*.25)%1;
+    b(i%2?fur.Y:fur.w,x+4-i,y+18+p*10,2);
+   }
+  }
+  if(joy){
+   for(let i=0;i<3;i++){
+    const p=(age*.9+i/3)%1;
+    if(p<.72)sprite(heart,x+3+i*12+round(sin(8*p)*2),y-2-round(p*14));
+   }
+  }else if(t%7>5.5&&!eat){
+   sprite([' #### ','#YffY#',' ##fY#','  #Y#','  ##','','  Y#'],x-4,y+round(sin(t*5)));
+  }
+ }
+}
 window.Cabin=class Cabin{
  constructor(hangar){
   const m=hangar.m;
   this.hangar=hangar;this.root=hangar.root;this.m=m;this.night=!!hangar.night;
   this.time=0;this.reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   this.fleet=crewList(m);this.bays=new Map();
+  this.cat=new SharkCat(m);
   const current=this.fleet.find(s=>s.ids.includes(hangar.id))||this.fleet[0];
   const fleet=this.fleet.map(({index:i,name,ship,ids})=>{
    const title=name+' · '+ship+' · '+pick('已招募 ','Recruited ')+ids.filter(id=>m.unlocked(id)).length+'/'+ids.length;
@@ -544,8 +671,10 @@ window.Cabin=class Cabin{
    '<div class="cb-world"><div class="cb-rail" role="group" aria-label="'+pick('切换阵营飞船','Switch ships')+'">'+fleet+'</div>'+
    '<div class="cb-stage"><canvas role="img" aria-label="'+pick('点选英雄，再点舱内设施','Select a hero, then tap a station')+'"></canvas></div>'+
    '<div class="cb-rail cb-faces" role="group" aria-label="'+pick('查看英雄','View heroes')+'"></div></div>'+
-   '<div class="cb-strip"><div class="cb-pass">'+btn('prev','◀')+'<div><strong></strong><small></small></div>'+btn('next','▶')+'</div>'+
-   '<div class="cb-help">'+pick('点选英雄，再点设施安排活动','Tap a hero, then a station')+'</div>'+
+   '<div class="cb-strip"><div class="cb-pass">'+btn('prev','◀')+'<div aria-live="polite"><strong></strong><small></small></div>'+btn('next','▶')+'</div>'+
+   '<div class="cb-help"></div>'+
+   '<div class="cb-actions cb-care" hidden><button type="button" data-care="feed">'+pick('喂小鱼干','Feed fish')+'</button>'+
+   '<button type="button" data-care="pet">'+pick('摸摸','Pet')+'</button></div>'+
    '<div class="cb-actions">'+btn('wave',pick('打招呼','Wave'))+btn('files',pick('档案与换装','Outfits & files'))+'</div></div></section>';
   this.stage=this.root.querySelector('.cb-stage');
   this.canvas=this.stage.firstChild;
@@ -564,8 +693,35 @@ window.Cabin=class Cabin{
    b.onclick=()=>{sound.unlock();sound.play('select');this.board(i)};
   }
   this.canvas.onclick=e=>this.click(e);
+  for(const b of this.shell.querySelectorAll('[data-care]'))b.onclick=()=>this.care(b.dataset.care);
+  this.visit();
   this.lightLabel();
   this.board(current.index,hangar.id);
+ }
+ // Only one visitor is in transit. X never enters a ship's crew, team or card pool.
+ visit(){
+  const ports=this.fleet.filter(s=>s.index!==5&&s.index!==this.port);
+  this.port=ports[floor(Math.random()*ports.length)].index;
+  this.stay=32+Math.random()*24;
+  for(const b of this.shell.querySelectorAll('[data-cabin=ship]')){
+   const here=+b.dataset.index===this.port;
+   b.classList.toggle('cb-guest',here);
+   b.setAttribute('aria-label',b.title+(here?pick(' · 访客 X',' · Visiting X'):''));
+  }
+  this.visitor();
+ }
+ visitor(){
+  this.guest=null;
+  if(this.port!==this.faction)return;
+  const empty=plans[this.faction].filter(n=>!this.people.some(a=>a.n===n));
+  const n=empty[floor(Math.random()*empty.length)];
+  this.guest={h:this.m.hero('x'),n,seed:2,until:this.time+7,variant:2};
+  if(this.marks)this.place(this.guest);
+ }
+ get actors(){return this.guest?this.people.concat(this.guest):this.people}
+ place(a){
+  const p=this.marks[a.n];
+  a.path=[];a.x=p.tx;a.y=p.ty;a.look=p.side||(p.tx<this.canvas.width/2?1:-1);a.pose=this.pose(a);
  }
  board(index,member){
   const ship=this.fleet[index];
@@ -584,6 +740,7 @@ window.Cabin=class Cabin{
   if(this.bay)this.bay.time=this.time;
   this.bay=this.bays.get(index);this.time=this.bay.time||0;
   this.people=this.bay.people;
+  this.marks=null;this.visitor();
   this.faces();
   this.choose(this.people.find(a=>a.h.id===member)||this.bay.active);
   this.shell.querySelector('.cb-label strong').textContent=ship.ship;
@@ -591,7 +748,7 @@ window.Cabin=class Cabin{
   recruited.textContent=pick('已招募 ','Recruited ');
   const count=this.people.filter(a=>this.m.unlocked(a.h.id)).length;
   this.shell.querySelector('.cb-label > span').replaceChildren(ship.name+' · ',recruited,count+'/'+this.people.length);
-  this.marks=null;this.resize();this.render();
+  this.resize();this.render();
   if(!this.reduced&&this.stage.animate)this.stage.animate([{translate:'0 5px'},{translate:'0 0'}],{duration:170,easing:'steps(5)'});
  }
  faces(){
@@ -608,11 +765,42 @@ window.Cabin=class Cabin{
    b.onclick=()=>{sound.unlock();sound.play('select');this.choose(a);this.hello(a);this.render()};
    list.append(b);
   }
+  if(this.faction===4){
+   const b=document.createElement('button');
+   b.type='button';b.dataset.cabin='cat';
+   b.title=pick('小鲨猫 · 喂食和摸摸','Sharkitty · Feed and pet');b.setAttribute('aria-label',b.title);
+   b.innerHTML='<canvas width="35" height="35"></canvas>';
+   sharkFace(b.firstChild.getContext('2d'),1,7,false,false);
+   b.onclick=()=>{sound.unlock();sound.play('select');this.watch(!this.caring);this.render()};
+   list.append(b);
+  }
+ }
+ watch(on){
+  this.caring=on;this.label='';
+  this.shell.querySelector('.cb-actions:not(.cb-care)').hidden=on;
+  this.shell.querySelector('.cb-care').hidden=!on;
+  this.shell.querySelector('.cb-help').textContent=this.faction!==4?
+   pick('点选英雄，再点设施安排活动','Tap a hero, then a station'):on?
+   pick('点小鲨猫摸摸，点英雄返回','Tap to pet · Pick a hero to return'):
+   pick('点小鲨猫喂食或摸摸','Tap Sharkitty to feed or pet');
+  this.shell.querySelector('[data-cabin=cat]')?.setAttribute('aria-pressed',String(on));
+  for(const b of this.shell.querySelectorAll('[data-cabin=hero]'))b.setAttribute('aria-pressed',String(!on&&b.dataset.id===this.active.h.id));
+ }
+ care(kind){
+  if(!this.caring)return;
+  sound.unlock();sound.play(kind==='feed'?'beacon':'select');
+  this.cat.care(kind,this.time);
+  if(this.reduced){
+   this.cat.start-=.8;
+   clearTimeout(this.cat.timer);
+   this.cat.timer=setTimeout(()=>{this.cat.start=-10;if(this.canvas.isConnected)this.render()},1500);
+  }
+  this.render();
  }
  choose(a){
   this.active=this.bay.active=a;
   this.hangar.id=a.h.id;
-  for(const b of this.shell.querySelectorAll('[data-cabin=hero]'))b.setAttribute('aria-pressed',String(b.dataset.id===a.h.id));
+  this.watch(false);
   this.shell.querySelector('[data-hangar=files]').textContent=this.m.unlocked(a.h.id)?pick('档案与换装','Outfits & files'):pick('档案与招募','Files & recruit');
  }
  lightLabel(){
@@ -621,6 +809,12 @@ window.Cabin=class Cabin{
   b.setAttribute('aria-pressed',String(this.night));
  }
  key(code){
+  if(this.guest&&code==='KeyX'){
+   this.hello(this.guest);this.render();return true;
+  }
+  if(this.caring&&['KeyJ','KeyK'].includes(code)){
+   this.care(code==='KeyJ'?'pet':'feed');return true;
+  }
   const prev=['KeyQ','KeyW','ArrowUp'].includes(code);
   if(!prev&&!['KeyE','KeyS','ArrowDown'].includes(code))return false;
   const n=this.fleet.length;
@@ -634,9 +828,9 @@ window.Cabin=class Cabin{
   if(!this.marks||width!==this.canvas.width){
    this.canvas.width=width;this.canvas.height=height;this.beacon=null;
    this.marks=layout(this.faction,width,height);
-   for(const a of this.people){
-    const p=this.marks[a.n];
-    a.path=[];a.x=p.tx;a.y=p.ty;a.look=p.side||(p.tx<width/2?1:-1);a.pose=this.pose(a);
+   for(const a of this.actors)this.place(a);
+   if(this.faction===4&&this.cat){
+    this.cat.x=width/2;this.cat.y=round((height+44)/2)+13;
    }
    this.backdrop();
   }
@@ -676,11 +870,17 @@ window.Cabin=class Cabin{
  click(e){
   const bounds=this.canvas.getBoundingClientRect();
   const x=(e.clientX-bounds.left)*this.canvas.width/bounds.width,y=(e.clientY-bounds.top)*this.canvas.height/bounds.height;
-  const nearest=this.people.filter(a=>abs(x-a.x)<14&&abs(y-a.y+16)<21)
+  const nearest=this.actors.filter(a=>abs(x-a.x)<14&&abs(y-a.y+16)<21)
    .sort((a,b)=>Math.hypot(x-a.x,y-a.y+16)-Math.hypot(x-b.x,y-b.y+16))[0];
   sound.unlock();sound.play('select');
-  if(nearest){this.choose(nearest);this.hello(nearest)}
+  if(this.faction===4&&abs(x-this.cat.x)<30&&abs(y-this.cat.y+16)<19){
+   if(this.caring)return this.care('pet');
+   this.watch(true);
+  }else if(nearest&&nearest===this.guest){
+   this.hello(nearest);
+  }else if(nearest){this.choose(nearest);this.hello(nearest)}
   else{
+   if(this.caring)this.watch(false);
    let dist=Infinity,dest;
    this.marks.forEach((m,i)=>{
     const d=m.floor?Math.hypot(x-m.tx,y-m.ty)*.7:Math.hypot(max(m.x-x,0,x-m.x-m.w),max(m.y-y,0,y-m.y-m.h));
@@ -694,7 +894,7 @@ window.Cabin=class Cabin{
   const a=this.active;
   if(!this.marks[n])return;
   if(n!==a.n){
-   const other=this.people.find(b=>b.n===n);
+   const other=this.actors.find(b=>b.n===n);
    if(other)this.move(other,a.n);
   }
   this.move(a,n);a.until=this.time+14;
@@ -725,7 +925,8 @@ window.Cabin=class Cabin{
   }else if(a.path.length){
    a.path.shift();
   }else if(a.until<this.time){
-   const vacant=this.marks.map((_,i)=>i).filter(n=>!this.people.some(b=>b.n===n));
+   const occupants=this.actors;
+   const vacant=this.marks.map((_,i)=>i).filter(n=>!occupants.some(b=>b.n===n));
    this.move(a,vacant[floor(Math.random()*vacant.length)]);
   }else{
    a.look=stop.side||(a.x<cx?1:-1);
@@ -739,30 +940,44 @@ window.Cabin=class Cabin{
   c.globalAlpha=1;c.imageSmoothingEnabled=false;c.drawImage(this.bg,0,0);
   const lit=ships[this.faction].lit;
   this.marks.forEach((m,i)=>{if(!m.floor)station(c,m,i,()=>details(c,i,t,lit))});
-  for(const a of [...this.people].sort((a,b)=>a.y-b.y)){
+  const cat=this.faction===4&&this.cat;
+  if(cat)cat.draw(c,t,this.caring);
+  for(const a of [...this.actors].sort((a,b)=>a.y-b.y)){
    const x=round(a.x),y=round(a.y),pose=a.wave>t?'wave':a.pose;
    o('#28182f77',x,y,12,3);
    c.save();c.translate(x,y);c.scale(a.look,1);
    CabinCrew.draw(c,a.h.id,pose,t+a.seed,this.m.skin(a.h.id));
    c.restore();
-   if(a===this.active){
-    const v=y-45+round(sin(t*3));
-    for(let j=0;j<3;j++){b(ink,x-5+j,v+j*2,11-j*2,3);b('#ffe776',x-4+j,v+j*2,9-j*2,2)}
-    const name=a.h.name+(this.m.unlocked(a.h.id)?'':pick(' · 预览',' · Preview'));
-    const caption=pick(...rooms[a.n][0])+' · '+pick(...reports[pose]);
-    if(this.label!==caption+name){
-     this.root.querySelector('.cb-pass strong').textContent=name;
-     this.root.querySelector('.cb-pass small').textContent=caption;
-     this.label=caption+name;
+   if(a===this.guest){
+    // Cyan X pin distinguishes the visitor even before unlocking his outpost.
+    if(a.wave>t)pixels(c)(heart,x-3,y-48+round(sin(t*7)*2));
+    else{
+     b('#101633',x-4,y-46,9,9);
+     for(let j=-2;j<=2;j++){
+      b('#9effff',x+j,y-42+j);b('#9effff',x+j,y-42-j);
+     }
     }
    }
+   if(a===this.active&&!this.caring){
+    const v=y-45+round(sin(t*3));
+    for(let j=0;j<3;j++){b(ink,x-5+j,v+j*2,11-j*2,3);b('#ffe776',x-4+j,v+j*2,9-j*2,2)}
+    this.pass(a.h.name+(this.m.unlocked(a.h.id)?'':pick(' · 预览',' · Preview')),
+     pick(...rooms[a.n][0])+' · '+pick(...reports[pose]));
+   }
   }
+  if(cat&&this.caring)this.pass(pick('小鲨猫','Sharkitty')+' ♥ '+cat.bond,cat.mood(t));
   if(this.beacon?.end>t){
    const {x,y,end}=this.beacon;
    c.save();c.globalAlpha=end-t;
    o('#fff09e',x,y,10+floor(9*(1-end+t)),3);
    c.restore();
   }
+ }
+ pass(name,caption){
+  if(this.label===caption+name)return;
+  this.root.querySelector('.cb-pass strong').textContent=name;
+  this.root.querySelector('.cb-pass small').textContent=caption;
+  this.label=caption+name;
  }
  frame(ms){
   if(ms&&ms-this.last<1000/30)return;
@@ -773,7 +988,9 @@ window.Cabin=class Cabin{
   }
   if(!dt&&ms===0)return;
   this.time+=dt;
-  for(const a of this.people)this.step(a,dt);
+  this.stay-=dt;
+  if(this.stay<=0)this.visit();
+  for(const a of this.actors)this.step(a,dt);
   this.render();
  }
 };

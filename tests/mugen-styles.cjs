@@ -37,33 +37,43 @@ const applyRoom=()=>{
 assert(g.selectNode(g.chart[0][0]));
 const elite=g.mobs.find(m=>m.elite),ordinary=g.mobs.find(m=>!m.elite);
 assert(elite&&ordinary);
-assert(!g.styles.earn(ordinary));
-assert(!g.styles.earn(elite),'a living elite does not issue talents');
+assert(!g.styles.awardBoss());
 assert.equal(ordinary.maxHp,Math.round(MugenBeasts.list[ordinary.type].hp*36*1.5));
 g.damage(g.player,ordinary,10000);
-assert(!g.styles.pending);
 g.damage(g.heroes[2],elite,10000);
-assert(g.styles.pending);
+assert(!g.styles.pending&&!copy(g).styles.pending);
 assert.equal(g.styles.rank,0);
-g=draft(g);
-assert.equal(g.styles.rank,1);assert.equal(g.styles.growth,1.02);
-// A room replay cannot farm another draft from the same elite, even when
-// a summoner changes the serial before its wave arrives.
-const replay=g.mobs.find(m=>m.elite);replay.serial+=16;
-g.damage(g.player,replay,10000);assert(!g.styles.pending);
-for(let i=0;i<5;i++){
+for(let i=0;i<4;i++){
  applyRoom();
- assert(!g.styles.pending,'no travel or automatic boss draft');
+ assert(!g.styles.pending,'no talent at intermediate rooms');
 }
+assert(g.room.boss&&g.room.rival==='zhou');
+g.damage(g.player,g.mobs.find(m=>m.boss),100000);
+assert(!g.styles.pending,'finish route first');
+applyRoom();
+assert(g.styles.pending);
+assert(!g.selectNode(MugenAtlas.choices(g.chart,g.path)[0]));
+g=draft(g);
+assert.equal(g.styles.growth,1.02);
 assert.equal(g.path.length,1);assert.equal(g.styles.rank,1);
-for(let i=1;i<=3;i++){
- const node=MugenAtlas.choices(g.chart,g.path)[0];
+for(let i=1;i<=2;i++){
+ const node=MugenAtlas.choices(g.chart,g.path).find(n=>n.kind==='battle');
  assert(g.selectNode(node));
  g.completeNode();
- assert(!g.styles.pending,'no waypoint draft');
+ assert(!g.styles.pending,'no award without a real boss kill');
 }
-assert.equal(g.styles.rank,1);assert.equal(g.state,'upgrade');
+const [last]=MugenAtlas.choices(g.chart,g.path);
+assert.equal(last.kind,'boss');
+assert(g.selectNode(last));assert(g.room.boss);
+g.damage(g.player,g.mobs.find(m=>m.boss),100000);
+applyRoom();
+assert(g.styles.pending);assert.equal(g.state,'upgrade');
+g.choose(g.choices[0]);assert.equal(g.state,'upgrade');
+g=draft(g);
+assert.equal(g.styles.rank,2);assert.equal(g.state,'upgrade');
 g.choose(g.choices[0]);
+assert.equal(g.stop,'atlas');
+g=new MugenRun(ids);
 assert(g.selectNode(g.chart[0][0]));
 const traits=new Set();
 for(const name of ['blade','bow','orbit','gun','fist']){
@@ -81,40 +91,36 @@ for(const name of ['blade','bow','orbit','gun','fist']){
 assert.equal(traits.size,50);
 const observed=new Set(),dealt=new Set();
 for(let n=1;n<=500;n++){
- const m=g.spawn(0,180,308,true);
- g.damage(g.player,m,100000);
- assert(g.styles.pending);
+ g.node={kind:'battle',event:'battle',count:1,seed:n,theme:n%8};
+ g.index=0;g.stop='';g.enter();
+ g.damage(g.player,g.mobs[0],1e7);
+ g.open=true;g.depart();
+ assert(g.styles.awardBoss());assert(g.styles.pending);
+ g.checkpoint();
  const cards=g.styles.offers(0),list=cards.map(c=>c.id);
  assert.equal(new Set(list).size,3);
  assert(cards.some(c=>c.family==='signature'||c.id.startsWith('iron')));
- assert(!g.styles.earn(m));
+ assert(!g.styles.awardBoss());
  observed.add(list.join('/'));list.forEach(id=>dealt.add(id));
  const id=list.includes('opening')?'opening':list[0];
  const before=g.player.talents[id]||0;
  assert(g.styles.choose(0,id));
  assert.equal(g.player.talents[id],before+1);
- assert.equal(g.styles.growth,1+(n+1)*.02);
+ assert.equal(g.styles.growth,1+n*.02);
 }
 assert.equal(dealt.size,18);assert(observed.size>150);
 assert(g.player.talents.opening>30);
-assert.equal(g.styles.total(0),501);
+assert.equal(g.styles.total(0),500);
 const restored=copy(g);
 assert.deepEqual(restored.player.talents,g.player.talents);
-assert.equal(restored.styles.total(0),501);
-// A multi-kill still awards each elite once. No extra actions while drafting.
+assert.equal(restored.styles.total(0),500);
+// Even a group of elites must not pay out.
 const mult=new MugenRun(ids);mult.selectNode(mult.chart[0][0]);
-const victims=[mult.spawn(0,125,308,true),mult.spawn(0,135,308,true)];
+mult.spawn(0,125,308,true);mult.spawn(0,135,308,true);
 mult.strike(mult.player,130,284,80,60,5000);
-assert.equal(mult.styles.queue,2);
-for(const target of victims)assert(!mult.styles.earn(target));
-const saved=copy(mult);
-for(let remaining=1;remaining>=0;remaining--){
- assert(saved.styles.choose(1,saved.styles.offers(1)[0].id));
- assert.equal(saved.styles.queue,remaining);
-}
-assert.equal(saved.styles.total(1),2);
+assert(!mult.styles.pending&&!copy(mult).styles.pending);
 const old=structuredClone(mult.entry);
-old.styles={rank:4,pending:true,slots:[{id:'river',traits:['ironBreak','ironGuard']}]};
+old.styles={rank:4,queue:2,pending:true,slots:[{id:'river',traits:['ironBreak','ironGuard']}]};
 const migrated=new MugenRun(ids,old);
 assert.equal(migrated.styles.total(0),2);
 assert.equal(migrated.player.talents.ironBreak,1);
@@ -150,5 +156,32 @@ for(const id of ['river','james','lee']){
  assert.deepEqual(copy(f).player.slots,h.slots);
  f.entry.depot.kits[0].slots=['tb7','knife'];
  assert.deepEqual(copy(f).player.slots,['tb7','knife','empty']);
+}
+// Primary shots remain damaging, including chained lightning, without
+// filling a borrowed gun's owner's meter. Swapping after firing is safe.
+for(const id of ['river','pan','jessie','zoe','leo']){
+ const g=new MugenRun([id,'sample','lee']),h=g.player;
+ g.selectNode(g.chart[0][0]);
+ g.mobs=[];g.objects=[];h.energy=0;h.talents.reserve=2;
+ const m=g.spawn(0,210,308),b=g.spawn(0,250,308);
+ m.hp=1;h.elementHits=2;h.element='volt';h.action={key:'J'};
+ g.shoot(h,200,283,10,0,20,{primary:true,kind:'bullet'});
+ h.action=null;h.primary=false;g.missiles();
+ assert(!m.hp&&b.hp<b.maxHp);assert.equal(h.energy>0,h.system==='gun',id);
+ const prev=h.energy;
+ g.damage(h,b,10,{});assert(h.energy>prev);
+}
+for(const kind of ['flight','car','duel']){
+ const g=new MugenRun(ids);
+ g.node={kind,event:kind,depth:1,theme:0,count:1,seed:12,scenes:[kind==='duel'?'fight':kind]};
+ g.enter();g.nextScene();
+ if(kind==='duel'){
+   g.damage(g.player,g.mobs[0],1e6);g.open=true;g.depart();
+ }else{
+   g.finishScene(false,0,10);assert(!g.styles.pending);
+   g.finishScene(true,400,200);
+ }
+ assert(!g.styles.pending);g.arrive();
+ assert.equal(g.styles.pending,kind!=='duel');
 }
 console.log('Draft, all 50 talents, infinite growth, three holsters, cycling and two-slot migration passed.');

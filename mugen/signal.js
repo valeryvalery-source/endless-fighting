@@ -13,7 +13,7 @@ class Signal{
    const games=[['星纹翻牌','Star Pairs'],['星轨捕手','Star Catcher'],['密钥回路','Cipher Circuit'],['星港突围','Starport Run']];
    const title=fight?pick(enemy.zh,enemy.en):kind==='chest'?pick('失落货箱','Lost cargo'):kind==='shop'?pick('神秘商人','Mystery trader'):pick(...games[n.game]);
    const hint=fight?n.boss==='x'?pick('浅蓝色的剑光穿透舰桥。雷达上没有生命信号。','An icy blade crosses the bridge. The scanner reads no life signs.'):
-     pick('对方切入了航线。击败拦截者，额外获得 $240 和 2 枚金币。','Hostile intercept. Defeat the rival for $240 and 2 bonus gold.'):
+     pick('对方切入了航线。击败拦截者，额外获得 $240 和 0.8 枚金币。','Hostile intercept. Defeat the rival for $240 and 0.8 bonus gold.'):
      chest?pick('选择收货队员，现金由全队共享。','Choose a recipient. The crew shares the cash.'):
      kind==='arcade'?pick('挑战只限一次。每星 $200，成功还可选卡。','One attempt. Win $200 per star and choose a card.'):
      kind==='shop'?pick('有客人想在边境做一笔交易。','A trader is waiting at the frontier.'):pick('探测到漂流货物。','A cargo unit has drifted into range.');

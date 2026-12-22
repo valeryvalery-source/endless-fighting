@@ -1,4 +1,4 @@
-// Equipment, quick items and the shared shelf. Ammunition and both equipped
+// Equipment, quick items and the shared shelf. Ammunition and equipped
 // weapons live in the depot; all purchases draw on the same squad wallet.
 (()=>{
 'use strict';
@@ -39,8 +39,8 @@ for(const [id,z,e,w] of parts){
   const weight=w*(heavy?2:1);
   add(id+(heavy?'H':'L'),'armor',Math.round(28+weight*15),heavy?2:1,heavy?'#ffb461':'#82dfff',
     (heavy?'重型':'轻型')+z,(heavy?'Heavy ':'Light ')+e,
-    '负重 +'+weight+'，减伤 +'+(2*weight)+'%，抗硬直 +'+(3*weight)+'%。',
-    '+'+weight+' weight, +'+(2*weight)+'% defense, +'+(3*weight)+'% stagger resistance.',{part:id,weight});
+    '负重 +'+weight+'，减伤 +'+(2*weight)+'%，抗硬直 +'+(3*weight)+'%。'+(heavy?'穿戴后无法疾跑。':''),
+    '+'+weight+' weight, +'+(2*weight)+'% defense, +'+(3*weight)+'% stagger resistance.'+(heavy?' Disables sprinting.':''),{part:id,weight,heavy});
  }
 }
 const ids=Object.keys(stock);
@@ -69,7 +69,7 @@ function kit(saved){
  }
  const stacks={},buffs={};
  for(const id of items){
-   const n=int(saved?.stacks?.[id],99);
+   const n=int(saved?.stacks?.[id],1);
    if(n)stacks[id]=n;
    const time=int(saved?.buffs?.[id],stock[id].duration||0);
    if(time)buffs[id]=time;
@@ -83,6 +83,12 @@ class Locker {
  constructor(g,saved={}){
    this.g=g;this.d=g.depot;
    this.kits=g.ids.map((_,i)=>kit(saved?.kits?.[i]));
+   // A legacy stack becomes one carried item and the rest goes back to
+   // the merchant. The next checkpoint writes the reduced counts and cash together.
+   for(const i of this.kits.keys())for(const id of items){
+     const n=int(saved?.kits?.[i]?.stacks?.[id],99);
+     if(n>1)this.d.cash+=(n-1)*stock[id].price;
+   }
    let permanent=[];
    try{permanent=validItems(JSON.parse(localStorage.getItem(relicKey)),relics)}catch{}
    this.collection=validItems([...validItems(saved?.collection,relics),...permanent],relics);
@@ -101,7 +107,9 @@ class Locker {
    const defense=Math.min(.78,weight*.02+(gear==='aegis'?.12:0)+(buffs.iron?.35:0));
    const poise=Math.min(.9,weight*.03+(gear==='brace'?.24:0)+(buffs.iron?.35:0));
    h.worn=worn;
-   h.load={attack,speed,defense,poise,weight};
+   const heavy=Object.values(worn).some(id=>stock[id]?.heavy);
+   if(heavy){h.tapDir=h.sprintDir=0;h.sprinting=false}
+   h.load={attack,speed,defense,poise,weight,heavy};
  }
  tick(h){
    const i=h.kit,buffs=this.kits[i].buffs;
@@ -155,8 +163,9 @@ class Locker {
      return {...c,name,count,capped:!count,description,reason};
    }
    const capped=gear.includes(id)?k.owned.includes(id):relics.includes(id)?this.collection.includes(id):
-     items.includes(id)?(k.stacks[id]||0)>=99:false;
-   return {...c,name:T(c.z,c.e),description:T(c.desc,c.english),capped};
+     items.includes(id)&&!!k.stacks[id];
+   return {...c,name:T(c.z,c.e),description:T(c.desc,c.english),capped,
+     reason:capped&&items.includes(id)?T('已携带 · 每人限一件','Carried · 1 per hero'):''};
  }
  // A partly filled pouch buys only the units that fit. The shared
  // shelf retains its original price for the other squad members.
@@ -174,7 +183,7 @@ class Locker {
    if(models[id]||c?.group==='ammo')return this.d.give(i,id,info.count??1);
    if(!c){this.d.install(i,id);return true}
    if(items.includes(id)){
-     k.stacks[id]=(k.stacks[id]||0)+1;
+     k.stacks[id]=1;
      const idx=k.quick.indexOf(null);
      if(idx>=0&&!k.quick.includes(id))k.quick[idx]=id;
    }else if(gear.includes(id)){
@@ -242,8 +251,10 @@ class Locker {
    const id=k?.quick[slot];
    if(!id||!this.usable(i,id))return false;
    const c=stock[id];
+   let target=h;
    if(c.group==='items'){
      const m=g.nearest(h);if(!m)return false;
+     target=m;
      if(id==='dart'){
        const x=m.x-h.x,y=m.y-h.y+(m.boss?-15:4),v=13/Math.max(1,Math.hypot(x,y));
        g.shoot(h,h.x,h.y-29,x*v,y*v,72,{kind:'arrow',color:c.color,pierce:true,life:60,r:7,stun:18,environment:true});
@@ -265,7 +276,12 @@ class Locker {
      if(g.stop&&g.entry?.party[i])Object.assign(g.entry.party[i],{hp:h.hp,energy:h.energy,cd:h.cd});
    }
    g.label(h.x,h.y-73,T(c.z,c.e),c.color);
-   if(!--k.stacks[id]){delete k.stacks[id];k.quick[slot]=null}
+   // Long-lived item animations use a separate budget from the hit sparks.
+   const duration=id==='flare'?300:id==='cryo'?180:150;
+   g.itemEffects.push({id,h,x:target.x,y:target.y,fromX:h.x,fromY:h.y,
+     color:c.color,start:g.t,duration,follow:target===h});
+   if(g.itemEffects.length>9)g.itemEffects.shift();
+   delete k.stacks[id];k.quick[slot]=null;
    g.bankKit();return true;
  }
 }

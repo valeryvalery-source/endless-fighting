@@ -1,4 +1,4 @@
-// A run's elite talent draft and read-only loadout viewer share the same panel.
+// A run's boss talent draft and read-only loadout viewer share the same panel.
 // Card art is generated on a fixed pixel grid, including the skyline and trails.
 (() => {
 'use strict';
@@ -278,9 +278,9 @@ window.MugenDraft=class Draft{
    '</div><div class="dr-zoom" aria-live="polite">'+picture+'<strong></strong><span></span></div>':this.list.map(card).join('');
   const close=inspect?pick('返回','Back'):pick('保存退出','Save & exit');
   const msg=detail?pick('效果持续至本次挑战结束','Active for this run'):pick('换人看天赋 · 每次全队伤害 +2%','Compare heroes · +2% squad damage');
-  const none=pick('击败精英后可学习天赋','Defeat an elite to learn a talent');
+  const none=pick('击败关底首领后可学习天赋','Defeat a route boss to learn a talent');
   const back=detail?inspect?'exit':'back':'owned';
-  el.innerHTML='<div class="dr-main"><header><div><small>'+ (detail?'M U G E N':pick('精英已击败','ELITE DOWN'))+'　/　'+String(s.rank).padStart(2,'0')+'</small><strong role="heading" aria-level="2">'+title+'</strong></div>'+
+  el.innerHTML='<div class="dr-main"><header><div><small>'+ (detail?'M U G E N':pick('关底首领已击败','BOSS DOWN'))+'　/　'+String(s.rank).padStart(2,'0')+'</small><strong role="heading" aria-level="2">'+title+'</strong></div>'+
    '<span>'+pick('全队伤害','Squad damage')+'<b> ×'+s.growth.toFixed(2)+'</b></span>'+btn('exit',close)+'</header>'+
    '<nav aria-label="'+pick('选择队员','Choose a fighter')+'">'+count+'</nav>'+
    '<div class="dr-rule"><b>'+text(spec.name)+'</b><span>'+text(spec.base)+'</span></div>'+

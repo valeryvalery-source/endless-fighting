@@ -76,19 +76,12 @@ for(const kind of ['car','flight']){
      assert(game.p.hp>=0&&game.p.hp<=5);
    }
    assert(game.done&&game.won&&game.score>0,kind+' '+index+' / '+count);
-   assert.equal(paid.length,game.car?count-index-1:0);
+   assert.equal(paid.length,count-index-1);
    assert.equal(paid.reduce((sum,v)=>sum+v,game.payout),game.score);
-   if(game.car){
-     assert.equal(game.index,count-1);assert.equal(game.meters,0);
-   }
-   if(game.final){
-     assert.equal(game.boss.health,Math.round((108+Math.round(game.heat*4))/3));
-     assert.equal(game.boss.hp,0);
-   }else{
-     assert.equal(game.f,game.duration);
-     assert(game.kills>=game.quota);
-     assert(game.p.power>1);
-   }
+   assert.equal(game.index,count-1);assert.equal(game.meters,0);
+   assert(game.final);
+   assert.equal(game.boss.health,Math.round((108+Math.round(game.heat*4))/3));
+   assert.equal(game.boss.hp,0);
    const f=game.f;
    game.step({fire:true});assert.equal(game.f,f);
  }
@@ -114,8 +107,36 @@ assert.equal(sunlight.bullets.filter(a=>!a.friend).length,0);
 assert.equal(sunlight.score,5);
 assert.equal(alliance.bullets.filter(a=>a.orb).length,4);
 
+// No flight kill gate. A mid-reload checkpoint carries the partial clip,
+// reserve cap, enemies and an active wing module through to the next sector.
+const air=new Convoy({kind:'flight',faction:2,count:3});
+air.f=air.duration-1;
+const ship=air.p;
+Object.assign(ship,{hp:2,mag:3,reserve:8,reload:24,wingTime:45,power:2});
+air.spawn(0,50);
+const drone=air.enemies[0];
+air.step();
+assert.equal(ship,air.p);assert(air.enemies.includes(drone));
+assert.deepEqual([air.index,air.legTime,air.f,air.done],[1,0,960,false]);
+assert.deepEqual([ship.hp,ship.mag,ship.reserve,ship.reload,ship.wingTime,ship.power],[2,3,96,23,44,2]);
+const rejoin=new Convoy({kind:'flight',count:3,index:1});
+assert.equal(air.meters,rejoin.meters);assert.equal(air.pattern,rejoin.pattern);
+for(let i=0;i<23;i++)air.step();
+assert.equal(ship.mag,12);assert.equal(ship.reserve,87);
+air.rings.push({x:ship.x,y:ship.y});
+air.step();assert.equal(ship.reserve,96);
+air.f+=air.remaining-1;
+air.step();
+assert(air.final&&!air.done);assert.equal(ship.reserve,180);
+air.step();assert(air.boss.hp);
+
+// Every approach leg is exactly two thirds of its prior length.
+for(let i=0;i<9;i++){
+ const car=new Convoy({kind:'car',index:i,count:10});
+ assert.equal(car.duration*3,(960+60*(i%4))*2);
+}
 const road=new Convoy({kind:'car'});
-assert.equal(road.meters,2100);
+assert.equal(road.meters,1400);
 // No kill gate. The same objects are still live immediately after the
 // segment change; none of the enemies, bullets, buffs or controls reset.
 const highway=new Convoy({kind:'car',count:5});
@@ -128,7 +149,7 @@ highway.bullets.push(shot);
 highway.step();
 assert.equal(highway.p,player);
 assert(!highway.done&&!highway.won&&!highway.kills);
-assert.deepEqual([highway.index,highway.legTime,highway.f],[1,0,960]);
+assert.deepEqual([highway.index,highway.legTime,highway.f],[1,0,640]);
 assert.deepEqual([player.hp,player.boost,player.cd,player.power],[3,27,34,2]);
 assert.equal(highway.enemies.length,1);assert(highway.bullets.includes(shot));
 const resume=new Convoy({kind:'car',count:5,index:1});
@@ -143,6 +164,30 @@ assert(stress.serial>3);
 stress.enemyFire(stress.enemies[0]);
 assert.equal(stress.enemies[0].next,140);
 
+// Air raids lock to the lane, warn for 49 frames and stop damaging
+// when the beam ends. Other traffic cannot interfere with this test.
+for(const dodge of [false,true]){
+ const g=new Convoy({kind:'car'});
+ g.f=107;g.wave=()=>{};
+ while(!g.lasers.length&&g.f<200)g.step();
+ assert(g.gunship);assert.equal(g.lasers[0].t,69);
+ assert.equal(g.lasers[0].x,150);
+ for(let i=0;i<48;i++)g.step({x:dodge&&i<15?-1:0});
+ assert.equal(g.p.hp,5);assert.equal(g.lasers[0].x,150);
+ g.step();assert.equal(g.p.hp,dodge?5:4);
+ for(let i=0;i<80;i++)g.step();
+ assert(!g.gunship&&!g.lasers.length);
+}
+const rigs=new Set();
+for(let seed=0;seed<40;seed++){
+ const g=new Convoy({kind:'car',seed});
+ g.step();
+ const side=g.enemies[2];rigs.add(side.type);
+ g.enemyFire(side);
+ assert.equal(g.bullets.length,side.type-3);
+ assert(g.bullets.every(b=>Number.isFinite(b.vy)));
+}
+assert.deepEqual([...rigs].sort(),[4,5,6]);
 road.p.hp=3;
 road.ramps.push({x:150,y:194,repair:true});
 road.step({dash:true});
@@ -164,4 +209,4 @@ function snapshot(seed){
 }
 assert.deepEqual(snapshot(8),snapshot(8));
 assert.notDeepEqual(snapshot(8),snapshot(9));
-console.log('Continuous highway, unlimited vehicle gun, flight magazines, fleet modules, gates, orbital strikes and bosses passed.');
+console.log('Continuous road and flight, shorter pursuits, gunship locks, raiders, flight resupply, fleet modules and bosses passed.');
