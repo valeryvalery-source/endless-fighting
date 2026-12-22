@@ -1,0 +1,18 @@
+# Only the game client is public. Keep tests, build tools and server code out.
+*
+!/index.html
+!/FONT-LICENSES.txt
+!/*.js
+!/*.css
+!/*.webp
+!/*.wav
+!/*.woff2
+!/mugen/
+!/mugen/*.js
+!/mugen/*.css
+!/voyage/
+!/voyage/*.js
+!/voyage/*.css
+!/voyage/*.png
+!/vendor/
+!/vendor/*.js

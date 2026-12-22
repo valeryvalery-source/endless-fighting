@@ -1,0 +1,14 @@
+{
+  "name": "endless-fighting",
+  "main": "edge-relay/worker.js",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": ".",
+    "run_worker_first": ["/health", "/apac/play", "/weur/play"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }]
+}
