@@ -39,7 +39,9 @@ function strike(id,side,pistol,frames){
   if(id==='steve')assert(hits.every(e=>e.kind==='splash'&&!e.stun));
   assert(hits.every(e=>e.owner===side&&e.route==='K'&&e.charge===strength));
   assert(events.filter(e=>e.type==='fire').every(e=>e.charge===strength));
-  assert.equal(a.mag-a.ammo,id==='sample'||pistol?1:0);
+  const discCannon=id==='jiahui'&&strength===1;
+  assert.equal(a.mag-a.ammo,id==='sample'||pistol||discCannon?1:0);
+  if(discCannon)assert.deepEqual(hits.map(e=>[e.effect,e.damage,e.stun]),[['discCannon',20,60]]);
   if(id==='jessie'){
     assert.equal(events.filter(e=>e.type==='fire'&&e.kind==='arrow').length,count);
     assert(hits.every(e=>e.kind==='arrow'));

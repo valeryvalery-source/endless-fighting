@@ -2378,6 +2378,12 @@
   window.greatswordTip=(f,time)=>projectBlade(true,bladeStrike(true,f,time,strikes.indexOf(f.pose)));
   window.rulerTip=(f,time)=>projectBlade(false,bladeStrike(false,f,time,strikes.indexOf(f.pose)));
 
+  // The die leaves the open palm on frame 10 and lands back on 30.
+  window.xDieHand=k=>steelFrames([
+    [0,[17,-45]],[6,[22,-33]],[10,[30,-61]],[13,[25,-76]],[23,[27,-53]],
+    [30,[30,-55]],[33,[25,-43]],[38,[27,-54]],[52,[22,-48]]
+  ],k);
+
   function steelFighter(id,pose,tick,p,f,rig) {
     const sword=id==='x',stage=strikes.indexOf(pose);
     const t=tick*PI*2/rig.breath,step=tick*PI*2/rig.pace;
@@ -2415,6 +2421,14 @@
       const win=ease(p/.55);
       [hx,hy,cx,cy,x,y,degrees,shift,wind]=blendPose(start,
         sword?[1,-41,0,-64,22,-66,-62,3,.36]:[2,-43,-1,-65,18,-78,-53,0,.28],win);
+    }
+    const tossing=sword&&f.variant==='xDie';
+    if(tossing){
+      [hx,hy,cx,cy,x,y,degrees,shift,wind]=steelFrames([
+        [0,[-7,-37,-7,-58,-19,-44,-112,1,.9]],[6,[3,-32,4,-52,-17,-39,-122,2,.8]],
+        [12,[1,-43,1,-65,-15,-52,-106,0,.6]],[30,[1,-40,3,-62,-13,-48,-103,0,.3]],
+        [33,[4,-36,5,-58,-15,-44,-110,3,.6]],[39,[1,-40,3,-62,-13,-48,-103,0,.3]]
+      ],k);
     }
     // On weapon change the pommel clears the holster first.
     const swap=!active&&!guard&&!hit&&!d&&!victory?ease(((f.switchCD||0)-10)/10):0;
@@ -2457,7 +2471,7 @@
     const rearX=round(x-17*cos(angle)),rearY=round(y-17*sin(angle));
     const load=f.route==='K'?heavyCoil(f):0;
     if(sword) {
-      hand(true,x,y);
+      if(!tossing)hand(true,x,y);
       greatsword(x,y,angle,t,load,f.redRush||rush);
     }
     const overheadGrip=sword&&y<headY-9;
@@ -2466,7 +2480,11 @@
     if(sword) {
       // Curl both hands around the same hilt. The sliver of exposed grip
       // between them stays visible as the rear elbow changes sides.
-      hand(false,rearX,rearY);
+      if(tossing){
+        hand(false,x,y);
+        const [u,v]=window.xDieHand(k);
+        hand(true,round(u),round(v),true);
+      }else hand(false,rearX,rearY);
       at(x,y);tile(ink,0,0,5);tile(steel[2],0,0,4);tile(steel[3],1,-1,3);
       for(let j=-1;j<=1;j++)line(steel[1],-2,j*2,4,j*2);
       rect(aqua[3],-3,-3,2,5);dot(white,-3,-3);

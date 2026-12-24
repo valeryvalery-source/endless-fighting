@@ -1,7 +1,8 @@
 // Sessions start only when a player chooses to host or join a PIN room.
 (()=>{
 'use strict';
-const protocol='endless-relay-3';
+// Lockstep peers must run the same combat rules.
+const protocol='endless-relay-4';
 const uint=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 const between=(n,max)=>Number.isInteger(n)&&n>=0&&n<max;
 const keys=['left','right','jump','guard','light','heavy','special','ultimate',

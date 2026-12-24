@@ -276,7 +276,7 @@ window.moveEnglish = {
   "起跳后以双拳向下砸落": "Jump and slam down with both fists",
   // jiahui
   "翻云": "Cloud Break",
-  "双臂交替，第三击挑空": "Alternate arms and launch on the third strike",
+  "双臂或绳镖上挑": "Launch with the arms or rope dart",
   "连环破": "Triple Break",
   "连打三次后击退": "Hit three times and knock the foe back",
   "摆锤": "Pendulum",
@@ -284,9 +284,11 @@ window.moveEnglish = {
   "碎星": "Star Breaker",
   "突进追身，接交叉打击": "Dash in and hit with both arms crossing",
   "千钧": "Heavy Hitter",
-  "连续追击后重拳击飞": "Chase with successive strikes and finish with a heavy launch",
+  "连续追击后击飞": "Chase with successive strikes and finish with a heavy launch",
   "破空": "Sky Splitter",
   "踏前上挑，接空中追击": "Step in, launch and follow up in the air",
+  "贝克街还魂": "Baker Street Revival",
+  "佛祖飞旋": "Buddha's Golden Wheels",
   "侦探投影": "Detective Projection",
   "水花盾": "Splash Shield",
   // Weapon meters
@@ -344,8 +346,8 @@ window.moveEnglish = {
     "Build Stars for extra electric needles. Life Circuit restores 5 HP and Cardiac Storm restores 9 HP.", orbit);
   tip("持有星轨时能看穿对手的起手招式，提示会出现在血条下方。读心焰会一并放出积蓄的星轨。",
     "With at least one Star, see your foe's opening move below the HP bar. Mind Flame releases all stored Stars.", orbit);
-  tip("J 快速弹壶。K 蓄力水炮。L 近身先踢起再放波，远处掷壶往返击退，星轨强化去程。U 酒幕移动 10 秒，进场打断并封锁技能和必杀，离开解除。",
-    "J snaps the shaker. K charges a water cannon. L kicks into a wave up close or repels on both passes at range. Stars boost the throw. U moves for 10s, silencing foes inside.");
+  tip("J 快速弹壶，近身连招回复 5 点生命。K 蓄力水炮。L 近踢远掷，壶往返击退。U 酒幕持续 10 秒，打断并封锁区域内的技能和必杀。",
+    "J snaps the shaker. Close combos heal 5 HP. K charges a water cannon. L kicks up close or throws a returning shaker. The moving bar interrupts and seals skills and supers inside it for 10s.");
   tip("L 投掷激光飞刀，命中封锁对手的 L 6 秒，冷却 15 秒。直击必召史蒂夫掷瓶，停留 3 秒。酒瓶命中拉近敌人并眩晕 0.5 秒。U 拉回对手，双棍连打后挑飞。收招后 6 秒内，J 和 K 都能转身舞双棍，硬直更长。",
     "L throws a laser knife (15s cooldown). A hit locks the enemy’s L for 6s. A direct hit always calls Steve for 3s. His bottle pulls the target in and stuns for 0.5s. U pulls in and launches. J and K spin twin staves for 6s afterward.", blade);
   tip("L 钩中拉自己近身，三招命中甩钩一圈。连段打完有 25% 概率召来周姐，命中眩晕 0.5 秒，冷却 8 秒。",
@@ -354,26 +356,26 @@ window.moveEnglish = {
     "Throw the roast chicken to catch jumps, then the salamander to silence for 1.5s. Blink behind with Shadow Pierce or parry just before impact.", blade);
   tip("铁肩冲撞有霸体并能击晕。超级猩猩释放震波后，近战伤害提高35%，移速提高25%，拳程更远。每秒消耗6点生命，剩1点时解除。再按必杀可提前解除。",
     "Shoulder Rush has armor and can stun. After its shockwave, Super Gorilla gains 35% melee damage, 25% speed and longer reach. It drains 6 HP/s and ends at 1 HP. Press Super again to end it early.");
-  tip("J 快拳。K 近身回转上勾拳，远处蓄力发球。Q 引力锁后拉，L 星门切线逼近。U 黑洞浮空后持续牵引，范围伤害无视格挡。",
-    "J jabs. K spins into an uppercut up close. At range, hold K to charge an orb. Q pulls back. L warps in. U suspends a black hole, then drags foes inside for unblockable damage.");
+  tip("J 快拳，K 近勾远炮。Q 牵引，L 闪近。连招有 50% 概率召来 X 幻影，命中眩晕 1 秒、禁言 2 秒。U 黑洞有 50% 概率触发掷骰，4–6 点追加 25 点剑刃风暴，1–3 点获得 3 秒 50% 吸血。",
+    "J jabs. K uppercuts or fires at range. Q pulls and L warps in. Combos have a 50% chance to call Phantom X for a 1s stun and 2s silence. U opens a black hole with a 50% chance to roll a die. 4–6 adds a 25-damage sword storm. 1–3 grants 50% life steal for 3s.");
   tip("Q 前闪，反向加 Q 后闪。L 回旋上勾拳，顶飞对手后双手向后抛出。",
     "Q dashes in. Back + Q slips away. L launches with a spinning uppercut, then throws the foe behind you.");
   tip("J 挥特斯拉电棍。K 蓄力直射 1 至 3 箭，眩晕 0.2 至 0.8 秒。按住 L 瞄准，命中随机燃烧、冰冻或眩晕。 弹射一轮减伤 25%，两轮以上减伤 45%。",
     "J swings a Tesla baton. Charge K for 1–3 straight arrows and a 0.2–0.8s stun. Hold L to aim. Hits burn, freeze or stun. One bounce cuts damage by 25%, two or more by 45%.");
   tip("Q 前闪，反向加 Q 后闪。L 接杠铃，持有时增伤 30%。再次按 L 横投，出手后开始冷却。",
     "Q dashes in. Back + Q slips away. L catches a barbell for +30% damage. Press L again to throw it and start the cooldown.");
-  tip("J 短炮，K 蓄力大炮。Q 星弹击退，L 起跳下轰。U 命中后禁言并互换轻重击 3 秒。",
-    "J fires a short burst. Hold K to charge a cannon shot. Q pushes back. L jumps and fires down. U silences and swaps Light and Heavy for 3s on hit.");
+  tip("J 短炮，K 蓄力远炮。近身连招使对手 3 秒内受到的普攻伤害提高 25%。Q 星弹击退，L 起跳下轰。U 发射 3–7 枚黄金螺旋追踪弹，每枚反弹追敌，命中造成 7 点伤害并打断 0.25 秒。",
+    "J fires a burst. K charges a cannon. Close combos increase normal attack damage by 25% for 3s. Q knocks back. L fires downward. U rains 3–7 bouncing golden spiral homing missiles, each dealing 7 damage and interrupting for 0.25s.");
   tip("巨剑无法弹反，75% 破盾并击晕。空中 K 跳劈，L 闪现。E / 6 换手枪，J、K 合计命中三次召来飞哥与周姐或佐伊，自动换大剑突进四连斩。",
     "Greatsword strikes resist parries and have a 75% chance to break guard and stun. Air K dives. L blinks. E / 6 draws the pistol. The third gun hit calls Fei and Zhou or Zoe, then rushes in for four sword strikes.");
-  tip("K 蓄力远炮。Q 水花盾有 40% 概率反弹飞弹，持续 3 秒。U 喷出泡泡，留下三瓶汽水。对手触碰后麻痹 1 秒。",
-    "Hold K to charge a cannon. Q gives a 40% chance to reflect each projectile for 3s. U fires bubbles and leaves three soda bottles. Touching one stuns the foe for 1s.");
+  tip("K 蓄力炮命中施毒，每秒 1 点，持续 3 秒。近身连招施加双倍毒素。Q 水花盾持续 3 秒，40% 概率反弹飞弹。U 喷射泡泡，留下三瓶汽水，触碰麻痹 1 秒。",
+    "K poisons for 1 damage per second for 3s. Close combos double the dose. Q gives a 40% chance to reflect each projectile for 3s. U fires bubbles and leaves three sodas that stun for 1s.");
   tip("水花环绕自身 3 秒，每发飞行投射物有 40% 概率被弹回。",
     "Surround yourself with water for 3s. Each incoming projectile has a 40% chance to bounce back.");
-  tip("Q 念珠撞边反弹，接回后强化 J 和 K 3 秒。L 展书格挡 3 秒。U 抬升敌人并点火，落地后持续灼伤，普攻增伤。",
-    "Q bounces a pearl off walls. Catch it to boost J and K for 3s. L opens a shield book for 3s. U lifts foes over flames. After landing, they burn and take extra damage from normal attacks.");
+  tip("Q 接回反弹念珠，强化 J 和 K 3 秒。L 展书格挡 3 秒。近身连招或 U 落地施加 3 秒心火，普攻增伤 50%。心火每秒打断起手并封锁技能和必杀。",
+    "Q bounces a pearl. Catch it to boost J and K for 3s. L blocks for 3s. Close combos and the U slam inflict 3s of Mindfire, increasing normal damage by 50%. Each second it breaks windups and seals skills and supers.");
   tip("Q 前闪，反向加 Q 后闪。铁肩冲撞有霸体并能击晕。超级猩猩释放震波后，近战伤害提高35%，移速提高25%，拳程更远。每秒消耗6点生命，剩1点时解除。再按必杀可提前解除。",
     "Q dashes in. Back + Q slips away. Shoulder Rush has armor and can stun. Super Gorilla gives +35% melee damage, +25% speed and longer reach. It drains 6 HP/s until 1 HP. Press Super again to end it early.");
-  tip("盘上 J 机械臂三连，K 远射近砸。Q 下盘转为拳斗，20 秒后可再按 Q 登盘。下盘 L 日字冲拳接过肩摔，U 侦探投影。",
-    "On the disc, J chains three punches. K shoots at range or smashes up close. Q dismounts. After 20s, Q mounts again. On foot, L chains punches into a shoulder throw. U projects two detectives.");
+  tip("盘上 K 远射近砸，蓄满发射大炮，造成 20 点伤害并眩晕 1 秒。U 佛祖飞旋三轮合计 25 点伤害，6 秒内霸体、减伤 60%，轻重击改投飞旋。Q 离盘拔绳镖，L 套索命中后 1.5 秒内连按 3 次 L 拖拽。离盘 U 贝克街还魂。20 秒后可再按 Q 登盘。",
+    "On the disc, fully charge K for 20 damage and a 1s stun. U hits for 25 total with three wheels, then grants armor, 60% damage reduction and wheel attacks for 6s. Q draws a rope dart. Land L, then tap L three times in 1.5s to pull. U calls Baker Street Revival. Remount after 20s.");
 })();

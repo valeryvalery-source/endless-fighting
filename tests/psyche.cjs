@@ -59,7 +59,11 @@ for(const id of ids)for(const side of [0,1]){
     assert.equal(fired.length,steve?7:1,tag);
     assert.equal(hits.length,fired.length,tag);
     assert(hits.every(e=>!e.stun&&e.effect==='cannon'&&e.tick>fired[0].tick+10),tag);
-    assert.equal(cannon.damage,steve?(hold===1?12:22):(hold===1?10:18),tag);
+    const base=steve?(hold===1?12:22):(hold===1?10:18);
+    assert.equal(hits.reduce((n,e)=>n+e.damage,0),base,tag);
+    const poison=cannon.events.filter(e=>e.type==='tickDamage'&&e.status==='poison');
+    assert.equal(poison.length,id==='tony'?1:0,tag);
+    assert.equal(cannon.damage,base+poison.length,tag);
     assert.equal(cannon.orbitsAtHit,steve?0:1,tag);
     assert(cannon.dx>30,tag);
     const block=play('heavy',365,{hold,guard:true});

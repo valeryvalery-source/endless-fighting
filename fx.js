@@ -490,33 +490,6 @@
     durationBar(c,6,f.silence/120,gold);
     c.restore();
   }
-  // Keep J and K in screen order even if the affected fighter turns around.
-  // The speech lock and the swapped inputs may expire independently.
-  function swappedKeys(c,f) {
-    const x=round(max(27,min(612,f.x)));
-    const y=round(max(63,f.y-(f.beast?136:f.daze?123:103)));
-    c.save();c.translate(x,y);
-    box(c,-25,-7,51,15,ink);box(c,-23,-9,47,19,ink);
-    box(c,-22,-8,44,1,indigo);
-    // Twin arrowheads and two engraved keycaps, plus the remaining seconds.
-    for(const s of [-1,1]){
-      const u=-5+s*12;
-      const key=s<0?gold:cyan;
-      if(s<0){
-        box(c,u-3,-5,7,2,key);box(c,u+1,-4,2,8,key);
-        box(c,u-3,3,5,2,key);box(c,u-4,1,2,3,key);
-      }else{
-        box(c,u-3,-5,2,10,key);
-        line(c,u,-1,u+4,-5,key,2);line(c,u,0,u+4,4,key,2);
-      }
-      box(c,-10,-2*s,11,1,s<0?gold:cyan);
-      line(c,-5+2*s,-5*s,-5+5*s,-2*s,white);
-    }
-    pixelDigit(c,15,-5,min(9,Math.ceil(f.swapJK/60)));
-    box(c,-22,7,45,2,'#423867');
-    box(c,-22,7,45*clamp(f.swapJK/180),2,f.swapJK<=60?gold:cyan);
-    c.restore();
-  }
   function bound(c,f,span,t) {
     // Animated shackles stay on the ankles, clear of the face and weapon.
     const left=f.bind/(span.bind||90),swing=reduced?0:sin(t*.13);
@@ -606,6 +579,15 @@
     if(f.sodaStun&&front)sodaStun(c,f,t);
     if(f.id==='x'&&f.redRush)redAura(c,f,t,front);
     if(f.panArmor)armorField(c,f,front);
+    if(f.zoeDrain&&!front){
+      const clock=reduced?0:180-f.zoeDrain;
+      arc(c,0,36,25,7,ink,0,TAU,4);
+      arc(c,0,36,25,7,aqua,-PI/2,TAU*f.zoeDrain/180,2);
+      for(let i=0;i<5;i++){
+        const v=(clock+13*i)%48;
+        cross(c,(i%2?1:-1)*(21+5*sin(.16*v+i)),35-v,3,i%2?ice:aqua);
+      }
+    }
     if(front&&f.charging&&window.YangRapier?.active(f)&&f.variant==='charge'&&(f.y===303||f.platform))
       chargeRapier(c,f.charge,t);
     if(front&&f.id==='jessie'&&f.charging&&!f.drawing&&f.drawFrames>=8){
@@ -3270,6 +3252,7 @@
   // share the available width instead of covering an earlier caption.
   const xTitles={
     plunge:['猛男跳劈！！！','POWER DIVE!!!',gold,ember],
+    phantom:['猛男空降','X FROM ABOVE!',ice,indigo],
     blink:['BLINK','BLINK',cyan,violet],
     fei:['狂暴轰入！','RAGE CRASH!',gold,crimson],
     zoe:['G.R.A.V.I.T.Y','G.R.A.V.I.T.Y',ice,rose]
@@ -3311,8 +3294,10 @@
       const [zh,en,col,edge]=xTitles[w.key],word=window.I18n?.en?en:zh;
       const t=w.age,blink=w.key==='blink',gravity=w.key==='zoe';
       const pop=reduced?0:sin(PI*clamp((t+1)/11));
-      const scale=(words.length>1?.53:busy?.65:1)*(1+.17*pop);
-      const x=words.length>1?160+320*(i%2):320;
+      // Keep the phantom's falling blade clear of its title.
+      const phantom=w.key==='phantom';
+      const scale=(words.length>1?.53:busy?.65:phantom?.8:1)*(1+.17*pop);
+      const x=words.length>1?160+320*(i%2):phantom?w.x:320;
       const y=words.length>2?100+54*(i>>1):busy?185:123;
       c.save();c.setTransform(1,0,0,1,x,y);
       c.globalAlpha*=clamp((w.life-t)/13);
@@ -3457,6 +3442,7 @@
     c.restore();
   }
 
+  const jiahuiFX=window.createJiahuiFX?.({box,line,oval,arc,glow,star,shard,diamond,ease,clamp,reduced});
   function detectives(c,f,front){
     const {mark,time:t,captured}=f.action;
     const face=f.face,lensX=round(f.x+face*6),lensY=round(f.y)-63;
@@ -3503,13 +3489,14 @@
       investigator(c,t,doctor,!!captured,front);
       c.restore();
     }
+    if(front&&captured)jiahuiFX?.recoil(c,t);
     c.restore();
   }
 
   function cinematic(c,f,foe,front) {
     const {id,action,face}=f, t=action.time, k=pulse(t+1,0,action.def.length,7);
     if(!k) return;
-    if(id==='jiahui'&&f.variant==='detectives')return detectives(c,f,front);
+    if(id==='jiahui')return f.variant==='detectives'&&detectives(c,f,front);
     if(id==='yang')return rapierFan(c,f,foe,front);
     if(id==='fei')return gunWhirl(c,f,foe,front);
     if(id==='zenith')return staffStorm(c,f,foe,front);
@@ -3700,6 +3687,134 @@
         }
       }
     }
+    c.restore();
+  }
+
+  function phantomDive(c,p){
+    const t=p.age,fall=clamp(t/16),k=t-16,face=p.x<85?-1:p.x>555?1:p.face;
+    const x=p.x-face*61,y=p.y-(1-fall*fall)*min(p.y,198);
+    c.save();c.translate(round(p.x),round(p.y));
+    c.globalAlpha*=clamp((42-t)/13);
+    if(k<0){
+      arc(c,0,-2,36,7,cyan,.14*t,TAU,2);
+      for(let i=-2;i<=2;i++)shard(c,i*10,-9,0,-18-10*cos(t*.33+i),2,ice);
+    }else if(p.hit&&k<20){
+      const r=ease(k/18);
+      for(const s of [-1,1]){
+        shard(c,0,-4,s*(20+76*r),-7,7*(1-r),blue);
+        for(let i=0;i<4;i++)
+          shard(c,s*11*i,-6,s*(12+i*8)*r,(14*i-80)*r,6*(1-r),i%2?ice:cyan);
+      }
+      arc(c,0,-2,18+64*r,8+r*6,ice,0,TAU,2);
+    }
+    c.translate(round(x-p.x),round(y-p.y));c.scale(face,1);
+    if(k<0&&!reduced)for(let i=0;i<5;i++)shard(c,i*9-19,-22+4*i,-4,-32-(t*6+13*i)%49,2,blue);
+    const actor={id:'x',phantom:true,variant:'plunge',route:'AK',y,face,
+      action:{time:t,landedAt:k<0?null:16,def:{length:42,hits:[{start:16,reach:97}]}}};
+    c.globalAlpha*=clamp(t/5);
+    window.drawFighter?.(c,'x','heavy',t,t/41,actor);
+    c.restore();
+  }
+
+  function dieFace(c,n,col){
+    box(c,-11,-10,23,24,ink);box(c,-10,-11,21,23,ink);
+    box(c,-9,-9,19,21,col);box(c,-9,-9,19,18,white);
+    box(c,-8,9,17,1,ice);
+    for(const s of [-1,1]){
+      if(n>1)box(c,s*5-1,s*5-1,3,3,ink);
+      if(n>=4)box(c,s*5-1,-s*5-1,3,3,ink);
+      if(n===6)box(c,s*5-1,-1,3,3,ink);
+    }
+    if(n%2)box(c,-2,-2,5,5,crimson);
+  }
+
+  function gamblersRift(c,p,front){
+    const t=p.age-1,storm=p.die>3,col=storm?gold:aqua;
+    if(storm&&t>=30&&t<77){
+      // A split ring passes in front of and behind both combatants.
+      const k=clamp(min((t-29)/7,(77-t)/8)),spin=reduced?0:t*.21;
+      c.save();c.globalAlpha*=k;
+      for(let i=0;i<5;i++){
+        const a=spin+i*TAU/5;
+        if((sin(a)>0)!==front)continue;
+        const x=cos(a)*88,y=sin(a)*84;
+        arc(c,0,0,88,84,indigo,a-.87,.87,4);
+        arc(c,0,0,88,84,cyan,a-.77,.77,2);
+        shard(c,x*.52,y*.52,x*.48,y*.48,8,ink);
+        shard(c,x*.53,y*.53,x*.47,y*.47,5,blue);
+        shard(c,x*.55,y*.55,x*.45,y*.45,2,ice);
+        line(c,x*.51-7*sin(a),y*.51+7*cos(a),x*.51+7*sin(a),y*.51-7*cos(a),gold,3);
+        star(c,x,y,4,4,white);
+      }
+      c.restore();
+    }
+    if(t<0||t>=56)return;
+    // Lift the guest clear of either edge. Draw the die in front of
+    // fighters even if Zoe walks between the guest and the black hole.
+    const face=p.x>=320?1:-1,side=face*p.face;
+    const enter=reduced?1:ease(t/8),u=clamp((t-10)/20);
+    const x=-side*(99+33*(1-enter)),y=min(floor-p.y,78);
+    c.save();c.translate(round(x),round(y));c.scale(side,1);
+    c.globalAlpha*=clamp(min((t+1)/6,(56-t)/10));
+    if(!front){
+      arc(c,0,-2,31,5,ice,0,TAU,2);
+      if(t<8||t>=46)for(let i=0;i<5;i++)shard(c,-13,-i*12,-30-i*3,-1,3,cyan);
+      window.drawFighter?.(c,'x','idle',t,t/56,{variant:'xDie',face,action:{time:t}});
+    }else{
+      const [hx,hy]=window.xDieHand?.(t)||[30,-55];
+      const lift=sin(PI*u);
+      c.translate(round(hx+lift*17),round(hy-13-lift*min(73,max(0,p.y+y-146))));
+      const size=t<10?.57:t<30?.7+.33*lift:1+sin(PI*clamp((t-30)/7))*.18;
+      c.scale(size,size);
+      if(!reduced&&t>=10&&t<30)c.rotate(u*TAU*1.75);
+      if(t>=30){
+        glow(c,0,0,25,25,col);
+        for(let j=0;j<8;j++)shard(c,cos(j*PI/4)*15,sin(j*PI/4)*15,cos(j*PI/4)*6,sin(j*PI/4)*6,2,col);
+      }
+      dieFace(c,t>=30?p.die:1+Math.floor(t/3)%6,t>=30?col:blue);
+    }
+    c.restore();
+  }
+
+  function phiMissile(c,p){
+    const t=p.age-p.delay;
+    if(t< -12)return;
+    c.save();
+    // The spiral expands by phi each quarter turn. Its outer tangent
+    // unwinds into the missile trail at launch.
+    if(t<0){
+      c.translate(round(p.x),round(p.y));
+      c.globalAlpha*=clamp((t+13)/6);
+      const a=reduced?0:t*.14;
+      let x=0,y=0;
+      for(let i=0;i<=36;i++){
+        const angle=i*PI/12,r=18*Math.pow(1.618034,(i-36)/6);
+        const u=r*cos(angle+a),v=r*sin(angle+a);
+        line(c,x,y,u,v,i>28?white:gold,2);x=u;y=v;
+      }
+      diamond(c,0,0,5,flame,white);
+      c.restore();return;
+    }
+    const path=p.history;
+    if(path&&!reduced){
+      for(let i=max(0,path.length-9);i<path.length;i++){
+        const point=path[i],end=path[i+1]||p;
+        const strength=1-(path.length-i)/10;
+        c.globalAlpha=strength;
+        line(c,point.x,point.y,end.x,end.y,flame,1+round(4*strength));
+        if(strength>.35)line(c,point.x,point.y,end.x,end.y,gold,2);
+      }
+    }
+    c.globalAlpha=1;
+    c.translate(round(p.x),round(p.y));c.rotate(Math.atan2(p.vy,p.vx));
+    glow(c,-2,0,16,12,gold);
+    shard(c,-7,0,-16,0,5,flame);
+    shard(c,-8,0,reduced?-9:-10-4*sin(t),0,3,white);
+    shard(c,-6,0,18,0,9,ink);
+    shard(c,-6,0,17,0,6,gold);
+    shard(c,-3,-1,12,0,2,white);
+    for(const s of [-1,1])shard(c,-4,2*s,-5,5*s,3,flame);
+    diamond(c,-3,0,3,ink,white);
     c.restore();
   }
 
@@ -4409,7 +4524,53 @@
     c.restore();
   }
   // Use simulation time so a hit pause freezes both the foot and its trail.
+  // Project the extra reach from the wrist, in the same local coordinates
+  // as collision. Foreshorten during windup and retract after contact.
+  function orbitArc(c,f) {
+    const a=f.action;
+    if(!a?.def.arcReach)return;
+    const h=a.def.hits.find(h=>a.time>=h.start-4 && a.time<h.start+h.frames+4);
+    if(!h)return;
+    const dt=a.time-h.start;
+    const k=clamp((dt+4)/4)*clamp((h.frames+4-dt)/4);
+    const color=f.id==='tony'?mint:colors[f.id];
+    const end=26+(h.reach-26)*k;
+    const phase=(dt+4)*.52,dy=4*sin(phase);
+    c.save();
+    c.translate(round(f.x),round(f.y)-(f.y<floor&&!f.platform&&!f.aim?30:42));
+    c.scale(f.face,1);
+    c.rotate(f.aim||0);
+    c.globalAlpha*=k;
+    line(c,22,1,end,0,color,3);
+    line(c,22,1,end,0,white);
+    arc(c,(end+20)/2,0,(end-20)/2,5,color,phase,3.8,1,.06);
+    if(!reduced)glow(c,end,0,15,10,color);
+    star(c,end,0,5,5,color);
+    star(c,end,0,3,3,white);
+    for(const sign of [-1,1]){
+      const x=end+sign*4*cos(phase),y=sign*dy;
+      box(c,x-1,y-1,3,3,color);
+      box(c,x,y,1,1,white);
+    }
+    c.restore();
+  }
+
+  function goldenMark(c,f) {
+    c.save();
+    c.translate(round(f.x)+(f.x<45?32:f.x>595?-32:-32*f.face),round(f.y)-(f.beast?75:49));
+    const a=(180-f.exposed)*.04;
+    diamond(c,0,0,11,ink,ink);
+    for(let i=0;i<5;i++){
+      const u=a+i*TAU/5,v=u+2*TAU/5;
+      line(c,7*cos(u),7*sin(u),7*cos(v),7*sin(v),gold);
+    }
+    star(c,0,0,2,2,white);
+    durationBar(c,11,f.exposed/180,gold);
+    c.restore();
+  }
+
   function psycheMotion(c,f,front){
+    if(front)orbitArc(c,f);
     const a=f.action,t=a?.time||0,v=f.variant,col=colors[f.id];
     if(a&&(v==='gravityUpper'||v==='gloveJab'))return gloveWake(c,f,t,front);
     if(a&&v==='diveCannon')return diveWake(c,f,t,front);
@@ -4611,6 +4772,8 @@
     if(!front && kind!=='singularity' && kind!=='gravity' && kind!=='beacon' && kind!=='pyre') return;
     if(front&&p.reflected)reflected(c,p);
     if(kind==='ruler')return descendingRuler(c,p);
+    if(kind==='phi')return phiMissile(c,p);
+    if(jiahuiFX?.missile(c,p,t))return;
     c.save();
     c.translate(round(p.x),round(p.y));
     c.scale(p.face||1,1);
@@ -4749,7 +4912,10 @@
         if(p.effect==='giant'||p.finisher) gateArrow(c,0,0,93);
         else arrow(c,p,pal,t);
         break;
-      case 'gravity': eventHorizon(c,p,front); break;
+      case 'gravity':
+        eventHorizon(c,p,front);
+        if(p.die)gamblersRift(c,p,front);
+        break;
       case 'beacon': orbitalBeam(c,p,front); break;
       case 'blast': rocket(c,t); break;
       case 'meteor': skyfall(c,0,0,r,t); break;
@@ -5948,9 +6114,9 @@
     add(type,x,y,life,color,extra={}) {
       this.items.push({type,x,y,life,color,age:0,front:true,...extra});
     }
-    xWord(key) {
+    xWord(key,x=320) {
       this.xWords=this.xWords.filter(w=>w.key!==key);
-      this.xWords.push({key,age:0,life:key==='blink'?60:120});
+      this.xWords.push({key,x,age:0,life:key==='phantom'?42:key==='blink'?60:120});
     }
     shatter(x,y,face,strength) {
       const burst={face:face||1,power:strength*(reduced?.66:1)};
@@ -6154,6 +6320,12 @@
             this.controlSpan[owner][type]=e.duration;
             this.add(type,x,y,reduced?9:18,type==='frozen'?ice:type==='burn'?flame:venom);
             break;
+          case 'orbitCombo': {
+            const tint=id==='tony'?mint:colors[id];
+            this.add('flash',x,y,9,tint,{radius:19});
+            this.scatter(x,y,reduced?4:11,[tint,white],4,.05);
+            break;
+          }
           case 'mindGold':
             this.add('flash',x,y,10,gold,{radius:23});
             this.scatter(x,y,12,[gold,white,cyan],4,-.07);
@@ -6171,6 +6343,19 @@
                 dx,dy:-random()*(type==='land'?.6:1.2),front:i%3===0
               });
             }
+            break;
+          case 'xDrop':
+            this.xWord('phantom',f.xDrop?.x-61*f.xDrop?.face<320?465:175);
+            break;
+          case 'tickDamage':
+            if(e.status==='bladeStorm'){
+              this.add('flash',x,y,6,ice,{radius:14});
+              this.scatter(x,y,6,[white,blue,ice],5,.11);
+            }
+            break;
+          case 'phiBank':
+            this.add('flash',x,y,7,gold,{radius:13});
+            this.scatter(x,y,5,[white,gold,flame],3,.02);
             break;
           case 'xAssist':
             this.xWord(e.hero==='zoe'?'zoe':'fei');
@@ -6255,6 +6440,7 @@
           case 'swing':
             if(['tesla','plunge','gloveJab','gravityUpper','spiralUpper','redRush','detectives'].includes(e.variant))break;
             if(ultra&&(id==='leoni'||id==='yang')||kind==='rapier')break;
+            if(id==='jiahui'&&['dartHeavy','dartJab','lasso'].includes(e.variant))break;
             if(id==='fei'||id==='zenith')break;
             if(id==='steve'&&(e.variant==='snap'||e.route==='P'))break;
             if(e.route==='K'&&f.charge>=.5){
@@ -6275,6 +6461,14 @@
             });
             break;
           case 'fire': {
+            if(kind==='phi'){
+              this.add('flash',x,y,9,gold,{radius:20});
+              break;
+            }
+            if(kind==='goldWheel'){
+              this.scatter(x,y,6,[gold,white,'#ffea82'],3,-.08);
+              break;
+            }
             if(kind==='sodaBottle'||kind==='sodaBubble')break;
             if(kind==='gravity'||kind==='pyre'||kind==='beacon'||kind==='ruler'||kind==='trap'||e.effect==='gravityWell') break;
             if(e.straight){
@@ -6506,6 +6700,7 @@
       }
       let shaded=false;
       for(const f of duel.fighters) {
+        if(f.id==='jiahui'&&f.variant!=='buddhaSpin')jiahuiFX?.action(c,f,t,front);
         if(!front&&f.bottlePull)bottleTether(c,f,duel.fighters[1-f.side]);
         if(f.rapier)f.rapiers.forEach((blade,i)=>orbitRapier(c,f,duel.fighters[1-f.side],front,blade,i));
         if(f.id==='seer')seerAura(c,f,front);
@@ -6525,12 +6720,14 @@
           speedLines(c,f,f.action.time,k,colors[f.id]);
           shaded=true;
         }
+        if(f.id==='jiahui'&&f.variant==='buddhaSpin')jiahuiFX?.action(c,f,t,front);
         cinematic(c,f,duel.fighters[1-f.side],front);
       }
       if(!front)for(const f of duel.fighters)if(f.bar)cocktails(c,f,duel.fighters[1-f.side]);
       const guest=duel.fighters[0].steveAssist||duel.fighters[1].steveAssist;
       if(!front){
         xTitlesDraw(c,this.xWords,guest?.age<40||duel.fighters.some(h=>h.zhou||h.variant==='spray'));
+        for(const h of duel.fighters)if(h.xDrop)phantomDive(c,h.xDrop);
         const rising=duel.fighters.find(h=>h.variant==='spiralUpper'&&h.action);
         if(rising)upperTitle(c,rising.action.time);
       }
@@ -6856,8 +7053,8 @@
           if(f.frozen||f.burn||f.poison)arrowsOnTarget(c,f,t,this.controlSpan[f.side]);
           if(f.bind)bound(c,f,this.controlSpan[f.side],t);
           if(f.mute||f.silence||f.barLocked)silence(c,f,this.controlSpan[f.side]);
-          if(f.swapJK>0)swappedKeys(c,f);
           if(f.scorch>0)scorchMark(c,f);
+          if(f.exposed>0)goldenMark(c,f);
           if(f.lLock>0)knifeSeal(c,f);
         }
         if(f.aiming)sight(c,f,t,f.side===1&&duel.fighters[0].aiming,duel.elements);

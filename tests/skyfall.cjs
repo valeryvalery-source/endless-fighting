@@ -24,7 +24,6 @@ function match(id,side,gap){
 
 const drops=[
   // id, input, spacing, debuff, qualifying contacts
-  ['scarlett7','U',180,'mute',['star','star','star','star','meteor']],
   ['scarlett7','QL',155,'mute',['star']],
   ['sample','U',180,'disarm',Array(4).fill('beacon')],
   ['sample','ruler',44,'daze',['ruler']],
@@ -74,17 +73,17 @@ try{
       }
     }
 
-    // The orbital laser takes away J/K only. A meteor takes away L/U,
+    // The orbital laser takes away J/K only. The Q → L star takes away L/U,
     // leaving normals available as soon as ordinary hitstun ends.
     for(const id of ['sample','scarlett7'])for(const [button,route] of Object.entries({
       light:'J',heavy:'K',special:'L',ultimate:'U'
     })){
-      const {b,tick,live}=match(id,side,180);
       const laser=id==='sample',status=laser?'disarm':'mute';
+      const {b,tick,live}=match(id,side,laser?180:155);
       for(let i=0;i<100;i++){
-        const frame=tick({ultimate:!i},{heavy:laser});
+        const frame=tick(laser?{ultimate:!i}:{parry:!i,special:i===72},{heavy:laser});
         if(laser&&i===20)assert(b.charging);
-        if(frame.some(e=>e.type==='hit'&&e.finisher))break;
+        if(frame.some(e=>e.type===status))break;
       }
       assert.equal(b[status],180);
       assert(!b.charging&&!b.queue.length);
@@ -97,7 +96,7 @@ try{
         assert(!b.action&&!b.charging);
         tick({},{[button]:true});
       }
-      assert.equal(b.route,!laser&&'JK'.includes(route)?(route==='J'?'K':'J'):route);
+      assert.equal(b.route,route);
     }
 
     // A lob, an arcing arrow and a jump slash retain their own effects.

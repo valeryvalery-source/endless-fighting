@@ -54,6 +54,7 @@ function match(side,gap=38){
     wait(9);assert(!a.onFoot);
     assert(tick().some(e=>e.type==='switch'&&e.onFoot));
     assert(a.onFoot);assert.equal(a.system,'fist');assert.equal(a.mountCD,20*60);
+    assert.equal(a.dartFlash,75);
     wait(14);
   }
   const events=type=>log.filter(e=>e.type===type);
@@ -86,11 +87,11 @@ for(const side of [0,1]){
     const ammo=a.ammo;
     for(let j=0;j<65;j++)tick({light:j===0||j===10||j===21});
     assert.deepEqual(events('hit').map(e=>e.route),['J','JJ','JJJ']);
-    assert.deepEqual(events('hit').map(e=>e.variant),foot?['jab','cross','sweep']:Array(3).fill('armJab'));
+    assert.deepEqual(events('hit').map(e=>e.variant),Array(3).fill(foot?'dartJab':'armJab'));
     if(!foot)assert.deepEqual(events('hit').map(e=>e.k),[5,5,7]);
     assert.equal(a.ammo,ammo);assert.equal(events('fire').length,0);
   }
-  for(const [gap,foot,expected] of [[38,false,'armBash'],[72,false,'armBash'],[73,false,'shot'],[185,false,'shot'],[38,true,'rising']]){
+  for(const [gap,foot,expected] of [[38,false,'armBash'],[72,false,'armBash'],[73,false,'shot'],[185,false,'shot'],[38,true,'dartHeavy'],[130,true,'dartHeavy']]){
     const {a,tick,wait,dismount,events}=match(side,gap);
     if(foot)dismount();
     const ammo=a.ammo;
@@ -100,45 +101,97 @@ for(const side of [0,1]){
     assert.equal(a.ammo,ammo-Number(expected==='shot'));
     assert.deepEqual(events('fire').map(e=>[e.kind,e.k]),expected==='shot'?[['bullet',9]]:[]);
   }
-  for(const key of ['special','ultimate']){
+  {
     const {tick,wait,events}=match(side);
-    tick({[key]:true});wait(122);
-    const special=key==='special';
-    assert.deepEqual(events('fire').map(e=>e.k),special?[9,14,19]:[12,17,22,27,32,37,42,47,52,65]);
-    assert.equal(events('fire').at(-1).kind,special?'shell':'blast');
+    tick({special:true});wait(60);
+    assert.deepEqual(events('fire').map(e=>e.k),[9,14,19]);
+    assert(events('fire').every(e=>e.kind==='shell'));
   }
-  // Full guard prevents both the throw and the entire marked team attack.
+  for(const gap of [38,220]){
+    const {a,b,d,tick,wait,events}=match(side,gap);
+    const ammo=a.ammo;
+    const returned=new Set();
+    tick({ultimate:true});
+    assert.equal(a.wheelTime,360);
+    for(let j=0;j<105;j++){
+      tick();
+      for(const p of d.projectiles)if(p.returning)returned.add(p.item.index);
+    }
+    assert.deepEqual(events('fire').map(e=>e.k),[12,18,24]);
+    assert(events('fire').every(e=>e.kind==='goldWheel'));
+    assert.deepEqual(events('hit').map(e=>e.damage),[8,8,9]);
+    assert.equal(b.hp,b.maxHp-25);
+    assert.equal(returned.size,3);
+    assert.equal(d.projectiles.length,0);
+    a.ammo=0;
+    tick({light:true});wait(51);tick({heavy:true});wait(64);
+    assert.deepEqual(events('fire').slice(3).map(e=>e.variant),['wheelJab','wheelHeavy']);
+    assert.equal(a.ammo,0);
+    assert.equal(events('reload').length,0);
+    assert(a.wheelTime>1);
+    wait(a.wheelTime-1);assert.equal(a.wheelTime,1);
+    tick();assert.equal(a.wheelTime,0);
+    a.ammo=ammo;
+    tick({light:true});assert.equal(a.variant,'armJab');
+  }
+  for(const gap of [38,185]){
+    const {a,b,tick,wait,events}=match(side,gap);
+    for(let i=0;i<=42;i++)tick({heavy:true});
+    tick();assert.equal(a.variant,'discCannon');
+    for(let j=0;j<35&&!b.daze;j++)tick();
+    assert.equal(b.daze,60);
+    assert.equal(events('daze').length,1);
+    assert.equal(b.hp,b.maxHp-20);assert.equal(a.ammo,a.mag-1);
+    wait(72);assert.equal(b.daze,0);
+  }
+  // Full guard prevents both the tether and the entire marked team attack.
   for(const key of ['special','ultimate']){
-    const {tick,b,dismount,events}=match(side);
+    const {tick,a,b,dismount,events}=match(side);
     dismount();
     const hp=b.hp;
     for(let j=0;j<145;j++){
       tick({[key]:!j},{guard:true});
-      assert(!b.backToss&&!b.detectiveHold);
+      assert(!a.lassoTime&&!b.detectiveHold);
       assert.equal(b.y,303);
     }
-    assert.equal(events('block').length,key==='special'?6:1);
+    assert.equal(events('block').length,1);
     assert.equal(events('hit').length,0);
     assert.equal(b.hp,hp);
   }
   {
-    const {a,b,d,tick,dismount,events}=match(side);
+    const {a,b,tick,wait,dismount,events}=match(side,190);
     dismount();
     const face=a.face;
-    let lifted=false,stagger=0;
-    for(let j=0;j<145;j++){
-      if(stagger&&b.stun&&!d.freeze)stagger++;
-      const list=tick({special:!j});
-      if(b.backToss?.wing&&b.y<=240)lifted=true;
-      if(list.some(e=>e.effect==='toss')){
-        assert(lifted);assert.equal(b.y,303);assert(!b.backToss);
-        assert.equal(b.stun,60);assert((b.x-a.x)*face<0);
-        stagger=1;
-      }
+    tick({special:true});wait(9);
+    assert.equal(a.lassoTime,90);
+    assert.equal(a.lassoX,b.x);
+    wait(6);
+    for(let i=1;i<=3;i++){
+      tick({special:true});
+      assert.equal(a.lassoTaps,i);
+      wait(3);
     }
-    assert.equal(stagger-1,60);
-    assert.deepEqual(events('hit').map(e=>e.k),[7,11,15,19,23,30,43]);
-    assert.equal(b.stun,0);
+    assert(a.lassoPull>0);
+    assert(Math.abs(a.x-b.x)<190);
+    wait(9);
+    assert.equal((b.x-a.x)*face,46);
+    assert(!a.lassoTime&&!a.lassoPull&&!a.lassoTaps);
+    assert(b.stun>0);
+    assert.equal(events('lassoEnd')[0].success,true);
+    assert.equal(events('lassoPull').length,1);
+    assert.equal(events('attack').length,2);
+  }
+  {
+    const {a,b,tick,dismount,events}=match(side,185);
+    dismount();
+    for(let i=0;i<130;i++){
+      tick({special:true});
+      assert.equal(a.lassoTaps,0);
+    }
+    assert(!a.lassoTime&&!a.action&&!b.stun);
+    assert.equal(events('lassoEnd')[0].success,false);
+    assert.equal(events('lassoPull').length,0);
+    assert.equal(Math.abs(b.x-a.x),185);
   }
   {
     const {a,b,tick,dismount,events}=match(side,185);
@@ -162,4 +215,49 @@ for(const side of [0,1]){
     assert.deepEqual(events('hit').map(e=>e.k),[25,34,40,46,52,58,64,70,76]);
   }
 }
-console.log('Jiahui passed for both sides: portrait, drawn forms, JJJ, K range, 20 s remount, volleys, guarded L/U, 60-frame slam and airborne finish.');
+// Both sides use the same roster entry in a mirror match. Armor, typed
+// damage reduction and the remaining duration must stay on the actual caster.
+{
+  const duel=new Duel('jiahui','jiahui');
+  const [a,b]=duel.fighters;
+  a.energy=100;
+  const hits=[];
+  for(let n=0;n<180;n++)hits.push(...duel.step({ultimate:n===0},{heavy:n>=90&&n<134}));
+  const cannon=hits.find(e=>e.type==='hit'&&e.effect==='discCannon');
+  assert.equal(cannon.damage,8);
+  assert.equal(cannon.stun,0);
+  assert.equal(a.hp,a.maxHp-8);
+  assert.equal(b.hp,b.maxHp-25);
+  for(let i=0;i<10;i++)duel.periodic(b,a,1,'pyre');
+  assert.equal(a.hp,a.maxHp-12);
+  assert(a.wheelTime>0&&!b.wheelTime);
+  duel.step({parry:true});
+  for(let i=0;i<10;i++)duel.step();
+  assert(a.onFoot&&!a.wheelTime);
+}
+{
+  const duel=new Duel('jiahui','zoe'),[a,b]=duel.fighters;
+  a.energy=b.energy=100;
+  duel.step({ultimate:true});
+  for(let i=0;i<13;i++)duel.step();
+  assert(duel.projectiles.length>0);
+  const events=duel.step({},{ultimate:true});
+  assert(events.some(e=>e.type==='interrupt'&&e.owner===0));
+  assert(!a.wheelTime&&!duel.projectiles.some(p=>p.kind==='goldWheel'));
+}
+// Hand a confirmed L to the CPU or interrupt its caster. The CPU still
+// has to produce all three edges; a broken link cannot resume on its own.
+for(const ai of [false,true]){
+  const duel=new Duel('pan','jiahui'),[target,caster]=duel.fighters;
+  for(let n=0;n<36;n++)duel.step({},{parry:n===0,special:n===26});
+  assert.equal(caster.lassoTime,90);
+  assert.doesNotThrow(()=>JSON.stringify(duel.fighters));
+  if(ai)duel.cpu=new Duel('pan','jiahui',4).cpu;
+  else duel.stagger(caster,12,0);
+  const events=[];
+  for(let i=0;i<60;i++)events.push(...duel.step({},{special:i%2===0}));
+  assert.equal(events.filter(e=>e.type==='lassoPull').length,Number(ai));
+  assert(!caster.lassoTime&&!caster.lassoPull);
+  assert.equal(Math.abs(target.x-caster.x),ai?46:244);
+}
+console.log('Jiahui passed for both sides: forms, remount, volleys, wheels and cannon, rope attacks, tap/hold QTE, guards and detective finisher.');

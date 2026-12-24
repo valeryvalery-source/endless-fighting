@@ -220,7 +220,7 @@ class Dojo {
       }
       if(e.chase)this.step=2;
       if(e.type==='attack'&&e.move==='ultimate'){
-        this.shot={h:this.h,p:this.p,t:0};
+        this.shot={h:e.variant==='detectives'?{...this.h,ult:tr('贝克街还魂')}:this.h,p:this.p,t:0};
         if(e.airSuper)this.step=5;
       }
       if(e.type==='parry'){
@@ -332,7 +332,9 @@ class Dojo {
   this.fx.draw(c,this.d,true);c.restore();
   if(this.shot)SuperArts.draw(c,this.shot,this.reduceMotion);
   const demo=this.mode==='demo',weapon=this.mode==='weapon';
-  const message=a.charging?(a.drawing?this.drawHelp:this.chargeHelp):weapon?this.drillHint():this.step===5?(this.shot?pick('接入必杀','Super follow-up'):pick('空追必杀成功','Air Super landed')):
+  const message=a.lassoTime?pick('连按 ','Tap ')+this.hints[6]+' ×'+(3-a.lassoTaps)+' · '+(Math.ceil(a.lassoTime/6)/10).toFixed(1)+'s':
+    a.wheelTime?pick('霸体 减伤60% ','Armor −60% ')+(Math.ceil(a.wheelTime/6)/10).toFixed(1)+'s':
+    a.charging?(a.drawing?this.drawHelp:this.chargeHelp):weapon?this.drillHint():this.step===5?(this.shot?pick('接入必杀','Super follow-up'):pick('空追必杀成功','Air Super landed')):
     demo?pick('演示中 · 可直接按键','Demo · Press a key to play'):this.history.length?this.history.join(' '):pick('满能量 · 按方向起手','Full meter · Enter a direction');
   const damage=b.maxHp-b.hp;
   const stats=a.charging?(a.drawing?Math.round(-a.aim*1800/Math.PI)/10+'° · ':'')+tr('蓄力')+' '+Math.round(a.charge*100)+'%':

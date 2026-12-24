@@ -113,10 +113,21 @@
     return move('kickWave',def.length+delay,[hit(6,66,4,5,8.8,25,3)],
       {shots,spend:def.spend});
   }
-  const footProfile={...profiles.jiahui,system:'fist',speed:3.5,light:45,heavy:55,windup:4};
+  const footProfile={...profiles.jiahui,system:'fist',speed:3.5,light:98,heavy:134,windup:5};
+  const lassoFrames=90, pullFrames=12;
+  const lasso=()=>move('lasso',31,[hit(9,235,3,0,0,10,3)]);
+  function wheelStrike(route) {
+    const hard=route.endsWith('K'),end=route.length>=3&&!branches.jiahui.has(route);
+    return move(hard?'wheelHeavy':'wheelJab',hard||end?25:16,[],{shots:[
+      shot(hard?9:5,'goldWheel',end?11:hard?10:6,{
+        push:end?6:1,lift:end?(route==='JJK'?7:3):0,stun:end?23:16,
+        speed:hard?18:15,r:hard?16:12
+      })
+    ]});
+  }
   const specials = {
     jiahui: h => h.onFoot
-      ? move('wingChun',56,[7,11,15,19,23,30].map(t=>hit(t,61,1.5,.3,0,12,2)),{dash:dash(1,7,4)})
+      ? lasso()
       : move('salvo',34,[],{shots:salvo(9,'shell',3,5,5,{speed:14})}),
     steve: h => move('shaker',49,[],{spend:h.orbits,shots:[
       shot(9,'shaker',11+h.orbits,{stun:14,push:1.25,lift:0,limit:2})
@@ -205,7 +216,15 @@
     return move('flick',end?22:15,[hit(end?6:4,end?92:84,end?9:5,end?7:.9,end?3.8:0,end?22:19)],
       {dash:dash(1,4,2),fencing:true});
   }
-  const armored=f=>f.panArmor>0||f.action&&f.action.time<=f.action.def.armorTo;
+  const armored=f=>f.wheelTime>0||f.panArmor>0||f.action&&f.action.time<=f.action.def.armorTo;
+  // Accumulate fifths of a point so even one-point burns receive the same
+  // reduction as a single large hit. Keep health and hit readouts integral.
+  function wheelDamage(f,damage) {
+    if(!f.wheelTime)return damage;
+    const units=damage*2+f.wheelRemainder;
+    f.wheelRemainder=units%5;
+    return Math.floor(units/5);
+  }
   const superReady=f=>!f.barLocked && !(f.bar?.age>=0) && f.energy>=100 && !f.beast && (f.id!=='james'||f.hp>1);
   // Keep the original three-confirmed-trigger assist. Start the rush when
   // the ally lands, once per deployment, with no health-based trigger.
@@ -216,9 +235,10 @@
   const detectives=move('detectives',110,[],{armorTo:76});
   const ultimateFor=f=>f.id==='jiahui'&&f.onFoot?detectives:supers[f.id];
   const supers = {
-    jiahui: move('discBarrage',78,[],{armorTo:65,shots:[
-      ...salvo(12,'shell',9,5,2.5,{speed:16,push:.4,lift:0,stun:14}),
-      lastShot(65,'blast',15,{speed:18,r:18})
+    jiahui: move('buddhaSpin',54,[],{shots:[
+      shot(12,'goldWheel',8,{index:0,lane:-18,push:.2,lift:0,stun:14}),
+      shot(18,'goldWheel',8,{index:1,lane:16,push:.2,lift:0,stun:14}),
+      lastShot(24,'goldWheel',9,{index:2,lane:0,push:7,lift:4})
     ]}),
     steve: move('cocktails',95,[],{armorTo:83,barAt:10}),
     leo: fire(70,[
@@ -280,12 +300,8 @@
       ...salvo(22,'shell',3,6,3,{speed:15,push:.45,lift:0,stun:18}),
       lastShot(49,'blast',12,{speed:16,r:20,lift:6.7,push:10})
     ],{armorTo:49,healAt:8,heal:14,phases:{19:'shot',37:'cast',47:'shot'}}),
-    scarlett7: cast(70,[
-      ...[12,18,24,30].map((n,i)=>shot(n,'star',4,{
-        effect:'orbit',offset:i%2?40:-40,push:0,lift:0,stun:16
-      })),
-      lastShot(33,'meteor',14,{push:10,lift:4.4})
-    ],{armorTo:33,phases:{34:'rising',42:'sweep'}}),
+    scarlett7: cast(70,[shot(12,'phi',7,{push:0,lift:0,stun:15})],
+      {armorTo:33,phases:{34:'rising',42:'sweep'}}),
     x: move('sweep',70,[
       hit(11,60,5,.6),hit(19,63,5,.6),hit(27,64,5,1,0,21)
     ],{armorTo:43,blinks:[8,16,24],phases:{15:'rapid',23:'sweep',32:'cast'},
@@ -294,14 +310,16 @@
 
   // The guide and the simulation share these definitions. Each route has a
   // distinct finisher, including its own startup, recovery and hit geometry.
-  const armFinisher=(variant,length,hits,opts)=>h=>move(h.onFoot?variant:'armBash',length,hits,opts);
+  const armFinisher=(length,hits,opts)=>h=>h.onFoot
+    ? move('dartHeavy',length,hits.map(hit=>({...hit,reach:134})),opts)
+    : move('armBash',length,hits,opts);
   const combos = {
     jiahui: [
-      ['JJK','翻云','双臂交替，第三击挑空',armFinisher('rising',26,[hit(6,73,12,5,7,24)],{dash:dash(1,6,3)})],
-      ['JKL','连环破','连打三次后击退',armFinisher('drive',30,[hit(5,66,4),hit(10,70,4),hit(16,76,6,8,3,21)],{dash:dash(1,10,3)})],
-      ['JKK','摆锤','横摆重砸，将人送远',armFinisher('sweep',27,[hit(8,79,13,11,3,23)],{dash:dash(1,7,3)})],
-      ['KJL','碎星','突进追身，接交叉打击',armFinisher('cross',28,[hit(5,72,5),hit(11,76,9,7,5,24)],{dash:dash(1,9,5)})],
-      ['JKJK','千钧','连续追击后重拳击飞',armFinisher('drive',31,[hit(7,75,13,9,5,26,6)],{dash:dash(1,9,5)})]
+      ['JJK','翻云','双臂或绳镖上挑',armFinisher(26,[hit(6,73,12,5,7,24)],{dash:dash(1,6,3)})],
+      ['JKL','连环破','连打三次后击退',armFinisher(30,[hit(5,66,4),hit(10,70,4),hit(16,76,6,8,3,21)],{dash:dash(1,10,3)})],
+      ['JKK','摆锤','横摆重砸，将人送远',armFinisher(27,[hit(8,79,13,11,3,23)],{dash:dash(1,7,3)})],
+      ['KJL','碎星','突进追身，接交叉打击',armFinisher(28,[hit(5,72,5),hit(11,76,9,7,5,24)],{dash:dash(1,9,5)})],
+      ['JKJK','千钧','连续追击后击飞',armFinisher(31,[hit(7,75,13,9,5,26,6)],{dash:dash(1,9,5)})]
     ],
     leo: [
       ['JJK','金狮点射','枪托开路，消耗三发弹药连射',fire(26,salvo(5,'bullet',3,4,4,{speed:16}),{ammo:3})],
@@ -510,8 +528,8 @@
   // Keep the move list and the combat callouts on the same translations.
   const links=window.SkillLinks={
     jiahui:{keys:'J → J → K',name:['翻云','Cloud Break'],desc:[
-      '连续两次轻击命中后重击上挑，圆盘上的机械臂可延长打击距离。',
-      'Land two jabs and finish with a rising strike. The mounted arms extend your reach.']},
+      '连续两次轻击命中，再用机械臂或绳镖上挑。',
+      'Land two light strikes, then launch with the mechanical arms or rope dart.']},
     pan:{keys:'Q → L',name:['返光斩','Prism Riposte'],desc:[
       '弹反成功后 1 秒内按 L，消耗反击机会，突进时向前放出剑气。',
       'Within 1s of a parry, use L to spend your riposte on a dash with a blade wave.']},
@@ -628,15 +646,15 @@
     if(guide.system==='gun')guide.tip+='子弹与炮弹被防御时不造成伤害。';
     if(guide.system==='orbit')guide.tip+='J 三粒子每颗 2 点，防住仍受 1 点但不后退。K 蓄力远炮。L 贴身踢起再放波，远处击退。必杀优先打断其他系必杀，命中无视霸体。';
   }
-  window.FightGuide.jiahui.tip='盘上 J 机械臂三连，K 远射近砸。Q 下盘转为拳斗，20 秒后可再按 Q 登盘。下盘 L 日字冲拳接过肩摔，U 侦探投影。';
-  window.FightGuide.zoe.tip='J 快拳。K 近身回转上勾拳，远处蓄力发球。Q 引力锁后拉，L 星门切线逼近。U 黑洞浮空后持续牵引，范围伤害无视格挡。';
-  window.FightGuide.scarlett7.tip='J 短炮，K 蓄力大炮。Q 星弹击退，L 起跳下轰。U 命中后禁言并互换轻重击 3 秒。';
-  window.FightGuide.seer.tip='Q 念珠撞边反弹，接回后强化 J 和 K 3 秒。L 展书格挡 3 秒。U 抬升敌人并点火，落地后持续灼伤，普攻增伤。';
-  window.FightGuide.tony.tip='K 蓄力远炮。Q 水花盾有 40% 概率反弹飞弹，持续 3 秒。U 喷出泡泡，留下三瓶汽水。对手触碰后麻痹 1 秒。';
+  window.FightGuide.jiahui.tip='盘上 K 远射近砸，蓄满发射大炮，造成 20 点伤害并眩晕 1 秒。U 佛祖飞旋三轮合计 25 点伤害，6 秒内霸体、减伤 60%，轻重击改投飞旋。Q 离盘拔绳镖，L 套索命中后 1.5 秒内连按 3 次 L 拖拽。离盘 U 贝克街还魂。20 秒后可再按 Q 登盘。';
+  window.FightGuide.zoe.tip='J 快拳，K 近勾远炮。Q 牵引，L 闪近。连招有 50% 概率召来 X 幻影，命中眩晕 1 秒、禁言 2 秒。U 黑洞有 50% 概率触发掷骰，4–6 点追加 25 点剑刃风暴，1–3 点获得 3 秒 50% 吸血。';
+  window.FightGuide.scarlett7.tip='J 短炮，K 蓄力远炮。近身连招使对手 3 秒内受到的普攻伤害提高 25%。Q 星弹击退，L 起跳下轰。U 发射 3–7 枚黄金螺旋追踪弹，每枚反弹追敌，命中造成 7 点伤害并打断 0.25 秒。';
+  window.FightGuide.seer.tip='Q 接回反弹念珠，强化 J 和 K 3 秒。L 展书格挡 3 秒。近身连招或 U 落地施加 3 秒心火，普攻增伤 50%。心火每秒打断起手并封锁技能和必杀。';
+  window.FightGuide.tony.tip='K 蓄力炮命中施毒，每秒 1 点，持续 3 秒。近身连招施加双倍毒素。Q 水花盾持续 3 秒，40% 概率反弹飞弹。U 喷射泡泡，留下三瓶汽水，触碰麻痹 1 秒。';
   window.FightGuide.river.tip='Q 前闪，反向加 Q 后闪。L 回旋上勾拳，顶飞对手后双手向后抛出。';
   window.FightGuide.lee.tip='Q 前闪，反向加 Q 后闪。L 接杠铃，持有时增伤 30%。再次按 L 横投，出手后开始冷却。';
   window.FightGuide.jessie.tip+=' 弹射一轮减伤 25%，两轮以上减伤 45%。';
-  window.FightGuide.steve.tip='J 快速弹壶。K 蓄力水炮。L 近身先踢起再放波，远处掷壶往返击退，星轨强化去程。U 酒幕移动 10 秒，进场打断并封锁技能和必杀，离开解除。';
+  window.FightGuide.steve.tip='J 快速弹壶，近身连招回复 5 点生命。K 蓄力水炮。L 近踢远掷，壶往返击退。U 酒幕持续 10 秒，打断并封锁区域内的技能和必杀。';
   window.FightGuide.x.tip='巨剑无法弹反，75% 破盾并击晕。空中 K 跳劈，L 闪现。E / 6 换手枪，J、K 合计命中三次召来飞哥与周姐或佐伊，自动换大剑突进四连斩。';
   window.FightGuide.james.tip='Q 前闪，反向加 Q 后闪。铁肩冲撞有霸体并能击晕。超级猩猩释放震波后，近战伤害提高35%，移速提高25%，拳程更远。每秒消耗6点生命，剩1点时解除。再按必杀可提前解除。';
 
@@ -742,7 +760,8 @@
       burn:0, frozen:0, poison:0, poisonStacks:0,
       daze:0, dazeCD:0, dazeHits:0, dazeWindow:0, silence:0, mute:0, lLock:0, disarm:0, bind:0,
       redRush:false, rushWait:0, mountCD:0, onFoot:false, detectiveHold:null, waterShield:0, shieldFlash:0, sodaStun:0,
-      swapJK:0, bookTime:0, bookFlash:0, goldTime:0, barbell:false, scorch:0, mindLift:null, backToss:null,
+      wheelTime:0, wheelRemainder:0, dartFlash:0, lassoTime:0, lassoTaps:0, lassoPull:0, lassoX:0, lassoY:0,
+      xDrop:null, zoeDrain:0, drainCarry:0, bookTime:0, bookFlash:0, goldTime:0, barbell:false, scorch:0, exposed:0, poisonSpan:406, mindLift:null, backToss:null,
       powerCD:0, powerMax:powers[id]?.cd||0,
       variant:'', route:'', chainName:'', chainTimer:0, wakeup:0, knockdown:'', starterLock:0, action:null, mechanic:{},
       ammo:s.mag || 0, mag:s.mag || 0, reload:0, orbits:0, orbitClock:0,
@@ -784,7 +803,14 @@
     const fast = fist && f.flurry >= 3;
     const big = id === 'lee' || id === 'nikolaos' || id === 'james';
     if(rapier.active(f) && (route==='K'&&!f.riposte||/^J{1,3}$/.test(route)))return fence(route,f.charge);
-    if(id==='jiahui'&&!f.onFoot){
+    if(id==='jiahui'&&f.wheelTime)return wheelStrike(route);
+    if(id==='jiahui'&&f.onFoot){
+      const hard=route.endsWith('K'),end=route==='JJJ';
+      return move(hard?'dartHeavy':'dartJab',hard?26:end?22:16,[
+        hit(hard?9:5,hard?134:98,route==='K'?11:hard||end?9:6,hard||end?6:1,hard||end?3:0,hard||end?21:16)
+      ]);
+    }
+    if(id==='jiahui'){
       if(['J','JJ','JK','JJJ','KJ','JKJ'].includes(route)){
         const end=route==='JJJ',hard=route==='JK';
         return move(hard?'armBash':'armJab',end?24:16,
@@ -909,6 +935,7 @@
     bottle:      {r:7,speed:11,h:43,gravity:.6},
     laserKnife:  {r:12,speed:12,h:47},
     shaker:      {r:10,speed:12,h:43,life:60},
+    goldWheel:   {r:14,speed:17,h:43,life:96},
     ruler:       {r:9,speed:0,h:0,life:90},
     particle:    {r:4,speed:9,h:42,life:20},
     chicken:     {r:12,speed:8.3,h:50,gravity:.23},
@@ -923,6 +950,7 @@
     rift:        {r:29,speed:7,h:42,limit:3,interval:3},
     singularity: {r:49,speed:0,h:46,limit:4,interval:7,life:32},
     gravity:     {r:128,speed:0,h:78,life:114},
+    phi:         {r:7,speed:7.65,life:124,ceiling:78},
     sodaBubble: {r:10,speed:10,h:50},
     sodaBottle: {r:12,speed:0,h:0},
     barbell:     {r:20,speed:15,h:42},
@@ -1132,12 +1160,15 @@
       if(foe.rapierStrike>rapier.impact)return {eta:foe.rapierStrike-rapier.impact};
       const approaching=p=>{
         if(p.owner!==foe.side||p.dead||p.launched===false)return false;
+        if(p.kind==='phi'&&!p.reflected)
+          return p.age>=p.delay && crossing(p,me,10*p.vx,10*p.vy)<=1;
         const dx=me.x-p.x,r=(p.r||14)+me.s.width;
         if(Math.abs(dx)>r && dx*p.vx<=0)return false;
         const eta=Math.max(0,(Math.abs(dx)-r)/(Math.abs(p.vx)||1));
         return eta<=10 && Math.abs(me.y-40-(p.y+eta*p.vy))<40+(p.r||14);
       };
       const p=duel.projectiles.find(approaching)||duel.crates.find(approaching);
+      if(p?.kind==='phi'&&!p.reflected)return {projectile:true,eta:10*crossing(p,me,10*p.vx,10*p.vy)};
       if(p)return {projectile:true,eta:(Math.abs(me.x-p.x)-(p.r||14)-me.s.width)/(Math.abs(p.vx)||1)};
     }
 
@@ -1169,6 +1200,10 @@
         this.chargeTime=Math.min(frames,chargeFrames);
         return choose({heavy:true},1);
       };
+      if(me.lassoTime) {
+        const interval=Math.round(17-8*k);
+        return choose({special:(lassoFrames-me.lassoTime+1)%interval===0},1);
+      }
       // A return has its own defensive input even during the parry daze.
       // Decide once per approach, rather than rolling again every frame.
       if(duel.canReturn(me) && !me.previous.parry && !me.returnWindow) {
@@ -1319,7 +1354,7 @@
       if (me.id==='sample' && !me.switchCD && !me.parry &&
           (me.rulerMode ? d>160&&!me.reload : me.reload || d<115&&roll(.85)))
         return choose({switchWeapon:true},1);
-      if(me.id==='jiahui'&&!me.bind&&!me.mountCD&&!me.mute&&
+      if(me.id==='jiahui'&&!me.wheelTime&&!me.bind&&!me.mountCD&&!me.mute&&
           (me.onFoot?d>180:d<100&&(me.reload||roll(.22))))return choose({parry:true},1);
       if (gun && me.id!=='jiahui' && !me.reload && me.ammo<me.mag && (!me.ammo||me.ammo<=2&&d>240&&roll(.54)))
         return choose({parry:true},1);
@@ -1372,7 +1407,7 @@
         return heavy(d>240?chargeFrames:d>160?28:14);
       if(rapier.active(me)&&sameLane&&d<113&&roll(pressure?.65:.3))return heavy(pressure?9:2);
       const rush=me.system==='fist'||me.id==='pan'||me.id==='yang';
-      const skillRange=me.onFoot?95:me.id==='lee'&&me.barbell?420:me.id==='scarlett7'?155:me.id==='steve'?217:me.rulerMode?125:me.id==='fei'?214:rush?201:me.id==='leoni'?265:560;
+      const skillRange=me.onFoot?235:me.id==='lee'&&me.barbell?420:me.id==='scarlett7'?155:me.id==='steve'?217:me.rulerMode?125:me.id==='fei'?214:rush?201:me.id==='leoni'?265:560;
       if (!bow && skillReady && !(gun&&seekingGuardBreak) && d<skillRange &&
           (sameLane||me.id==='x'||me.id==='zoe') && roll((pressure ? .45 : .2)+.33*k))
         return choose({special:true},1);
@@ -1597,8 +1632,9 @@
         this.freeze=Math.max(this.freeze,3);
         return;
       }
-      const damage=this.stage===2?9:5;
+      const damage=wheelDamage(t,this.stage===2?9:5);
       wall.cd=wall.life;
+      this.lifeTap(f,Math.min(t.hp,damage));
       t.hp=Math.max(0,t.hp-damage);
       t.vx=-dir*(this.stage===3?18:9);
       t.vy=t.y<225?1:this.stage===1?-7.6:-4.2;
@@ -1799,7 +1835,6 @@
       f.clock++;
       // Swap at the input boundary, before combo, charge and motion capture.
       // Both players and the CPU use the same input path; never edit a network pad.
-      if(f.swapJK)keys={...keys,light:keys.heavy,heavy:keys.light};
       // Keep the raw edge separate from the attack queue. An active
       // transformation can be switched off even in hitstop or a grab.
       if(f.id==='james') {
@@ -1833,6 +1868,14 @@
       if(f.disarm)keys={...keys,light:false,heavy:false};
       if(f.silence)keys={...keys,light:false,heavy:false,special:false,ultimate:false};
       if(f.mute||f.barLocked)keys={...keys,special:false,ultimate:false};
+      if(f.lassoTime||f.lassoPull){
+        // Read fresh L edges from the common local, touch and network pad.
+        // Hitstop can buffer taps but a held skill never reels automatically.
+        if(f.lassoTime && keys.special && !f.previous.special && f.lassoTaps<3)f.lassoTaps++;
+        f.previous.special=!!keys.special;
+        f.held={};
+        return;
+      }
       if((f.mute||f.silence)&&f.system==='orbit'&&!this.canReturn(f))keys={...keys,parry:false};
       if(f.heavyCancel)keys={...keys,heavy:false};
       // Keep a release through hitstop, including a very quick re-press.
@@ -1897,11 +1940,12 @@
     }
 
     available(f,letter,prefix) {
+      if ((letter==='U'||letter==='L') && (f.mute||f.barLocked||f.silence))return false;
       if (reloadLocked(f) || f.disarm&&(letter==='J'||letter==='K'))return false;
       if (letter==='U' && (!superReady(f) || !grounded(f))) return false;
       if (letter==='L' && (f.lLock || f.barLocked || f.cd ||
           !grounded(f)&&f.system!=='bow'&&f.id!=='zenith')) return false;
-      const meleeHeavy=this.closeArm(f)||f.id==='leo'||f.id==='nikolaos'&&grounded(f);
+      const meleeHeavy=f.wheelTime||this.closeArm(f)||f.id==='leo'||f.id==='nikolaos'&&grounded(f);
       if (f.reload && !f.rulerMode && !prefix && (!meleeHeavy && letter==='K' && f.system==='gun' ||
           f.gunMode && (letter==='J'||letter==='K'))) return false;
       if (!prefix || letter==='U'||letter==='L'&&f.barbell) return true;
@@ -2058,10 +2102,17 @@
 
     launch(f,route,def,airSuper=false) {
       const key=route.at(-1);
+      if(def.variant==='buddhaSpin') {
+        f.wheelTime=360;
+        f.wheelRemainder=2;
+      }
       // Preserve the launcher and dedicated scissor skill. Adapt the named
       // finishers as well, so their range still follows the opening thrust.
       if(rapier.active(f)&&/^[JK]/.test(route)&&!def.fencing)
         def={...def,fencing:true,hits:def.hits.map(h=>({...h,reach:h.reach+24}))};
+      // Only grow contact arcs. Projectiles keep their authored spawn and range.
+      if(f.system==='orbit' && /^[JK]/.test(route) && def.hits.length)
+        def={...def,arcReach:true,hits:def.hits.map(h=>({...h,reach:h.reach+12}))};
       // Step with a committed orbit finisher to follow the opening volleys.
       if(f.system==='orbit'&&f.id!=='steve'&&route==='JJK'&&def.hits.length&&!def.dash)
         def={...def,dash:dash(1,5,3)};
@@ -2158,6 +2209,7 @@
         other.juggleLock=0;
         other.stun=Math.min(other.stun,12);
       }
+      if(f.wheelTime)f.wheelTime=f.wheelRemainder=0;
       if(casting)this.stagger(f,duration,0);
       this.emit('interrupt',f,f.x,f.y-42,
         {attacker:other.side,tie,duration,route:'U',move:'ultimate'});
@@ -2184,15 +2236,21 @@
       if(!grounded(f) && isParryWeapon(f))return this.launch(f,'AK',plunge(f));
       if(f.id==='jessie')f.aim=0;
       const foe=this.fighters[1-f.side];
-      const bash=this.closeArm(f);
-      if(f.id==='jiahui'&&!f.onFoot&&!f.ammo&&!bash){
+      const cannon=f.id==='jiahui'&&!f.onFoot&&!f.wheelTime&&f.charge===1;
+      const bash=!f.wheelTime&&!cannon&&this.closeArm(f);
+      if(f.id==='jiahui'&&!f.onFoot&&!f.wheelTime&&!f.ammo&&!bash){
         this.cancelCharge(f);
         return this.reload(f);
       }
+      if(cannon)return this.launch(f,'K',move('discCannon',34,[],{ammo:1,shots:[
+        shot(9,'blast',20,{effect:'discCannon',charge:1,speed:20,r:19,push:4,lift:0,stun:60})
+      ]}));
       const upper=f.id==='zoe'&&Math.abs(foe.x-f.x)<=68;
       const def=bash?move('armBash',26,[hit(8,72,12,7,4,22)]):upper?move('gravityUpper',28,[hit(7,64,13,5,8.8,27,4)]):normal(f,'K');
       const scale=1+heavyBonus*f.charge;
       for(const hit of def.hits)hit.damage*=scale;
+      // The last frame upgrades the arm swing to a 20-point cannon.
+      if(bash)def.hits[0].damage=Math.min(19,def.hits[0].damage);
       for(const shot of def.shots) {
         shot.damage*=scale;
         shot.charge=f.charge;
@@ -2231,7 +2289,9 @@
       }
       let def;
       const finisher=combos[f.id].find(c=>c[0]===route);
-      if (f.rulerMode && (finisher||route==='L')) def=finisher?ruler.finishers[route][2]:ruler.special;
+      if(finisher&&f.wheelTime&&key!=='L')def=wheelStrike(route);
+      else if(finisher&&f.onFoot&&key==='L')def=lasso();
+      else if (f.rulerMode && (finisher||route==='L')) def=finisher?ruler.finishers[route][2]:ruler.special;
       else if (finisher) def=typeof finisher[3]==='function'?finisher[3](f):finisher[3];
       else if (key==='L') {
         def=specials[f.id](f);
@@ -2315,6 +2375,51 @@
       this.emit('reloadCancel',f);
     }
 
+    // The flame pulses on contact and again at 1s and 2s. Each beat
+    // interrupts only startup. Recovery, hitstun and live attacks keep running.
+    mindPulse(f,t) {
+      t.mute=Math.max(t.mute,60);
+      if(t.pending && motions[t.id].guide.key==='L')t.pending=null;
+      t.queue=t.queue.filter(q=>q.letter!=='L'&&q.letter!=='U');
+      if(t.system==='orbit')t.parryTap=0;
+      const a=t.action;
+      const startup=a && a.time<Math.min(a.def.hits[0]?.start??Infinity,a.def.shots[0]?.start??Infinity)
+        && (a.def.hits.length||a.def.shots.length);
+      if((startup||t.charging) && !armored(t) && !t.stun && !t.mindLift && !t.grabbed && !t.hauled && !t.backToss)
+        this.stagger(t,6,0);
+      this.emit('mute',t,t.x,t.y-88,{duration:t.mute,attacker:f.side});
+    }
+
+    // A multi-shot finisher owns one proc. An old projectile cannot grant
+    // confirmation to a new input string, and a chip hit never qualifies.
+    orbitCombo(f,t,source) {
+      source.orbitProc=true;
+      this.emit('orbitCombo',f,t.x,t.y-38,{target:t.side});
+      switch(f.id){
+        case 'zoe': this.zoePhantom(f,t);break;
+        case 'scarlett7': t.exposed=180;break;
+        case 'tony': this.toxin(f,t,2);break;
+        case 'seer':
+          t.scorch=180;
+          this.mindPulse(f,t);
+          break;
+        case 'steve': {
+          const amount=Math.min(5,f.maxHp-f.hp);
+          if(amount && f.hp){
+            f.hp+=amount;
+            this.emit('heal',f,f.x,f.y-8,{amount});
+          }
+          break;
+        }
+      }
+    }
+
+    toxin(f,t,dose) {
+      t.poison=t.poisonSpan=180;
+      t.poisonStacks=Math.max(t.poisonStacks,dose);
+      this.emit('poison',t,t.x,t.y-36,{duration:t.poison,stacks:t.poisonStacks,attacker:f.side});
+    }
+
     // Status damage doesn't count as a fresh contact, interrupt an attack,
     // feed the meter, apply another stack or extend hitstun.
     tickArrows(t) {
@@ -2322,8 +2427,8 @@
       for(const status of ['burn','poison']) {
         if(!t[status])continue;
         const venom=status==='poison',left=--t[status];
-        if((venom?406-left:240-left)%(venom?60:30)===0) {
-          const damage=Math.min(t.hp,venom?t.poisonStacks:1);
+        if((venom?t.poisonSpan-left:240-left)%(venom?60:30)===0) {
+          const damage=Math.min(t.hp,wheelDamage(t,venom?t.poisonStacks:1));
           t.hp-=damage;
           this.emit('tickDamage',this.fighters[1-t.side],t.x,t.y-40,{status,damage,target:t.side});
         }
@@ -2335,11 +2440,12 @@
       if(f.rushWait)--f.rushWait;
       if(f.redRush&&!f.rushWait&&f.variant!=='redRush')f.redRush=false;
       if(f.frozen||f.burn||f.poison)this.tickArrows(f);
-      if(f.scorch && !(--f.scorch%30))
-        this.periodic(this.fighters[1-f.side],f,1,'scorch');
+      if(f.exposed)f.exposed--;
       f.parried=f.rallied=false;
       if(f.rapier)this.tickRapier(f);
       if(f.panArmor)f.panArmor--;
+      if(f.wheelTime&&!--f.wheelTime)f.wheelRemainder=0;
+      if(f.dartFlash)f.dartFlash--;
       if(f.twinStaff)f.twinStaff--;
       if(f.hookSpin)f.hookSpin--;
       if(f.hookWindow && !--f.hookWindow)f.hookMarks=0;
@@ -2364,7 +2470,12 @@
       if(f.beastPause)f.beastPause--;
       if(f.grabCD)f.grabCD--;
       if(f.thrown)f.thrown--;
-      for(const key of ['mountCD','waterShield','shieldFlash','sodaStun','swapJK','bookTime','bookFlash','goldTime','cd','powerCD','mute','lLock','disarm','bind','parry','parryCD','slipCD','switchCD','riposte','block','stun','daze','dazeCD','wakeup','starterLock','silence']) if(f[key]>0) f[key]--;
+      for(const key of ['mountCD','waterShield','shieldFlash','sodaStun','zoeDrain','bookTime','bookFlash','goldTime','cd','powerCD','mute','lLock','disarm','bind','parry','parryCD','slipCD','switchCD','riposte','block','stun','daze','dazeCD','wakeup','starterLock','silence']) if(f[key]>0) f[key]--;
+      if(f.scorch && !(--f.scorch%30)){
+        const caster=this.fighters[1-f.side];
+        this.periodic(caster,f,1,'scorch');
+        if(f.hp && f.scorch && f.scorch%60===0)this.mindPulse(caster,f);
+      }
       if (f.dazeWindow && !--f.dazeWindow) f.dazeHits=0;
       if (f.juggleLock && !--f.juggleLock) f.juggle='';
       if (f.comboTimer>0 && --f.comboTimer===0) f.combo=0;
@@ -2432,7 +2543,7 @@
       const next=route==='M'?'AJ':route==='AJ'?'AK':'U';
       if (!f.pursuit || f.pursuit!==next || (a && (!a.connected || a.time-a.hitTime<2))) return false;
       const tap=f.queue.findIndex(q=>q.letter===next.at(-1));
-      if (tap<0 || (next==='U'&&!superReady(f))) return false;
+      if (tap<0 || (next==='U'&&(!superReady(f)||f.mute||f.barLocked||f.silence))) return false;
       f.queue.splice(tap,1);
       f.face=sign(other.x-f.x);
       if (next==='U') {
@@ -3053,6 +3164,42 @@
       f.supports=f.supports.filter(g=>g.age<g.length);
     }
 
+    // The caster owns the tether. A missed QTE never leaves a bind on
+    // the opponent. Reel after movement, independently of player side.
+    endLasso(f,success=false) {
+      this.emit('lassoEnd',f,f.lassoX,f.lassoY,{success});
+      f.lassoTime=f.lassoTaps=f.lassoPull=f.lassoX=f.lassoY=0;
+      if(f.variant==='lasso'&&f.action)f.action.def.length=f.action.time+10;
+    }
+
+    reel(f,t) {
+      if(f.variant!=='lasso'||!f.action||!f.hp||f.silence||f.mute||f.lLock||f.barLocked||
+          !t.hp||t.grabbed||t.hauled||t.bookTime||t.mindLift||t.backToss||armored(t)||
+          Math.hypot(t.x-f.x,t.y-f.y)>300)return this.endLasso(f);
+      if(f.lassoTime){
+        if(f.lassoTaps===3) {
+          f.lassoTime=0;
+          f.lassoPull=pullFrames;
+          f.face=sign(t.x-f.x);
+          this.stagger(t,pullFrames+26,0);
+          t.platform=null;
+          this.emit('lassoPull',f,t.x,t.y-42,{target:t.side,duration:pullFrames});
+        }else if(!--f.lassoTime)return this.endLasso(f);
+      }
+      if(f.lassoPull){
+        const gap=Math.min(46,Math.abs(t.x-f.x));
+        t.x=clamp(t.x+(f.x+f.face*gap-t.x)/f.lassoPull,LEFT,RIGHT);
+        t.y+=(f.y-t.y)/f.lassoPull;
+        t.vx=t.vy=t.drift=0;
+        if(!--f.lassoPull){
+          if(f.platform&&over(t,f.platform))t.platform=f.platform;
+          return this.endLasso(f,true);
+        }
+      }
+      f.lassoX=t.x;
+      f.lassoY=t.y-42;
+    }
+
     projectTeam(f,t,a,contacts) {
       const k=a.time;
       if(k===12)a.mark={x:t.x,y:t.platform?.y??FLOOR};
@@ -3068,7 +3215,42 @@
         x:t.x-f.face*10,y:t.y-(end?54:35+k%16)});
     }
 
+    zoePhantom(f,t) {
+      if(!t.hp||!roll(.5))return;
+      f.xDrop={age:0,x:t.x,y:t.y,face:sign(t.x-f.x),hit:false};
+      this.emit('xDrop',f,t.x,t.y-48);
+    }
+
+    phantomDive(f,t) {
+      const p=f.xDrop,k=++p.age;
+      // Follow the combo's launch, then commit to the marked lane.
+      if(k<=12)p.x=t.x;
+      if(k<=16)p.y=t.y;
+      if(k>=42){f.xDrop=null;return}
+      if(k!==16 || !t.hp || Math.abs(t.x-p.x)>38 || t.bookTime || t.grabbed || t.hauled ||
+          t.mindLift || t.backToss || t.detectiveHold || armored(t))return;
+      p.hit=true;
+      this.stagger(t,60,0,0,true);
+      t.mute=Math.max(120,t.mute);
+      t.parryTap=0;
+      this.emit('daze',t,t.x,t.y-88,{duration:60,attacker:f.side});
+      this.emit('mute',t,t.x,t.y-88,{duration:t.mute,attacker:f.side});
+    }
+
+    // Carry odd damage across hits so a string of 1-point ticks heals
+    // exactly half its total, without floating-point health in the HUD.
+    lifeTap(f,damage) {
+      if(!f.zoeDrain||!f.hp||!damage)return;
+      const pool=damage+f.drainCarry;
+      f.drainCarry=pool%2;
+      const amount=Math.min(f.maxHp-f.hp,Math.floor(pool/2));
+      if(!amount)return;
+      f.hp+=amount;
+      this.emit('heal',f,f.x,f.y-8,{amount});
+    }
+
     attack(f,target,contacts) {
+      if(f.xDrop)this.phantomDive(f,target);
       if(f.supports.length)this.support(f,target,contacts);
       if(f.steveAssist)this.bartender(f,target);
       if(f.zhou)this.assist(f,target,contacts);
@@ -3080,6 +3262,8 @@
       const {def,time}=a;
       if((def.variant==='mount'||def.variant==='dismount')&&time===10){
         f.onFoot=def.variant==='dismount';
+        f.dartFlash=f.onFoot?75:0;
+        f.wheelTime=f.wheelRemainder=0;
         f.s=f.onFoot?footProfile:profiles.jiahui;
         f.system=f.s.system;
         f.mountCD=f.onFoot?1200:0;
@@ -3186,7 +3370,61 @@
       }
     }
 
+    // One count roll per cast. The golden section distributes the launch
+    // points without random clusters or a different pattern on either side.
+    phiVolley(f,item,source) {
+      const count=3+Math.floor(Math.random()*5);
+      // Launch order differs from hit order. Only the last live missile
+      // can end the volley with a finisher, including in an air combo.
+      source.phiLeft=count;
+      for(let index=0;index<count;index++){
+        const u=(.5+index*(Math.sqrt(5)-1)/2)%1;
+        const x=40+560*(f.face>0?u:1-u),y=missiles.phi.ceiling+10;
+        this.projectiles.push({owner:f.side,kind:'phi',x,y,face:f.face,vx:0,vy:0,r:missiles.phi.r,
+          age:0,delay:10+index*11,bounces:0,source,route:'U',move:'ultimate',item:{...item,index}});
+      }
+    }
+
+    phiFlight(p,f,t,contacts) {
+      const spec=missiles.phi;
+      if(++p.age<p.delay)return true;
+      const dx=t.x-p.x,dy=t.y-37-p.y,angle=Math.atan2(dy,dx);
+      let heading=Math.atan2(p.vy,p.vx);
+      if(p.age===p.delay){
+        heading=angle;
+        beginFlight(p,f);
+        this.emit('fire',f,p.x,p.y,{kind:p.kind,move:p.move,route:p.route,face:sign(dx),index:p.item.index});
+      }else if(Math.hypot(dx,dy)>185 && dx*p.vx+dy*p.vy>0){
+        // Aim is committed for the last ~24 ticks. A sidestep makes the
+        // missile overshoot and rebound before its next approach.
+        const turn=angle-heading;
+        heading+=clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-.041,.041);
+      }
+      p.vx=spec.speed*Math.cos(heading);p.vy=spec.speed*Math.sin(heading);
+      p.face=sign(p.vx);
+      remember(p);
+      const hit=this.protected(t,p.route)?Infinity:crossing(p,t,p.vx,p.vy);
+      if(hit<=1){
+        advance(p,0,hit);
+        p.item.finisher=--p.source.phiLeft===0;
+        this.projectileContact(contacts,f,t,p,p.item);
+        return false;
+      }
+      advance(p,0);
+      if(p.x<p.r||p.x>640-p.r||p.y<spec.ceiling||p.y>FLOOR-p.r){
+        if(p.x<p.r||p.x>640-p.r)p.vx*=-1;
+        if(p.y<spec.ceiling||p.y>FLOOR-p.r)p.vy*=-1;
+        p.x=clamp(p.x,p.r,640-p.r);p.y=clamp(p.y,spec.ceiling,FLOOR-p.r);
+        p.bounces++;
+        this.emit('phiBank',f,p.x,p.y);
+      }
+      if(p.age-p.delay<spec.life)return true;
+      p.source.phiLeft--;
+      return false;
+    }
+
     fire(f,target,item,source=f.action) {
+      if(item.kind==='phi')return this.phiVolley(f,item,source);
       const {kind,charge=0,lane=0,effect,finisher=false}=item;
       const spec=missiles[kind];
       const speed=item.speed??(kind==='arrow'?arrowSpeed(charge):spec.speed);
@@ -3254,11 +3492,18 @@
         vx,vy,aim:aimed?f.aim:undefined,r:item.r||spec.r,face:vx?sign(vx):f.face,age:0,move:source.name,route:kind==='trap'?'K':f.route,
         item,source,hits:0,nextHit:kind==='meteor'?13:0,weapon:kind==='arrow'?'bow':undefined};
       if(source.gold)p.golden=true;
+      if(kind==='goldWheel'){
+        p.turnAt=33;
+        p.returning=false;
+      }
       if(kind==='sodaBubble'){
         const d=clamp((target.x-f.x)*f.face,24,45);
         p.x=p.startX=f.x+f.face*d;
       }
-      if(kind==='gravity')p.centerY=Math.max(64,target.y-78);
+      if(kind==='gravity'){
+        p.centerY=Math.max(64,target.y-78);
+        p.die=roll(.5)?1+Math.floor(Math.random()*6):0;
+      }
       if(kind==='arrow') {
         p.distance=0;
         if(item.straight)Object.assign(p,{straight:true,tier:item.tier});
@@ -3328,9 +3573,10 @@
     // Fields strike on scheduled beats, rather than restarting their
     // timeline whenever the opponent jumps out or walks back into range.
     periodic(f,t,amount,status) {
-      const damage=Math.min(t.hp,amount);
+      const damage=Math.min(t.hp,wheelDamage(t,amount));
       if(!damage)return;
       t.hp-=damage;
+      this.lifeTap(f,damage);
       this.emit('tickDamage',f,t.x,t.y-40,{status,damage,target:t.side});
     }
 
@@ -3338,6 +3584,10 @@
     // independent of parry, block, hitstop on other hits, or the caster's pose.
     singularity(p,f,t) {
       const age=p.age++;
+      if(p.die && age===30){
+        if(p.die<=3){f.zoeDrain=180;f.drainCarry=0}
+        this.emit('xDie',f,p.x,p.y,{die:p.die});
+      }
       if(age<12){
         p.y=p.startY+(p.centerY-p.startY)*Math.pow((age+1)/12,2);
       }else if(age<102){
@@ -3347,6 +3597,9 @@
             t.x=clamp(t.x+clamp(dx*.11,-2.45,2.45),LEFT,RIGHT);
             if(!grounded(t))t.vy+=clamp(dy*.009,-.34,.34);
           }
+          // Five passes of the blade inside the smaller, visible core.
+          if(p.die>3 && age>=36 && age<=68 && (age-36)%8===0 && Math.hypot(dx,dy)<=88)
+            this.periodic(f,t,5,'bladeStorm');
           if(age%6===0&&t.hp){
             const guarded=t.pose==='guard',guardBreak=guarded&&!p.broken&&roll(.10);
             if(guardBreak){
@@ -3354,8 +3607,9 @@
               this.stagger(t,24,0);
               this.emit('guardBreak',t,t.x,t.y-42,{attacker:f.side});
             }
-            const damage=Math.min(t.hp,p.item.damage);
+            const damage=Math.min(t.hp,wheelDamage(t,p.item.damage));
             t.hp-=damage;chargeMeter(t,damage*1.05,true);
+            this.lifeTap(f,damage);
             f.combo=f.comboTimer?f.combo+1:1;f.comboTimer=48;
             this.emit('hit',f,t.x,t.y-40,{kind:p.kind,move:'ultimate',route:'U',damage,combo:f.combo,
               effect:'gravityTick',stun:guardBreak?24:0,guardBreak,finisher:age===96||!t.hp,airSuper:!!p.source.airSuper});
@@ -3409,13 +3663,16 @@
       if(a>=42){
         t.mindLift=null;t.y=lift.floor;t.vy=0;t.scorch=180;
         this.stagger(t,12,0);
+        this.mindPulse(f,t);
         this.periodic(f,t,4,'scorch');
         this.emit('land',t,t.x,t.y);
       }
     }
     pyre(p,f,t){
-      if(++p.age%30===0&&!t.bookTime&&Math.abs(t.x-p.x)<=p.r&&p.y-t.y<=32)
+      if(++p.age%30===0&&!t.bookTime&&Math.abs(t.x-p.x)<=p.r&&p.y-t.y<=32){
         this.periodic(f,t,1,'pyre');
+        if(!t.scorch && t.hp && p.age%60===30)this.mindPulse(f,t);
+      }
       return p.age<150;
     }
 
@@ -3425,8 +3682,7 @@
         t.backToss=null;return;
       }
       const dir=grab.face;
-      const frames=grab.wing?[[0,(grab.x-f.x)*dir,grab.y-f.y],[4,25,-32],[7,0,-63],[11,-38,-42],[13,-55,0]]:
-        [[0,(grab.x-f.x)*dir,grab.y-f.y],[5,30,-52],[7,17,-60],[9,0,-66],[11,-23,-52],[12,-32,-39]];
+      const frames=[[0,(grab.x-f.x)*dir,grab.y-f.y],[5,30,-52],[7,17,-60],[9,0,-66],[11,-23,-52],[12,-32,-39]];
       const end=frames.at(-1)[0];
       const i=frames.findIndex(r=>r[0]>=age),[s,x0,y0]=frames[i-1],[e,x1,y1]=frames[i];
       const mix=(age-s)/(e-s);
@@ -3434,10 +3690,8 @@
       t.y=f.y+y0+(y1-y0)*mix;t.vy=0;t.vx=0;
       if(age>=end){
         t.backToss=null;
-        const slam=grab.wing;
-        if(slam)t.y=f.platform?.y??FLOOR;
-        this.stagger(t,slam?60:32,slam?0:-dir*13,slam?0:-5);
-        const damage=Math.min(t.hp,slam?5:11);
+        this.stagger(t,32,-dir*13,-5);
+        const damage=Math.min(t.hp,wheelDamage(t,11));
         t.hp-=damage;f.combo++;f.comboTimer=48;
         this.emit('hit',f,t.x,t.y-35,{damage,combo:f.combo,face:-dir,move:'special',
           route:'L',effect:'toss',stun:t.stun});
@@ -3546,6 +3800,22 @@
       return true;
     }
 
+    // The outward and return legs share one damage allowance. Aim the
+    // return at the moving hand instead of the original release point.
+    wheelFlight(p,f) {
+      if(!p.returning && (p.age>=p.turnAt||p.x+p.vx<p.r||p.x+p.vx>640-p.r))
+        p.returning=true;
+      if(!p.returning)return true;
+      const dx=f.x+f.face*24-p.x,dy=f.y-43-p.y,dist=Math.hypot(dx,dy);
+      if(dist<19&&p.age>0)return false;
+      if(dist>0){
+        p.vx=dx*19/dist;
+        p.vy=dy*19/dist;
+        p.face=sign(dx);
+      }
+      return true;
+    }
+
     projectileContact(contacts,f,target,p,power) {
       // One recoil, hitstop and damage readout per simultaneous spread.
       // Parries still need every individual pellet and its return path.
@@ -3566,6 +3836,7 @@
       const spec=missiles[p.kind], item=p.item;
       const f=this.fighters[p.owner],target=this.fighters[1-p.owner];
       if(p.kind==='shaker' && !this.magneticRecall(p,f))return false;
+      if(p.kind==='goldWheel' && !this.wheelFlight(p,f))return false;
       if(p.kind==='ruler' && p.age<p.delay) {
         if(++p.age===p.delay)this.emit('fire',f,p.x,p.y,
           {kind:p.kind,face:p.face,route:p.route,move:p.move});
@@ -3598,6 +3869,7 @@
         return false;
       }
       if (p.kind==='gravity')return this.singularity(p,f,target);
+      if (p.kind==='phi')return this.phiFlight(p,f,target,contacts);
       if (p.kind==='pyre')return this.pyre(p,f,target);
       if (p.effect==='mindBall')return this.mindBall(p,f,target,contacts);
       if (p.effect==='gravityWell') {
@@ -3640,13 +3912,16 @@
           Object.assign(power,{damage:8,push:7,stun:21});
         // A ranged heavy can only be cancelled after its own projectile
         // touches the opponent, never from a previous shot still in flight.
-        if (p.route==='K' && f.action===p.source) {
+        if ((p.route==='K'||p.kind==='goldWheel') && f.action===p.source) {
           f.action.connected=true;
           f.action.hitTime=f.action.time;
         }
         this.projectileContact(contacts,f,target,p,power);
-        if((last&&p.kind!=='shaker')||target.parry||target.parried)return false;
-        p.nextHit=p.kind==='shaker'?Infinity:p.age+(item.interval||spec.interval);
+        if((last&&p.kind!=='shaker'&&p.kind!=='goldWheel')||target.parry||target.parried)return false;
+        if(p.kind==='goldWheel'){
+          p.turnAt=Math.min(p.turnAt,p.age+5);
+          p.nextHit=spec.life;
+        }else p.nextHit=p.kind==='shaker'?Infinity:p.age+(item.interval||spec.interval);
       }
       const step=p.history&&remember(p);
       if(p.kind==='arrow') {
@@ -3671,6 +3946,8 @@
     }
 
     stagger(f,stun,vx,vy=0,dazed=false) {
+      if(f.lassoTime||f.lassoPull)this.endLasso(f);
+      if(f.variant==='buddhaSpin')f.wheelTime=f.wheelRemainder=0;
       this.cancelReload(f);
       f.bottlePull=0;
       f.frozen=0;
@@ -3725,9 +4002,10 @@
         t.parry=t.block=0;
         if(isParryWeapon(t))t.riposte=60;
         this.freeze=Math.max(this.freeze,6);
-        this.emit('parry',t,x,y,{kind:p?.kind,damage:p?0:7,attacker:f.side,
+        const reflectedDamage=p?0:wheelDamage(f,7);
+        this.emit('parry',t,x,y,{kind:p?.kind,damage:reflectedDamage,attacker:f.side,
           duration:30,reflected:flying,returns,speedScale,returnDamage});
-        if(!p)f.hp=Math.max(0,f.hp-7);
+        if(!p)f.hp=Math.max(0,f.hp-reflectedDamage);
         f.parry=f.parryTap=f.returnWindow=f.block=f.dazeWindow=f.dazeHits=0;
         f.returnTap=false;
         f.parryDaze=30;
@@ -3791,7 +4069,8 @@
       const noStagger=p?.effect==='cannon' || p?.kind==='splash' || (p?.kind==='bottle'&&!bottle) || ordinaryShot || p?.kind==='particle' ||
         (!p && basic && !rulerMode && !['snap','gloveJab','gravityUpper','armJab','armBash'].includes(def?.variant) && (f.system==='gun'||f.system==='orbit'));
       // Scale the accumulated damage, so rounding cannot favor rapid fire.
-      const baseScale=detached || rulerMode || source?.def.gunMode || (f.system==='gun' && (route==='K'||route==='L')) ? 1 :
+      const baseScale=detached || p?.kind==='phi' || p?.kind==='goldWheel' || p?.effect==='discCannon' ||
+        rulerMode || source?.def.gunMode || (f.system==='gun' && (route==='K'||route==='L')) ? 1 :
         f.beast && !p && route!=='U' ? 1.2*1.35 :
         (f.system==='blade'||f.system==='fist')?1.2:.8;
       const normal=/^(J|JJ|JJJ|K|AJ|AK)$/.test(route);
@@ -3801,7 +4080,7 @@
       const gold=source?.gold&&!detached?(p?.kind==='particle'?1:route==='K'?4:0):0;
       const prev=source?.baseDamage||0;
       const raw=Math.round((prev+power.damage)*scale)-Math.round(prev*scale)+gold;
-      const impact=t.scorch && normal && !detached ? Math.round(raw*1.5) : raw;
+      const impact=normal&&!detached ? Math.round(raw*(t.scorch?1.5:t.exposed?1.25:1)) : raw;
       if (source) source.baseDamage=prev+power.damage;
       const rally=p?.reflected&&p.countering&&(t.returnWindow||t.rallied)&&canRally(t);
       if(t.waterShield&&t.hp&&(p?.history||p?.path)&&p.kind!=='crate'&&roll(.4)){
@@ -3830,8 +4109,8 @@
       const venomBonus=coating==='venom'?2*t.poisonStacks:0;
       // Keep original particle chip while letting a parry return the full hit.
       const damage=throughGuard && volley ? 1 : impact;
-      const dealt=blocked ? (bulletGuard?0:Math.max(0,Math.min(t.hp-1,Math.floor(damage*.2))))
-        : (armor?Math.ceil(damage*.65):damage)+venomBonus;
+      const dealt=wheelDamage(t,blocked ? (bulletGuard?0:Math.max(0,Math.min(t.hp-1,Math.floor(damage*.2))))
+        : (armor&&!t.wheelTime?Math.ceil(damage*.65):damage)+venomBonus);
       // Resolve active defense first. A zero-damage block never uses the
       // sword. Interception consumes the incoming contact, including a crate.
       if(t.rapier && !t.rapierCD && dealt>0 && t.hp && f.side!==t.side && roll(rapier.blockChance)) {
@@ -3874,7 +4153,7 @@
       if(coating&&!blocked&&dealt>0&&t.hp>dealt) {
         if(coating==='venom') {
           status='poison';
-          t.poison=406;
+          t.poison=t.poisonSpan=406;
           t.poisonStacks++;
         } else if(react && !t.parryDaze) {
           status=['burn','frozen','daze'][Math.floor(Math.random()*3)];
@@ -3890,17 +4169,22 @@
       } else {
         // Keep counting a connected input string or volley even when
         // the defender remains free to interrupt it.
-        const follow=source && (source.landed || (route.length>1 && /^[JK]/.test(route)));
+        const follow=source && (repeat || source.landed || (route.length>1 && /^[JK]/.test(route)));
         f.combo=t.stun || follow ? f.combo+1 : 1;
-        if(source)source.landed=true;
+        if(source && !throughGuard && dealt>0)source.landed=true;
         f.comboTimer=48;
         if (react) {
           // Gun users recover more slowly. Blade and fist hits stagger
           // harder, but their projectiles have no melee bonuses.
           const close=!p && !f.gunMode && (f.system==='blade'||f.system==='fist');
-          if (t.system==='gun'||t.gunMode) stun+=4;
+          if ((t.system==='gun'||t.gunMode) && p?.kind!=='phi') stun+=4;
           if (close) stun+=3;
-          if(bottle && !t.parryDaze && t.hp>dealt){
+          if(p?.effect==='discCannon'&&!p.reflected&&!t.parryDaze&&t.hp>dealt){
+            dazed=true;
+            stun=60;
+            t.dazeWindow=t.dazeHits=0;
+            t.dazeCD=150;
+          } else if(bottle && !t.parryDaze && t.hp>dealt){
             dazed=true;
             stun=Math.max(30,t.daze);
             t.dazeWindow=t.dazeHits=0;
@@ -3984,10 +4268,6 @@
             if(status==='bind')t.jumpTap=0;
             if(status==='mute'){
               if(t.system==='orbit')t.parryTap=0;
-              if(f.id==='scarlett7'&&route==='U'&&!p.reflected){
-                t.swapJK=180;
-                t.queue=t.queue.filter(q=>q.letter!=='J'&&q.letter!=='K');
-              }
             }
             this.emit(status,t,t.x,t.y-88,{duration:t[status],attacker:f.side});
           }
@@ -4011,6 +4291,12 @@
           }
         }
         const completed=route?.length>=3 && !branches[f.id].has(route);
+        if(f.system==='orbit' && !throughGuard && dealt>0 && t.hp>dealt && !detached){
+          if(f.id==='tony' && route==='K' && p?.effect==='cannon')this.toxin(f,t,1);
+          if(completed && /^[JK]/.test(route) && source?.confirmed && !source.orbitProc &&
+              (f.id==='zoe'||!p||Math.abs(f.x-t.x)<=96 && Math.abs(f.y-t.y)<=76))
+            this.orbitCombo(f,t,source);
+        }
         if(f.id==='yang' && !p && action && action.hitIndex===action.def.hits.length-1 &&
             (completed&&action.confirmed || action.linked&&route==='K' || air&&route==='AK'))
           this.summonRapier(f);
@@ -4060,6 +4346,7 @@
       // Transfer knockback to the attacker when the defender is cornered.
       const wall=face>0?RIGHT-t.x:t.x-LEFT;
       if (!p&&!armor&&!noStagger&&wall<30&&push>4) f.vx-=face*push*.65;
+      this.lifeTap(f,Math.min(t.hp,dealt));
       t.hp=Math.max(0,t.hp-dealt);
       if(!blocked&&dealt>0&&t.hp){
         if(p?.effect==='gravityWell')p.pulling=true;
@@ -4071,9 +4358,15 @@
           action.captured=true;t.detectiveHold=action;
           t.vx=t.vy=0;
         }
-        const wing=def?.variant==='wingChun'&&action.hitIndex===def.hits.length-1;
-        if((def?.variant==='spiralUpper'||wing)&&react&&f.action===action){
-          t.backToss={age:0,wing,x:t.x,y:t.y,face:f.face,action};
+        if(def?.variant==='lasso'&&react&&f.action===action){
+          f.lassoTime=lassoFrames;
+          f.lassoTaps=f.lassoPull=0;
+          f.lassoX=t.x;f.lassoY=t.y-42;
+          action.def.length=action.time+lassoFrames+pullFrames+12;
+          this.emit('lassoStart',f,f.lassoX,f.lassoY,{target:t.side,duration:lassoFrames});
+        }
+        if(def?.variant==='spiralUpper'&&react&&f.action===action){
+          t.backToss={age:0,x:t.x,y:t.y,face:f.face,action};
           t.platform=null;
         }
       }
@@ -4138,6 +4431,8 @@
         f.hauled=false;
         f.twinStaff=f.hookSpin=f.hookMarks=f.hookWindow=f.zhouCD=0;
         f.steveCD=f.bottlePull=0;
+        f.wheelTime=f.wheelRemainder=f.dartFlash=0;
+        f.lassoTime=f.lassoTaps=f.lassoPull=f.lassoX=f.lassoY=0;
         f.gunHits=0;
         f.supports.length=0;
         f.steveAssist=f.zhou=f.bar=null;
@@ -4161,7 +4456,8 @@
         f.aim=f.charge=0;
         f.burn=f.frozen=f.poison=f.poisonStacks=0;
         f.daze=f.parryDaze=f.returnWindow=f.silence=f.mute=f.lLock=f.bind=0;
-        f.swapJK=f.bookTime=f.bookFlash=f.goldTime=f.scorch=0;
+        f.xDrop=null;f.zoeDrain=f.drainCarry=0;
+        f.bookTime=f.bookFlash=f.goldTime=f.scorch=f.exposed=0;
         f.redRush=false;f.rushWait=0;f.waterShield=f.shieldFlash=f.sodaStun=f.mountCD=0;
         f.detectiveHold=f.mindLift=f.backToss=null;f.barbell=false;
         f.returnTap=false;
@@ -4237,6 +4533,8 @@
       if(a.bar||b.barLocked)this.lounge(a,b,false);
       if(b.bar||a.barLocked)this.lounge(b,a,false);
       this.resolveSupers(a,b);
+      if(a.lassoTime||a.lassoPull)this.reel(a,b);
+      if(b.lassoTime||b.lassoPull)this.reel(b,a);
       for(const t of this.fighters){
         if(t.mindLift)this.lift(t,this.fighters[1-t.side]);
         if(t.backToss)this.toss(t,this.fighters[1-t.side]);

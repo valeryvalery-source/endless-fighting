@@ -201,10 +201,6 @@ function desc(h,p=0){
  (power?'<div class="extra-power">'+kb(cpu?tr('异'):hints[p][8])+'<strong>'+tr(power.name)+'</strong></div>':'')+'</div>';
 }
 function abilityNotes(h,details=false){
- if(h.id==='steve')return pick(
-  'J 弹壶重击退，K 聚束水炮。L 近身踢起再发波，远处飞壶击退。U 酒幕移动 10 秒，打断并封锁敌人 L 和必杀。走出光幕即可解除。',
-  'J strikes with the shaker. K fires a water cannon. L kicks into a wave up close or throws the shaker at range. U moves for 10s, interrupting and locking enemy L and Supers until they leave.'
- )+(details?pick(' Q 引杯击退敌人。星轨会强化 L 的去程。',' Q repels the enemy. Stars power up the outgoing shaker.'):'');
  if(h.id==='fei')return pick(
   'J 挥钩，K 蓄力砸钩，L 拉近。三招命中甩钩，连段打完有 25% 概率召来周姐。U 拔出背上的霰弹枪旋转扫射。',
   'J hooks. Hold K to smash. L reels in. Three hits spin the chain. Finish a combo for a 25% chance to call Zhou. U spins with a shotgun.'
@@ -851,7 +847,7 @@ $$('#modes button,#home .links button,#account button').forEach((el,i)=>{
 const held=new Set(),taps=new Set(),pointers=new Map(),aimDrags=new Map(),releaseAngles=new Map();
 function clearInputs(){
  voyage?.release();
- held.clear();taps.clear();pointers.clear();aimDrags.clear();releaseAngles.clear();
+ pullInputs.fill(null);held.clear();taps.clear();pointers.clear();aimDrags.clear();releaseAngles.clear();
  $$('.pad button.down').forEach(b=>b.classList.remove('down'));
 }
 function gameCode(code){return code.replace(/^Numpad([0-8])$/,'Digit$1')}
@@ -862,6 +858,20 @@ function onlineKey(raw){
  return keys[online.side][i];
 }
 const controlledFighter=p=>(modal==='dojo'?dojo.d:duel).fighters[p];
+// Preserve every tap between render frames, including on a slow touch device.
+// Send one L edge at a time via the normal controller, including online play.
+// The initiating held L cannot count as a pull.
+const pullInputs=[null,null];
+function tapButton(code) {
+ taps.add(code);
+ const p=code===keys[0][6]?0:code===keys[1][6]?1:-1;
+ if(p<0)return;
+ const f=controlledFighter(p);
+ if(!f?.lassoTime)return;
+ const q=pullInputs[p];
+ if(q&&q.action===f.action)q.count=Math.min(3,q.count+1);
+ else pullInputs[p]={action:f.action,count:1,release:false};
+}
 function input(p){
  const data={};
  keys[p].forEach((key,i)=>data[names[i]]=held.has(key)||taps.has(key));
@@ -869,7 +879,16 @@ function input(p){
   const i=keys[p].indexOf(code);
   if(i!==-1)data[names[i]]=true;
  }
- if(controlledFighter(p).system==='bow'){
+ const f=controlledFighter(p);
+ if(f.lassoTime){
+  const q=pullInputs[p];
+  data.special=false;
+  if(q&&q.action===f.action) {
+   if(q.release)q.release=false;
+   else if(q.count){data.special=true;q.count--;q.release=true}
+  }
+ }else pullInputs[p]=null;
+ if(f.system==='bow'){
   for(const drag of aimDrags.values())if(drag.p===p&&drag.angle!==undefined)data.aimAngle=drag.angle;
   if(releaseAngles.has(p)&&taps.has(keys[p][6]))data.aimAngle=releaseAngles.get(p);
   else releaseAngles.delete(p);
@@ -919,7 +938,7 @@ document.addEventListener('keydown',e=>{
   }
   if(modal==='dojo'){
    if(keys[dojo.p].includes(code)){
-    e.preventDefault();held.add(code);taps.add(code);return;
+    e.preventDefault();held.add(code);tapButton(code);return;
    }
    if(code==='KeyR'){e.preventDefault();action('doReplay');return}
   }
@@ -943,7 +962,7 @@ document.addEventListener('keydown',e=>{
   }
   if(isEnter&&phase==='intro'){e.preventDefault();skipIntro();return}
   if(keys.some(k=>k.includes(code))){
-    e.preventDefault();held.add(code);taps.add(code);
+    e.preventDefault();held.add(code);tapButton(code);
   }
   return;
  }
@@ -1027,10 +1046,12 @@ function updateWeaponPad(d,p){
  const skill=$(root+' .t6');
  if(skill) {
   const sealed=f.mute||f.silence||f.barLocked||f.lLock;
-  skill.classList.toggle('on-cooldown',!!f.cd);
-  skill.classList.toggle('cool',!!(sealed||f.cd||f.barbell));
+  const pull=f.lassoTime>0&&!sealed;
+  skill.classList.toggle('volley',pull);
+  skill.classList.toggle('on-cooldown',!!f.cd&&!pull);
+  skill.classList.toggle('cool',!pull&&!!(sealed||f.cd||f.barbell));
   if(f.cd)skill.style.setProperty('--ready',Math.round(100*(1-f.cd/f.cdMax))+'%');
-  setText(skill,sealed?tr('封锁'):f.barbell?pick('投','Toss'):f.cd?(Math.ceil(f.cd/6)/10).toFixed(1):tr(f.system==='bow'?'拉弓':'技'));
+  setText(skill,pull?pick('拉','Pull')+(3-f.lassoTaps):sealed?tr('封锁'):f.barbell?pick('投','Toss'):f.cd?(Math.ceil(f.cd/6)/10).toFixed(1):tr(f.system==='bow'?'拉弓':'技'));
  }
  const returning=d.canReturn?.(f);
  const actions=[['q',8,returning?pick('回弹','Return'):weaponAction(f)]];
@@ -1056,7 +1077,7 @@ function releaseKey(key){
 function pressTouch(id,btn){
  const key=btn.dataset.code,old=pointers.get(id);
  if(key===old)return;
- pointers.set(id,key);releaseKey(old);taps.add(key);btn.classList.add('down');
+ pointers.set(id,key);releaseKey(old);tapButton(key);btn.classList.add('down');
 }
 document.addEventListener('pointerdown',e=>{
  const btn=e.target.closest('.pad button[data-code]');
@@ -1390,13 +1411,21 @@ function eventFX(e){
  }
  function banner(msg,n=44){shout[p]=msg;callout[p]=n}
  switch(e.type){
+ case 'xDie':banner(e.die+pick(' 点 · ',' · ')+(e.die>3?pick('剑刃风暴','Blade Storm'):pick('吸血 50%','50% Lifesteal')),60);break;
+ case 'lassoPull':banner(pick('拖拽成功','Reeled in'),35);break;
+ case 'orbitCombo': {
+  const call={scarlett7:['星轨易伤','Exposed'],seer:['心火封招','Mindfire'],steve:['回甘','Aftertaste'],tony:['双倍毒剂','Double Dose']}[f.id];
+  if(call)banner(pick(...call),48);
+  break;
+ }
  case 'attack':
   if(e.move==='ultimate'){
-   const h=e.variant==='detectives'?{...team[p],ult:pick('侦探投影','Detective Projection')}:team[p];
+   const h=e.variant==='detectives'?{...team[p],ult:pick('贝克街还魂','Baker Street Revival')}:team[p];
    takes.push({h,p,t:0});banner((e.airSuper?pick('空追 · ','Air · '):'')+h.ult,90);
   }else if(e.variant==='redRush')banner(pick('红怒 · 星陨四斩','Rage · Fourfold Starfall'),48);
   else if(e.variant==='throwBar')banner('SUPER',40);
-  else if(e.variant==='wingChun')banner(pick('日字冲拳','Wing Chun'),40);
+  else if(e.variant==='lasso')banner(pick('套索','Lasso'),28);
+  else if(e.variant==='discCannon')banner(pick('满蓄重炮','Full Blast'),34);
   else if(e.variant==='spiralUpper'||e.route==='P'&&f.id==='jiahui')break;
   else if(e.route==='P')banner(tr(guide(team[p]).power.name));
   else if(e.variant==='headbutt')banner(pick('头槌','Headbutt'),28);
@@ -1424,7 +1453,7 @@ function eventFX(e){
   }
   break;
  case 'switch':
-  if(f.id==='jiahui'){banner(e.onFoot?pick('拳斗 · 咏春','Wing Chun'):pick('圆盘 · 机械臂','Arm Cannons'),35);break}
+  if(f.id==='jiahui'){banner(e.onFoot?pick('绳镖 · 套索','Rope Dart'):pick('圆盘 · 机械臂','Arm Cannons'),35);break}
   if(training()&&p===0){if(!station.link)station.ruler=e.rulerMode;station.completed=0;pinRoute()}
   banner(f.id==='sample'?tr(e.rulerMode?'长钢尺 · 可弹反':'指令手枪 · 点射'):
    tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
@@ -1690,6 +1719,7 @@ function mindRead(foe){
 const remaining=t=>(Math.ceil(t/6)/10).toFixed(1)+'s';
 function controlLabel(f,post=false){
  if(f.grabbed)return tr('被抓住');
+ if(f.exposed&&!f.daze&&!f.mute&&!f.bind&&!f.frozen)return pick('易伤 ','Exposed ')+remaining(f.exposed);
  if(f.frozen)return pick('冰冻 ','Frozen ')+remaining(f.frozen);
  if(post&&f.lLock)return pick('L 封锁 ','L locked ')+remaining(f.lLock);
  if(f.disarm)return pick('普攻封锁 ','J/K locked ')+remaining(f.disarm);
@@ -1752,11 +1782,12 @@ function updateHUD(){
   meter.style.width=f.energy+'%';meter.classList.toggle('full',f.energy>=100);
   const cpu=!seat(p);
   if(!cpu)updateInteractPad(duel,p);
-  const skillName=f.barbell?pick('投掷','Toss'):f.onFoot?pick('日字冲拳','Wing Chun'):f.rulerMode?tr(weaponGuide(f).skill):team[p].skill;
+  const skillName=f.barbell?pick('投掷','Toss'):f.onFoot?pick('套索','Lasso'):f.rulerMode?tr(weaponGuide(f).skill):team[p].skill;
   const skillKey=cpu?'':labelsFor(p)[6]+' ';
-  setText(skill,skillKey+(f.lLock?tr('封锁')+' '+remaining(f.lLock):skillName+(f.cd?' '+remaining(f.cd):'')));
+  const pull=f.lassoTime>0;
+  setText(skill,pull?skillKey+pick('拖拽 ','Pull ')+f.lassoTaps+'/3':skillKey+(f.lLock?tr('封锁')+' '+remaining(f.lLock):skillName+(f.cd?' '+remaining(f.cd):'')));
   const powerSealed=f.silence>0||f.mute>0,sealed=powerSealed||f.barLocked;
-  skill.classList.toggle('cool',f.cd>0||sealed||f.lLock>0||!!f.barbell);
+  skill.classList.toggle('cool',!pull&&(f.cd>0||sealed||f.lLock>0||!!f.barbell));
   const power=guide(team[p]).power;
   if(f.id==='jiahui'){
    const cd=f.mountCD?Math.ceil(f.mountCD/60)+'s':'';
@@ -1802,20 +1833,20 @@ function updateHUD(){
   const counter=incoming&&duel.canCounter(f,other);
   const keyHint=cpu?'':labelsFor(p)[7]+' ';
   let prompt=Math.floor(f.energy)+'%';
-  if(f.onFoot)prompt=pick('投影 ','Projection ')+prompt;
+  if(f.onFoot)prompt=pick('还魂 ','Revival ')+prompt;
   if(f.beast)prompt=keyHint+tr('还原');
   else if(sealed)prompt=tr('已封锁');
   else if(serving)prompt=pick('酒幕 ','Bar ')+remaining(f.bar.life-f.bar.age);
   else if(low)prompt=tr('血量不足');
   else if(counter)prompt=keyHint+tr('反制');
   else if(incoming&&other.system==='orbit'&&f.system!=='orbit')prompt=tr('异能优先');
-  else if(ready&&!incoming)prompt=f.onFoot?keyHint+pick('侦探投影','Detectives'):cpu?tr('必杀就绪'):keyHint+tr('必杀!');
+  else if(ready&&!incoming)prompt=f.onFoot?keyHint+pick('贝克街还魂','Revival'):cpu?tr('必杀就绪'):keyHint+tr('必杀!');
   setText(ult,prompt);
   ult.classList.toggle('ready',counter||ready&&!incoming||!!f.beast);
   if(!cpu){
    const button=$('#touch .pad'+p+' .t7');
    if(button){
-    const action=f.barLocked?tr('封锁'):serving?Math.ceil((f.bar.life-f.bar.age)/60)+'s':f.beast?tr('还原'):counter?tr('反制'):tr('必');
+    const action=sealed?tr('封锁'):serving?Math.ceil((f.bar.life-f.bar.age)/60)+'s':f.beast?tr('还原'):counter?tr('反制'):tr('必');
     setText(button,action);
     button.classList.toggle('response',!!(counter||f.beast));
     const label=(p+1)+'P '+(f.beast||counter?action:labels[7]);
@@ -1834,7 +1865,10 @@ function updateHUD(){
   const warning=f.id==='leo'&&f.reload?pick('换弹硬直 ','Reloading ')+remaining(f.reload):f.barLocked?pick('酒幕 · L / 必杀封锁','Bar · L / Super locked'):tech?pick('防御受身','Guard to recover'):duel.canReturn(f)?labelsFor(p)[8]+pick(' 回弹',' Return'):'';
   const link=f.linkTime&&SkillLinks[f.id];
   const linkHint=link?pick(...link.name)+' '+remaining(f.linkTime):'';
-  setText(move,f.carry?grab:warning|| (f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:'')||linkHint||tr(f.chainName)||padHint(f,p)||grab));
+  const pullHint=pull?(matchMedia('(pointer:coarse)').matches?pick('连点拉','Tap Pull'):pick('连按 ','Tap ')+labelsFor(p)[6])+' ×'+(3-f.lassoTaps)+'  '+remaining(f.lassoTime):'';
+  const buff=f.wheelTime?pick('霸体 减伤60% ','Armor −60% ')+remaining(f.wheelTime):
+    f.zoeDrain?pick('吸血 50% ','Drain 50% ')+remaining(f.zoeDrain):'';
+  setText(move,pullHint||buff||(f.carry?grab:warning|| (f.silence>0?pick('感化 · 禁攻 ','Pacified ')+remaining(f.silence):control||cue||read||(callout[p]?shout[p]:'')||linkHint||tr(f.chainName)||padHint(f,p)||grab)));
   if(!cpu)$('#touch .pad'+p+' .t3')?.classList.toggle('volley',!!tech);
   if(!cpu)$('#touch .pad'+p+' .t12')?.classList.toggle('available',!!f.platform&&!f.bind);
   if(!cpu)updateWeaponPad(duel,p);
@@ -1888,11 +1922,12 @@ function frameAction(entering){
   const incoming=duel.fighters[1-f.side];
   const underRapiers=incoming.id==='yang'&&incoming.route==='U'&&incoming.action;
   const staff=f.id==='zenith',spin=f.hookSpin||f.variant==='spray';
-  const headroom=underRapiers?196:staff?158:f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.variant==='plunge'?145:f.beast||f.carry||haul?148:113;
+  const buddha=f.variant==='buddhaSpin';
+  const headroom=buddha?223:underRapiers?196:staff?158:f.id==='x'&&!f.gunMode?(f.action||f.charging?168:122):f.variant==='plunge'?145:f.beast||f.carry||haul?148:113;
   fit=Math.min(fit,(303-top)/(Math.max(0,303-f.y)+headroom));
   // Frame the trailing blade, cape and bow as well as the fighter's feet.
   const sword=f.id==='x'&&!f.gunMode;
-  const rear=underRapiers?108:staff||spin?92:sword?81:f.rapier?78:f.beast||haul?75:f.system==='orbit'?62:50;
+  const rear=buddha?148:underRapiers?108:staff||spin?92:sword?81:f.rapier?78:f.beast||haul?75:f.system==='orbit'?62:50;
   const front=underRapiers?108:f.variant==='plunge'?f.action.def.hits[0].reach+16:staff?f.variant==='poleThrust'?144:102:spin?94:sword?112:f.rapier?78:f.beast||haul?85:72;
   minX=Math.min(minX,f.x-(f.face===1?rear:front));
   maxX=Math.max(maxX,f.x+(f.face===1?front:rear));

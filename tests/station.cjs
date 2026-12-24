@@ -20,11 +20,14 @@ function tick(d,keys) {
 for(const [id,guide] of Object.entries(FightGuide)){
   for(const {keys} of guide.combos){
     const d=new TrainingDuel(id),hits=[];
+    let statusDamage=0;
     // Measure the base string while Zhou is cooling down.
     if(id==='fei')d.fighters[0].zhouCD=180;
     for(let t=0;t<180;t++){
       const key=keys[t/10];
-      hits.push(...tick(d,key?{[buttons[key]]:true}:{}).filter(e=>e.type==='hit'));
+      const events=tick(d,key?{[buttons[key]]:true}:{});
+      hits.push(...events.filter(e=>e.type==='hit'));
+      for(const e of events)if(e.type==='tickDamage'&&e.owner===0)statusDamage+=e.damage;
     }
     // Without shot knockback, Samplè's ruler also lands after rifle
     // finishers. The drop starts its own count and adds to total damage.
@@ -43,7 +46,7 @@ for(const [id,guide] of Object.entries(FightGuide)){
     assert.equal(chain.at(-1)?.route,keys,id+' '+keys);
     const damage=hits.reduce((sum,e)=>sum+e.damage,0);
     assert.deepEqual(d.stats,{hits:drops||pursuit?1:hits.length,damage:drops?9:pursuit?3:damage,
-      bestHits:chain.length,bestDamage:chain.reduce((sum,e)=>sum+e.damage,0),total:damage});
+      bestHits:chain.length,bestDamage:chain.reduce((sum,e)=>sum+e.damage,0),total:damage+statusDamage});
   }
   const d=new TrainingDuel(id),moves=motionDemo(id),hits=[];
   const air=[];
@@ -54,6 +57,13 @@ for(const [id,guide] of Object.entries(FightGuide)){
     assert.deepEqual(hits.map(e=>e.route),['M','AJ','AK']);
     assert(air.some(e=>e.type==='attack'&&e.airSuper));
     assert(air.some(e=>e.type==='barReady'));
+  }else if(id==='scarlett7'){
+    // Bounces change arrival order. All missiles remain part of the air super.
+    const missiles=hits.filter(e=>e.kind==='phi');
+    assert(missiles.length>=3 && missiles.length<=7);
+    assert(missiles.every(e=>e.airSuper && e.damage===7 && e.stun===15));
+    assert.equal(missiles.filter(e=>e.finisher).length,1);
+    assert(hits.at(-1).finisher);
   }else assert(hits.at(-1).airSuper&&hits.at(-1).finisher,id);
   assert.equal(d.stats.hits,hits.length);
   const prior=d.stats.total;

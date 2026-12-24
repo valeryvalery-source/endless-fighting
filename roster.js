@@ -58,9 +58,9 @@ window.endlessCast = [
   ['steve','史蒂夫','STEVE','起义军','尖顶摇酒壶','磁力回收','空中酒廊',
    '你的头顶怎么是！尖尖的！',
    '史蒂夫生在洛克洛格的中立环线，是个会隔空取物的调酒师。两军士兵下哨都来喝酒，他能隔着半间酒吧把冰块送进杯子。开战那晚，他用这本事从倒塌的吧台下救出伤员。为了跟着医院船救更多人，他加入起义军，兼管逆潮号的配给。最近有人问他，开战那晚谁和皇朝军官坐在一桌？','#6bf5e1'],
-  ['jiahui','家惠法师','MASTER JIAHUI','联邦','机械臂炮','机械齐射','圆盘轰击',
+  ['jiahui','家惠法师','MASTER JIAHUI','联邦','机械臂炮','机械齐射','佛祖飞旋',
    '大慈大悲渡世人',
-   '家惠法师坐在悬浮圆盘上，用机械臂炮压制远处的对手。离开圆盘，她收起双炮，改用咏春日字冲拳接过肩摔。','#ff6658']
+   '家惠法师端坐悬浮圆盘，以机械臂炮和金轮压阵。离盘时她说一声「放下屠刀」，反手抽出绳镖。福尔摩斯和华生一直等在她身后。','#ff6658']
 ].map(([id,name,en,faction,weapon,skill,ult,line,bio,color],i)=>
   ({id,tile:i,name,en,faction,weapon,skill,ult,line,bio,color,i,versusOnly:id==='jiahui',
     recruitTile:({leo:0,tony:1,seer:2,leoni:3,lily:4,james:5})[id]}));
@@ -106,8 +106,8 @@ window.endlessCast = [
       "Zenith led her troops into the Rebellion when the old republic cut off oxygen to her home on the frontier. She commands the Independent Army. Since the Dynasty identified her courier in a newsreel, she wears a white mask even in ID photos. The Dynasty is hunting her old friend X along a route he asked her to plan. Her orders are to follow every lead."],
     steve:["Steve","Pointed Shaker","Magnetic Recall","Sky Lounge","Why is the top of your head... so pointy!",
       "Steve grew up on Locklog’s neutral strip. A bartender, he can drop ice into a glass from across the room. The night war broke out he used the same trick to pull the wounded from under his bar. He joined the Rebels to help on hospital ships and runs rations on Riptide. Someone just asked who sat with the Dynasty officers that night."],
-    jiahui:["Master Jiahui","Arm Cannons","Twin Barrage","Disc Bombardment","Let compassion save every soul.",
-      "Master Jiahui fires her arm cannons from a hovering disc. On foot she trades both guns for a flurry of Wing Chun chain punches and a shoulder throw."]
+    jiahui:["Master Jiahui","Arm Cannons","Twin Barrage","Buddha's Golden Wheels","Let compassion save every soul.",
+      "Master Jiahui commands arm cannons and golden wheels from her hovering disc. On foot she draws a rope dart. Holmes and Watson wait in the wings."]
   };
   window.endlessCastEN=window.endlessCast.map(hero=>{
     const [name,weapon,skill,ult,line,bio]=english[hero.id];

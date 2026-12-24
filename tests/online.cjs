@@ -52,8 +52,17 @@ const pair=[0,1].map(side=>new Room({pin:side?'0041':undefined,line:side?[9,8,3]
  count:19,stages:7,changed(){},start(room){assert.equal(room.stage,4)},error:assert.fail}));
 const [host,guest]=pair;
 for(const room of pair){
- room.state='select';
- const other=pair[1-room.side];room.teams[1-room.side]=other.teams[1-room.side];
+ room.state='connecting';
+ const other=pair[1-room.side];
+ assert(!room.accept(['hello','endless-relay-3',other.teams[other.side]]));
+ assert.equal(room.state,'connecting');
+ other.send=packet=>assert(room.accept(structuredClone(packet)));
+ other.greet();
+ clearInterval(room.watch);
+ assert.equal(room.state,'select');
+}
+for(const room of pair){
+ const other=pair[1-room.side];
  room.send=packet=>assert(other.accept(structuredClone(packet)));
  assert(!room.accept(['line',[0,0,2],2,true]));
  assert(!room.accept(['line',[9,2,19],2,true]));
