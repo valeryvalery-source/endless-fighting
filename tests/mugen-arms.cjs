@@ -11,7 +11,7 @@ const skillCost={leo:8,nikolaos:3,sample:3};
 const superCost={leo:7,nikolaos:3,pan:0,fei:9};
 function game(id='pan'){
   const {faction}=endlessCast.find(c=>c.id===id);
-  const peers=endlessCast.filter(c=>c.id!==id&&c.faction===faction);
+  const peers=endlessCast.filter(c=>!c.versusOnly&&c.id!==id&&c.faction===faction);
   if(faction==='异星')peers.push(endlessCast.find(h=>h.id==='jessie'));
   const g=new MugenRun([id,peers[0].id,peers[1].id]);
   g.mobs=[];g.objects=[];g.player.x=300;g.player.y=228;
@@ -27,7 +27,7 @@ function advance(g,h,keys,frames){
   for(let t=0;t<frames;t++)tick(g,h,keys);
 }
 
-for(const {id} of endlessCast.filter(h=>h.id!=='x')){
+for(const {id} of endlessCast.filter(h=>!h.versusOnly&&h.id!=='x')){
   const g=game(id),h=g.player;
   for(const model of models){
     gun(g,model);
@@ -54,7 +54,12 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   gun(fresh,'court');
   helper.cdMax=123;helper.energy=100;
   tick(fresh,helper,{l:true});
-  assert.equal(helper.action.key,'L');assert.equal(helper.cd,123);
+  assert.equal(helper.action.key,'L');assert.equal(helper.cd,id==='lee'?0:123);
+  if(id==='lee'){
+    advance(fresh,helper,{},36);assert(helper.barbell&&!helper.cd);
+    tick(fresh,helper,{l:true});advance(fresh,helper,{},10);
+    assert(!helper.barbell&&helper.cd===123);
+  }
   advance(fresh,helper,{},140);
   assert.equal(helper.ammo,12,id+' L');
   tick(fresh,helper,{u:true});
@@ -94,7 +99,8 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
 for(const model of models)for(const face of [-1,1])for(const dy of [-35,0,35]){
   for(const dx of [0,30,50,arms(make('pan'),model).range]){
     const g=game(),h=g.player;
-    h.x=500;gun(g,model);h.face=face;
+    // Leave enough room for the maximum-range shot in either direction.
+    h.x=g.room.width/2;gun(g,model);h.face=face;
     const m=g.spawn(0,h.x+dx*face,h.y+dy);
     m.hp=m.maxHp=1000;
     for(let i=0;i<45;i++){
@@ -182,7 +188,7 @@ for(const upgraded of [false,true]){
   assert(opt.charged&&opt.pierce&&opt.burn===60);
   assert(opt.stun===18&&opt.push===8);
 }
-for(const {id} of endlessCast.filter(h=>h.id!=='x')){
+for(const {id} of endlessCast.filter(h=>!h.versusOnly&&h.id!=='x')){
   const g=game(id),h=g.player;
   const second={sample:'ruler',pan:'tb7',fei:'nova',leoni:'empty'}[id]||'knife';
   const first=id==='pan'||id==='leoni'?'knife':'side';

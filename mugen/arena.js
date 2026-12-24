@@ -30,7 +30,7 @@ function advance(a,yaw,dist){a.x+=cos(yaw)*dist;a.z+=sin(yaw)*dist}
 function bound(a){
  const r=range(center,a);
  if(r>314)advance(a,angle(a,center),r-314);
- a.y=308;
+ if(!a.vy&&!a.freeze)a.y=308;
 }
 // A card has an approach + opener and a follow-up with its own targeting
 // rule. All 64 cards start in each boss's hand. Played cards stay out until
@@ -202,7 +202,7 @@ class Arena{
        Object.assign(m,lords[shift]);
      }
      Object.assign(m,{x:i?575:628,z:i===1?-123:i===2?123:0,y:308,awake:true,
-       heading:PI,rethink:48+i*29,cycle:0,face:-1});
+       heading:PI,rethink:m.boss?38:48+i*29,cycle:0,face:-1,nextBlink:142});
    }
    g.notice(pick('自动锁定　·　前后移动，左右绕行','LOCK ON   ·   Advance, retreat or circle'),blue);
    g.banner.life=136;
@@ -303,11 +303,43 @@ class Arena{
  }
  // All actions can be read from the first frame. Heat accelerates the
  // recovery more than the tell, preserving at least 22 frames to respond.
- tempo(t,limit=22){
-   return max(limit,round(t/(this.g.attackRate||1)));
+ // Only human seats add pressure. AI substitutes, a downed player or
+ // a different local camera must not change the rules mid-attack.
+ get extraPilots(){return max(0,(this.g.coop?.names.filter(Boolean).length||1)-1)}
+ pace(m){return m.boss?1.16+.06*this.extraPilots:1}
+ tempo(t,limit=22,m){
+   return max(limit,round(t/((this.g.attackRate||1)*(m?this.pace(m):1))));
+ }
+ power(m,base){return m.boss?round(base*(1.10+.04*this.extraPilots)):round(base*.59)}
+ // Lock the exit and the entire danger lane before moving. At the rail
+ // try a rear flank instead. Never put the boss on top of a squad member.
+ blink(m,live){
+   const g=this.g,players=g.heroes.filter(h=>h.hp&&g.controlled(h));
+   if(!players.length)return false;
+   const i=m.blinks||0,h=MugenSquad.taunt(g,m)||players[i%players.length];
+   const away=angle(m,h);
+   m.nextBlink=m.age+32;
+   for(const side of [0,.66,-.66,1.14,-1.14]){
+     const exit=offset(h,away+side,90);
+     if(range(center,exit)>309||live.some(f=>range(exit,f)<48))continue;
+     const yaw=angle(exit,h),before=18,after=this.tempo(47,34,m);
+     const a={...exit,yaw,kind:'blink',zh:'折跃斩',en:'Rift cut',source:{x:m.x,z:m.z},
+       target:h.kit,reach:154,width:29,power:11,hard:true,rest:58,arrival:after,wind:before+after};
+     m.plan=a;m.tell=m.wind=a.wind;m.vx=0;m.skill='leap';m.blinks=i+1;
+     m.nextBlink=m.age+this.tempo(420,258,m);
+     g.sfx('chargeStart');
+     return true;
+   }
+   return false;
+ }
+ arrive(m){
+   const a=m.plan,g=this.g;
+   g.ring(m.x,299,'#ef8aff',67,m.z);
+   m.x=a.x;m.z=a.z;m.heading=a.yaw;m.face=cos(a.yaw)<0?-1:1;
+   g.ring(m.x,299,blue,61,m.z);g.sfx('blink');
  }
  declare(m,plan){
-   m.wind=m.tell=plan.wind=this.tempo(plan.delay*(m.enraged?.89:1));
+   m.wind=m.tell=plan.wind=this.tempo(plan.delay*(m.enraged?.89:1),22,m);
    m.plan=plan;
    m.skill=plan.kind==='rush'?'leap':plan.kind==='arc'?'slash':'nova';
    m.heading=plan.yaw;m.face=cos(m.heading)<0?-1:1;m.vx=0;
@@ -356,7 +388,7 @@ class Arena{
      const n=m.approach++,tight=d<112,flank=open===1||open===2;
      const limit=[193,118,118,310,202,123,265,127][open];
      if(n<142&&(d>limit||flank&&n<25||open===3&&d<164&&n<21||open===6&&n<14)){
-       const v=(m.enraged?2.5:2.04)*m.speed*(g.attackRate||1);
+       const v=(m.enraged?2.5:2.04)*m.speed*(g.attackRate||1)*this.pace(m);
        const side=flank?(open===2?-1:1)*(tight?1.5:.52):
          open===3&&d<164?PI:open===6&&n<14?1.75:open===7?sin(m.age*.09)*.45:0;
        advance(m,yaw+side,v*(open===0||open===4?1.35:1));
@@ -369,7 +401,7 @@ class Arena{
  }
  wind(m,h,kind){
    const [delay,rest,reach,width,power,zh,en]=moves[kind];
-   const wind=this.tempo((delay+(m.boss?0:5))*(m.enraged?.88:1));
+   const wind=this.tempo((delay+(m.boss?0:5))*(m.enraged?.88:1),22,m);
    const yaw=angle(m,h),spot=kind==='rain'?h:m;
    m.wind=m.tell=wind;
    m.plan={x:spot.x,z:spot.z,yaw,kind,reach,width,rest,power,wind,zh,en};
@@ -380,7 +412,7 @@ class Arena{
    const a=m.plan,g=this.g;
    m.plan=null;
    const hard=a.hard||['blast','cleave','rush'].includes(a.kind);
-   m.swing=15;m.exposed=this.tempo(a.rest*(m.enraged?.8:1),8);m.rethink=9;
+   m.swing=15;m.exposed=this.tempo(a.rest*(m.enraged?.8:1),8,m);m.rethink=9;
    m.recent=a;
    this.pulses.push({...a,life:16});
    let parried=false,evaded=false;
@@ -396,7 +428,7 @@ class Arena{
      }
      const frontal=a.kind==='ice'||abs(turn(angle(h,m)-h.heading))<1.5;
      if(frontal&&h.guard&&h.guardAge<=9&&!h.inv)parried=true;
-     g.hurt(h,round(a.power*(m.boss?1:.59)),m.x,{attacker:m,frontal,heavy:hard,push:hard?6:3,poison:a.poison});
+     g.hurt(h,this.power(m,a.power),m.x,{attacker:m,frontal,heavy:hard,push:hard?6:3,poison:a.poison});
    }
    if(!parried&&a.kind==='rush')advance(m,a.yaw,a.travel??a.reach*.72);
    if(a.kind==='ice'){
@@ -470,6 +502,10 @@ class Arena{
    const g=this.g;
    m.age++;
    for(const k of ['flash','venom','stun','freeze','swing'])if(m[k])m[k]--;
+   if(!m.boss&&!m.freeze&&(m.vy||m.y<308)){
+     m.vy+=.46;m.y=Math.min(308,m.y+m.vy);
+     if(m.y===308)m.vy=0;
+   }
    if(m.burn&&!(--m.burn%24))g.damage(m.burner,m,3,{dot:true,noMeter:m.noBurnMeter,color:'#ff6d34'});
    if(!m.hp||m.freeze||m.stun||MugenSquad.inSignal(g,m)&&m.age%5<2)return;
    if(m.boss&&!m.enraged&&m.hp<m.maxHp*.48){
@@ -477,7 +513,11 @@ class Arena{
      g.sfx('finisher');g.ring(m.x,275,'#ff623c',100);
    }
    if(m.boss&&this.call)return;
-   if(m.tell){if(!--m.tell)this.hit(m);return}
+   if(m.tell){
+     if(!--m.tell)this.hit(m);
+     else if(m.plan?.kind==='blink'&&m.tell===m.plan.arrival)this.arrive(m);
+     return;
+   }
    if(m.exposed){m.exposed--;return}
    const living=g.heroes.filter(h=>h.hp);
    if(!living.length)return;
@@ -486,16 +526,17 @@ class Arena{
    const d=range(m,aim),yaw=m.heading=angle(m,aim);
    m.face=cos(yaw)<0?-1:1;
    if(m.rethink){m.rethink--;m.vx=0;return}
-   if(m.lord!=null){this.pattern(m,aim,living);return}
    if(m.rival==='zhou'&&(m.cycle%5===2||m.enraged&&!m.icePhase)){
      this.blizzard(m,aim);m.cycle++;return;
    }
+   if(m.boss&&!m.card&&m.cycle&&m.age>=m.nextBlink&&this.blink(m,living))return;
+   if(m.lord!=null){this.pattern(m,aim,living);return}
    const deck=m.rival==='zhou'?['rush','sweep','blast','cleave']:m.rival==='x'?['lunge','rush','cleave','rain']:sets[m.type-32];
    const skill=m.boss?deck[m.cycle%deck.length]:m.cycle%2?'lunge':'sweep';
    if(skill==='rain'||d<moves[skill][2]*.84){
      this.wind(m,aim,skill);m.cycle++;
    }else{
-     const v=(m.enraged?1.82:1.37)*(m.speed||1);
+     const v=(m.enraged?1.82:1.37)*(m.speed||1)*this.pace(m);
      advance(m,yaw+sin(m.age*.044)*.45,v);m.vx=m.face*v;bound(m);
    }
  }
@@ -545,7 +586,7 @@ class Arena{
      advance(h,h.knockYaw??(yaw+PI),push);
      h.drift=push*.71;
    }
-   if(m&&range(h,m)<42)advance(h,angle(m,h),42-range(h,m));
+   if(m&&range(h,m)<42&&h.action?.toss?.m!==m)advance(h,angle(m,h),42-range(h,m));
    bound(h);
    h.marching=!!(u||v||h.rush)&&!h.stun&&!h.busy;h.bank=h.rush?0:v*.55;
    if(h.marching)h.stride+=h.rush?2.42:u<0?-.68:.74;

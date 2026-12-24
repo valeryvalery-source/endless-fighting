@@ -1438,7 +1438,8 @@ class Sortie{
    this.shade=select('.sf-shade');
    if(opt.coop){
      el.classList.add('sf-crew');
-     select('[data-sortie=pause]').remove();
+     const leave=select('[data-sortie=pause]');
+     leave.textContent='×';leave.ariaLabel=pick('退出组队','Leave crew');
      this.crewHud=select('.sf-chin b');
      this.crewHud.style.color=seats[me.slot];
    }
@@ -1452,7 +1453,7 @@ class Sortie{
    el.onclick=e=>{
      const b=e.target.closest('[data-sortie]')?.dataset.sortie;
      if(b==='go')this.play();
-     if(b==='quit'&&this.mode!=='play')this.close(true);
+     if(b==='quit'&&this.mode!=='play')this.askExit();
      if(b==='pause'&&this.mode==='play')this.pause();
    };
    el.onpointerdown=e=>{
@@ -1494,7 +1495,7 @@ class Sortie{
    const {mode,g,info,shade}=this,end=mode==='result';
    const help=g.rescue?pick('沿黄线走，依次点亮 1、2 号中继站，再到 SOS 信标救回队友。','Follow the gold line to light relays 1 and 2 in order, then reach the SOS beacon.'):info[1];
    const title=end?g.won?info[4]:g.hp?pick('时间耗尽','Time up'):pick('失去联络','Signal lost'):
-     mode==='ready'?info[0]:pick('已暂停','Paused');
+     mode==='ready'?info[0]:this.opt.coop?pick('退出会结束组队','End the session for all?'):pick('已暂停','Paused');
    const touch=matchMedia('(pointer:coarse)').matches;
    let controls=touch?this.runner?pick('划动换道 · 点跳跃或按住下蹲','Swipe lanes. Tap Jump or hold Duck.'):
      pick('左手移动，右手点','Move on left, tap ')+info[2]+pick('或',' or ')+info[3]:
@@ -1524,6 +1525,7 @@ class Sortie{
  }
  play(){
    if(this.mode==='result'){this.close();return}
+   if(this.mode==='confirm'){this.mode='ready';this.panel();return}
    if(this.mode==='play'||this.closed)return;
    sound.play(this.mode==='ready'?'launch':'select');
    this.mode='play';this.shade.hidden=true;this.acc=0;
@@ -1531,8 +1533,11 @@ class Sortie{
  pause(){
    if(this.mode!=='play')return;
    this.keys.clear();this.touch.clear();this.pending.clear();
-   if(this.opt.coop)return;
    this.mode='pause';this.panel();
+ }
+ askExit(){
+   if(this.opt.coop&&this.mode==='ready'){this.mode='confirm';this.panel();return}
+   this.close(true);
  }
  blur(){this.pause()}
  key(e){
@@ -1540,12 +1545,13 @@ class Sortie{
    if(this.closed||e.repeat)return true;
    if(code==='Escape'||code==='KeyP'){
      if(this.mode==='play')this.pause();
-     else if(this.mode==='pause')this.play();
-     else this.close(this.mode!=='result');
+     else if(this.mode==='result')this.close();
+     else if(this.mode==='ready')this.askExit();
+     else this.play();
    }else if(this.mode==='play'){
      if(commands[code]){this.keys.add(code);this.pending.add(commands[code])}
    }else if(['Enter','NumpadEnter','KeyJ','Space'].includes(code)){
-     if(this.shade.querySelector('[data-sortie=quit]')===document.activeElement)this.close(true);
+     if(this.shade.querySelector('[data-sortie=quit]')===document.activeElement)this.askExit();
      else this.play();
    }else if(['Tab','ArrowLeft','ArrowRight'].includes(code)){
      const back=this.shade.querySelector('[data-sortie=quit]');

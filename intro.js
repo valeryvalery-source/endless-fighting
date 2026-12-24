@@ -117,6 +117,7 @@ function entry(c,h,f,t) {
    pose='special';tilt=.48*a;break;
  case 'zenith':x=-182*a;y=-78*b;pose='jump';tilt=.28*b;landing='light';ghost=true;break;
  case 'steve':x=-198*a*a;y=-9*b;pose=landing='ultimate';break;
+ case 'jiahui':x=-202*a*a;y=-77*a-21*b;tilt=-.13*b;landing='heavy';break;
  }
  if(u===1){pose=v<1?landing:'idle';p=v}
  const burst=sin(v*PI);
@@ -165,6 +166,14 @@ function entry(c,h,f,t) {
    }
    drawShaker(c,24-2*k+165*k*(1-k),-87+27*k-238*k*(1-k),TAU*3*k-PI/2,t);
   }
+ }else if(id==='jiahui'&&v<1){
+  // The thrusters leave small broken rings as the hovering disc brakes.
+  for(let i=0;i<3;i++){
+   const age=(t+7*i)%21;
+   c.globalAlpha=(1-age/21)*(1-v);
+   ring(c,16+age,-13+age*.74,t*.08,tilt,i===1?color:'#77faff',30);
+  }
+  c.globalAlpha=1;
  }else if(id==='scarlett7'||id==='zoe'){
   for(const n of [-1,1])ring(c,48+burst*21,-49,t*.046*n,(id==='zoe'?0.25:1.04)*n,color);
  }else if(id==='jessie'||id==='x'){

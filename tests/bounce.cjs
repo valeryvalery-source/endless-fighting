@@ -102,8 +102,16 @@ for(const side of [0,1]){
     const hit=events.find(e=>e.type==='hit');
     assert(hit&&hit.damage>0&&hit.owner===side&&hit.kind==='arrow'&&hit.route==='L');
     assert.equal(hit.bounces,count);
-    assert.equal(hit.damage,count===1?20:23);
-    assert.equal(hit.rangeBonus,count===1?40:60);
+    if(id==='jessie'){
+      // Both paths exceed 400px. Neither may add that distance bonus
+      // back on top of the one- or two-mirror penalty.
+      assert(hit.distance>=(count===1?390:600));
+      assert.equal(hit.damage,count===1?11:8);
+      assert.equal(hit.rangeBonus,count===1?-25:-45);
+    }else{
+      assert.equal(hit.damage,count===1?20:23);
+      assert.equal(hit.rangeBonus,count===1?40:60);
+    }
     assert.equal(hit.face,(side?-1:1)*(count===1?1:-1));
     const bounces=events.filter(e=>e.type==='bounce');
     assert.equal(bounces.length,count);

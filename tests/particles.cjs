@@ -2,10 +2,11 @@
 const assert=require('node:assert/strict');
 global.window=global;
 require('../combat.js');
-// Steve uses a close snap instead of the three-particle volley.
-const ids=Object.keys(FightGuide).filter(id=>FightGuide[id].system==='orbit'&&id!=='steve');
-assert.deepEqual(ids.sort(),['scarlett7','seer','tony','zoe']);
-assert.equal(FightGuide.steve.system,'orbit');
+// The two melee lights do not emit a three-particle volley.
+const melee={steve:'snap',zoe:'gloveJab'};
+const ids=Object.keys(FightGuide).filter(id=>FightGuide[id].system==='orbit'&&!melee[id]);
+assert.deepEqual(ids.sort(),['scarlett7','seer','tony']);
+for(const id of Object.keys(melee))assert.equal(FightGuide[id].system,'orbit');
 function match(id,side=0,gap=145){
   const d=side?new Duel('pan',id):new Duel(id,'pan');
   const a=d.fighters[side],b=d.fighters[1-side];
@@ -14,15 +15,15 @@ function match(id,side=0,gap=145){
   return {d,a,b,step};
 }
 
-for(const side of [0,1])for(const guard of [false,true])for(const gap of [44,145]){
-  const {step}=match('steve',side,gap),events=[];
+for(const id of Object.keys(melee))for(const side of [0,1])for(const guard of [false,true])for(const gap of [44,145]){
+  const {step}=match(id,side,gap),events=[];
   for(let t=0;t<40;t++)events.push(...step({light:t===0},{guard}));
   assert(!events.some(e=>e.type==='fire'||e.throughGuard));
   const contacts=events.filter(e=>e.type==='block'||e.type==='hit');
   assert.equal(contacts.length,Number(gap===44));
   for(const e of contacts){
     assert.equal(e.type,guard?'block':'hit');
-    assert.equal(e.variant,'snap');
+    assert.equal(e.variant,melee[id]);
     if(guard)assert.equal(e.stun,0);
     else assert(e.stun>0);
   }
@@ -54,15 +55,16 @@ for(const id of ids)for(const side of [0,1]){
     assert.deepEqual(fires,[start,start+3,start+6]);
     assert.equal(d.projectiles.length,0);
     assert.equal(hits.length,gap>220?0:3);
-    assert.equal(b.hp,b.maxHp-hits.length);
+    const each=guard?1:2;
+    assert.equal(b.hp,b.maxHp-each*hits.length);
     assert.equal(a.orbits,hits.length?1:0);
-    assert.equal(a.energy,hits.length?1:0);
-    assert.equal(b.energy,hits.length?1.6:0);
+    assert.equal(a.energy,hits.length?(guard?1:1.5):0);
+    assert.equal(b.energy,hits.length?(guard?1.6:2.4):0);
     for(const [i,e] of hits.entries()){
       assert.equal(e.owner,side);
       assert.equal(e.kind,'particle');
       assert.equal(e.index,i);
-      assert.equal(e.damage,1);
+      assert.equal(e.damage,each);
       assert.equal(e.throughGuard,guard);
       assert.equal(e.combo,i+1);
       assert.equal(e.stun,0);
@@ -110,7 +112,7 @@ for(const id of ids)for(const side of [0,1]){
   assert.equal(d.winner,0);
 }
 {
-  const {step}=match('zoe',0,100),events=[];
+  const {step}=match('scarlett7',0,100),events=[];
   for(let i=0;i<50;i++)events.push(...step({light:i===0},{parry:i===10,guard:true}));
   assert(events.some(e=>e.type==='parry'&&e.kind==='particle'));
   assert(events.some(e=>e.type==='hit'&&e.kind==='particle'&&e.owner===1));

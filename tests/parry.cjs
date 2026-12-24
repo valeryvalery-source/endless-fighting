@@ -139,7 +139,7 @@ for(const side of [0,1]){
   }
 
   // Melee, traps and stationary fields never create a returning projectile.
-  for(const [id,key,gap,at] of [['pan','heavy',44,11],['zoe','ultimate',240,14],['leo','special',62,93]]){
+  for(const [id,key,gap,at] of [['pan','heavy',44,11],['seer','ultimate',240,14],['leo','special',62,93]]){
     const {d,a,b,step}=match(side,id,gap,'sample');
     step({},{switchWeapon:true});
     assert(b.rulerMode);

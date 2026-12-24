@@ -8,7 +8,7 @@ const center=m=>m.y-(m.boss?43:25);
 function contact(h,m,opt){
  return h.hp>0&&!opt.proc&&!opt.environment&&!opt.kind&&!opt.dot&&
   ['blade','knife','skill','ult'].includes(opt.channel)&&
-  Math.abs(h.x-m.x)<=120&&Math.abs(h.y-m.y)<87;
+  MugenStyles.range(h,m)<=120&&Math.abs(h.y-m.y)<87;
 }
 function first(h,opt){
  const token=opt.coreHit||h.action||opt;
@@ -162,7 +162,7 @@ MugenStyles.register('fist',{
  name:['蓄劲','Impact'],color:amber,
  base:['轻拳和闪避攒劲，最多三层。重拳或技能释放冲击波，每层伤害 18。','Light punches and dashes build up to 3 force. Heavies and skills release 18 damage per stack.'],
  cards:[
-  {id:'ironGuard',name:['铁布衫','Iron shirt'],desc:['蓄力中挡住第一击并立刻满劲，冷却 3 秒。','Guard one hit while charging a heavy and instantly gain full force. 3s cooldown.']},
+  {id:'ironGuard',name:['铁布衫','Iron shirt'],desc:['用手套蓄力时挡住第一击并立刻满劲，冷却 3 秒。','Charge with gloves to block a hit and gain full force. 3s cooldown.']},
   {id:'ironCounter',name:['斗转','Deflection'],desc:['闪避消除沿途弹幕，反击首个发射者，伤害 54，额外攒一层劲。','Dash to clear bullets along your path. Counter the first shooter for 54 and gain an extra stack.']},
   {id:'ironEcho',name:['余震','Aftershock'],desc:['冲击波会在 0.3 秒后原地重击一次，伤害相同。','Each wave hits the same spot a second time after 0.3s for full damage.']},
   {id:'ironQuake',name:['山崩','Quake'],desc:['从空中重落地时震地，伤害 38，震散周围敌弹并攒一层劲。','Land hard after a jump to deal 38, clear nearby bullets and gain one stack.']},

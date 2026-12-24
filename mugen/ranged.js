@@ -5,44 +5,46 @@
 const pick=(zh,en)=>window.I18n?.en?en:zh;
 const amber='#ffcc5d',mint='#81ffb7',sky='#82eaff',scarlet='#ff7b62';
 const eye=m=>m.y-(m.boss?40:26);
-const distance=(m,x,y)=>Math.hypot(m.x-x,eye(m)-y);
-const nearest=(g,x,y,r,allow=()=>true)=>g.mobs
- .filter(m=>m.hp&&allow(m)&&distance(m,x,y)<=r)
- .sort((a,b)=>distance(a,x,y)-distance(b,x,y));
+const distance=(m,x,y,z)=>Math.hypot(m.x-x,eye(m)-y,(m.z||0)-(z||0));
+const nearest=(g,x,y,r,allow=()=>true,z)=>g.mobs
+ .filter(m=>m.hp&&allow(m)&&distance(m,x,y,z)<=r)
+ .sort((a,b)=>distance(a,x,y,z)-distance(b,x,y,z));
 const tell=(g,h,msg,col)=>{if(g.controlled(h))g.label(h.x,h.y-78,msg,col)};
 const secondary={proc:true,super:true,push:0,stun:3};
-function explosion(g,h,x,y,r,n,color){
- g.ring(x,y,color,r);g.ring(x,y,'#fffde5',r*.6);g.burst(x,y,color,15);g.sfx('detonate');
- for(const m of nearest(g,x,y,r))g.damage(h,m,n,{...secondary,color,stun:16,push:3});
+function explosion(g,h,x,y,r,n,color,z){
+ g.ring(x,y,color,r,z);g.ring(x,y,'#fffde5',r*.6,z);g.burst(x,y,color,15,z);g.sfx('detonate');
+ for(const m of nearest(g,x,y,r,undefined,z))g.damage(h,m,n,{...secondary,color,stun:16,push:3});
 }
-function tracer(g,h,x,y,target,n,color,extra={}){
- const dx=target.x-x,dy=eye(target)-y,t=Math.max(3,Math.ceil(Math.hypot(dx,dy)/15));
- g.shoot(h,x,y,dx/t,dy/t,n,{...secondary,life:t+4,kind:'arrow',r:6,color,...extra});
- g.fx('arc',x,y,color,8,{tx:target.x,ty:eye(target)});
+function tracer(g,h,x,y,target,n,color,extra={},z=h.z){
+ const dx=target.x-x,dy=eye(target)-y,dz=(target.z||0)-(z||0);
+ const t=Math.max(3,Math.ceil(Math.hypot(dx,dy,dz)/15));
+ // The seeker launches at the impact, not at the pilot's current lock.
+ const bank=g.arena?{z,vz:dz/t}:null;
+ g.shoot(h,x,y,dx/t,dy/t,n,{...secondary,life:t+4,kind:'arrow',r:6,color,bank,...extra});
+ g.fx('arc',x,y,color,8,{z,tx:target.x,ty:eye(target),tz:target.z});
 }
 function split(g,h,m){
  const x=m.x,y=eye(m);
- const targets=nearest(g,x,y,245,v=>v!==m);
+ const targets=nearest(g,x,y,245,v=>v!==m,m.z);
  if(!targets.length&&m.hp)targets.push(m);
  if(!targets.length)return;
  for(let i=0;i<2;i++){
    const t=targets[i%targets.length],sx=x+(i?29:-29);
-   tracer(g,h,sx,y-57,t,13+2*h.extra('prism'),mint);
+   tracer(g,h,sx,y-57,t,13+2*h.extra('prism'),mint,{},m.z);
  }
  g.sfx('arrow');
 }
 function shower(g,h,m){
  const x=m.x,y=eye(m);
- g.ring(x,y,mint,72);
+ g.ring(x,y,mint,72,m.z);
  for(let j=-2;j<=2;j++){
    const tx=x+24*j,ty=y-120-Math.abs(j)*21;
-   g.shoot(h,tx-24,ty,2,11,16+2*h.extra('downpour'),{...secondary,life:22,kind:'arrow',r:10,color:sky,pierce:true});
-   g.fx('arc',tx-24,ty,sky,12,{tx,ty:y});
+   const bank=g.arena?{z:m.z,vz:0}:null;
+   g.shoot(h,tx-24,ty,2,11,16+2*h.extra('downpour'),{...secondary,life:22,kind:'arrow',r:10,color:sky,pierce:true,bank});
+   g.fx('arc',tx-24,ty,sky,12,{z:m.z,tx,ty:y,tz:m.z});
  }
  g.sfx('railBow');
 }
-const tier=(x,m)=>Math.abs(x-m.x)>=280?3:Math.abs(x-m.x)>=180?2:1;
-const grade=(v,m)=>v.frost?3:tier(v.x,m);
 MugenStyles.register('bow',{
  name:['长弓','Longbow'],color:mint,
  base:['远射箭伤翻倍，技能冷却减 2 秒。超远射箭伤三倍并刷新技能。莉莉半蓄重击追加灵箭。',
@@ -78,14 +80,14 @@ MugenStyles.register('bow',{
   if(h.id==='lily'&&a.key==='K'&&!a.arm&&!a.knife&&!a.spirit&&!o.kind&&h.charge>=.5){
     // Keep the blade hit. Its shockwave becomes a native K arrow at range.
     a.spirit=true;
-    const foe=nearest(g,h.x,h.y-30,400,m=>(m.x-h.x)*h.face>=0&&Math.abs(m.y-h.y)<94)[0];
-    const vy=foe?Math.max(-8,Math.min(8,(eye(foe)-h.y+30)*15/Math.max(45,Math.abs(foe.x-h.x)))):0;
+    const foe=g.arena?g.arena.target(h):nearest(g,h.x,h.y-30,400,m=>(m.x-h.x)*h.face>=0&&Math.abs(m.y-h.y)<94)[0];
+    const vy=foe?Math.max(-8,Math.min(8,(eye(foe)-h.y+30)*15/Math.max(45,MugenStyles.range(foe,h)))):0;
     g.shoot(h,h.x,h.y-30,h.face*15,vy,Math.round(15+14*h.charge),
       {kind:'arrow',life:28,r:7,color:mint,pierce:true,stun:8});
     g.sfx('tide');
   }
   if(o.kind!=='arrow')return;
-  const v=o.volley=a.volley??={x:h.x,frost:h.style.frost,sun:a.key==='K'&&h.charge===1&&h.traits.has('sunpiercer'),refund:0};
+  const v=o.volley=a.volley??={x:h.x,z:h.z,frost:h.style.frost,sun:a.key==='K'&&h.charge===1&&h.traits.has('sunpiercer'),refund:0};
   h.style.frost=false;
   if(v.frost){o.freeze=Math.max(o.freeze||0,74);o.color=sky;o.pierce=true}
   if(v.sun){
@@ -98,12 +100,12 @@ MugenStyles.register('bow',{
  },
  power(g,h,m,o){
   const v=o.volley;
-  if(v)return grade(v,m)*(v.sun?2:1);
+  if(v)return MugenStyles.bowTier(v,m)*(v.sun?2:1);
  },
  hit(g,h,m,o){
   const v=o.volley;
   if(!v||!h.hp)return;
-  const r=grade(v,m);
+  const r=MugenStyles.bowTier(v,m);
   if(r>1&&v.refund<r){
     // Piercing a farther enemy may upgrade a partial refund to a full one.
     if(!v.refund&&h.talents.bowRemedy)g.heal(h,3*h.talents.bowRemedy);
@@ -122,12 +124,12 @@ MugenStyles.register('bow',{
     marks.set(m,{volley:v,count});
     if(count){g.label(m.x,eye(m)-32,'◆'.repeat(count),scarlet);return}
     m.shield=0;
-    explosion(g,h,m.x,eye(m),109,86+10*h.extra('heartmark'),scarlet);
+    explosion(g,h,m.x,eye(m),109,86+10*h.extra('heartmark'),scarlet,m.z);
   }
  },
  hud(g,h){
-  const m=nearest(g,h.x,h.y-30,630,v=>(v.x-h.x)*h.face>=0&&Math.abs(v.y-h.y)<97)[0];
-  const r=h.style.frost?3:m?tier(h.x,m):1;
+  const m=g.arena?g.arena.target(h):nearest(g,h.x,h.y-30,630,v=>(v.x-h.x)*h.face>=0&&Math.abs(v.y-h.y)<97)[0];
+  const r=h.style.frost?3:m?MugenStyles.bowTier(h,m):1;
   return pick(['','近距 ×1','远射 ×2','极远 ×3'][r],'Range ×'+r);
  }
 });
@@ -145,14 +147,14 @@ function guideMissiles(g,h){
  const list=h.style.missiles;
  for(let i=list.length-1;i>=0;i--){
    const b=list[i];
-   if(!b.m.hp)b.m=nearest(g,b.x,b.y,250)[0];
+   if(!b.m.hp)b.m=nearest(g,b.x,b.y,250,undefined,b.z)[0];
    if(!b.m||!--b.life){list.splice(i,1);continue}
-   const dx=b.m.x-b.x,dy=eye(b.m)-b.y,d=Math.hypot(dx,dy);
+   const dx=b.m.x-b.x,dy=eye(b.m)-b.y,dz=(b.m.z||0)-(b.z||0),d=Math.hypot(dx,dy,dz);
    if(d<20){
-     list.splice(i,1);explosion(g,h,b.m.x,eye(b.m),80,52+6*h.extra('salvo'),scarlet);continue;
+     list.splice(i,1);explosion(g,h,b.m.x,eye(b.m),80,52+6*h.extra('salvo'),scarlet,b.m.z);continue;
    }
-   const nx=b.x+dx/d*17,ny=b.y+dy/d*17;
-   g.fx('arc',b.x,b.y,scarlet,4,{tx:nx,ty:ny});b.x=nx;b.y=ny;
+   const nx=b.x+dx/d*17,ny=b.y+dy/d*17,nz=g.arena?b.z+dz/d*17:undefined;
+   g.fx('arc',b.x,b.y,scarlet,4,{z:b.z,tx:nx,ty:ny,tz:nz});b.x=nx;b.y=ny;b.z=nz;
  }
 }
 MugenStyles.register('gun',{
@@ -210,7 +212,7 @@ MugenStyles.register('gun',{
   const s=h.style;
   if(h.traits.has('wing')&&Math.abs(h.vx)>.2){
     const x=h.x-12*h.face,y=h.y-68;
-    const m=nearest(g,x,y,340,v=>(v.x-h.x)*h.face>=0)[0];
+    const m=nearest(g,x,y,340,v=>(v.x-h.x)*h.face>=0,h.z)[0];
     g.ring(x,y,sky,13);
     for(let i=-3;i<=3;i++)g.fx('spark',x+i*2,y-Math.abs(i),i?sky:'#fff',9,{vy:-.42});
     if(m)tracer(g,h,x,y,m,11+2*h.extra('wing'),sky,{pierce:true,kind:'bullet'});
@@ -218,12 +220,12 @@ MugenStyles.register('gun',{
   }
   if(!bullet||a.arm==='command'&&a.time>a.start)return;
   if(h.traits.has('salvo')&&!(s.salvo=(s.salvo+1)%4)){
-    const m=nearest(g,h.x,h.y-32,440)[0];
-    if(m){s.missiles.push({m,x:h.x,y:h.y-81,life:38});g.sfx('beacon');g.burst(h.x,h.y-81,scarlet,6)}
+    const m=nearest(g,h.x,h.y-32,440,undefined,h.z)[0];
+    if(m){s.missiles.push({m,x:h.x,y:h.y-81,z:h.z,life:38});g.sfx('beacon');g.burst(h.x,h.y-81,scarlet,6,h.z)}
   }
  },
  hit(g,h,m,o){
-  if(o.finale&&!o.finale.spent&&h.hp){o.finale.spent=true;explosion(g,h,m.x,eye(m),96,48+6*h.extra('lastshot'),scarlet)}
+  if(o.finale&&!o.finale.spent&&h.hp){o.finale.spent=true;explosion(g,h,m.x,eye(m),96,48+6*h.extra('lastshot'),scarlet,m.z)}
  },
  hud(g,h){
   if(h.reload)return pick('装填','Loading');

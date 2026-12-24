@@ -23,8 +23,8 @@ window.VoyageManifest=class VoyageManifest {
   try{return JSON.parse(get('voyage','{}'))||{}}catch{return {}}
  }
  static free(get){return this.read(get).all===true}
- // X can be bought for ordinary fights, but never boards a campaign ship.
- static canDeploy(id){return id!=='x'}
+ // X is purchasable and Jiahui is free. Neither boards campaign ships.
+ static canDeploy(id){return id!=='x'&&id!=='jiahui'}
  constructor(options){
   Object.assign(this,options,VoyageLog());
   this.creditID=activeID;
@@ -165,6 +165,7 @@ window.VoyageManifest=class VoyageManifest {
   this.routeIndex=Math.max(0,this.records.findIndex((_,i)=>this.lit(i)));
  }
  unlocked(id){
+  if(id==='jiahui')return true;
   if(id==='x')return this.all||this.xOwned;
   return this.roster.some(h=>h.id===id)&&(this.all||this.records.some(r=>r.owned.includes(id)));
  }

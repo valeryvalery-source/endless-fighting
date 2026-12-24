@@ -25,7 +25,6 @@ function match(id,side,gap){
 const drops=[
   // id, input, spacing, debuff, qualifying contacts
   ['scarlett7','U',180,'mute',['star','star','star','star','meteor']],
-  ['seer','U',180,'mute',['meteor']],
   ['scarlett7','QL',155,'mute',['star']],
   ['sample','U',180,'disarm',Array(4).fill('beacon')],
   ['sample','ruler',44,'daze',['ruler']],
@@ -77,7 +76,7 @@ try{
 
     // The orbital laser takes away J/K only. A meteor takes away L/U,
     // leaving normals available as soon as ordinary hitstun ends.
-    for(const id of ['sample','seer'])for(const [button,route] of Object.entries({
+    for(const id of ['sample','scarlett7'])for(const [button,route] of Object.entries({
       light:'J',heavy:'K',special:'L',ultimate:'U'
     })){
       const {b,tick,live}=match(id,side,180);
@@ -98,7 +97,7 @@ try{
         assert(!b.action&&!b.charging);
         tick({},{[button]:true});
       }
-      assert.equal(b.route,route);
+      assert.equal(b.route,!laser&&'JK'.includes(route)?(route==='J'?'K':'J'):route);
     }
 
     // A lob, an arcing arrow and a jump slash retain their own effects.

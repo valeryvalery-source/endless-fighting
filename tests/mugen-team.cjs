@@ -7,7 +7,7 @@ const {tick,kit,inSignal}=MugenSquad;
 
 for(const en of [false,true]){
  global.I18n={en};
- const moves=endlessCast.filter(h=>h.id!=='x').map(h=>kit(h.id));
+ const moves=endlessCast.filter(h=>!h.versusOnly&&h.id!=='x').map(h=>kit(h.id));
  assert.equal(new Set(moves.map(h=>h.skillInfo)).size,18);
  assert.equal(new Set(moves.map(h=>h.ultInfo)).size,18);
  for(const m of moves)assert(m.role&&m.skill&&m.ult);

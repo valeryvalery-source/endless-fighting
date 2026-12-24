@@ -30,7 +30,7 @@ function contact(g,h,m){
  assert(m.hp<m.maxHp,h.id+' strike missed');
 }
 const times={};
-for(const {id} of endlessCast.filter(h=>h.id!=='x')){
+for(const {id} of endlessCast.filter(h=>!h.versusOnly&&h.id!=='x')){
  for(const blade of Object.keys(MugenGear.blades)){
    const {g,h,m}=fight(id,blade),budget=g.rushCost(h);
    const start=h.x;
@@ -50,7 +50,7 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
    assert.equal(h.rushTrail.length<=7,true);
  }
  const {g,h,m}=fight(id);
- const ranged=['sample','zoe','scarlett7','tony','seer'].includes(id);
+ const ranged=['sample','scarlett7','tony','seer'].includes(id);
  assert.equal(g.canRush(h),!ranged,id);
  const ammo=h.ammo;g.move(h,{rush:true});
  if(ranged){

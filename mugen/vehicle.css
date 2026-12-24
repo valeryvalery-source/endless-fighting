@@ -72,6 +72,14 @@
 .vh-craft canvas{width:4.7em;image-rendering:pixelated;flex-shrink:0}
 .vh-craft b{display:block;color:var(--paint);font-size:1.12em;font-weight:400;line-height:1.28}
 .vh-craft span{display:block;color:#fff;margin-top:.28em;line-height:1.32}
+.vh-comms{
+ display:flex;align-items:center;justify-content:center;gap:.75em;
+ height:2.18em;background:var(--face);color:var(--accent);font-size:.8em;
+}
+.vh-comms .vh-alert{color:#ffde72}
+.vh-totals{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap;margin-top:.5em}
+.vh-tall.vh-screen .vh-panel{width:min(97vw,58dvh)}
+.vh-tall .vh-comms{font-size:.76em}
 .vh-air .vh-overlay section{width:min(94%,28em)}
 .vh-air .vh-overlay p{margin:.6em auto}
 @media (orientation:landscape) and (max-height:440px){
@@ -81,14 +89,22 @@
  .vh-air .vh-overlay nav{margin-top:.5em}
  .vh-air .vh-overlay p{max-width:33em;margin:.38em auto}
 }
-.vh-road.vh-tall .vh-panel footer{grid-template-columns:1fr 1.4fr}
+.vh-road.vh-tall:not(.vh-rider) .vh-panel footer{grid-template-columns:1fr 1.4fr}
 #game .vh-road:not(.vh-tall) .vh-panel [data-vh=fire]{min-height:5em}
 @media (pointer:coarse){
  #game .vh-road .vh-panel footer small,.vh-road .vh-keys{display:none}
 }
 
-.vh-crew header b{color:var(--accent);padding-right:.5em;white-space:nowrap;font-size:.87em}
+.vh-crew header b{color:var(--accent);white-space:nowrap;font-size:.84em}
+.vh-crew.vh-tall header{font-size:.78em}
+#game .vh-crew header [data-vh=exit]{min-width:2.5em}
+.vh-overlay.vh-quit{background:#040720ad}
+#game .vh-quit [data-vh=cancel]{background:#ffcf58;color:#281427;border-color:#fff1b8;border-bottom-color:#ec8842}
+#game .vh-quit [data-vh=confirm]{border-color:#fa7888}
 .vh-crew .vh-overlay .vh-keys{display:grid;text-align:left;gap:.26em;overflow-wrap:anywhere}
 .vh-crew .vh-overlay .vh-mine{color:var(--accent);font-weight:bold}
 #game .vh-crew footer button:disabled{opacity:.35;cursor:default}
-#game .vh-crew footer [data-vh=fire]{background:linear-gradient(to right,var(--hot) var(--guard,100%),#151a34 var(--guard,100%))}
+#game .vh-road:not(.vh-rider) footer [data-vh=fire]{background:linear-gradient(to right,#b83631 var(--heat,0%),#4d303d var(--heat,0%))}
+#game .vh-road footer [data-vh=fire].vh-hot{border-color:#ff8358;color:#ffd589}
+.vh-road.vh-crew .vh-overlay section{width:min(94%,33em)}
+.vh-road.vh-crew .vh-overlay p{max-width:none}

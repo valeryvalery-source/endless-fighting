@@ -11,7 +11,8 @@ require('../voyage/log.js');
 require('../voyage/manifest.js');
 
 const captains=['pan','zoe','lily','leoni','seer'];
-const deployable=I18n.cast.map(h=>h.id).filter(id=>id!=='x');
+assert.deepEqual(I18n.cast.filter(h=>h.versusOnly).map(h=>h.id),['jiahui']);
+const deployable=I18n.cast.filter(h=>!h.versusOnly&&h.id!=='x').map(h=>h.id);
 assert.equal(deployable.length,18);
 function storage(old){
  let data=JSON.stringify(old);
@@ -23,7 +24,11 @@ function storage(old){
 function campaign(){
  const v=storage()();
  assert.deepEqual(v.routes.map(r=>r.captain),captains);
- assert.equal(v.cast.length,19);
+ assert.equal(v.cast.length,20);
+ assert.equal(v.cast.filter(h=>!h.versusOnly).length,19);
+ assert.equal(v.unlocked('jiahui'),true);
+ assert.equal(VoyageManifest.canDeploy('jiahui'),false);
+ assert.ok(v.routes.every(r=>!r.members.includes('jiahui')));
  assert.equal(v.rosterSize,18);
  assert.equal(v.hero('x').id,'x');
  assert.equal(v.unlocked('x'),false);

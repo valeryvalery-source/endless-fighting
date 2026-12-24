@@ -25,10 +25,10 @@ for(const id of ['zoe','scarlett7','tony','seer','steve']){
   assert.equal(a.powerCD,cd);
   assert.equal(a.cd,119);
   const events=run(d,60);
-  assert.equal(events.filter(e=>e.type==='hit').length,id==='scarlett7'?3:1);
+  assert.equal(events.filter(e=>e.type==='hit').length,id==='scarlett7'?3:id==='tony'?0:1);
   assert(a.orbits>=1);
   if(id==='scarlett7')assert.equal(a.orbits,3);
-  if(id==='tony')assert.equal(a.hp,a.maxHp-12);
+  if(id==='tony')assert(a.waterShield&&a.hp===a.maxHp-20);
   d.step({parry:true});
   assert(!a.action);
   run(d,cd);
@@ -38,7 +38,7 @@ for(const id of ['zoe','scarlett7','tony','seer','steve']){
 }
 
 for(const [id,key,status,frames] of [
-  ['zoe','parry','bind',90],['tony','parry','daze',32],['seer','parry','mute',120],
+  ['zoe','parry','bind',90],
   ['leoni','special','mute',90],['yang','special','bind',60],['james','special','daze',40]
 ]){
   for(const guard of [false,true]){

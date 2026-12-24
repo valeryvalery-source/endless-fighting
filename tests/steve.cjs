@@ -44,7 +44,7 @@ for(const side of [0,1]){
       }
     }
     assert.deepEqual(contacts,keys==='JJJ'?
-      [['J',3,8,20],['JJ',3,8,20],['JJJ',4,10,23]]:[['J',3,8,20],['JK',3,8,20]]);
+      [['J',3,10,20],['JJ',3,10,20],['JJJ',4,12,23]]:[['J',3,10,20],['JK',3,8,20]]);
     assert.equal(events('fire').length,0);
     assert.equal(events('hit').at(-1).combo,keys.length);
   }

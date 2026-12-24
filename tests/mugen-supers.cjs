@@ -33,7 +33,7 @@ function arena(id,dx=61,face=1){
 // No pair of heroes should collapse to an identical pattern on a neutral target.
 for(const face of [-1,1]){
   const fingerprints=new Set();
-  for(const {id} of endlessCast.filter(f=>f.id!=='x')){
+  for(const {id} of endlessCast.filter(f=>!f.versusOnly&&f.id!=='x')){
     const {g,h,m,tick,hits,shots}=arena(id,61,face);
     tick(130);
     assert(hits.length&&m.hp<m.maxHp,id+' made contact');
@@ -60,9 +60,9 @@ for(const face of [-1,1]){
   assert.equal(fingerprints.size,18);
 }
 {
-  const {g,h,m,add,tick}=arena('zoe'),outer=add(193);
+  const {g,h,m,add,tick}=arena('zoe'),outer=add(185);
   const shot={x:m.x,y:m.y-50,vx:0,vy:0,r:2,m,opt:{},life:120};
-  g.shots.push(shot);tick(41);
+  g.shots.push(shot);tick(70);
   assert(!g.shots.includes(shot)&&outer.x-m.x<15);
   assert.equal(h.energy,0);
 }

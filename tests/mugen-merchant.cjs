@@ -81,7 +81,7 @@ for(const [needle,rate] of [[.01,10],[.72,20],[.5,30]]){
 console.log('Mugen merchant quotes, shared stock, mixed cabinet and partial refills passed');
 
 // Across both traders every roll is a single case of eight items. Gun,
-// plate and relic are independent rare rolls. Ammo fits in one drawer.
+// and relic are rare. One plate is guaranteed while available.
 for(const shop of ['sam','mystery']){
  const g=new MugenRun(team),l=g.locker,seen=new Set(),counts={weapons:0,armor:0,eternal:0};
  g.depot.seed=73411;g.stop=shop;g.checkpoint();
@@ -106,7 +106,8 @@ for(const shop of ['sam','mystery']){
    }
    l.open(shop);assert.equal(l.store.offers,offers);
  }
- for(const group of ['weapons','armor'])assert(counts[group]>45&&counts[group]<135);
+ assert(counts.weapons>45&&counts.weapons<135);
+ assert.equal(counts.armor,600);
  assert(counts.eternal<45);assert(seen.size>40);
  const old=l.store.offers[7];
  assert(!l.chooseAmmo('rail'));assert(l.chooseAmmo('arrow'));

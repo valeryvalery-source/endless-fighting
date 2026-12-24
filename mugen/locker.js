@@ -151,7 +151,8 @@ class Locker {
      if(id)rare.push(id);
    };
    draw(Object.keys(models),.15);
-   draw(armor,.15);
+   // Reserve one slot for an equippable plate while any are still missing.
+   draw(armor,1);
    draw(relics,shop==='mystery'?.045:.009);
    const pool=shuffled(regular,rnd),finds=pool.filter(available);
    // A fully upgraded squad can still inspect all eight slots.

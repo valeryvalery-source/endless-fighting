@@ -21,16 +21,18 @@ function safe(obj,depth=0){
  return typeof obj==='object'&&Object.keys(obj).length<=150&&Object.entries(obj).every(([k,v])=>safe(k,depth+1)&&safe(v,depth+1));
 }
 const group=n=>Array.from({length:n},()=>[]);
+const jobs=['driver','gunner','bike'];
 class Party{
  constructor(net,coop){
   this.net=net;this.cab=net.cab;this.coop=coop;this.side=coop.side;this.count=coop.names.length;
   this.round=0;this.epoch=0;this.ticks=0;this.barriers=new Map();
   this.frames=group(this.count);this.next=group(this.count);
   this.ballot=0;this.arcades=0;this.acc=0;this.stalled=0;this.prepared=false;
+  this.ride=0;
  }
  get active(){return this.cab.mode==='game'||this.cab.panel?.netStep&&this.cab.panel.mode==='play'}
  accept(i,msg){
-  if(!Array.isArray(msg)||msg.length!==3)return false;
+  if(!Number.isInteger(i)||i<0||i>=this.count||!Array.isArray(msg)||msg.length!==3)return false;
   const [kind,id,x]=msg;
   if(!Number.isSafeInteger(id)||id<0)return false;
   if(kind==='f'){
@@ -39,7 +41,14 @@ class Party{
    if(id>this.epoch+1||list.length>240)return false;
    list.push(x);return true;
   }
-  if(!['kit','go','bonus','stars'].includes(kind)||this.barriers.size>12)return false;
+  if(!['kit','go','bonus','stars','seat'].includes(kind)||this.barriers.size>12)return false;
+  if(kind==='seat'){
+   if(id!==this.ride||!jobs.includes(x))return false;
+   const seats=this.barriers.get('seat'+id);
+   // Different peers' reliable streams can arrive in a different order.
+   // Never infer a choice from the last free job, even for the last player.
+   if(seats&&(seats[i]!==null||seats.includes(x)))return false;
+  }
   if(kind==='go'&&(i!==0||!safe(x)))return false;
   if(kind==='kit'&&(!safe(x)||!x?.kit||!x.gear||!Array.isArray(x.style?.traits)||
      !Array.isArray(x.kit.owned)||!Array.isArray(x.gear.quick)||!x.vital))return false;
@@ -104,6 +113,40 @@ class Party{
  launch(node){
   if(!this.side)this.publish('go',this.round,node.id);
  }
+ chooseSeat(job){
+   if(this.cab.mode!=='seats'||!jobs.includes(job))return;
+   const rows=this.barriers.get('seat'+this.ride);
+   if(rows.indexOf(null)===this.side&&!rows.includes(job))this.publish('seat',this.ride,job);
+ }
+ seats(){
+   const key='seat'+this.ride;
+   if(!this.barriers.has(key))this.barriers.set(key,Array(this.count).fill(null));
+   const rows=this.barriers.get(key),turn=rows.indexOf(null);
+   if(turn===-1){
+     this.ride++;this.barriers.delete(key);this.rideRoles=rows;
+     this.lastSeats=null;this.cab.resume();return;
+   }
+   const stamp=rows.join('/');
+   if(stamp===this.lastSeats)return;
+   this.lastSeats=stamp;
+   const mine=this.side===turn;
+   const options=[
+    [pick('驾驶员','Driver'),pick('方向驾驶 · Q 闪避','Steer · Q evade')],
+    [pick('机枪手','Gunner'),pick('左右瞄准 · J 射击','Aim ◀ ▶ · J fire')],
+    [pick('摩托手','Rider'),pick('绕行射击 · R 换弹','Flank · J fire · R load')]
+   ];
+   const boxes=jobs.map((job,i)=>{
+     const owner=rows.indexOf(job);
+     return '<button data-m="seat-'+job+'" '+(mine&&owner<0?'':'disabled')+' class="'+(owner===this.side?'mine':'')+'">'+
+       '<em>'+(owner<0?'0'+(i+1):'P'+(owner+1)+' ✓')+'</em><b>'+options[i][0]+'</b><small>'+options[i][1]+'</small></button>';
+   }).join('');
+   const hint=this.count===2?pick('双人若选摩托，留在车上的队员兼管驾驶和机枪。','With a rider, the other player steers and fires.'):'';
+   this.cab.sheet('seats',pick('公路追击 · 选择岗位','Convoy · Pick a role'),
+     '<p aria-live="polite">P'+(turn+1)+pick(mine?'　轮到你选择':'　正在选择',mine?' · Your turn':' · Choosing')+
+     '</p><div class="mg-seat-grid">'+boxes+'</div><p>'+hint+'</p>',
+     '<button data-m="dock">'+pick('退出组队','Leave crew')+'</button>');
+   if(mine)this.cab.root.querySelector('.mg-seat-grid button:enabled')?.focus({preventScroll:true});
+ }
  vote(i){
   if(!this.cab.run.choices.includes(i)||this.waiting)return;
   this.publish('bonus',this.ballot,i);this.wait('bonus'+this.ballot,pick('全队强化投票','Squad bonus vote'));
@@ -114,6 +157,7 @@ class Party{
  }
  settle(){
   const cab=this.cab,g=cab.run;
+   if(cab.mode==='seats'){this.seats();return}
   if(this.afterArcade){
    const key='stars'+this.arcades,all=this.barriers.get(key);
    if(all?.every(x=>x!==null)){

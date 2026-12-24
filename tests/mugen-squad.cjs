@@ -5,9 +5,9 @@ require('../roster.js');
 require('../combat.js');
 for(const name of ['route','bestiary','predators','squad','supply','run'])require('../mugen/'+name+'.js');
 
-assert.equal(endlessCast.length,19);
-for(const {id,faction} of endlessCast.filter(h=>h.id!=='x')) {
-  const allies=endlessCast.filter(a=>a.faction===faction&&a.id!==id);
+assert.equal(endlessCast.filter(h=>!h.versusOnly).length,19);
+for(const {id,faction} of endlessCast.filter(h=>!h.versusOnly&&h.id!=='x')) {
+  const allies=endlessCast.filter(a=>!a.versusOnly&&a.faction===faction&&a.id!==id);
   if(faction==='异星')allies.push(endlessCast.find(h=>h.id==='jessie'));
   const party=[id,allies[0].id,allies[1].id];
   // Pin a durable target at point-blank or normal reach, including height
@@ -21,7 +21,7 @@ for(const {id,faction} of endlessCast.filter(h=>h.id!=='x')) {
     m.hp=m.maxHp=10000;m.awake=true;
     // Include post-ultimate auto reload (Fei needs 45 more frames).
     for(let i=0;i<150;i++){
-      MugenSquad.tick(g,h,{[key]:key==='k'?i<38:i===0});
+      MugenSquad.tick(g,h,{[key]:key==='k'?i<38:i===0||id==='lee'&&key==='l'&&i===38});
       h.x+=h.drive*h.face;
       g.missiles();
       if(key==='k'&&i===37){
@@ -29,7 +29,8 @@ for(const {id,faction} of endlessCast.filter(h=>h.id!=='x')) {
         assert.equal(m.hp,m.maxHp,where);
       }
     }
-    assert(m.hp>0&&m.hp<m.maxHp,where);
+    if(id==='seer'&&key==='l')assert(h.grimoire?.left>0&&m.hp===m.maxHp,where);
+    else assert(m.hp>0&&m.hp<m.maxHp,where);
     assert(!h.busy&&!h.charging&&!h.action,where);
     assert.equal(h.cd>0,key==='l',where);
     assert.equal(h.energy,key==='u'?0:100,where+' meter');

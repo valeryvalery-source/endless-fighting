@@ -20,9 +20,9 @@ const first=sim(11);
 assert.equal(first.stop,'atlas');
 assert(!first.selectNode(first.chart[1][0]));
 assert(first.selectNode(first.chart[0][0]));
-assert.equal(first.node.count,5);
+assert.equal(first.node.count,3);
 assert(!first.selectNode(first.chart[0][0]));
-for(let n=0;n<4;n++){
+for(let n=0;n<2;n++){
  assert.equal(first.index,n);
  advance(first);
  assert.equal(first.level,1);
@@ -33,7 +33,7 @@ assert(boss.boss);assert.equal(boss.rival,'zhou');assert.equal(boss.hp,Math.roun
 assert.equal(first.node.scenes[1],'breach');
 assert.equal(first.stop,'');
 advance(first);assert.equal(first.stop,'atlas');
-assert.equal(first.path.length,1);assert.equal(first.rooms,5);
+assert.equal(first.path.length,1);assert.equal(first.rooms,3);
 const items=new Set(),mysteries=new Set(),scenes=new Set();
 for(let seed=1;seed<=120;seed++){
  let g=sim(seed);

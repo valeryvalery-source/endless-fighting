@@ -114,6 +114,7 @@ html[lang=en] .mg-launch button{font-size:.9em}
    strip shows remaining ammo, changing from cyan to gold while loading. */
 .mg-field,.mg-center{display:contents}
 .ride .mg-belt{display:none}
+#mugen.mg-phantom :is(.mg-pack-zone,.mg-belt,.mg-slots){display:none}
 .mg-belt{
  display:grid;align-items:stretch;gap:.36em;flex:none;grid-template-rows:minmax(0,1fr);
  grid-template-columns:4.9em repeat(3,minmax(0,1.16fr)) 3.6em repeat(3,minmax(0,1fr));
@@ -541,4 +542,4 @@ html[lang=en] .mg-team-kit{font-size:.74em}
 .mg-linked .pk-member:disabled{opacity:.6;cursor:default}
 @media(max-width:620px){.mg-wrap header .mg-record{visibility:hidden;width:0;overflow:hidden}}
 .mg-linked .mg-net-hud{font-size:.93em;font-variant-numeric:tabular-nums}
-.mg-net-wait{position:absolute;z-index:120;inset:17% auto auto 50%;transform:translateX(-50%);background:#080e28ed;color:#9bfff6;border:1px solid #46cab9;padding:.55em 1em;max-width:90%;font:bold clamp(11px,2vmin,21px) monospace;pointer-events:none}
+.mg-net-wait{position:absolute;z-index:325;inset:17% auto auto 50%;transform:translateX(-50%);background:#080e28ed;color:#9bfff6;border:1px solid #46cab9;padding:.55em 1em;max-width:90%;font:bold clamp(11px,2vmin,21px) monospace;pointer-events:none}

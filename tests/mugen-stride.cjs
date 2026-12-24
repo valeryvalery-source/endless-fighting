@@ -24,7 +24,7 @@ function frame(g){
  return Array.from(pixels,([key,col])=>key+col).join('');
 }
 const styles=new Set();
-for(const {id} of endlessCast.filter(h=>h.id!=='x')){
+for(const {id} of endlessCast.filter(h=>!h.versusOnly&&h.id!=='x')){
  const g=MugenSortie.make({kind:'runner',hero:id});
  styles.add(frame(g));
  const motion=new Set();
@@ -37,7 +37,7 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
  g.step({dy:1});assert(g.slide);frame(g);
  g.hurt();g.step();frame(g);
 }
-assert.equal(styles.size,endlessCast.length-1,'unique rear view for each playable hero');
+assert.equal(styles.size,endlessCast.filter(h=>!h.versusOnly).length-1,'unique rear view for each playable hero');
 
 // Exercise key edges in the actual controller, including held down, aliases,
 // touch release and changing lanes or jumping during a slide.

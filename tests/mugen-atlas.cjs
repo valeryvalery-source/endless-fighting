@@ -17,7 +17,7 @@ for(let seed=0;seed<80;seed++)for(const stage of [1,2,3,10,31,777]){
    assert.equal(rows[0].length,1);
    assert.equal(rows[0][0].boss,'zhou');
    assert.equal(rows[0][0].kind,'battle');
-   assert.equal(rows[0][0].count,5);
+   assert.equal(rows[0][0].count,3);
  }
  const seen=new Set();
  let prior=[[]];
@@ -57,12 +57,12 @@ for(let seed=0;seed<80;seed++)for(const stage of [1,2,3,10,31,777]){
      assert.equal(n,row[n.lane]);
      types.add(n.kind);
      if(['battle','car','flight'].includes(n.kind)){
-       assert(n.count>=5&&n.count<=10);counts.add(n.count);
+       assert(n.kind==='battle'?n.count>=3&&n.count<=7:n.count>=5&&n.count<=10);counts.add(n.count);
      }else assert.equal(n.count,1);
    }
  }
 }
-assert.deepEqual([...counts].sort((a,b)=>a-b),[5,6,7,8,9,10]);
+assert.deepEqual([...counts].sort((a,b)=>a-b),[3,4,5,6,7,8,9,10]);
 assert.deepEqual([...types].sort(),['battle','boss','car','chest','flight','mystery','shop']);
 assert(treasures>15&&treasures<95);assert(ordinary/branches>.60);
 console.log('Star chart deterministic generation, fixed Zhou start, reachable nodes and eight-crossing paths passed.');

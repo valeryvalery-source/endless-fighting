@@ -181,7 +181,7 @@ function render(reduce=false){
  assert.equal(JSON.stringify(panel.g),before);
  return poses.at(-1);
 }
-for(const {id} of endlessCast.filter(h=>h.id!=='x')){
+for(const {id} of endlessCast.filter(h=>!h.versusOnly&&h.id!=='x')){
  const system=new Duel(id,'pan').fighters[0].system;
  const g=panel.g=duel(system);g.hero=id;
  for(let strike=1;strike<=3;strike++){

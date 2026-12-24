@@ -22,12 +22,12 @@ for(let i=0;i<24;i++){
  if(i===3)assert.equal(load.stop,'sam');
  if(n.kind==='battle'){
    const rooms=sim.node.scenes.map((_,j)=>MugenRoute.make(sim.level,j,sim.node));
-   assert(rooms.some(r=>r.cabin));
+   assert.equal(rooms.some(r=>r.cabin),rooms.length>=4);
    for(const r of rooms)if(r.cabin){
      assert(!r.boss&&r.scene==='fight');
      seen.add(r.cabin);
    }
-   assert(rooms.filter(r=>r.scene==='fight').length>=.8*rooms.length);
+   assert.equal(rooms.filter(r=>r.scene==='fight').length,rooms.length-1);
    const pilot=sim.player;pilot.inv=0;pilot.hp=pilot.maxHp;
    sim.hurt(pilot,12,0,{attacker:{style:'lob'}});
    assert.equal(pilot.poison,Math.round(240*sim.penalty));

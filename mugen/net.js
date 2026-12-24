@@ -3,6 +3,9 @@
 (()=>{
 'use strict';
 const {pick}=I18n;
+// Inputs for older shared cabins have different meanings. Reject mixed
+// parties before launching rather than letting deterministic peers diverge.
+const protocol=2;
 const triple=val=>[val,val,val],now=()=>performance.now();
 const validID=s=>typeof s==='string'&&/^[\p{Script=Han}A-Za-z0-9_-]{1,12}$/u.test(s);
 const uint=n=>Number.isSafeInteger(n)&&n>=0&&n<4294967296;
@@ -155,7 +158,7 @@ class Network{
  receive(i,seq,data){
   if(!uint(seq)||this.latest[i]>=seq||!this.live)return;
   this.latest[i]=seq;this.lastRx[i]=now();
-  if(!data||typeof data!=='object'){this.fail('sync');return}
+  if(!data||data.protocol!==protocol){this.fail('sync');return}
   if(!this.party){
    if(!Number.isInteger(data.f)||!Factions.names[data.f]){this.fail('sync');return}
    this.roster[i]={f:data.f,h:data.h,r:data.r===true};
@@ -232,7 +235,7 @@ class Network{
   const rtc=party&&time-this.lastDirect>(playing?14:170)&&this.sockets.some(ch=>ch?.open);
   const forward=regional&&!this.fast&&time-this.lastDirect>(playing?14:150);
   if(!poll&&!rtc&&!forward)return;
-  const seq=++this.sequence,data={...this.local,...this.wire.snapshot()};
+  const seq=++this.sequence,data={...this.local,protocol,...this.wire.snapshot()};
   if(forward){this.lastDirect=time;this.lanes.send(seq,data)}
   if(rtc){
    this.lastDirect=time;

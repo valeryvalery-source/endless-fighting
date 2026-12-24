@@ -35,12 +35,20 @@ function portrait(hero,time){
  return {body,motif};
 }
 const props=new Set(),cast=new Set();
-for(const hero of endlessCast){
+// The original 19 portraits remain available. The free duel-only hero has
+// a separate HUD portrait and must never masquerade as a recruit card.
+const recruits=endlessCast.filter(h=>!h.versusOnly);
+assert.equal(recruits.length,19);
+assert.deepEqual(endlessCast.filter(h=>h.versusOnly).map(h=>h.id),['jiahui']);
+images=body=0;
+SummonArt.draw(pen,endlessCast.find(h=>h.id==='jiahui'),180,310,200,2);
+assert.equal(images,0);assert.equal(body,0);assert.equal(depth,0);
+for(const hero of recruits){
  const drop=portrait(hero,.2),land=portrait(hero,.52),pose=portrait(hero,2);
  assert.equal(new Set([drop.body,land.body,pose.body]).size,3,hero.id);
  assert.notEqual(pose.motif,portrait(hero,2.5).motif,hero.id+' static signature');
  props.add(pose.motif);cast.add(pose.body);
 }
-assert.equal(props.size,endlessCast.length);
-assert.equal(cast.size,endlessCast.length);
-console.log(endlessCast.length+' recruit portraits with distinct rigs, landings and animated signatures');
+assert.equal(props.size,recruits.length);
+assert.equal(cast.size,recruits.length);
+console.log(recruits.length+' recruit portraits with distinct rigs, landings and animated signatures');

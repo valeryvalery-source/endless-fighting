@@ -35,6 +35,14 @@ portraits.steve.onload=function(){
  document.documentElement.style.setProperty('--steve-portrait','url("'+tile.toDataURL()+'")');
 };
 portraits.steve.src='steve.webp?v=ucl1';
+// One pixel tile supplies the menu, both HUDs and the super close-up.
+if(window.drawJiahuiPortrait){
+ const tile=document.createElement('canvas');
+ tile.width=tile.height=96;
+ window.drawJiahuiPortrait(tile.getContext('2d'),0,0,96,96);
+ portraits.jiahui=tile;
+ document.documentElement.style.setProperty('--jiahui-portrait','url("'+tile.toDataURL()+'")');
+}
 const lines={
  fei:'飞吧！飞吧！飞吧',zenith:'消失吧！雪花！',
  leo:'谈判结束。全队，开火！', tony:'把水槽的电压调到最高。',
@@ -124,6 +132,13 @@ function draw(c,{h,p,t},still){
        c.rotate(Math.PI/8);
      }
      c.fillStyle='#fff7c8';c.beginPath();c.arc(0,0,93,0,Math.PI*2);c.fill();
+   }else if(h.id==='jiahui'){
+     // Gun sights close on the disc as her portrait slides into focus.
+     for(let i=0;i<72;i++){
+       const a=i*Math.PI/36+tick*.025,r=131+50*(1-slide);
+       const n=i%6===0?9:4;
+       rect(Math.round(r*Math.cos(a))-n/2,Math.round(r*Math.sin(a))-2,n,4,n===9?'#ffeb98':accent);
+     }
    }else if(h.id==='steve'){
      // Counter-rotating neon rings, framed by the same glasses as
      // his full-screen pour. Keep the centre clear of effects.
@@ -152,7 +167,7 @@ function draw(c,{h,p,t},still){
      const steve=h.id==='steve';
      const size=(steve?209:246)+(still?5:Math.floor(tick/6));
      c.save();c.translate(158-drift,steve?78:177);
-     if(!steve)c.scale(-1,1);
+     if(!steve&&h.id!=='jiahui')c.scale(-1,1);
      c.drawImage(art,-Math.floor(size/2),steve?0:-Math.floor(size*.53),size,size);
      c.restore();
    }

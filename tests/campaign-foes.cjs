@@ -13,7 +13,8 @@ const foeNames={
  x:['X','X'], lily:['莉莉','Lily'], seer:['读心大师','Mind Reader']
 };
 function routes(){
- const heroes=I18n.cast,{stages}=campaignText();
+ assert.deepEqual(I18n.cast.filter(h=>h.versusOnly).map(h=>h.id),['jiahui']);
+ const heroes=I18n.cast.filter(h=>!h.versusOnly),{stages}=campaignText();
  assert.equal(heroes.length,19);
  assert.equal(stages.length,7);
  return heroes.map(hero=>{
@@ -24,6 +25,7 @@ function routes(){
    const match=campaignMatch(hero,stage,heroes);
    const {index,story}=match,foe=heroes[index],label=hero.id+' at '+stage;
    assert(foe,label);
+   assert.notEqual(foe.id,'jiahui',label);
    assert.notEqual(foe.faction,hero.faction,label);
    assert(!seen.has(index),label);
    assert.equal(/\p{Script=Han}/u.test(story),!I18n.en,label);

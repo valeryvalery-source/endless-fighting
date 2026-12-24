@@ -4,7 +4,7 @@ global.window=global;
 require('../roster.js');
 require('../mugen/bestiary.js');
 require('../mugen/predators.js');
-const ids=['zhou',...endlessCast.map(h=>h.id)];
+const ids=['zhou',...endlessCast.filter(h=>!h.versusOnly).map(h=>h.id)];
 assert.equal(MugenBeasts.list.length,40);
 assert.equal(MugenBeasts.rival('zhou').zh,'周姐');
 assert.equal(MugenBeasts.rival('x').en,'Phantom X');

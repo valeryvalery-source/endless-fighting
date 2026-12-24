@@ -22,7 +22,7 @@ function cast(id,weapon){
 
 // All hero clocks use the equipped sprite; U must never become a J action.
 const ctx=new Proxy({globalAlpha:1},{get:(o,k)=>o[k]??(()=>{})});
-for(const {id} of endlessCast.filter(a=>a.id!=='x')){
+for(const {id} of endlessCast.filter(a=>!a.versusOnly&&a.id!=='x')){
   for(const weapon of [null,'court','great','knife','plasma','axe',...(id==='sample'?['ruler']:[])]){
     const {g,h}=cast(id,weapon);
     const start=MugenGear.current(h);

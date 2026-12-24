@@ -5,7 +5,7 @@ global.window=global;
 require('../combat.js');
 
 const heroes=Object.keys(FightGuide).sort();
-assert.equal(heroes.length,19);
+assert.equal(heroes.length,20);
 assert.deepEqual(Object.keys(LinkReplays).sort(),heroes);
 assert.deepEqual(Object.keys(SkillLinks).sort(),heroes);
 
@@ -45,7 +45,7 @@ for(const id of heroes) {
   } else {
     assert(!events.some(e=>e.owner===dummy.side && e.type==='attack'),id+' dummy must stay passive');
   }
-  if(id==='tony')assert.equal(actor.hp,actor.maxHp-20);
+  if(id==='tony')assert.equal(actor.hp,actor.maxHp-28);
   if(id==='nikolaos')assert.equal(actor.ammo,actor.mag-1);
 }
 

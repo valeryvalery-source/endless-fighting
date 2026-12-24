@@ -31,7 +31,10 @@ function make(seed,stage,length=8){
    const themes=[0,1,2,3,4,5,6,7];
    const row=kinds.map((kind,lane)=>({
      id:stage+'-'+depth+'-'+lane,depth,lane,kind,
-     count:opening?5:['battle','car','flight'].includes(kind)?5+roll(6):1,
+     // Keep the original draws and links so a saved path stays reachable.
+     // Flight is shortened in the flight clock, not a second time here.
+     count:kind==='battle'?round((opening?5:5+roll(6))*2/3):
+       ['car','flight'].includes(kind)?5+roll(6):1,
      theme:opening?0:themes.splice(roll(themes.length),1)[0],boss:opening?'zhou':null,
      offset:roll(5)-2,next:[]
    }));

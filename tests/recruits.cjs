@@ -49,6 +49,11 @@ for(const id of recruits)for(const side of [0,1])for(const foe of Object.keys(Fi
   for(const key of ['special','ultimate']){
     const log=[];
     const hits=play(id,side,foe,new Map([[0,{[key]:true}]]),91,log);
+    if(id==='seer'&&key==='special'){
+      assert.equal(hits.length,0);
+      assert(log.some(e=>e.variant==='openBook'&&e.type==='attack'&&e.owner===side));
+      continue;
+    }
     if(id==='steve'&&key==='ultimate'){
       assert.equal(hits.length,0);
       assert.equal(log.filter(e=>e.type==='barReady'&&e.owner===side).length,1);

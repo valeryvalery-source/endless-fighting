@@ -42,10 +42,12 @@ function weaponGuide(h,r,kb,tag){
       '</p><div class="air-commands">'+tag('doMelee',pick('近身弹反','Melee parry'))+
       tag('doReflect',pick('反射子弹','Reflect shots'))+'</div>');
   }
+  if(h.id==='jiahui')return panel('power',pick('圆盘切换','Disc Shift'),pick('切回等待 20 秒','20s remount delay'),
+    pick('按 '+kb(r[8])+' 离盘或登盘。','Press '+kb(r[8])+' to dismount or mount.'),'<p>'+tr(FightGuide.jiahui.tip)+'</p>');
   if(power)return panel('power',tr(power.name),power.cd/60+pick(' 秒冷却','s cooldown'),
     pick('按 '+kb(r[8])+' 或点「异能」施放','Press '+kb(r[8])+' or tap Psyche.'),
-    '<p>'+tr(power.desc)+pick(' 此招不消耗星轨。星轨会自动积蓄，按 '+kb(r[6])+' 施展'+h.skill+'时一同释放。',
-      ' This costs no Stars. Stars build over time. Press '+kb(r[6])+' to release them with '+tr(h.skill)+'.')+'</p>'+
+    '<p>'+tr(power.desc)+(h.id==='seer'?pick(' 守望之书不消耗星轨。',' Book of Vigil preserves your Stars.'):pick(' 此招不消耗星轨。星轨会自动积蓄，按 '+kb(r[6])+' 施展'+h.skill+'时一同释放。',
+      ' This costs no Stars. Stars build over time. Press '+kb(r[6])+' to release them with '+tr(h.skill)+'.'))+'</p>'+
     '<p>'+pick('可以先施放异能，再接普通技能或必杀。再次选择「练异能」重置冷却。',
       'Follow Psyche with a Skill or Super. Select Psyche Drill again to reset the cooldown.')+'</p>');
   if(h.id==='nikolaos')return panel('power',pick('膝巨','Knee Strike'),pick('近身重击','Melee Heavy'),
@@ -57,8 +59,8 @@ function weaponGuide(h,r,kb,tag){
     pick('在起点拉满弓，试试这两个角度。','Draw fully at the starting position. Try these angles.'),
     '<div class="air-rows"><div class="air-step"><b>01</b><span>'+pick('空中反射板','Top mirror')+'</span>'+kb('+30°')+'</div>'+
     '<div class="air-step"><b>02</b><span>'+pick('上方＋侧面反射板','Top + side mirrors')+'</span>'+kb('+25.5°')+'</div></div>'+
-    '<p>'+pick('按住 L 或「拉弓」上下调角，松手发箭。菱形标记是反弹点。箭飞得越远，伤害越高。再选「练瞄准」可复位。',
-      'Hold Draw and drag up or down to aim. Release to shoot. Diamonds mark bounces. Longer shots deal more damage. Select Aim Drill again to reset.')+'</p>');
+    '<p>'+pick('按住 L 或「拉弓」上下调角，松手发箭。菱形标记是反弹点。杰西卡的箭弹射一次减伤 25%，两次减伤 45%。再选「练瞄准」可复位。',
+      'Hold Draw and drag up or down to aim. Release to shoot. Diamonds mark bounces. Jessica loses 25% on one bounce or 45% on two. Select Aim Drill again to reset.')+'</p>');
   if(h.id==='leo')return panel('trap',pick('硫磺陷阱','Sulfur Trap'),pick('被动 · 长谈','Long Talk · Passive'),
     pick('这次练习中，里奥以较低生命值开局。','Leo starts this drill with less HP.'),
     '<p>'+pick('按 '+kb(r[6])+' 连射命中后，按住 '+kb(r[5])+' 蓄力过半，松手头槌埋雷。对手踩雷后若生命仍高于里奥，2 秒内无法攻击。',
@@ -153,7 +155,8 @@ class Dojo {
   const reload=r[8]+pick(' 换弹',' reload');
   const instructions={
    blade:r[8]+pick(' 迎弹反射',' reflect shots'),
-   fist:r[8]+pick(' 闪身近敌',' dodge forward'),
+   fist:r[8]+pick(' 前闪，按住后方向可后闪',' advance, hold back to retreat'),
+   jiahui:r[8]+pick(' 离盘，20 秒后可登盘',' dismount, remount after 20s'),
    gun:r[5]+pick(' 蓄力射击',' charge shot')+' · '+reload,
    bow:pick('按住 '+r[6]+'，'+r[2]+' / '+r[3]+' 瞄准反射板，松开发箭',
      'Hold '+r[6]+', aim with '+r[2]+'/'+r[3]+', release to fire'),

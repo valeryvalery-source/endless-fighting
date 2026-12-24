@@ -61,9 +61,9 @@ function quiet(...args){
 }
 {
  const g=quiet(3,1),[a,b,c]=g.heroes;
- const o={x:960,y:308,field:true,kind:'mirror',offset:0};
+ const o={x:g.room.width-100,y:308,field:true,kind:'mirror',offset:0};
  g.objects=[o];
- b.x=960;g.step();
+ b.x=o.x;g.step();
  assert.equal(g.prompt.station,o);
  g.step({},{use:true});assert.equal(o.remaining,239);
  g.step({},{dir:1});assert.equal(o.remaining,238);

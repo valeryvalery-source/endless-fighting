@@ -82,9 +82,19 @@ try {
   assert.equal(d.winner,side);assert(!t.poison&&!t.poisonStacks);
  }
  for(const id of Object.keys(FightGuide)){
-  const {a,step}=duel(id);
+  const {a,step,frames}=duel(id);
   step({special:true});step();
-  const expected=id==='zenith'?900:210;
+  if(id==='lee'){
+   // L is a two-step pickup and throw. Its original cooldown now starts
+   // when the projectile actually leaves Lee's hands.
+   assert.equal(a.variant,'catchBar');assert.equal(a.cd,0);
+   frames(15);assert(a.barbell);assert.equal(a.cd,0);
+   frames(15);step({special:true});assert.equal(a.variant,'throwBar');
+   frames(9);assert(a.barbell);assert.equal(a.cd,0);
+   assert(frames(1).some(e=>e.type==='fire'&&e.kind==='barbell'));
+   assert(!a.barbell);
+  }
+  const expected=id==='zenith'?900:id==='seer'?420:210;
   assert.equal(a.cdMax,expected,id);
   assert(a.cd>=expected-1&&a.cd<=expected,id);
  }

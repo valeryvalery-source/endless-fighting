@@ -23,7 +23,7 @@ function arena(id,weapon,yaw=0){
 const pose=MugenArenaView.pose;
 // At each contact the camera uses the committed loadout. Even the longest
 // supers run on authored time and can cross a beat between two game frames.
-for(const {id} of endlessCast.filter(f=>f.id!=='x')){
+for(const {id} of endlessCast.filter(f=>!f.versusOnly&&f.id!=='x')){
  for(const tool of ['axe','court']){
    const {g,p}=arena(id,tool);
    g.step({u:true});

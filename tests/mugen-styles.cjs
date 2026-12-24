@@ -44,7 +44,7 @@ g.damage(g.player,ordinary,10000);
 g.damage(g.heroes[2],elite,10000);
 assert(!g.styles.pending&&!copy(g).styles.pending);
 assert.equal(g.styles.rank,0);
-for(let i=0;i<4;i++){
+for(let i=0;i<g.node.count-1;i++){
  applyRoom();
  assert(!g.styles.pending,'no talent at intermediate rooms');
 }

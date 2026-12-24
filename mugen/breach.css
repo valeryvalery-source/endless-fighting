@@ -59,5 +59,7 @@
 .br-crew .br-bar{padding-right:.7em}
 .br-crew .br-overlay aside{overflow-wrap:anywhere}
 .br-crew .br-mine{color:var(--glint);font-weight:bold}
-.br-crew .br-off,.br-crew .br-actions button:disabled{opacity:.35;cursor:default}
-.br-crew .br-actions [data-br=fire]{background:linear-gradient(to right,#ff936a var(--guard,100%),#9b84ac var(--guard,100%))}
+.br-lineup{display:flex;justify-content:space-evenly;gap:.4em;margin:.55em 0;font-size:.82em}
+.br-lineup span{display:grid;gap:.3em;justify-items:center;flex:1;border-bottom:2px solid #364369;background:#171e3a;padding:.4em .1em}
+.br-lineup canvas{width:auto;max-width:100%;height:min(6.7em,15dvh);image-rendering:pixelated}
+.br-lineup .br-mine{border-color:var(--glint)}

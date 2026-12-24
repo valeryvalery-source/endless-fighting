@@ -35,13 +35,13 @@ for(const kind of ['car','flight']){
  const cd=g.p.cd;
  g.step({dash:true,x:-1});assert.equal(g.p.cd,cd-1);
  if(g.car){
-   // Gun can fire continuously across the first checkpoint. R is ignored
-   // and there is no hidden reserve or pause after the twelfth shot.
+   // The unlimited machine gun now pauses to cool down every 20 shots.
+   // R still cannot start a reload or skip the heat lock.
    let shots=0;
    g.cue=k=>{if(k==='rifle')shots++};
    g.p.inv=1500;
    for(let i=0;i<1200;i++)g.step({fire:true,reload:true});
-   assert.equal(shots,200);assert.equal(g.p.reload,0);
+   assert.equal(shots,120);assert.equal(g.p.reload,0);
    assert.equal(g.p.mag,Infinity);assert.equal(g.p.reserve,Infinity);
    assert.equal(g.index,1);assert.equal(g.quota,0);
  }else{
@@ -117,7 +117,7 @@ air.spawn(0,50);
 const drone=air.enemies[0];
 air.step();
 assert.equal(ship,air.p);assert(air.enemies.includes(drone));
-assert.deepEqual([air.index,air.legTime,air.f,air.done],[1,0,960,false]);
+assert.deepEqual([air.index,air.legTime,air.f,air.done],[1,0,640,false]);
 assert.deepEqual([ship.hp,ship.mag,ship.reserve,ship.reload,ship.wingTime,ship.power],[2,3,96,23,44,2]);
 const rejoin=new Convoy({kind:'flight',count:3,index:1});
 assert.equal(air.meters,rejoin.meters);assert.equal(air.pattern,rejoin.pattern);
@@ -132,8 +132,10 @@ air.step();assert(air.boss.hp);
 
 // Every approach leg is exactly two thirds of its prior length.
 for(let i=0;i<9;i++){
- const car=new Convoy({kind:'car',index:i,count:10});
- assert.equal(car.duration*3,(960+60*(i%4))*2);
+ for(const kind of ['car','flight']){
+   const g=new Convoy({kind,index:i,count:10});
+   assert.equal(g.duration*3,(960+60*(i%4))*2);
+ }
 }
 const road=new Convoy({kind:'car'});
 assert.equal(road.meters,1400);

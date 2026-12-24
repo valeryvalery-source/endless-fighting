@@ -205,6 +205,7 @@ function walk(g,m,h,skill){
   const aligned=abs(head(m)-(h.y-30))<=(skill==='beam'?23:42);
   const inRange=range<=reach || (m.boss && range<280 && ['dash','leap'].includes(skill));
   if(!firearm(m) && m.shield===0 && !m.wait && m.style==='shield' && range<145)m.shield=42;
+  if(m.openingAt && g.t<m.openingAt)return;
   if(!off && !m.wait && !m.exposed && !yielding && inRange && (m.fly || !m.vy) && (!lane || aligned))
     prepare(g,m,h,skill);
 }
@@ -216,6 +217,13 @@ function prepare(g,m,h,skill){
   m.wind=m.tell=max(17,round(moves[skill][1]*(.96-.12*pressure(g))*(m.enraged?.93:1)/Math.sqrt(g.attackRate||1)));
   m.heavy=!m.boss&&duel(skill)&&(m.cycle%3===0||h.guard&&h.guardAge>12||m.elite&&m.cycle%2===0);
   if(m.heavy){m.wind+=17;m.tell=m.wind}
+  // Let the first hostile tell survive high-stage tempo scaling. Heals
+  // and summons must not consume the first readable attack.
+  m.openingTell=!!m.openingAt && skill!=='heal' && skill!=='summon';
+  if(m.openingTell){
+    m.wind=m.tell=max(42,m.wind);
+    m.openingAt=0;
+  }
   m.connected=false;m.evade=0;
   m.vx=m.vy=0;m.hitMask=0;
   m.fromX=m.x;m.fromY=m.y;
@@ -390,7 +398,10 @@ function fire(g,m){
       // No spawner may create another spawner. Summons have finite stocks.
       const type=m.type===25?24:m.type===39?28:13;
       const child=g.spawn(type,tx,ty);
-      if(child)child.shield=0;
+      if(child){
+        child.shield=0;
+        if(!g.room.boss&&g.room.scene==='fight')child.openingAt=g.t+24;
+      }
       m.brood++;
       g.ring(tx,ty-18,m.color,50);g.sfx('blink');break;
     }
@@ -653,6 +664,17 @@ function draw(c,g,m,front){
   const beneficial=skill==='summon'||skill==='heal';
   if(front && ready){
     const mark=beneficial?'#72ffda':m.heavy?'#ff983e':tint;
+    if(m.openingTell){
+      // Brackets close on the cast meter, then turn gold on release.
+      const top=round(m.y)-(m.elite?102:75),pad=round((1-u)*7);
+      rect(x-22,top-2,45,8,'#130c25ee');
+      for(let i=0;i<10;i++)rect(x-19+i*4,top,3,4,i<10*u?mark:'#59405c');
+      for(const sign of [-1,1]){
+        const edge=x+sign*(22+pad);
+        rect(edge,top-2,2,8,mark);
+        rect(edge-3*sign,top+1,2,2,white);
+      }
+    }
     const cx=x+(m.boss?32:20)*m.face,cy=y-(m.boss?40:25);
     rect(cx-4,cy-8,9,17,'#23132bcf');
     if(m.heavy){

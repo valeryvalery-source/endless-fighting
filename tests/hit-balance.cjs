@@ -22,10 +22,10 @@ const hits=events=>events.filter(e=>e.type==='hit');
 for(const side of [0,1]){
   // Even a fully charged K must leave a defender free to finish a move.
   for(const id of [...psyche,...guns])for(const [key,held] of [['light',1],['heavy',1],['heavy',43]]){
-    const {b,run}=bout(id,side),startX=b.x;
+    const {b,run}=bout(id,side,'pan',id==='zoe'&&key==='heavy'?145:44),startX=b.x;
     const contacts=hits(run(attack(key,held),charge,80));
     const label=id+'/'+key+'/'+held;
-    if(id==='steve'&&key==='light'){
+    if((id==='steve'||id==='zoe')&&key==='light'){
       assert.equal(contacts.length,1);
       assert(contacts[0].damage>0&&contacts[0].stun>0,label);
       assert(b.charge<1,label);
@@ -36,6 +36,12 @@ for(const side of [0,1]){
     assert(b.charging&&!b.stun&&!b.daze&&!b.block&&!b.vy&&b.y===303,label);
     if(psyche.includes(id))assert((b.x-startX)*(side?-1:1)>4,label+' repulsion');
     else assert(!b.vx&&b.x===startX,label+' no gun push');
+  }
+  {
+    const {b,run}=bout('zoe',side);
+    const upper=hits(run(attack('heavy'),charge,15));
+    assert.equal(upper[0].variant,'gravityUpper');
+    assert(upper[0].stun>0&&!b.charging&&b.y<303);
   }
   for(const [id,key,gap,total] of [['x','light',170,3],['sample','heavy',170,4],
     ['sample','special',170,9],['nikolaos','special',170,11],['leo','special',170,15]]){
@@ -109,7 +115,7 @@ for(const side of [0,1]){
   // Attacks that do no stagger and rounds blocked for zero still spoil a
   // reload. Old clips stay unchanged until a new Q completes in full.
   for(const gun of [...guns,'x'])for(const [id,key,guard] of
-    [['pan','light',false],['zoe','light',false],['sample','heavy',true]]){
+    [['pan','light',false],['zoe','light',false],['scarlett7','light',false],['sample','heavy',true]]){
     const {b,step,run}=bout(id,side,gun);
     if(gun==='x')step({},{switchWeapon:true});
     b.ammo=1;
@@ -128,7 +134,7 @@ for(const side of [0,1]){
   // Interrupt the automatic reload after expending the last cartridge.
   // A dry trigger should begin a new reload without any free pellets.
   {
-    const {b,step,run}=bout('zoe',side,'x',120);
+    const {b,step,run}=bout('scarlett7',side,'x',120);
     step({},{switchWeapon:true});
     b.ammo=1;
     const events=run(attack('light'),attack('heavy'),60);

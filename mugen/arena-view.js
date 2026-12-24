@@ -83,7 +83,9 @@ function pose(h,t){
  const power=special?ease(tick/6)*ease((end-tick)/7):0;
  // Fei turns through one half-revolution between shots. The reverse
  // pass faces the camera and the off shoulder takes the lead.
- const spin=special&&id==='fei'&&tick>=6&&tick<=58?(tick-8)*PI/6:null;
+ const spin=special&&id==='fei'&&tick>=6&&tick<=58?(tick-8)*PI/6:
+   h.variant==='gravityUpper'?ease((tick-1)/9)*tau:
+   h.variant==='spiralUpper'?ease((tick-2)/10)*tau:null;
  const front=spin!=null&&cos(spin)<-.02;
  const volley=special&&MugenSquad.volleyGun(h);
  const live=!volley||hit===a.lastFire;
@@ -198,7 +200,11 @@ function weapon(x,y,h,p,art,d){
    return;
  }
  if(orb){
-   if(id==='steve'){
+   if(id==='zoe'&&['gravityUpper','gloveJab'].includes(h.variant)){
+     shaft(-3,5,8,ink);shaft(-2,4,6,'#77478f');
+     bar(0,-3,0,3,spark,2);bar(3,-2,3,2,white,2);
+     if(drive>.5)shine(7,0,spark);
+   }else if(id==='steve'){
      shaft(1,13,5,'#4d5881');shaft(6,11,7,'#91bed0');
      bar(9,-3,9,3,spark,2);shaft(12,16,3,'#80dcff');tip(17,0,white);
      if(drive>.42)for(let j=0;j<7;j++)tip(19+j%3*3,(j-3)*1.6,j%2?spark:white,2);
@@ -316,6 +322,12 @@ function hero(c,h,t,p=pose(h,t)){
  if(h.blink%3===1)c.globalAlpha*=.55;
  MugenStride(c,{x:0,y:-13,hero:h.id,duel:h,pose:p,weapon,f:h.stride,bank:h.bank||0,
    slide:slide||spin>.72?1:0,land:h.guard||h.rush?3:0,impact:h.stun?7:0},t);
+ if(h.id==='lee'&&p.side&&!p.special&&(h.variant==='catchBar'||h.barbell)&&!spin&&!slide&&window.drawBarbell){
+   const drop=h.variant==='catchBar'?1-unit(h.action.time/16)**2:0;
+   c.save();c.scale(.54,.54);
+   window.drawBarbell(c,0,-81-101*drop,-.29*drop);
+   c.restore();
+ }
  if(h.charging){px(c,ink,-15,1,30,4);px(c,sun,-14,2,h.charge*28,2)}
  if(p.special||h.orbitBlade||h.lounge){
    const glow=p.special?p.color:h.elementColor||ice;
@@ -448,6 +460,80 @@ function drawRifts(c,call,point,t){
      line(c,hot,q.x+8,v,q.x,v+5,3);
    }
  }
+}
+// Draw both ends of the fold in world space. The exit and attack lane
+// are the simulation's locked coordinates, even as the camera turns.
+function fold(c,a,left,point,t,reduce){
+ const before=left>a.arrival,phase=before?(a.wind-left)/(a.wind-a.arrival):1-left/a.arrival;
+ const purple='#eb83ff',col=before?purple:ice;
+ const portal=(o,k)=>{
+   const q=point(o.x,o.z);
+   if(q.depth<96||q.x< -70||q.x>710||q.y>390)return;
+   const s=q.s,wide=reduce?40:38+22*k;
+   const edge=(p,f=1)=>({x:q.x+cos(p)*wide*s*f,y:q.y-(58+58*sin(p)*f)*s});
+   c.save();
+   poly(c,Array.from({length:24},(_,i)=>edge(tau*i/24)),'#220d4bb0','#8530d5',3);
+   for(let i=0;i<4;i++){
+     const start=i*PI/2+t*.08;
+     ribbon(c,u=>edge(start+u*1.32,1.1),3*s,col);
+     const v=edge(start,1.16);
+     px(c,white,v.x-1,v.y-2,3,5);
+   }
+   if(!reduce)for(let i=0;i<13;i++){
+     const u=(i*.31+t*.037)%1,sign=i%2?1:-1;
+     const x=q.x+sign*(wide+22*(1-u))*s;
+     const y=q.y-(10+u*78)*s;
+     px(c,i%3?col:white,x,y,2,round(s*5));
+   }
+   c.restore();
+ };
+ if(before)portal(a.source,phase);
+ if(phase<.78||before)portal(a,before?.45:1-phase*1.25);
+ const project=(reach,side,height=2)=>point(a.x+cos(a.yaw)*reach-sin(a.yaw)*side,
+   a.z+sin(a.yaw)*reach+cos(a.yaw)*side,height);
+ // Moving bars converge on the hurt corridor, then a locked line burns in.
+ for(let i=0;i<4;i++){
+   const x=16+i*32+((t*2)%32);
+   const tip=project(x,0);
+   for(const sign of [-1,1]){
+     const tail=project(x-12,sign*19);
+     if(min(tip.depth,tail.depth)>95)line(c,left<12?white:col,tail.x,tail.y,tip.x,tip.y,2);
+   }
+ }
+}
+function riftCut(c,wave,point){
+ const v=1-wave.life/16;
+ const path=u=>{
+   const d=wave.reach*u,s=(u-.5)*43;
+   return point(wave.x+cos(wave.yaw)*d-sin(wave.yaw)*s,
+     wave.z+sin(wave.yaw)*d+cos(wave.yaw)*s,82*(1-u)+9+v*24);
+ };
+ if(min(path(0).depth,path(1).depth)<82)return;
+ c.save();c.globalAlpha=1-v;
+ ribbon(c,path,22*(1-v),'#db49ff9e');ribbon(c,path,11*(1-v),ice);ribbon(c,path,5*(1-v),white);
+ for(let i=1;i<16;i++){
+   const q=path(i/16);
+   px(c,i%2?ice:white,q.x+sin(i*32)*46*v,q.y-cos(i*13)*45*v,2,4);
+ }
+ c.restore();
+}
+function foldCue(c,m,p,compact,coop,reduce,banner){
+ const a=m.plan,before=m.tell>a.arrival;
+ const hot=m.tell<12?white:before?'#f2a1ff':ice;
+ const y=banner?116:92,bar=round(110*(1-m.tell/m.wind));
+ const tag=coop?'P'+(1+a.target)+'  ':'';
+ const msg=before?pick('背后折跃','BEHIND'):pick('折跃斩','RIFT CUT');
+ const action=p.kit===a.target?pick(' · 左右绕行',' · SIDESTEP'):pick(' · 避开红线',' · KEEP CLEAR');
+ c.save();
+ px(c,'#140e36ef',208,y-11,224,24);
+ for(const side of [-1,1]){
+   px(c,hot,320+side*110,y-9,2,20);
+   const x=320+side*(116+(reduce?0:sin(m.tell*.24)*3));
+   for(const j of [-1,1])line(c,hot,x+side*6,y+j*6,x,y,3);
+   px(c,hot,320+side*110,y+11,-side*bar,2);
+ }
+ text(c,tag+msg+action,320,y,hot,compact?16:14,208);
+ c.restore();
 }
 // Tapered strips, with a separate inner edge. Endpoints are rounded by
 // poly() on the native 640 x 360 grid like the fighter sprites.
@@ -1001,6 +1087,7 @@ function draw(c,g,reduce,compact){
    footprint(m.plan,1,frozen?'#60cfff':danger);
    footprint(m.plan,f,m.tell<13?white:frozen?ice:sun);
    if(frozen)shards(m.plan,f,false);
+   if(m.plan.kind==='blink')fold(c,m.plan,m.tell,point,motion,reduce);
  }
  for(const wave of a.pulses){
    c.save();c.globalAlpha=wave.life/16;footprint(wave,1,wave.kind==='ice'?ice:'#ffed9b');c.restore();
@@ -1059,6 +1146,7 @@ function draw(c,g,reduce,compact){
    const heroUnit=b.kit!=null&&g.heroes.includes(b);
    const radius=(b.boss?37:heroUnit?16:10)*s;
    c.fillStyle='#08091ea6';c.beginPath();c.ellipse(0,0,radius,round(radius*.22),0,0,tau);c.fill();
+    if((heroUnit||b.type!=null)&&b.y<308)c.translate(0,round((b.y-308)*s));
    if(heroUnit){
      const size=s*(b===p?1.28:1.08);
      if(b!==p&&s>1.65)c.globalAlpha=.53;
@@ -1080,6 +1168,10 @@ function draw(c,g,reduce,compact){
        const side=x>at(p).x?1:-1;
        c.translate(round((7*flinch+5*wind-7*swing)*side*size),round(-3*flinch*size));
        c.rotate(side*(.105*flinch+.08*wind-.11*swing));
+     }
+     if(!reduce&&b.plan?.kind==='blink'){
+       const frame=b.tell-b.plan.arrival;
+       if(abs(frame)<8)c.globalAlpha=.35+.65*abs(frame)/8;
      }
      if(b.lord!=null)model(c,b,q,point,motion,reduce);
      else{c.scale(b.face*size,size);MugenBeasts.draw(c,b,t)}
@@ -1134,6 +1226,7 @@ function draw(c,g,reduce,compact){
    MugenItemFX.single(c,item,t,reduce);c.restore();
  }
  for(const mark of a.impacts)contactFX(c,mark,t-mark.t,at,reduce);
+ if(!reduce)for(const wave of a.pulses)if(wave.kind==='blink')riftCut(c,wave,point);
  // Combine simultaneous pellets in the overlay only. Keep separate lanes
  // for allies so their chip damage doesn't cover the boss's wind-up.
  const hits=new Map();
@@ -1147,6 +1240,7 @@ function draw(c,g,reduce,compact){
    if(q.depth<84)continue;
    c.save();c.globalAlpha=min(1,e.life/10);
    if(e.kind==='label')text(c,e.text,q.x,max(105,MugenView.labelY(marker,q.x,q.y)),e.color,compact?16:13);
+    else if(e.kind==='shout')text(c,e.text,max(90,min(q.x,550)),max(116,q.y),e.color,e.life>28?39:33,190);
    else if(e.kind==='spark')px(c,e.color,q.x,q.y,3,4);
    else if(e.kind==='arc'){
      const dst=point(e.tx,e.tz??a.lane(e.tx),308-e.ty);
@@ -1177,6 +1271,7 @@ function draw(c,g,reduce,compact){
    const q=at(h),off=q.depth<104||q.y>383;
    return {x:off?(q.x<320?-1:641):q.x,y:q.y-55*q.s*(h===p?1.28:1.08)-14};
  },compact);
+ for(const m of g.mobs)if(m.plan?.kind==='blink')foldCue(c,m,p,compact,g.coop,reduce,g.banner);
  if(!compact)text(c,pick('W S  进退    A D  绕行','W S  MOVE    A D  CIRCLE'),549,303,ice,12,159);
  c.restore();
 }

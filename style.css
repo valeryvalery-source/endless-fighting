@@ -100,7 +100,8 @@ h2::before,h2::after{content:'';display:inline-block;vertical-align:.22em;margin
 .hero-info{position:relative;text-align:center}
 .portrait{position:relative;border:.15em solid var(--accent);box-shadow:0 0 0 .19em #070520,0 .45em #06061a;margin-bottom:1.05em}
 .face{width:100%;aspect-ratio:1;background:transparent url(portraits.webp) no-repeat;background-size:400% 400%;background-position:calc(var(--col)*33.33333%) calc(var(--row)*33.33333%);image-rendering:pixelated}
-.face.fei,.face.zenith,.face.steve{background-size:100% 100%;background-position:center}
+.face.fei,.face.zenith,.face.steve,.face.jiahui{background-size:100% 100%;background-position:center}
+.face.jiahui{background-image:var(--jiahui-portrait)}
 .face.steve{background-image:var(--steve-portrait,url("steve.webp?v=ucl1"))}
 .face.fei{background-image:url("fei.webp?v=deck2")}
 .face.zenith{background-image:url("zenith.webp?v=leather1")}

@@ -62,10 +62,14 @@ try {
         assert.equal(list('hit','L','rift').length,1);
         assert.equal(a.riposte,0);
         break;
+      case 'jiahui':
+        assert.deepEqual(list('hit').map(e=>e.route),['J','JJ','JJK']);
+        break;
       case 'zoe':
-        assert.equal(list('hit','L','singularity').length,1);
-        assert.equal(list('hit','L','orb').length,1);
-        assert(Math.abs(b.x-a.x)>170);
+        assert.equal(list('hit','P','singularity').length,1);
+        assert.equal(list('hit','L','star').length,2);
+        assert.equal(list('blink','L').length,2);
+        assert(Math.abs(b.x-a.x)<110);
         break;
       case 'river':
         assert.equal(list('hit','K','ball').length,1);
@@ -82,8 +86,8 @@ try {
         assert.equal(list('hit','L','arrow')[0].face,-forward);
         break;
       case 'lee':
-        assert.equal(list('hit','L').length,3);
-        assert.equal(a.flurry,3);
+        assert(a.barbell&&!a.cd);
+        assert.equal(a.flurry,0);
         break;
       case 'nikolaos':
         assert.equal(list('hit','L','shell').length,4);
@@ -91,7 +95,8 @@ try {
         break;
       case 'scarlett7':
         assert.equal(list('fire','P','star').length,3);
-        assert.equal(list('fire','L','star').length,5);
+        assert.equal(list('fire','L','orb')[0].effect,'diveCannon');
+        assert.equal(list('fire','L','star').length,1);
         assert.equal(list('hit','L','star').filter(e=>e.effect==='orbit').length,1);
         break;
       case 'x':
@@ -110,8 +115,8 @@ try {
         assert(!d.projectiles.some(p=>p.kind==='trap'));
         break;
       case 'tony':
-        assert.deepEqual(list('heal').map(e=>e.amount),[8,2]);
-        assert.equal(a.hp,a.maxHp-20);
+        assert.deepEqual(list('heal').map(e=>e.amount),[2]);
+        assert.equal(a.hp,a.maxHp-28);
         break;
       case 'seer':
         assert.equal(link.cdChange,61);
@@ -169,7 +174,8 @@ try {
   assert.equal(trap.list('hit','K').length,1);
   assert.equal(trap.list('fire','K','trap').length,0);
   const cautious=play('lee',0,scripts.lee,t=>({guard:t>42}));
-  assert.equal(cautious.list('block','L').length,3);
+  assert(cautious.a.barbell&&!cautious.a.cd);
+  assert.equal(cautious.list('block','L').length,0);
   assert.equal(cautious.list('hit','L').length,0);
 } finally {
   Math.random=random;

@@ -7,7 +7,7 @@ require('../combat.js');
 for(const name of ['route','bestiary','predators','squad','supply','run'])require('../mugen/'+name+'.js');
 
 function scenario(id,rounds,cpu=false){
- const team=endlessCast.filter(a=>a.faction===endlessCast.find(b=>b.id===id).faction&&a.id!==id);
+ const team=endlessCast.filter(a=>!a.versusOnly&&a.faction===endlessCast.find(b=>b.id===id).faction&&a.id!==id);
  const g=new MugenRun([id,team[0].id,team[1].id]),h=g.heroes[0];
  if(cpu)g.slot=1;
  g.mobs=[];g.objects=[];

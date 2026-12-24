@@ -13,7 +13,7 @@ const btn=(key,text,cls='')=>'<button type="button" data-m="'+key+'" class="'+cl
 const cast=id=>I18n.cast.find(h=>h.id===id);
 // Jessica is the Juda liaison while X is only available as a phantom boss.
 const alien=()=>Factions.names.indexOf(cast('yang').faction);
-const teamIDs=n=>I18n.cast.filter(h=>h.id!=='x'&&h.faction===Factions.names[n]).map(h=>h.id).concat(n===alien()?['jessie']:[]);
+const teamIDs=n=>I18n.cast.filter(h=>!h.versusOnly&&h.id!=='x'&&h.faction===Factions.names[n]).map(h=>h.id).concat(n===alien()?['jessie']:[]);
 const factionOf=ids=>Factions.names.indexOf(cast(ids.find(id=>id!=='jessie'))?.faction);
 const minutes=v=>pad(Math.floor(v/3600))+':'+pad(Math.floor(v/60)%60);
 const levelText=l=>pick('第 '+l+' 阶段','Stage '+l);
@@ -346,13 +346,14 @@ class Cabinet {
    if(this.run.styles?.pending){this.draft();return}
    if(this.run.state==='upgrade'){this.upgrade();return}
    if(this.net&&this.run.stop==='atlas'&&!this.net.party.prepared)this.pendingPack=true;
+   if(this.run.phantom)this.pendingPack=false;
    if(this.run.state==='run'&&this.pendingPack){
      this.paint();this.pack();return;
    }
    if(this.run.state==='run'&&this.run.stop){
      this.paint();this.stopover();return;
    }
-   if(this.run.state==='run'&&this.run.intel&&this.run.index===0&&!this.run.node.briefed){
+   if(this.run.state==='run'&&!this.run.phantom&&this.run.intel&&this.run.index===0&&!this.run.node.briefed){
      this.briefing();return;
    }
    sound.scene('battle',this.run.localPlayer.id);
@@ -399,6 +400,10 @@ class Cabinet {
  }
  pack(confirmed=false){
    if(this.run?.state!=='run'||!['game','pause'].includes(this.mode))return;
+   if(this.run.phantom){
+     this.pendingPack=false;
+     this.io.toast(pick('幻影格斗使用角色本职武器','Duel uses signature weapons'));return;
+   }
    if(this.net&&!confirmed&&!this.run.stop){
      this.net.party.openPack=true;return;
    }
@@ -439,11 +444,15 @@ class Cabinet {
      });
    }else if(['swarm','maze','runner','car','flight','breach'].includes(g.stop)){
      const vehicle=['car','flight'].includes(g.stop);
+     const party=this.net?.party;
+     if(g.stop==='car'&&party&&!party.rideRoles){party.seats();return}
      const Mode=vehicle?MugenVehicle:g.stop==='breach'?MugenBreach:MugenSortie;
      const h=g.heroes[g.stop==='runner'?n.runner:g.slot];
      sound.scene('battle',h.id);
      this.sceneClock=0;
      this.panel=new Mode(this.root,{
+       roles:g.stop==='car'?party?.rideRoles:undefined,
+       lead:g.slot,loss:Math.round(24*g.penalty),
        coop:g.coop,crew:g.coop?.names.map((name,i)=>{
          const a=g.heroes[i];
          return {hero:a.id,system:a.system,quickStep:MugenGear.current(a)==='knife'&&a.meleeId==='knife',
@@ -474,6 +483,7 @@ class Cabinet {
          this.resume();
        }
      });
+     if(party&&g.stop==='car')party.rideRoles=null;
    }else if(['chest','reveal'].includes(g.stop)){
      this.panel=new MugenSignal(this.root,g,this.io.reduce,()=>{
        this.release();
@@ -496,25 +506,29 @@ class Cabinet {
    const g=this.run,small=this.compact?.matches&&g.state!=='transit';
    MugenView.draw(this.c,g,this.touch,this.io.reduce,small);
    this.root.classList.toggle('sprinting',!!g.localPlayer.sprinting);
-   const melee=g.canRush(g.localPlayer);
-   const controls=[g.quickStep,!!g.arena,melee,I18n.en].join('/');
+   const phantom=!!g.phantom&&g.state==='run';
+   const melee=!phantom&&g.canRush(g.localPlayer);
+   const controls=[g.quickStep,!!g.arena,melee,I18n.en,phantom].join('/');
    if(this.root.dataset.control!==controls){
      this.root.dataset.control=controls;
+     this.root.classList.toggle('mg-phantom',phantom);
      const button=k=>this.root.querySelector('.mg-pad [data-key="'+k+'"]');
-     const q=button('dash');q.ariaLabel=q.textContent=g.quickStep?pick('滑步','Step'):pick('翻滚','Roll');
+     const q=button('dash');q.ariaLabel=q.textContent=phantom?pick('武技','Q'):g.quickStep?pick('滑步','Step'):pick('翻滚','Roll');
+     const reload=button('reload');reload.ariaLabel=reload.textContent=phantom?pick('瞄准','Aim'):pick('换弹','R');
+     const use=button('use');use.ariaLabel=use.textContent=phantom?pick('抓取','Grab'):pick('互动','Use');
      button('jump').ariaLabel=g.arena?pick('前进','Advance'):pick('跳跃','Jump');
-     button('drop').ariaLabel=g.arena?pick('后退','Retreat'):pick('下落','Drop through platform');
+     button('drop').ariaLabel=phantom?pick('防御','Guard'):g.arena?pick('后退','Retreat'):pick('下落','Drop through platform');
      // Reuse the cycle key on touch. The three weapon slots always stay live.
      const tool=this.weaponKey;
      tool.dataset.key=melee?'rush':'weapon';
-     tool.setAttribute('aria-keyshortcuts',melee?'G':'F');
+     tool.setAttribute('aria-keyshortcuts',phantom?'E':melee?'G':'F');
      tool.ariaLabel=tool.textContent=melee?pick('突击','Rush'):pick('换武','Swap');
      tool.classList.toggle('pressed',this.held(tool.dataset.key));
      tool.classList.remove('low');
      delete tool.dataset.timer;
      this.root.classList.toggle('mg-duel',!!g.arena);
    }
-   if(g.state==='run')paintBelt(this.belt,g);
+   if(g.state==='run'&&!phantom)paintBelt(this.belt,g);
    if(!small)return;
    if(melee){
      const {label:timer,low}=MugenView.rushStatus(g);
@@ -525,7 +539,7 @@ class Cabinet {
      }
    }
    const r=g.room,o=g.objective;
-   const info=g.arena?g.open?pick('首领击破','Boss down'):pick('▲▼ 进退　◀▶ 绕行','▲▼ Move　◀▶ Circle'):g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
+   const info=phantom?pick('X 幻影 · 格斗按键','Phantom X · Duel controls'):g.arena?g.open?pick('首领击破','Boss down'):pick('▲▼ 进退　◀▶ 绕行','▲▼ Move　◀▶ Circle'):g.open?pick('出口开启 → ','Exit → ')+pick(...MugenTransit.names[r.gate]):
      o&&!o.active?pick(...R.tasks[r.task])+(o.kind==='beacon'?' '+Math.round(o.pulse*100)+'%':''):
      g.mobs.length?pick('清除敌人 × ','Enemies × ')+g.mobs.length:pick('等待增援','Incoming');
    const a=MugenSquad.kit(g.localPlayer.id),p=g.localPlayer,weapon=MugenGear.read(p),id=MugenGear.current(p);
@@ -534,7 +548,7 @@ class Cabinet {
    const short=n=>n<10000?n:n<1e6?Math.floor(n/1000)+'k':Math.floor(n/1e6)+'m';
    const lines=[pick(g.level+' 阶 '+(g.path.length+1)+'/'+g.routeLength,'ST.'+g.level+' '+(g.path.length+1)+'/'+g.routeLength),pick(...R.places[r.theme])+'　'+(1+r.index)+'/'+r.count,
     g.prompt?.text||info,'★ '+g.score,
-    weapon.slot+' · '+weapon.name+'  '+ammo,
+     phantom?pick('Q 武技  E 换武  H 抓取','Q Action  E Swap  H Grab'):weapon.slot+' · '+weapon.name+'  '+ammo,
     '$'+short(g.depot.cash),String(short(g.depot.coins))];
    this.readouts.forEach((el,i)=>{if(el.textContent!==lines[i])el.textContent=lines[i]});
    const remaining=Math.ceil((p.invincible||p.signal?.left||0)/60);
@@ -557,7 +571,8 @@ class Cabinet {
    this.root.querySelector('.mg-shade')?.remove();
    this.root.insertAdjacentHTML('beforeend','<div class="mg-shade"><div class="mg-sheet" role="dialog" aria-modal="true">'+
     '<h2>'+title+'</h2>'+body+'<footer>'+buttons+'</footer></div></div>');
-   this.root.querySelector('.mg-sheet button')?.focus({preventScroll:true});
+   // Waiting players must not confirm a group exit with a buffered key.
+   if(mode!=='sync'&&mode!=='seats')this.root.querySelector('.mg-sheet button')?.focus({preventScroll:true});
  }
  upgrade(){
    const g=this.run;
@@ -595,7 +610,7 @@ class Cabinet {
    if(this.net){
      this.sheet('pause',pick('联机小队','Online squad'),this.stats()+'<p>'+
        pick('队伍正在等待你。离开将结束全队任务，单人存档不受影响。','Your crew is waiting. Leaving ends the mission for everyone. Your solo save is safe.')+'</p>',
-       btn('unpause',pick('继续','Resume'),'gold')+btn('dock',pick('退出组队','Leave crew')));return;
+       btn('unpause',pick('继续','Resume'),'gold')+btn('rules',pick('玩法','Guide'))+btn('dock',pick('退出组队','Leave crew')));return;
    }
    if(this.run.state==='transit'){
      this.run.arrive();this.root.classList.remove('ride');
@@ -607,32 +622,38 @@ class Cabinet {
    this.sheet('pause',levelText(this.run.level),this.stats()+
     (this.run.room.shift?'<p>'+pick(...R.shifts[this.run.room.shift])+'</p>':'')+
     '<p>'+pick('离开后从当前区域入口继续。结算将结束本次挑战。','Leaving saves this room’s entrance. Banking ends this run.')+'</p>',
-    btn('unpause',pick('继续','Resume'),'gold')+btn('pack',pick('装备背包','Backpack'),'mg-outfit')+
-    (this.run.intel?btn('intel',pick('战前简报','Briefing')):'')+btn('rules',pick('玩法','Guide'))+
+    btn('unpause',pick('继续','Resume'),'gold')+(this.run.phantom?'':btn('pack',pick('装备背包','Backpack'),'mg-outfit'))+
+    (this.run.intel&&!this.run.phantom?btn('intel',pick('战前简报','Briefing')):'')+btn('rules',pick('玩法','Guide'))+
     btn('mute',this.soundBtn())+btn('dock',pick('保存并返回','Save & exit'))+btn('bank',pick('结算','Bank score')));
  }
  rules(){
    const tips=[
+    [pick('攻击','Attacks'),pick('J 轻击，按住连击或连射。K 重击，长按蓄力、松开出招。F 切武器，跳过空槽。L 技能，U 满能量必杀。','J light (hold to chain or fire). Tap K for heavy, or hold and release to charge. F cycles equipped weapons. L skill, U full-meter super.')],
+    [pick('蓄力','Charging'),pick('基础蓄力无需天赋。额外效果取决于武器、流派和天赋。例如「铁布衫」只在手套蓄力时生效，「贯日」需要满蓄箭。双棍状态下，原生武器的 K 改为连击。','Charging is innate. Bonus effects require the right weapon and talent. Iron shirt needs charging gloves. Sunpiercer needs a fully drawn bow. With twin sticks, signature K chains instead.')],
+    [pick('预警','Warning'),pick('小怪头顶的色条填满就出招。离开标记落点，按方向和 Q 闪避。手持短激光刃时 Q 改为滑步。','Move off the mark before the cast meter fills. Press a direction and Q to dodge. Q quicksteps with a laser knife.')],
+    [pick('防御','Guard'),pick('站在地面面朝来袭方向，按住 C 格挡。命中前 9 帧内按下可弹反，全职业可用。「逆震」只增强近身反击。','Face the attack on the ground. Hold C to guard or press in the last 9 frames to parry with any hero. Rebuff boosts the close counter only.')],
     [pick('联机合作','Online co-op'),pick('填写 ID，用四位 PIN 组队。房主选阵营和航线，2 人可带电脑队友，3 人各选一名英雄。联机只保留本局进度，离开会结束全队任务。','Enter an ID and share a four-digit PIN. The host chooses a faction and route. Pick one hero each. A CPU fills a duo’s third seat. Co-op is session-only. Leaving ends the run for all.')],
     [pick('个人钱包','Wallet'),pick('联机时现金、金币和信用点各自结算。击杀和拾取归本人，通关奖励每人一份。信用点按本机玩家 ID 保存，点商城余额可切换。','Cash, gold and credits are personal. Kills and pickups pay the player. Clears pay everyone. Tap the shop balance to switch local IDs.')],
     [pick('个人整备','Loadout'),pick('联机时每人独立购物、装备道具和学习天赋。按 B 或点背包可让全队暂停整备。全员确认后继续。阶段强化投票决定，平票由房主决定。','Buy gear, equip items and learn talents individually. Press B or tap the pack to regroup. Everyone confirms before moving on. Vote on team bonuses, with the host breaking ties.')],
     [pick('线路','Connection'),pick('优先直连，三人局可由队友转发。区域节点显示队内最慢两人经节点的预估单程耗时，WS / 中继显示本机请求往返耗时。请保持游戏在前台。','Direct play first. A third pilot can forward inputs. Regional routes estimate the slowest pair’s one-way delay. WS / Relay show your request round trip. Keep the game in the foreground.')],
-    [pick('星图','Chart'),pick('沿航线选择下一站。走完八个节点通过一个阶段，第四站可去商店，车战不限弹药，沿公路直达首领。','Pick a connected node. Clear eight nodes per stage. The market is at stop four. Convoy has unlimited ammo and a continuous road.')],
+    [pick('星图','Chart'),pick('沿航线选择下一站。走完八个节点通过一个阶段，第四站可去商店，沿公路或航道可直达首领。','Pick a connected node. Clear eight nodes per stage. The market is at stop four. Drive or fly straight to the boss.')],
     [pick('传奇档案','Legends'),pick('从机库或背包技能页进入预览。按 J、K、L、U 试招，空格暂停，R 重播。预览不会消耗物资。','Preview moves in the hangar or pack. J, K, L and U select attacks, Space pauses, R replays. No supplies are spent.')],
     [pick('应急','Emergency'),pick('列车和机舱内有突发事件，由你响应屏幕提示。时机正确的格挡能把来物反弹给敌人。','Follow prompts on trains and planes. Time your guard to bounce incoming cargo back at enemies.')],
     [pick('战前简报','Briefing'),pick('地面战开始前查看敌方弱点。轻击、重击和 L 按近战或弹道分别结算，与装备的元素加成相加。伤害数字旁的 ↑ 表示增伤，↓ 表示减伤。暂停可回看。','Ground routes brief you on enemy defences. Melee or projectile modifiers add to the equipped element on direct J, K and L hits. ↑ means extra damage, ↓ means reduced damage. Review from Pause.')],
     [pick('移动','Move'),pick('AD 移动，双击疾跑。W 二段跳，S 或 ↓ 下穿平台，C 防御。','AD move, double-tap to sprint. W jumps twice, S or ↓ drops through, C guards.')],
-    [pick('整备','Refit'),pick('补给站随机上架八件商品，单人模式下三人共享。第八格可选弹药种类。战斗中不掉弹药或宝箱，离站前备好弹药、箭和线圈。','Eight offers per player. Pick an ammo type in slot eight. Stock up on ammo, arrows and coils for the squad. No ammo or chest drops in fights.')],
+    [pick('整备','Refit'),pick('补给站有可购护甲时每批保留一格，单人模式下三人共享。第八格可选弹药种类。战斗中不掉弹药或宝箱，离站前备好弹药、箭和线圈。','One of eight slots is reserved for available armor. Pick an ammo type in slot eight. Stock up on ammo, arrows and coils for the squad. No ammo or chest drops in fights.')],
     [pick('武器','Arms'),pick('点武器格直接切换，或按 F 轮换。打空自动装弹，R 提前装弹或更换线圈。非枪炮系开枪命中不充能。','Tap a weapon or press F to cycle. Auto-reload on empty. R tops up or fits a coil. Only gunners gain meter from gunfire.')],
-    [pick('天赋','Talents'),pick('击败战斗、车战或空战的关底首领后，点头像比较天赋。每次三选一，重复选择可升级，没有等级上限。点背包内的天赋查看详情。','Defeat the final boss of a combat, road or air route. Tap a portrait to compare rolls. Pick one of three talents or level one up without a cap. Inspect talents in your pack.')],
+    [pick('天赋','Talents'),pick('击败战斗、车战或空战的关底首领后，点头像比较天赋。联机不抽换人或电脑专用天赋。重复学习可升级。点背包内的天赋查看详情。','Defeat the final boss of a combat, road or air route. Tap a portrait to compare rolls. Co-op omits tag and CPU bonuses. Duplicate talents level up. Inspect talents in your pack.')],
     [pick('背包','Gear'),pick('B 打开背包，强化攻击、装配护甲和道具。每人每种道具限一件。穿任一重甲无法疾跑。按 1 / 2 / 3 或 Z / V / N 使用道具，也可直接点道具栏。','B opens the pack for upgrades, armor and items. One of each item per hero. Any heavy piece disables sprinting. Tap an item or press 1 / 2 / 3 or Z / V / N.')],
     [pick('未知','Signals'),pick('问号可能遇到宝箱、敌对英雄或 X 幻影。小游戏每星给 $200，成功加金币并选卡，三星得 1.2 金币。','? can reveal treasure, rivals or a phantom X. Games pay $200 per star, a card and gold. Three stars pay 1.2 gold.')],
-    [pick('出招','Strikes'),pick('J 连击，K 蓄力，L 技能，U 必杀。Q 翻滚，手持短激光刃时滑步。C 防御，精准防御能弹反并恢复耐力。','Hold J to chain hits. Hold and release K. L skill, U super, Q rolls or quicksteps with a laser knife. Tap C to parry for stamina, hold to guard.')],
+    [pick('幻影格斗','Phantom Duel'),pick('遇到 X 时真人同屏对打，单人用 Tab 换人。临时改用格斗操作，A/D 移动、W 跳、S 防、J 轻、K 重、L 技、U 必杀、Q 武技、E 切武、I 瞄准、H 抓。使用本职武器，战后恢复背包。','Players fight X together on one stage. Solo players tag with Tab. A/D move, W jump, S guard, J light, K heavy, L skill, U super, Q action, E swap, I aim, H grab. Your pack returns after the duel.')],
     [pick('近战','Melee'),pick('各队员出发前可从四把近战武器中选一把，进入首站后锁定。耐力耗尽时松开攻击和防御回气。打空敌人韧性后追击，伤害提高 35%。拾取金色核心可获得 5 秒霸体，受伤但不会被打断。','Choose one of four blades per hero before the first stop. Rest between attacks. Break enemy poise for +35% damage. Gold cores prevent stagger for 5s. Damage still applies.')],
     [pick('突击','Rush'),pick('按 G 或点右侧「突击」贴近敌人并出招。额外消耗 12 耐力，冷却 2 秒。途中会受伤。习得「追身」后，点近战轻击也能突击。','Press G or tap Rush to close in and strike. Costs 12 extra stamina and recharges in 2s. You can be hit. Pursuit lets you rush by tapping a melee light attack.')],
     [pick('首领','Boss'),pick('自动锁定目标。W / S 前进后退，A / D 绕行。避开红色攻击区，趁敌人收招时还击。紫圈预告增援，打倒首领可消除召唤兵。','Automatic lock. W / S move forward and back, A / D circle. Dodge red strikes and punish the recovery. Purple rings mark reinforcements. Drop the boss to dispel them.')],
-    [pick('破舱','Breach'),pick('巡逻机强攻前会锁定位置。横移躲避磁轨炮和扇射，离开爆破弹落点。射击发光核心或近距离用 Q 脉冲都能打断。','Drones lock on before heavy fire. Sidestep rail and fan shots. Leave the mortar zone. Hit the glowing core or pulse at close range to interrupt.')],
-    [pick('配合','Team'),pick('Tab 或 E 轮换，点头像指定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','Tab or E cycles heroes. Tap a portrait to tag a specific hero. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
+    [pick('公路','Convoy'),pick('多人按顺序选驾驶、机枪或摩托。机枪过热停火 1.5 秒，摩托有独立弹匣。两人若选摩托，车上另一人兼任驾驶和射击。','Pick driver, gunner or rider in turn. The turret cools for 1.5s on overheat. The bike reloads separately. In a duo with a bike the other player runs the truck.')],
+    [pick('空战','Air raid'),pick('每人一架，方向移动，J 射击，R 换弹，Q 闪避。接近首领时会切到机尾视角。','One fighter each. Steer with arrows, fire J, reload R and dodge Q. The camera shifts behind you at the boss.')],
+    [pick('破舱','Breach'),pick('每人独立移动和射击。WASD 移动，鼠标或方向键瞄准，J 开火，R 换弹，Q 清弹。击毁三批巡逻机，再进入青色舱门。','Each player moves and shoots. WASD move, mouse or arrows aim, J fire, R reload, Q clear. Defeat three squads and reach the cyan exit.')],
+    [pick('配合','Team'),pick('单人用 Tab 或 E 轮换，联机固定角色。靠近按 H 互动，按住救起队友。全队倒地即结束。','Solo tags with Tab or E. Co-op heroes are fixed. H interacts. Hold H near a fallen ally to revive. A wipe ends the run.')],
     [pick('战绩','Scores'),pick('通关数优先，再比区域数、得分和用时。连击中换人命中加 100，三人接力再加 400。暂停可提前结算。','Stages first, then rooms, score and time. Land a tag combo for 100, all three for another 400. Pause to bank a score.')]
    ];
    this.sheet('rules',pick('无线模式','MUGEN'),'<div class="mg-tips">'+tips.map(([a,b])=>'<p><b>'+a+'</b>'+b+'</p>').join('')+'</div>',btn('close',pick('返回','Back'),'gold'));
@@ -644,6 +665,7 @@ class Cabinet {
     (rows.length?'<ol class="mg-scores">'+grid+'</ol>':'<p>'+pick('完成挑战或在暂停菜单结算，留下你的第一个纪录。','Finish a run or bank it from Pause to post your first score.')+'</p>'),btn('close',pick('返回','Back'),'gold'));
  }
  action(key){
+   if(key.startsWith('seat-')){this.net?.party.chooseSeat(key.slice(5));return}
    if(key==='crew'&&this.mode==='hangar'){
      this.net=new MugenNetwork(this,teamIDs);return;
    }
@@ -687,8 +709,16 @@ class Cabinet {
    if(key.startsWith('buff')){if(this.net){this.net.party.vote(+key.slice(4));return}this.run.choose(+key.slice(4));this.resume();return}
    if(this.mode==='hangar'&&/^[fsh]/.test(key))this.arrange(key);
  }
+ binding(code){
+   if(this.run?.phantom){
+     if(code==='KeyE')return 'weapon';
+     if(code==='KeyI')return 'reload';
+     if(code==='KeyR'||code==='KeyF')return;
+   }
+   return codes[code];
+ }
  held(key){
-   for(const code of this.keys)if(codes[code]===key)return true;
+   for(const code of this.keys)if(this.binding(code)===key)return true;
    for(const k of this.points.values())if(k===key)return true;
    return false;
  }
@@ -712,14 +742,14 @@ class Cabinet {
  }
  sample(){
    const a={};
-   for(const code of this.keys)a[codes[code]]=true;
+   for(const code of this.keys)a[this.binding(code)]=true;
    for(const set of [this.points.values(),this.taps])for(const k of set)a[k]=true;
    a.dir=Number(!!a.right)-Number(!!a.left);
    a.dirPress=!!a.dir&&this.taps.has(a.dir>0?'right':'left');
    a.rush=this.taps.has('rush');
    a.jPress=this.taps.has('j');
    a.tag=this.taps.has('tag');
-   a.weapon=this.taps.has('weapon');a.reload=this.taps.has('reload');
+   a.weapon=this.taps.has('weapon');a.reload=this.run?.phantom?!!a.reload:this.taps.has('reload');
    for(let i=0;i<3;i++){
      if(this.taps.has('item'+(i+1)))a.item=i;
      if(this.taps.has('weapon'+(i+1)))a.weaponSlot=i;
@@ -740,7 +770,18 @@ class Cabinet {
      if(!e.repeat)this.pack();
      return true;
    }
-   if(this.mode==='sync')return true;
+   if(this.mode==='sync'){
+     const leave=this.root.querySelector('[data-m=dock]');
+     if(!e.repeat&&code==='Escape')leave?.focus();
+     if(!e.repeat&&leave&&leave===document.activeElement&&['Enter','NumpadEnter','Space'].includes(code))leave.click();
+     return true;
+   }
+   if(this.mode==='seats'){
+     const jobs=[...this.root.querySelectorAll('.mg-seat-grid button')];
+     if(code==='Escape'){this.root.querySelector('[data-m=dock]')?.focus();return true}
+     if(/^Digit[123]$/.test(code)){if(!e.repeat)jobs[Number(code[5])-1].click();return true}
+     if(code==='KeyP')return true;
+   }
    if(code==='Escape'||code==='KeyP'){
      if(!e.repeat){
        if(this.mode==='game')this.pause();
@@ -752,10 +793,11 @@ class Cabinet {
      return true;
    }
    if(this.mode!=='game'){
-     const buttons=[...this.root.querySelectorAll(this.mode==='hangar'?'button':'.mg-sheet button')];
+     const buttons=[...this.root.querySelectorAll(this.mode==='hangar'?'button':'.mg-sheet button:enabled')];
      const f=buttons.indexOf(document.activeElement);
      if(e.repeat)return true;
      if(code==='Enter'||code==='Space'){
+       if(this.mode==='seats'&&f<0)return true;
        (buttons[f]||this.root.querySelector('[data-m=resumeSave],[data-m=start]')||buttons[0])?.click();
        return true;
      }
@@ -766,13 +808,13 @@ class Cabinet {
      }
      return false;
    }
-   const k=codes[code];
+   const k=this.binding(code);
    if(k&&!e.repeat){this.keys.add(code);this.taps.add(k);this.pressed(k)}
    return !!k;
  }
  up(code){
    if(this.panel){this.panel.up(code);return}
-   if(this.keys.delete(code))this.pressed(codes[code]);
+   if(this.keys.delete(code))this.pressed(this.binding(code));
  }
  blur(){
    if(this.panel){this.panel.blur();return}

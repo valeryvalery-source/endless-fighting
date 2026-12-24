@@ -103,7 +103,7 @@ for(const id of ['jessie','lily']){
   let previous=0;
   for(const distance of [52,220,320,440,550]){
     const hit=draw(id,distance).find(e=>e.type==='hit');
-    assert(hit.route==='L'&&hit.kind==='arrow'&&hit.damage>previous);
+    assert(hit.route==='L'&&hit.kind==='arrow'&&!hit.bounces&&hit.damage>previous);
     assert.equal(hit.rangeBonus,Math.round(hit.distance/10));
     assert.equal(hit.damage,Math.round(18*.8*(1+hit.distance/1000)));
     previous=hit.damage;
@@ -112,7 +112,9 @@ for(const id of ['jessie','lily']){
   const guarded=draw(id,400,'guard');
   const block=guarded.find(e=>e.type==='block');
   assert(block.face===-1&&block.bounces===2&&block.distance>600);
-  assert(block.rangeBonus===60&&block.damage===4);
+  // A bank penalty replaces the distance bonus only for Jessica.
+  assert.equal(block.rangeBonus,id==='jessie'?-45:60);
+  assert.equal(block.damage,id==='jessie'?1:4);
   assert(!guarded.some(e=>e.type==='hit'));
   // A parried arrow changes ownership without applying the bonus twice.
   const parried=draw(id,220,'parry');

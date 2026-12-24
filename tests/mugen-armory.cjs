@@ -17,7 +17,7 @@ for(const stat of ['weight','cost','start','heavyStart','poise','heavyPoise']){
   assert.equal(new Set(choices.map(b=>b[stat])).size,4,stat);
 }
 // Every fighter chooses one blade. Another choice needs a fresh expedition.
-for(const {id} of endlessCast.filter(h=>h.id!=='x')){
+for(const {id} of endlessCast.filter(h=>!h.versusOnly&&h.id!=='x')){
   for(const b of choices){
     const g=game(id),h=g.player,d=g.depot;
     const cash=d.cash,mags={...h.armory.mags};

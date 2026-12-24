@@ -228,6 +228,29 @@ function rushStatus(g){
  if(h.stamina<cost)return {label:pick('回气','Rest'),fill:h.stamina/cost,low:true};
  return {label:'',fill:1};
 }
+// Local warning only. Neither split cameras nor reduced effects change the
+// simulation clock. Read the same countdown and aim as the incoming attack.
+function openingCue(c,g,touch,compact){
+ if(!g.approachUntil||g.open||!g.localPlayer.hp)return;
+ const left=g.approachUntil-g.t;
+ let attack;
+ for(const m of g.mobs){
+   if(!m.hp||!m.tell||m.prey!==g.localPlayer||!m.openingTell)continue;
+   if(!attack||m.tell<attack.tell)attack=m;
+ }
+ if(!attack&&left<=0)return;
+ const y=g.banner?105:compact?38:78;
+ const w=I18n.en?234:200,x=320-w/2;
+ const tint=attack?(attack.tell<=10?gold:red):cyan;
+ const value=attack?1-attack.tell/attack.wind:1-left/(g.wave===1?48:24);
+ const hint=attack?(['drop','lob','leap'].includes(attack.skill)?pick('离开落点','CLEAR THE MARK'):
+    pick('敌袭','INCOMING')):pick('敌军接近','APPROACH');
+ const side=attack?attack.x<g.localPlayer.x?'◀ ':'▶ ':'';
+ const action=touch?pick('闪避 / 防御','Dodge / Guard'):pick('Q 闪避  C 防御','Q dodge  C guard');
+ plate(c,x,y,w,25,'#090c28f0',tint);
+ text(c,side+hint+'  ·  '+action,320,y+10,12,tint,'center',w-16);
+ for(let i=0;i<12;i++)rect(c,i/12<value?tint:'#3d3a59',x+6+i*(w-12)/12,y+18,(w-12)/12-2,2);
+}
 function panel(c,g,touch,compact){
  const {room:r,localPlayer:p}=g,active=MugenSquad.kit(p.id);
  if(!compact){
@@ -246,8 +269,10 @@ function panel(c,g,touch,compact){
    pack(c,g.depot,touch);
  }
  if(g.chain>1){
-   text(c,g.chain+' HIT',630,65,19,gold,'right',89);
-   bar(c,558,79,70,2,g.comboTime/96,gold);
+   plate(c,545,49,89,42,'#090b28dd');
+   text(c,g.chain+' HIT',628,60,16,gold,'right',79);
+   text(c,pick('总伤 ','DMG ')+g.chainDamage,628,76,12,white,'right',79);
+   bar(c,551,85,77,2,g.comboTime/96,gold);
  }
  const meter=styleGauge(c,g,p,compact);
  const sx=compact?315:8,sy=compact?4:79,bw=compact?170:132;
@@ -289,6 +314,7 @@ function panel(c,g,touch,compact){
    }
  }
  if(g.banner)text(c,g.banner.text,320,90,15,g.banner.color,'center',342);
+ openingCue(c,g,touch,compact);
  if(g.prompt){
    const x=g.arena?220:clip(g.prompt.x-g.viewCam,71,569),y=g.arena?158:clip(g.prompt.y,93,282);
    const station=g.prompt.station;
@@ -314,7 +340,7 @@ function panel(c,g,touch,compact){
  const remaining=p.invincible||p.signal?.left;
  const actions=[
    ['Q',g.quickStep?pick('滑步','Quickstep'):pick('翻滚','Roll'),1-p.dashCD/(p.recover||44),cyan,''],
-   ['L',active.skill,1-p.cd/p.cdMax,mint,p.cd>0?Math.ceil(p.cd/60)+'s':''],
+   ['L',p.barbell?pick('投出杠铃','Throw'):active.skill,p.barbell?0:1-p.cd/p.cdMax,p.barbell?lilac:mint,p.cd>0?Math.ceil(p.cd/60)+'s':''],
    ['U',active.ult,p.energy/100,gold,remaining?Math.ceil(remaining/60)+'s':floor(p.energy)+'%']
  ];
  const melee=g.canRush(p);
@@ -411,6 +437,9 @@ function drawField(c,g,touch,reduce,compact=false){
    text(c,touch?pick('轻触跳过','Tap to skip'):pick('空格 跳过','Space  Skip'),623,343,12,white,'right');
    if(!reduce)rect(c,'#05071b',0,0,640,round(360*Math.max(0,1-u*16,(u-.94)*17)));
    c.restore();return;
+ }
+ if(g.phantom){
+   g.phantom.draw(c,reduce);c.restore();return;
  }
  if(g.arena){
    MugenArenaView.draw(c,g,reduce,compact);
@@ -574,6 +603,7 @@ function drawField(c,g,touch,reduce,compact=false){
    const p=e.life/e.total;
    c.globalAlpha=Math.min(1,p*3);
    if(e.kind==='label')text(c,e.text,e.x,Math.max(69,labelY(marker,e.x,e.y)),p>.93?15:12,e.color,'center',184);
+    else if(e.kind==='shout')text(c,e.text,clip(e.x,cam+80,cam+560),Math.max(94,e.y),p>.84?39:33,gold,'center',190);
    else if(e.kind==='arc')arc(c,e,reduce?0:t);
    else if(e.kind==='crosscut'){
      const x=round(e.x),y=round(e.y),edge=reduce?64:Math.min(64,10+(e.total-e.life)*12);

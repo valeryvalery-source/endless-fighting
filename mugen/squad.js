@@ -7,7 +7,7 @@
     pan:      [ 60,240, 76,'#69eeff','laserCut'],
     yang:     [ 64,264, 88,'#ff99cf','snip'],
     x:        [ 85,270,105,'#bea3ff','thrust'],
-    zoe:      [168,300,148,'#a899ff','star'],
+    zoe:      [ 52,300,347,'#f68cff','light'],
     scarlett7:[174,270,158,'#ff957c','star'],
     river:    [ 49,240, 64,'#ffdec2','light'],
     lee:      [ 53,255, 66,'#ffae42','light'],
@@ -42,23 +42,23 @@
       ['元素射手','Archer'],['轮换火、冰、雷箭，雷箭连锁电击。','Cycle fire, ice and chain lightning.'],
       ['元素齐射，末箭对远处或受控目标增伤。','Fire a volley. The last arrow hits distant or trapped foes harder.']],
     lee:[
-      ['挑衅坦克','Tank'],['冲拳嘲讽敌人，自身减伤 40% 持续 3 秒。','Taunt with a punch. Take 40% less damage for 3s.'],
+      ['挑衅坦克','Tank'],['接住杠铃，本职拳击增伤 30%，嘲讽减伤 3 秒。再按 L 横向投出，开始冷却。','Catch a barbell to empower punches by 30% and taunt for 3s. Tap L again to throw and start cooldown.'],
       ['卡车破盾，全队获得 10 点护盾。','Ram shields with a truck. Grant 10 shield to the squad.']],
     zoe:[
-      ['引力控制','Control'],['推远并定身目标，向落点聚怪。','Repel and root the target, then gather nearby foes.'],
-      ['奇点聚怪消弹，坍缩时为附近队友加盾。','Draw foes in, erase shots and shield allies at the collapse.']],
+      ['引力手套','Gravity gloves'],['星门闪近后发射星弹，定身并聚拢怪群。','Blink in and shoot a star that roots and groups foes.'],
+      ['悬空黑洞持续吸附、消弹、无视格挡。每跳有概率破防，收束时为附近队友加盾。','A hovering well draws in foes and erases shots. Pulses bypass and may break guard. Collapse shields allies.']],
     river:[
-      ['破势前锋','Breaker'],['重拳猛削韧性，破势后方便队友追击。','Smash poise to set up a team punish.'],
+      ['破势前锋','Breaker'],['回旋上勾拳击飞近敌，双手接住抛向身后。首领只受伤害和破势。','Spin into an uppercut, catch a foe and throw them behind you. Bosses take damage and poise loss only.'],
       ['折返球连击，终踢为全队恢复 35 耐力。','Bank the ball. The finisher restores 35 stamina to all.']],
     scarlett7:[
-      ['群攻法师','AoE'],['落星爆炸，受控敌人额外受伤 35%。','Blast a cluster. Deal 35% more to trapped foes.'],
+      ['群攻法师','AoE'],['起跳向斜下方开炮，推开近敌。受控目标额外受伤 35%。','Leap and fire down to repel nearby foes. Deal 35% more to trapped targets.'],
       ['五颗落星夹击，配合聚怪和冰冻增伤。','Converge five stars on a group. Pair with pulls and freezes.']],
     leo:[
       ['破甲射手','Gunner'],['扫射削弱护盾，标记目标供队友集火。','Shred shields and mark foes for allies.'],
       ['双向光矛消盾并标记，队友增伤 20%。','Strip shields and mark foes for 20% more ally damage.']],
     tony:[
       ['虹吸治疗','Healer'],['电针命中治疗血量比例最低的队员。','Needles heal the weakest squad member on hit.'],
-      ['四轮吸血，分给重伤队友，最后冰冻。','Share four drains with a wounded ally, then freeze foes.']],
+      ['巨桶喷出泡泡，四轮虹吸为自己和队友回血，最后冻爆。','Bubble jets siphon health four times for you and an ally, then freeze foes.']],
     nikolaos:[
       ['战地治疗','Medic'],['点射首次命中治疗最虚弱队员 8 点。','First burst hit heals the weakest member for 8 HP.'],
       ['全队回血 17 点、解毒、解晕并短暂无敌。','Heal all for 17, cleanse poison and stun, and briefly protect all.']],
@@ -84,8 +84,8 @@
       ['飞剑连击','Duelist'],['双剪连击召飞剑，三剑切换刺剑。','Chain both cuts to summon a blade. Three unlock the rapier.'],
       ['十剑落下再召飞剑，最多五把，各持续 7 秒。','Rain ten rapiers and gain a blade. Hold up to five for 7s each.']],
     seer:[
-      ['引燃群攻','AoE'],['心火点燃一片敌人，燃烧时再命中会爆炸。','Ignite a crowd. Hit a burning foe to trigger a blast.'],
-      ['两次打断并点火，燃烧目标额外受伤。','Interrupt twice and deal extra damage to burning foes.']]
+      ['护典反制','Ward'],['身后展开书页，拦截敌方攻击 3 秒。首次拦截可触发核心虹吸。','Open a book behind you to block attacks for 3s. The first block can trigger Core Siphon.'],
+      ['念力抬起小怪，三堆心火灼烧落点。灼伤 3 秒内普攻伤害提高 50%。','Lift mobs over three pyres. Scorched targets take 50% more basic damage for 3s.']]
   };
   function kit(id){
     const i=window.I18n?.en?1:0,base=(i?window.endlessCastEN:window.endlessCast).find(a=>a.id===id);
@@ -97,6 +97,7 @@
     const name=id+'/'+route+'/'+tier;
     if(!templates.has(name)) {
       const d=new Duel(id,'pan'),f=d.fighters[0];
+       f.barbell=id==='lee'&&route==='L'&&tier===2;
       f.twinStaff=Number(route==='twin');
       if(route==='K'){
         f.charge=(tier-1)/2;
@@ -115,8 +116,8 @@
   // contacts. Both cameras sample these same instants, in authored frames.
   const beats={
     pan:[10],leo:[12,16,20,24,28,32,36,48],
-    nikolaos:[8,22,28,34,49],tony:[12,18,24,30,44],zoe:[14,24,34,45],
-    scarlett7:[16,22,28,34,40],seer:[22,44],sample:[12],
+    nikolaos:[8,22,28,34,49],tony:[12,18,24,30,44],zoe:[14,26,38,50,62],
+    scarlett7:[16,22,28,34,40],seer:[14,22,30,38,56],sample:[12],
     jessie:[12,17,22,27,32,47],lily:[16,22,28,34,40,46,52],x:[11,19,27,43],
     fei:[8,14,20,26,32,38,44,50,56],zenith:[12,33,41,49,57,65,73,83],
     steve:[9,35,49],james:[14],leoni:[10,21,33,45,57,69,81,115],
@@ -173,7 +174,7 @@
   const steelOf=h=>blades[h.action?.meleeId||h.meleeId]||knife;
   const ruler=Object.freeze({light:10,heavy:34,range:84,interval:17,pellets:1});
   const edgeColor=h=>steelOf(h).color;
-  const jabPower=(id,beast)=>beast?1.5:id==='x'?1.28:id==='steve'?0.91:1;
+  const jabPower=(id,beast)=>beast?1.5:id==='x'?1.28:id==='steve'?0.91:id==='lee'||id==='river'?1.11:1;
   const jabCap=(id,finisher)=>id==='x'?23:finisher?21:18;
   const heavyPower=(id,q)=>{
     const power=Math.round(14+q*19);
@@ -183,7 +184,7 @@
     if(YangRapier.active(h))return {light:10,heavy:40,lightHits:1,heavyHits:5,range:84,interval:15,pellets:1};
     if(MugenGear.signatureBlade(h))return {...blades[h.meleeId],lightHits:1,heavyHits:1};
     const {id,system}=h;
-    const lightHits=system==='orbit'&&id!=='steve'?3:1;
+    const lightHits=system==='orbit'&&id!=='steve'&&id!=='zoe'?3:1;
     const heavyHits=id==='steve'?5:id==='jessie'?3:1;
     const heavy=heavyPower(id,1);
     return {light:system==='gun'?firearm(9):Math.round(9*jabPower(id)),heavy:heavyHits===1?heavy:heavyHits*Math.round(heavy/heavyHits),
@@ -345,7 +346,9 @@
   const trapped=(g,m)=>m.freeze||m.broken||m.stun||inSignal(g,m);
   function teamPower(g,h,m,o){
     if(o.dot||o.proc||o.environment)return 1;
-    const base=m.marked&&h!==m.spotter?1.2:1;
+    const basic=o.channel==='blade'||o.channel==='gun'||o.channel==='knife';
+    const bar=h.id==='lee'&&h.barbell&&o.channel==='blade'&&!o.knife;
+    const base=(m.marked&&h!==m.spotter?1.2:1)*(m.scorched&&basic?1.5:1)*(bar?1.3:1);
     if(o.shatter&&trapped(g,m))return base*1.35;
     if(o.execute&&m.hp*2<m.maxHp)return base*1.4;
     if(o.ignite&&m.burn)return base*1.5;
@@ -405,8 +408,19 @@
       o.aid.used=true;healWeakest(g,h,o.aid.amount);
     }
     if(o.hook)gather(g,m,h,Math.max(0,distance(m,h)-43));
-    const force=h.system==='orbit'&&o.channel==='skill';
-    if(h.system==='orbit'&&o.channel==='blade'&&!o.knife)repel(g,h,m,6);
+    if(o.spiral&&m.hp&&!m.boss&&!m.shield&&!m.freeze&&!h.action.toss){
+      h.action.toss={m,x:m.x,y:m.y,z:m.z,face:h.face,yaw:h.heading};
+      h.inv=Math.max(h.inv,13);
+      disrupt(m);m.freeze=13;m.stun=Math.max(m.stun,34);m.vx=m.vy=0;
+    }
+    const force=h.system==='orbit'&&o.channel==='skill'&&h.id!=='zoe';
+    if(h.system==='orbit'&&o.channel==='blade'&&!o.knife){
+      if(o.uppercut&&!m.shield&&m.hp&&!m.boss){
+        m.vy=m.elite?-5.1:-7.4;
+        m.stun=Math.max(m.stun,m.elite?17:27);
+        repel(g,h,m,54);
+      }else if(h.id!=='zoe'||o.projectile)repel(g,h,m,6);
+    }
     if(force)repel(g,h,m,41);
     const blast=o.blast;
     if(!blast||blast.used||blast.burn&&!burning)return;
@@ -569,7 +583,9 @@
       return;
     }
     if(n===at)g.sfx(cue);
-    if(h.system==='orbit'&&id!=='steve') {
+    if(id==='zoe'){
+      if(n===at)sweep(g,h,range,damage,{push:heavy?3:.25,stun:heavy?12:7},'jab');
+    }else if(h.system==='orbit'&&id!=='steve') {
       if(n===at||n===at+3||n===at+6)
         fire(g,h,heavy?4:3,8,4,'orb',{stun:3,push:.5},(n-at-3)*.14);
     }else if(h.variant==='twinSpin'){
@@ -612,6 +628,13 @@
       for(let i=-2;i<=2;i++)fire(g,h,Math.round(damage/5),9,6,'orb',
         {...opt,life:13,color:i%2?'#ffdf7d':color},i*1.1);
       g.sfx('splash');
+    }else if(id==='zoe'&&h.variant==='gravityUpper'){
+      sweep(g,h,68,damage,{...opt,uppercut:true,push:0},'rise');
+      g.sfx('heavy');
+    }else if(id==='zoe'){
+      const speed=13+3*q;
+      fire(g,h,damage,speed,10+Math.round(6*q),'orb',{...opt,life:Math.ceil(r/speed)+1,pierce:q>.62});
+      g.sfx('chargedRelease');
     }else if(id==='sample'||h.system==='orbit'){
       const gun=id==='sample';
       fire(g,h,damage,gun?14:8,Math.round(7+q*5),gun?'bullet':'orb',
@@ -625,9 +648,34 @@
       if(q>.65)g.ring(h.x+h.face*r*.68,h.y-14,color,40);
     }
   }
+  function spiral(g,h,n,color){
+    if(n===10){
+      h.vy=-6.3;h.ground=false;h.coyote=0;h.jumpCount=Math.max(1,h.jumpCount);
+      g.burst(h.x,h.y,gold,8,h.z);
+    }
+    if(n===11){
+      sweep(g,h,73,46,{spiral:true,push:2,stun:19,poiseDamage:47},'rise');
+      g.sfx('smash');
+    }
+    const toss=h.action.toss;
+    if(!toss||n>23||!toss.m.hp)return;
+    const {m,x,y,z,face,yaw}=toss;
+    const catchPhase=Math.min(1,(n-11)/5),turn=Math.max(0,(n-16)/7);
+    const dist=29-96*turn*turn,dx=g.arena?Math.cos(yaw):face;
+    m.x=clamp(x+(h.x+dx*dist-x)*catchPhase,18,g.room.width-18);
+    if(g.arena)m.z=z+(h.z+Math.sin(yaw)*dist-z)*catchPhase;
+    m.y=y+(h.y-39-y)*catchPhase-27*Math.sin(turn*Math.PI);
+    if(n===16){g.ring(m.x,m.y-24,color,31,m.z);g.sfx('heavy')}
+    if(n===23){
+      m.freeze=0;m.vy=-2.4;m.vx=-face*3;
+      repel(g,h,m,49);
+      g.fx('shout',h.x,h.y-79,gold,35,{z:h.z,text:'娘个冬菜',vy:-.45});
+      g.burst(m.x,m.y-18,gold,13,m.z);g.sfx('smash');
+    }
+  }
   function skill(g,h,n) {
     const {id,face}=h,{color}=stats(id);
-    const dash=['pan','yang','lee','river','james'].includes(id);
+    const dash=['pan','yang','river','james'].includes(id);
     const t=n-h.action.start;
     if(dash&&t>=-7&&t<2){
       const m=target(g,h);
@@ -636,6 +684,56 @@
       if(!(n%3))g.burst(h.x-face*9,h.y-10,color,3);
     }
     const bolt=(v,opt={})=>fire(g,h,v,11,9,'orb',{life:30,pierce:true,...opt});
+    if(id==='river')return spiral(g,h,n,color);
+    if(id==='lee'){
+      if(h.variant==='catchBar'&&n===16){
+        h.barbell=true;h.taunt=180;
+        g.ring(h.x,h.y-47,gold,39,h.z);g.sfx('heavy');
+      }else if(h.variant==='throwBar'&&n===10){
+        h.barbell=false;h.cd=h.cdMax;
+        g.shoot(h,h.x,h.y-30,face*15,0,46,{kind:'barbell',r:20,life:46,pierce:true,color,stun:22,push:7});
+        g.fx('shout',h.x,h.y-79,gold,30,{z:h.z,text:'SUPER',vy:-.45});
+        g.sfx('smash');
+      }
+      return;
+    }
+    if(id==='zoe'&&n===7){
+      const m=target(g,h,face,360);
+      if(m){
+        // Drive is projected onto the lock axis by Arena.fighter. Do not
+        // push the caster backwards if already standing inside the gate.
+        h.drive=Math.max(0,distance(h,m)-56);
+        h.inv=Math.max(h.inv,8);
+        const end=ahead(g,h,h.drive,30);
+        g.ring(h.x,h.y-30,color,41,h.z);g.ring(end.x,end.y,color,41,end.z);
+        g.sfx('blink');
+      }
+    }
+    if(id==='scarlett7'){
+      if(n===4){
+        h.vy=-7.5;h.ground=false;h.coyote=0;
+        h.jumpCount=Math.max(1,h.jumpCount);
+        g.burst(h.x,h.y,color,6,h.z);g.sfx('jump');
+      }
+      if(n===13){
+        // Lock to a near threat. Continue down that line if it sidesteps.
+        const m=target(g,h,face,143),at=m||ahead(g,h,65,0);
+        const x=h.x,y=h.y-26,dt=6;
+        const bank=g.arena?{z:h.z,vz:(at.z-h.z)/dt}:null;
+        const vy=Math.max(3,((m?m.y:308)-21-y)/dt);
+        g.shoot(h,x,y,(at.x-x)/dt,vy,46,{color,kind:'orb',r:22,art:'star',life:15,bank,
+          shatter:true,stun:16,push:2,blast:{r:95,damage:18}});
+        g.burst(x,y,color,7,h.z);g.sfx('star');
+      }
+      return;
+    }
+    if(id==='seer'){
+      if(n===8){
+        h.grimoire={left:180,flash:0,coreCast:h.action.coreCast};
+        g.ring(h.x,h.y-32,color,36,h.z);g.sfx('mindfire');
+      }
+      return;
+    }
     if(id==='x'&&t===-5){
       g.sfx('tunnel');g.burst(h.x,h.y-33,color,13);
       const m=target(g,h);
@@ -672,10 +770,6 @@
       case 'x':sweep(g,h,113,49,{stun:22,push:6},'spin');g.sfx('cleave');break;
       case 'yang':h.action.firstCut=sweep(g,h,96,17,{pull:true});g.sfx('snip');break;
       case 'james':h.taunt=180;sweep(g,h,103,h.beast?58:47,{push:8,stun:27,poiseDamage:36},'slam');g.sfx('sunquake');break;
-      case 'lee':
-        h.taunt=180;sweep(g,h,81,31,{stun:19,push:2},'jab');bolt(15,{life:12,r:19});g.sfx('smash');break;
-      case 'river':
-        sweep(g,h,73,28,{stun:19,push:4,poiseDamage:47},'jab');bolt(18,{life:14,r:17});g.sfx('smash');break;
       case 'fei':sweep(g,h,190,13,{pull:true,hook:true,mark:true,stun:24},'jab');g.sfx('castHook');break;
       case 'zenith':fire(g,h,40,15,7,'arrow',{life:23,pierce:true,art:'knife',mark:true,stun:36});g.sfx('laserKnife');break;
       case 'leoni':bolt(20,{art:'chicken',gravity:.23,burn:90,color:'#ffc06a'});g.sfx('chicken');break;
@@ -688,15 +782,10 @@
         g.sfx('elementArrow');break;
       }
       case 'lily':fire(g,h,34,12,8,'arrow',{life:32,pierce:true,toxin:true});g.sfx('tide');break;
-      case 'seer':bolt(34,{burn:145,r:17,art:'star',ignite:true,blast:{r:113,damage:22,burn:true}});g.sfx('mindfire');break;
-      case 'zoe':bolt(38,{push:0,freeze:46,r:19,blast:{r:127,damage:10,pull:true}});g.sfx('pulse');break;
+      case 'zoe':bolt(38,{push:0,freeze:46,r:14,art:'star',blast:{r:127,damage:10,pull:true}});g.sfx('pulse');break;
       case 'tony':
         for(let i=-1;i<=1;i++)fire(g,h,14,12,6,'orb',{life:24,pierce:true,stun:15,aid:h.action.aid??={amount:6}},i*.87);
         g.sfx('needle');break;
-      case 'scarlett7':{
-        const m=target(g,h)||g.nearest(h);
-        drop(g,h,m?.x??h.x+face*106,m?.y??h.y,46,40,color,{shatter:true,blast:{r:95,damage:18}});g.sfx('star');break;
-      }
     }
   }
   // Anchor a field to one point for the windup and all hits, preferring a nearby boss.
@@ -778,6 +867,68 @@
     }
   }
 
+  // The well keeps its point on the ground even after the cast animation,
+  // a weapon change or a handoff. Damage uses the owner's U upgrades only.
+  function gravityWell(g,h,p){
+    const age=++p.age;
+    if(age===114){h.well=null;return}
+    if(age===102){
+      shield(g,p,p.r,9);g.ring(p.x,p.y-46,p.color,54,p.z);g.sfx('detonate');
+    }
+    if(age<12||age>=102)return;
+    const pulse=age%6===0;
+    clearShots(g,p,p.r,p.color);
+    for(const m of g.mobs){
+      if(!m.hp||!within(p,m,p.r))continue;
+      gather(g,m,p,Math.min(5,distance(m,p)*.15));
+      if(!pulse)continue;
+      if(m.shield&&!p.broken.has(m)&&g.rand()<.10){
+        p.broken.add(m);m.shield=0;m.stun=Math.max(m.stun,24);
+        disrupt(m);
+        g.label(m.x,m.y-71,window.I18n?.en?'GUARD BREAK':'破防',gold,m.z);
+        g.ring(m.x,m.y-31,gold,36,m.z);g.sfx('smash');
+      }
+      g.damage(h,m,6,p.hit);
+    }
+    if(age%24===12)g.sfx('pulse');
+  }
+
+  // One set of pyres and one landing hit per target, even where flames
+  // overlap. Bosses keep their own attack state and can move off the mark.
+  function mindLift(g,h,a,n,lockHit){
+    if(n===14){
+      const p=centre(g,h);
+      a.targets=nearby(g,p,121);
+      a.pyres=[];
+      a.fireYaw=h.heading;
+      a.lifted=a.targets.filter(m=>!m.boss).map(m=>{
+        disrupt(m);m.freeze=Math.max(m.freeze,43);m.vx=m.vy=0;
+        return {m,y:m.y};
+      });
+      g.sfx('mindfire');
+    }
+    if(n<14||n>56)return;
+    for(const {m,y} of a.lifted)if(m.hp){
+      const u=clamp(n<=42?(n-14)/20:(56-n)/14,0,1);
+      m.y=y-Math.min(87,y-81)*u*u*(3-2*u);
+    }
+    if(n===22||n===30||n===38){
+      const p=a.mark,d=n===22?0:n===30?-64:64;
+      const x=clamp(p.x+d*(g.arena?Math.cos(a.fireYaw):h.face),18,g.room.width-18);
+      const z=g.arena?p.z+d*Math.sin(a.fireYaw):p.z;
+      const fire={x,y:p.y+24,z,frame:n};
+      a.pyres.push(fire);
+      g.burst(x,fire.y-7,'#ff7a3d',9,z);g.sfx('mindfire');
+    }
+    if(n!==56)return;
+    for(const m of g.mobs)if(m.hp&&(a.lifted.some(v=>v.m===m)||a.pyres.some(p=>within(p,m,62)))){
+      m.scorched=180;
+      lockHit(m,m.burn?82:64,{burn:180,push:0,stun:16});
+      g.ring(m.x,m.y-26,'#ff7a3d',35,m.z);
+    }
+    g.sfx('detonate');
+  }
+
   // Every contact follows the actual duel clip's clock. Calling this once per
   // authored frame preserves even the fast cuts of the longer finishers.
   function ultimate(g,h,n) {
@@ -847,14 +998,11 @@
         if(n===44){pulse(centre(g,h),49,116,{freeze:36});g.sfx('detonate')}
         break;
       case 'zoe':
-        if(n>=11&&n<=45){
+        if(n===14){
           const p=centre(g,h);
-          for(const m of nearby(g,p,163))if(!m.boss){
-            gather(g,m,p,Math.min(6,distance(m,p)*.13));
-          }
-          clearShots(g,p,149,color);
-          if(line(14,34,10)){pulse(p,13,140,{freeze:24,push:0});g.sfx('pulse')}
-          if(n===45){shield(g,{...p,y:p.y+24},163,9);pulse(p,58,156,{stun:30,push:7});g.sfx('detonate')}
+          const hit=MugenDepot.stamp(h,{color,super:true,dot:true,well:true});
+          h.well={...p,y:p.y+24,r:128,age:0,broken:new Set(),color,hit};
+          g.sfx('chargeStart');
         }
         break;
       case 'scarlett7':
@@ -866,16 +1014,7 @@
         }
         break;
       case 'seer':
-        if(n===12)a.targets=nearby(g,{x,y:y-25,z:h.z},280);
-        if(n===22||n===44){
-          for(const m of a.targets)if(m.hp){
-            const power=n===22?(m.burn?50:32):m.burn?58:38;
-            disrupt(m);
-            lockHit(m,power,{burn:144,push:1,stun:16});
-            g.ring(m.x,m.y-31,color,40);
-          }
-          g.sfx('mindfire');
-        }
+        mindLift(g,h,a,n,lockHit);
         break;
       case 'sample':
         if(n===12){
@@ -1020,7 +1159,7 @@
     if(h.knife)return heavy?steelOf(h).heavyCost:steelOf(h).cost;
     if(h.primary)return 0;
     const ranged=heavy?h.system==='orbit'||h.id==='jessie'||h.id==='sample':
-      h.system==='gun'||h.system==='orbit'&&h.id!=='steve';
+      h.system==='gun'||h.system==='orbit'&&h.id!=='steve'&&h.id!=='zoe';
     return ranged?0:heavy?22:11;
   }
   // A few signature guns have a contact-heavy (knee / headbutt). Rush
@@ -1037,7 +1176,10 @@
     const dryGun=MugenGear.usesAmmo(h)&&!h.ammo;
     const butt=dryGun&&(key==='J'||key==='K'&&(h.primary||h.id==='sample'));
     // Spend once at commitment (on release for K), even if the strike misses.
-    const cost=meleeCost(h,key,butt);
+    const glove=h.id==='zoe'&&!h.primary&&!h.knife&&key==='K';
+    const close=glove&&target(g,h,h.face,68);
+    const upper=close&&Math.abs(close.y-h.y)<=52;
+    const cost=upper?22:meleeCost(h,key,butt);
     if(cost&&g.spend?.(h,cost)===false){reset(h);h.pose='idle';return}
     if(butt){
       // Neither empty barrels nor a double-gun loadout can soft-lock a room.
@@ -1074,9 +1216,10 @@
       h.chain=0;
       return;
     }
-    const route=key==='J'?'J'.repeat(h.chain+1):key;
-    const tier=key==='K'?1+Math.floor(h.charge*2.999):1;
-    const def=YangRapier.active(h)&&(key==='J'||key==='K')?YangRapier.fence(route,h.charge):
+    const route=key==='J'?'J'.repeat(h.chain+1):upper&&h.chain===2?'JJK':key;
+    const tier=key==='K'?1+Math.floor(h.charge*2.999):key==='L'&&h.barbell?2:1;
+    const def=upper?clip('zoe','JJK',1):
+      YangRapier.active(h)&&(key==='J'||key==='K')?YangRapier.fence(route,h.charge):
       clip(h.id,h.twinStaff&&key==='J'?'twin':route,tier);
     h.pose=poses[key];
     h.route=route;
@@ -1090,7 +1233,7 @@
     if(def.fencing)h.action.hand=h.rapierHand*=-1;
     h.chain=key==='J'?(h.chain+1)%3:0;
     h.chainLeft=40;
-    if(key==='L')h.cd=h.cdMax;
+    if(key==='L'&&h.id!=='lee')h.cd=h.cdMax;
     if(key==='U'){
       h.action.held=heldWeapon(h);
       if(h.id==='pan'){
@@ -1117,6 +1260,11 @@
     if(h.taunt)h.taunt--;
     if(h.wardTime&&!--h.wardTime)h.ward=0;
     if(h.signal&&!--h.signal.left)h.signal=null;
+    if(h.well)gravityWell(g,h,h.well);
+    if(h.grimoire){
+      if(h.grimoire.flash)h.grimoire.flash--;
+      if(!--h.grimoire.left)h.grimoire=null;
+    }
     const haste=inSignal(g,h);
     if(h.cd>0)h.cd=Math.max(0,h.cd-1);
     if(h.twinStaff)h.twinStaff--;
@@ -1163,7 +1311,7 @@
     }else if(!h.action&&!h.charging){
       if(h.swapPending||!g.controlled(h)&&!MugenGear.usable(h))swap(g,h);
       const key=(h.buffer==='u'||keys.u)&&h.energy>=100&&!dry(h,'U')?'U':
-        (h.buffer==='l'||keys.l)&&!h.cd&&!dry(h,'L')?'L':
+        (h.buffer==='l'||keys.l&&!h.barbell)&&!h.cd&&!dry(h,'L')?'L':
         h.buffer==='k'||keys.k?'K':keys.j||h.buffer==='j'?'J':'';
       h.buffer='';
       if(key==='K'&&!h.primary&&!h.knife&&h.twinStaff)begin(g,h,'J');
@@ -1251,6 +1399,7 @@
     }
     for(let n=last+1;n<=a.time;n++){
       if(a.def.phases?.[n])h.variant=a.def.phases[n];
+      if(a.key==='U'&&h.id==='tony')h.variant='sodaBurst';
       if(a.key==='J')light(g,h,n);
       if(a.key==='K')release(g,h,n);
       if(a.key==='L')skill(g,h,n);
@@ -1321,7 +1470,7 @@
     }
     if(h.hp&&(h.action?.key==='U'||h.lounge||h.orbitBlade||h.beast))field(ctx,h,t);
     if(h.hp>0&&h.action?.key==='U')setPiece(ctx,h,t);
-    const actor=arm?{...h,fieldGun:arm}:blade?{...h,fieldKnife:col}:
+    const actor=arm?{...h,barbell:false,fieldGun:arm}:blade?{...h,barbell:false,fieldKnife:col}:
       h.rulerMode&&!steel?{...h,rulerMode:false}:h;
     if(h.rush){
       ctx.rotate(.24);
@@ -1417,6 +1566,11 @@
   // renderer so trails, enemy bullets and parries keep the host palette.
   function drawShot(c,p,t){
     const kind=p.opt?.art||p.opt?.kind||p.kind;
+    if(kind==='barbell'){
+      c.save();c.translate(p.x,p.y);c.scale(.73,.73);
+      window.drawBarbell(c,0,0,(p.vx<0?-1:1)*t*.21);
+      c.restore();return true;
+    }
     if(p.opt?.primary||p.opt?.super&&p.opt.model&&(p.opt.model!=='nova'||kind!=='pellet')&&p.opt.kind==='bullet'){
       const {model,charged}=p.opt;
       const len=model==='rail'?39:model==='nova'?9:model==='court'?24:17,r=charged?3:2;
@@ -1557,10 +1711,63 @@
       drawShot(c,{x:x+dx,y:y-24,vx:1,kind:'shaker',color:cocktail[Math.floor(phase*5)%5]},t);
     }
   }
+  function drawWell(c,p,t,point){
+    const q=point?point(p.x,p.z,69):{x:p.x,y:p.y-69,s:1};
+    if(q.depth<70)return;
+    const fade=Math.min(1,(114-p.age)/12);
+    const open=Math.min(1,(p.age+1)/12)*fade;
+    c.save();c.globalAlpha*=fade;
+    if(point){
+      for(let i=0;i<96;i++){
+        const u=i*Math.PI/48,d=point(p.x+p.r*Math.cos(u),p.z+p.r*Math.sin(u));
+        if(d.depth>70)rect(c,i%8?p.color:white,d.x,d.y,3,2);
+      }
+    }else{
+      rect(c,'#b28fff38',p.x-p.r,p.y-2,p.r*2,3);
+      for(let i=0;i<12;i++)for(const d of [-1,1]){
+        const x=p.x+d*(p.r-(t*2+11*i)%p.r);
+        rect(c,i%4?p.color:white,x,p.y-4,4*d,2);
+      }
+    }
+    c.translate(q.x,q.y+Math.sin(t*.11)*3);c.scale(q.s*open,q.s*open);
+    for(let i=0;i<45;i++){
+      const u=i*2.4+t*.09,r=18+(i*31+100-t*2%100)%100;
+      rect(c,i%5?'#be94ff':white,Math.cos(u)*r,Math.sin(u)*r*.47,3,2);
+    }
+    orbit(c,0,0,61,15,t*.12,'#9962ff',-.28);
+    orbit(c,0,0,45,13,-t*.14,'#6cdbff',.28);
+    const r=19+(t?3-p.age%6*.5:1);
+    for(let y=-Math.floor(r);y<=r;y++){
+      const x=Math.round(Math.sqrt(r*r-y*y));
+      rect(c,p.color,-x-3,y,2*x+7,1);
+      rect(c,white,-x-1,y,2*x+3,1);rect(c,'#0b0622',-x,y,2*x+1,1);
+    }
+    orbit(c,0,0,r+5,r+5,-t*.08,p.color);
+    c.restore();
+  }
+  function drawPyres(c,a,t,point){
+    for(const p of a.pyres){
+      const q=point?point(p.x,p.z):{x:p.x,y:p.y,s:1};
+      if(q.depth<70)continue;
+      const scale=Math.min(1,(a.time-p.frame+1)/6,(71-a.time)/10);
+      c.save();c.translate(q.x,q.y);c.scale(q.s,q.s*scale);
+      orbit(c,0,-4,33,6,t*.07,'#fa6759');
+      for(let i=-6;i<=6;i++){
+        const v=19-Math.abs(i)*2+Math.sin(t*.32+i*1.7)*7;
+        rect(c,'#ca304f',i*4-3,-v*1.5,6,v*1.5);
+        rect(c,'#ff8831',i*4-3,-v,6,v);
+        rect(c,'#fff388',i*4-2,-v*.58,4,v*.58);
+        if(i%2)rect(c,gold,i*4,-16-(t+i*9+64)%32,2,3);
+      }
+      c.restore();
+    }
+  }
   // Ground lines belong to the world, independent of the actor's pose,
   // facing and current party slot. Project the same radius on the X/Z floor.
   function drawSignals(c,g,t,point){
     for(const h of g.heroes){
+      if(h.hp&&h.well)drawWell(c,h.well,t,point);
+      if(h.hp&&h.action?.pyres)drawPyres(c,h.action,t,point);
       if(!h.hp||!h.signal)continue;
       const {x,y,z,r,left}=h.signal;
       const color='#dd90ff',mint='#70ffdc';
@@ -1610,6 +1817,24 @@
   function badge(c,g,b,t){
     if(!b.hp)return;
     const hero=b.type==null;
+    if(hero&&b.grimoire){
+      const {left,flash}=b.grimoire,color=flash?white:'#ff935b';
+      const scale=Math.min(1,(181-left)/7,left/10);
+      if(flash)orbit(c,0,-29,38,35,t*.14,color);
+      c.save();c.translate(g.arena?-25:-28*b.face,-44+Math.sin(t*.11)*3);
+      c.scale(scale,scale);
+      for(const d of [-1,1]){
+        rect(c,ink,0,-8,16*d,19);rect(c,'#963c70',0,-7,15*d,17);
+        rect(c,gold,0,-8,13*d,16);rect(c,'#ffe8cc',d,-9,11*d,15);
+        for(let i=0;i<4;i++)rect(c,'#9c4782',d*3,-6+3*i,(7-i%2*2)*d,1);
+        rect(c,color,d*15,-6-(t+d*8+30)%18,2,3);
+      }
+      rect(c,color,-1,-6,2,15);sparkle(c,0,1,flash?gold:white,flash?12:4);
+      rect(c,ink,-16,13,32,4);rect(c,color,-15,14,30*left/180,2);
+      c.restore();
+    }
+    if(b.scorched)for(let i=0;i<6;i++)
+      rect(c,i%2?gold:'#ff763e',-13+i*5,-7-(i*21+t)%38,3,5);
     if(hero&&(b.invincible||b.ward||b.taunt)){
       const col=b.invincible?gold:b.taunt?'#ff8743':'#7af8ff';
       c.save();
@@ -1678,21 +1903,16 @@
         }
         break;
       case 'tony':
-        if(p&&n<49){
+        if(p&&n<60){
+          if(window.drawSodaBubble)for(let i=0;i<16;i++){
+            const u=(i*7+t)%24/24;
+            const bx=x+face*32+(p.x-x-face*32)*u+Math.sin(i*4)*u*48;
+            const by=y-36+(p.y-y+36)*u-24*u+Math.sin(i*3+t*.14)*19;
+            window.drawSodaBubble(c,bx,by,3+i%7,t+i);
+          }
           for(let i=-46;i<46;i++){
             const v=(i+n*2+48)%36,d=v<6?-v:v<10?-6+(v-6)*5:v<16?14-(v-10)*3:0;
             rect(c,v===6?white:color,p.x+i,p.y-43-d,2,3);
-          }
-        }
-        break;
-      case 'zoe':
-        if(p&&n<46){
-          const r=130-(n-11)*2.8;
-          orbit(c,p.x,p.y,r,22,n*.15,'#ba88ff',-.24);
-          orbit(c,p.x,p.y,r*.77,17,-n*.12,'#6cdbff',.26);
-          for(let i=0;i<25;i++){
-            const u=t*.11+i*2.4,dist=10+(i*31+t*3)%70;
-            rect(c,color,p.x+Math.cos(u)*dist,p.y+Math.sin(u)*dist*.58,2,2);
           }
         }
         break;
@@ -1703,7 +1923,7 @@
         }
         break;
       case 'seer':
-        if(n>11&&n<51)for(const m of a.targets)if(m.hp){
+        if(n>=14&&n<56)for(const m of a.targets)if(m.hp){
           const lid=Math.max(.25,Math.sin((n-10)*.082));
           for(let i=-17;i<=17;i++){
             const dy=(1-i*i/289)*lid*9;

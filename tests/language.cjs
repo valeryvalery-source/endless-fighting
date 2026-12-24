@@ -11,7 +11,15 @@ require('../factions.js');
 assert.deepEqual(Factions.names.map(I18n.t),['联合体','皇朝','起义军','兄弟会','异星']);
 assert(zh.every(h=>h.id==='x'?h.faction==='BOSS':Factions.names.includes(h.faction)));
 const frames=zh.map(SuperArts.lengthFor);
-assert.equal(zh.length,19);
+assert.equal(zh.length,20);
+assert.equal(zh[19].id,'jiahui');
+assert.equal(zh[19].name,'家惠法师');
+assert.equal(zh[19].line,'大慈大悲渡世人');
+assert.equal(zh[19].faction,'联邦');
+assert.deepEqual(zh.filter(h=>h.versusOnly).map(h=>h.id),['jiahui']);
+for(const [id,skill] of Object.entries({zoe:'星门切线',scarlett7:'星落俯冲',lee:'天降杠铃',river:'回旋上勾拳',seer:'守望之书'}))
+  assert.equal(zh.find(h=>h.id===id).skill,skill);
+assert.equal(zh.find(h=>h.id==='tony').ult,'巨桶泡泡');
 assert.equal(zh[16].id,'fei');
 assert.equal(zh[16].faction,'兄弟会');
 assert.equal(zh[16].name,'飞哥');
@@ -41,6 +49,9 @@ assert.deepEqual(Factions.fullNames.map(I18n.t),
   ['Union','Aknuas Dynasty','Rebels','The Brotherhood of Sunlight','Intergalactic Alliance']);
 assert.equal(SuperArts.lines.zenith,'Vanish, snowflake!');
 assert.equal(SuperArts.lines.steve,'Why is the top of your head... so pointy!');
+assert.equal(SuperArts.lines.jiahui,'Let compassion save every soul.');
+assert.equal(I18n.t('侦探投影'),'Detective Projection');
+assert.equal(I18n.t('水花盾'),'Splash Shield');
 for(const [i,h] of I18n.cast.entries()){
   for(const key of ['i','id','color','tile','faction'])assert.equal(h[key],zh[i][key]);
   for(const key of ['name','weapon','skill','ult','line','bio'])english(h[key]);

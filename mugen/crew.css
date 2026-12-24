@@ -120,3 +120,10 @@
  .mc-poster{display:none}
  .mc-login{border:0}
 }
+.mg-seat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em}
+#mugen .mg-seat-grid button{display:grid;min-width:0;justify-items:center;gap:.8em;align-content:start;padding:1em .32em;background:#252759;border:2px solid #7278b8;box-shadow:0 4px #08081b}
+#mugen .mg-seat-grid button:enabled:is(:hover,:focus-visible){border-color:#ffe16e;background:#43366d;transform:translateY(-3px)}
+#mugen .mg-seat-grid button.mine:disabled{opacity:1;border-color:var(--ice)}
+.mg-seat-grid em{font-style:normal;color:var(--ice);letter-spacing:.15em}
+.mg-seat-grid small{color:#c2c9ec;line-height:1.5}
+.mg-seat-grid b{color:#ffe496;font-size:1.17em}

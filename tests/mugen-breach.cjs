@@ -10,7 +10,8 @@ for(let seed=1;seed<=300;seed++){
  g.flood();
  assert(g.empty(g.p.x,g.p.y));
  assert(g.visible(g.p,g.door));
- assert(g.foes.length<=10);
+ assert.equal(g.foes.length,g.batch);
+ assert.equal(g.total,3*(6+Math.min(4,Math.floor((1+seed%12)/2)+1)));
  for(const e of g.foes){
   assert(g.empty(e.x,e.y));
   assert(g.radar[Math.floor(e.y)*17+Math.floor(e.x)]>0);
@@ -101,7 +102,7 @@ let minHp=100;
 for(let seed=0;seed<60;seed++){
  const g=make(173*seed,1+seed%8,1+seed%6),p=g.p;
  const range=e=>Math.hypot(e.x-p.x,e.y-p.y);
- for(let i=0;i<1500&&!g.done;i++){
+ for(let i=0;i<4500&&!g.done;i++){
   const target=g.foes.filter(e=>g.visible(p,e)).sort((a,b)=>range(a)-range(b))[0];
   const aim=target||g.door;
   const turn=angle(Math.atan2(aim.y-p.y,aim.x-p.x)-p.a);
@@ -110,6 +111,7 @@ for(let seed=0;seed<60;seed++){
     q:target&&range(target)<3.25,forward:walk?1:0,assist:true});
  }
  assert(g.won&&g.hp>0,'seed '+seed+' hp '+g.hp+' left '+JSON.stringify(g.foes));
+ assert.equal(g.kills,g.total);assert.equal(g.wave,3);
  const t=g.tick;g.step({fire:true});assert.equal(g.tick,t);
  minHp=Math.min(g.hp,minHp);
 }

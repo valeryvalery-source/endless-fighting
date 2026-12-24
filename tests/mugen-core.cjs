@@ -44,7 +44,11 @@ for(const id of ['zoe','seer','tony','scarlett7','steve']){
  assert.equal(s.cells,3);
  const hp=h.hp;
  h.lounge=null; // Isolate the L cast from ongoing healing by Steve’s ultimate.
- play(g,{l:true},200);
+ if(id==='seer'){
+   play(g,{l:true},20);
+   g.hurt(h,5,m.x,{attacker:m});
+   play(g,{},180);
+ }else play(g,{l:true},200);
  const aid=id==='tony'||id==='steve'?6:0;
  assert.equal(h.hp,Math.min(h.maxHp,hp+12+aid),id+' L spends all cells once, including return hits');
  assert.equal(s.left,0);

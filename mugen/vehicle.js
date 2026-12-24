@@ -7,11 +7,32 @@ const clamp=(x,a,b)=>max(a,min(b,x));
 const pick=(zh,en)=>window.I18n?.en?en:zh;
 const navy='#0f1026',white='#fffde1',aqua='#6bfcff',gold='#ffcf53',red='#fc4164';
 const magazine=12,charge=38,cooldown=96;
+const bikeMag=8,bikeLoad=60,heatLock=90;
+const marks=['#66fcff','#ffd45c','#f69dff'];
+const roleLabels={
+ driver:['驾驶员','Driver'],gunner:['机枪手','Gunner'],bike:['摩托手','Rider'],pilot:['飞行员','Pilot']
+};
+const roleName=k=>pick(...roleLabels[k]);
+function vehicleRoles(car,players,roles){
+ if(!car)return Array(players).fill('pilot');
+ if(players===1)return ['driver'];
+ if(!Array.isArray(roles)||roles.length!==players||new Set(roles).size!==players||
+    !roles.every(r=>['driver','gunner','bike'].includes(r)))throw Error('Choose distinct road roles before launching');
+ return [...roles];
+}
+function vehicle(seat,x,kind,final){
+ const truck=kind==='car',bike=kind==='bike';
+ return {seat,x,bike,y:194,hp:5,inv:0,barrel:-1,
+   mag:truck?Infinity:bike?bikeMag:magazine,reserve:truck||bike?Infinity:ammoCap(final),
+   reload:0,fire:0,lean:0,cd:0,dash:0,power:1,wingTime:0,pierce:0,shield:0,
+   heat:0,overheat:0,lock:null,kills:0,hits:0,flare:null};
+}
 const name=car=>car?pick('公路突袭','Road Raid'):pick('深空截击','Star Intercept');
 const rival=car=>car?pick('装甲堡垒 · 山崩','LANDSLIDE'):pick('母舰 · 红巨星','RED GIANT');
 const pad=n=>String(n).padStart(2,'0');
-// Shorten the approach by one third on roads. Boss timers are separate.
-const legFrames=(i,car)=>car?640+40*(i%4):960+60*(i%4);
+// Air and road approaches are both 2/3 of 960 + 60 * (i % 4).
+// Keep checkpoints and the separate 39-second boss timer intact.
+const legFrames=i=>640+40*(i%4);
 const ammoCap=final=>magazine*(final?15:8);
 // 25% longer gaps = 80% of the former road encounter / volley rate.
 const roadGap=frames=>round(frames*1.25);
@@ -29,8 +50,17 @@ const factionName=i=>I18n.t(Factions.fullNames[i]);
 const patterns=[['追猎','Pursuit'],['夹击','Pincer'],['横扫','Crossfire']];
 const laserX=(l,y)=>l.x+(l.slope||0)*(y-170);
 class Convoy {
- constructor({kind,stage=1,index=0,count=5,theme=0,seed=0,faction=0,pressure=0,onSegment}){
+ constructor({kind,stage=1,index=0,count=5,theme=0,seed=0,faction=0,pressure=0,onSegment,coop,roles}){
    this.car=kind==='car';
+   this.players=coop?.names.length||1;
+   this.roles=vehicleRoles(this.car,this.players,roles);
+   this.strength=this.car?1:1+(this.players-1)*.5;
+   // With a rider and one crew member, the latter runs both car controls.
+   this.rider=this.roles.indexOf('bike');
+   this.driver=this.roles.indexOf('driver');
+   this.gunner=this.roles.indexOf('gunner');
+   if(this.driver<0)this.driver=this.gunner;
+   if(this.gunner<0)this.gunner=this.driver;
    this.faction=wings[faction]?faction:0;
    this.wing=wings[this.faction];
    this.formation=((seed>>>0)+stage+theme)%3;
@@ -42,8 +72,8 @@ class Convoy {
    // A continued run starts at the original position of its checkpoint.
    this.highway=0;
    for(let i=0;i<count-1;i++){
-     this.highway+=legFrames(i,this.car);
-     if(i<index)this.f+=legFrames(i,this.car);
+     this.highway+=legFrames(i);
+     if(i<index)this.f+=legFrames(i);
    }
    this.start=this.f;
    this.theme=(theme+index)&7;
@@ -52,10 +82,13 @@ class Convoy {
    let state=((seed>>>0)^Math.imul(index+1,1597334677)^Math.imul(stage,3266489917))>>>0;
    this.roll=n=>floor((state=(Math.imul(state,1664525)+1013904223)>>>0)*n/4294967296);
    if(this.car)this.roll(1); // Decorrelate the first flank roll for adjacent route seeds.
-   this.p={x:150,y:194,hp:5,inv:0,barrel:-1,
-    mag:this.car?Infinity:magazine,reserve:this.car?Infinity:ammoCap(this.final),
-    reload:0,fire:0,lean:0,cd:0,dash:0,power:1,wingTime:0,pierce:0,shield:0};
-   this.beacons=0;this.rings=[];this.flare=null;this.strike=0;
+   if(this.car){
+     this.units=[vehicle(this.driver,150,kind,this.final)];
+     if(this.rider>=0)this.units.push(vehicle(this.rider,72,'bike',this.final));
+   }else this.units=Array.from({length:this.players},(_,i)=>
+     vehicle(i,150+(i-(this.players-1)/2)*78,kind,this.final));
+   this.p=this.units[0];
+   this.beacons=0;this.rings=[];this.strike=0;
    this.ramps=[];
    this.enemies=[];this.bullets=[];this.fx=[];this.lasers=[];
    this.lock=null;this.kills=0;this.score=0;
@@ -65,18 +98,32 @@ class Convoy {
    this.index=index;this.start=this.f;
    this.final=index+1===this.count;
    this.heat=min(8,index*.56+max(0,this.stage-1)*.95);
-   this.duration=this.final?2340:legFrames(index,this.car);
+   this.duration=this.final?2340:legFrames(index);
    this.pattern=(this.formation+index)%3;
    this.sectorKills=0;
    this.quota=this.car?0:this.final?1:min(12,7+floor(index/2)+floor((this.stage-1)/3));
+ }
+ unit(side){return this.car?this.units[side===this.rider?1:0]:this.units[side]}
+ target(i){
+   const live=this.units.filter(p=>p.hp);
+   return live[i%live.length]||this.p;
  }
  get legTime(){return this.f-this.start}
  get remaining(){return this.duration-this.legTime}
  get meters(){return max(0,Math.ceil((this.highway-this.f)*.5))}
  get payout(){return this.score-this.bank}
+ // Warn every seat before the 42-frame camera push. Reduced motion cuts
+ // straight to the rear view at the same checkpoint.
+ get cameraCue(){
+   if(this.final)return this.legTime<90?pick('尾随视角 · 操作不变','Chase view · Same controls'):'';
+   if(this.index!==this.count-2||this.remaining>180)return '';
+   const sec=Math.ceil(this.remaining/60);
+   return pick('首领倒计时 '+sec+' 秒 · 切换尾随视角','Boss in '+sec+'s · Chase view');
+ }
  spawn(type,lane){
    const boss=type===3,id=++this.serial;
-   const health=boss?round((108+round(this.heat*4))/3):[3,5,8,0,2,6,4][type]+floor(this.heat*.28);
+   const base=boss?round((108+round(this.heat*4))/3):[3,5,8,0,2,6,4][type]+floor(this.heat*.28);
+   const health=round(base*this.strength);
    const e={id,type,boss,health,hp:health,lane,x:lane,y:this.car?0:-22,age:0,
      hurt:0,size:[11,15,20,41,9,16,13][type],next:boss?(this.car?110:78):(this.car?96:65)+(id%3)*14};
    this.enemies.push(e);
@@ -124,69 +171,73 @@ class Convoy {
      this.fx.push({x:o.x,y:o.y,vx:r*cos(a),vy:r*sin(a)+.86,life:9+i%14,col:i%4?col:white});
    }
  }
- reload(){
-   const p=this.p;
-   if(this.car||p.reload||p.mag===magazine||!p.reserve)return;
-   p.reload=charge;this.cue('reload');
+ reload(p=this.p){
+   if((this.car&&!p.bike)||p.reload||p.mag===(p.bike?bikeMag:magazine)||!p.reserve)return;
+   p.reload=p.bike?bikeLoad:charge;this.cue('reload');
  }
- hurt(){
-   const p=this.p;
-   if(p.inv)return;
+ hurt(p=this.p){
+   if(!p.hp||p.inv)return;
    if(p.shield){
      p.shield=0;p.inv=40;this.sparks(p,22,aqua);this.cue('block');return;
    }
    p.hp--;p.inv=this.car?115:78;this.sparks(p,25,red);
    this.cue('hit');
+   if(!p.hp){this.sparks(p,40,gold);p.flare=null;p.lock=null}
  }
- damage(e,v){
+ repair(){
+   for(const p of this.units)if(p.hp&&p.hp<5){
+     p.hp++;this.sparks(p,14,'#72ff9a');
+   }
+   this.cue('heal');
+ }
+ damage(e,v,p=this.p){
    if(!e.hp)return;
    const old=e.hp;
-   e.hp=max(0,e.hp-v);e.hurt=5;
-   if(e.boss&&old>e.health*.5&&e.hp<=e.health*.5){
-     this.p.hp=min(5,this.p.hp+1);
-     this.sparks(this.p,14,'#72ff9a');this.cue('heal');
-   }
+   e.hp=max(0,e.hp-v);e.hurt=5;p.hits+=old-e.hp;
+   if(e.boss&&old>e.health*.5&&e.hp<=e.health*.5)this.repair();
    this.sparks(e,4,gold);
    if(e.hp)return;
-   this.kills++;this.score+=e.boss?700:[60,90,120,0,70,110,90][e.type];
+   this.kills++;p.kills++;this.score+=e.boss?700:[60,90,120,0,70,110,90][e.type];
    if(!this.car&&!this.final&&++this.sectorKills===this.quota){
      // Squadron targets earn a bonus without interrupting the approach.
-     this.score+=300;
-     this.p.hp=min(5,this.p.hp+1);this.sparks(this.p,15,'#82ff80');this.cue('heal');
+     this.score+=300;this.repair();
    }
    this.sparks(e,e.boss?60:22,'#ff7c32');
    this.cue(e.boss?'pulse':'smash');
    // Kill-driven upgrades are mounted to the vehicle for this sortie.
-   if(this.kills===3||this.kills===6){
-     this.p.power++;this.cue('charge');this.sparks(this.p,22,aqua);
+   if(p.kills===3||p.kills===6){
+     p.power++;this.cue('charge');this.sparks(p,22,aqua);
    }
-   if(this.kills%(this.car?5:7)===0&&this.p.hp<5){
-     this.p.hp++;this.sparks(this.p,16,'#82ff80');this.cue('heal');
-   }
+   if(this.kills%(this.car?5:7)===0&&this.units.some(u=>u.hp&&u.hp<5))this.repair();
  }
- shoot(){
-   const p=this.p;
-   if(!this.car)p.mag--;
-   p.fire=6;
-   p.barrel=this.car?-p.barrel:p.mag%2?1:-1;
+ shoot(p=this.p){
+   const mg=this.car&&!p.bike;
+   if(mg){
+     p.heat+=5;
+     if(p.heat>=100){
+       p.heat=100;p.overheat=heatLock;this.sparks(p,15,'#ff952b');this.cue('chargeStart');
+     }
+   }else p.mag--;
+   p.fire=p.bike?8:6;
+   p.barrel=mg?-p.barrel:p.mag%2?1:-1;
    const side=p.barrel,v=7;
-   const x=p.x+side*5,y=p.y-8,e=this.lock;
-   // The second seat can slew the gun while the driver dodges. Solo
+   const x=p.x+side*(p.bike?3:5),y=p.y-8,e=p.lock;
+   // The gunner can slew the gun while the driver dodges. Solo
    // tracking and a centred co-op turret keep the original firing arc.
    const arc=p.aim?5.4:2.9;
    const vx=e?clamp((e.x-x)*v/max(16,y-e.y),-arc,arc):(p.aim||0)*arc;
    const charged=p.pierce>0;
-   this.bullets.push({x,y,vx,vy:-v,friend:true,damage:p.power*(charged?2:1),life:42,
+   this.bullets.push({x,y,vx,vy:-v,owner:p.seat,friend:true,damage:p.power*(charged?2:1),life:42,
      pierced:charged?new Set():null});
    if(charged)p.pierce--;
    if(p.wingTime)for(const side of [-1,1]){
-     this.bullets.push({x:p.x+side*19,y:p.y-3,vx:vx*.8-side*.65,vy:-v,friend:true,damage:1,life:42,wing:true});
+     this.bullets.push({x:p.x+side*19,y:p.y-3,vx:vx*.8-side*.65,vy:-v,owner:p.seat,friend:true,damage:1,life:42,wing:true});
    }
    this.cue(this.car?'rifle':'needle');
    this.sparks({x,y},3,aqua);
  }
- enemyFire(e){
-   const {p,heat}=this,speed=(this.car?1.76:1.86)+heat*.06;
+ enemyFire(e,p=this.p){
+   const {heat}=this,speed=(this.car?1.76:1.86)+heat*.06;
    const a=atan2(p.y-e.y,p.x-e.x);
    const bullet=(angle,v=1,kind=0)=>this.bullets.push({
      x:e.x,y:e.y+6,vx:cos(angle)*speed*v,vy:sin(angle)*speed*v,kind,life:226
@@ -238,32 +289,35 @@ class Convoy {
        if(bike)e.y+=2.56*max(0,age-130);
        else if(age>188)e.y+=1.94*(age-188);
      }
-     if(--e.next===0&&e.y<this.p.y-28)this.enemyFire(e);
-     if(!boss&&hypot(e.x-this.p.x,e.y-this.p.y)<e.size+4){
-       if(this.p.dash||this.p.boost)this.damage(e,12);
-       else{this.hurt();e.hp=0}
+     if(--e.next===0){
+       const target=this.target(e.id+(e.volley||0));
+       if(e.y<target.y-(boss?7:28))this.enemyFire(e,target);
+       else e.next=12;
+     }
+     if(!boss)for(const p of this.units)if(p.hp&&e.hp&&hypot(e.x-p.x,e.y-p.y)<e.size+(p.bike?1:4)){
+       if(p.dash||p.boost)this.damage(e,12,p);
+       else{this.hurt(p);e.hp=0}
      }
    }
    this.enemies=this.enemies.filter(e=>e.hp&&e.y<269);
    this.lasers=this.lasers.filter(b=>{
      if(--b.t===20)this.cue('laserLand');
-     if(b.t<=20&&abs(this.p.x-laserX(b,this.p.y))<11)this.hurt();
+     if(b.t<=20)for(const p of this.units)if(abs(p.x-laserX(b,p.y))<11)this.hurt(p);
      return b.t>0;
    });
  }
- track(){
-   const p=this.p;
-   let best=Infinity;this.lock=null;
+ track(p=this.p){
+   let best=Infinity;p.lock=null;
    for(const e of this.enemies){
      const dy=p.y-e.y;
      const dx=abs(e.x-p.x-(p.aim||0)*max(0,dy-8)*5.4/7);
      if(dy<=7||e.y<7||dx>e.size+(this.car?25:20))continue;
      const d=dx+.16*dy;
-     if(d<best){best=d;this.lock=e}
+     if(d<best){best=d;p.lock=e}
    }
+   if(p===this.p)this.lock=p.lock;
  }
  impacts(){
-   const p=this.p;
    this.bullets=this.bullets.filter(a=>{
      if(a.orb){
        let nearest,dist=Infinity;
@@ -284,17 +338,18 @@ class Convoy {
          if(e.hp&&abs(e.x-a.x)<=e.size+3&&abs(e.y-a.y)<(e.boss?14:e.size)){
            if(a.pierced?.has(e.id))continue;
            // Boss armour absorbs the MG upgrade but retains faction bonuses.
-           this.damage(e,e.boss&&!a.orb?(a.pierced?2:1):a.damage);
+           this.damage(e,e.boss&&!a.orb?(a.pierced?2:1):a.damage,this.unit(a.owner??0));
            if(!a.pierced)return false;
            a.pierced.add(e.id);
          }
        }
-     }else if(p.guard&&hypot(a.x-p.x,a.y-p.y)<35){
-       this.sparks(a,4,aqua);this.score+=5;return false;
-     }else if(this.flare&&hypot(a.x-this.flare.x,a.y-this.flare.y)<this.flare.r){
-       this.sparks(a,3,gold);this.score+=5;return false;
-     }else if(hypot(a.x-p.x,a.y-p.y)<(this.car?8:6)){
-       this.hurt();return false;
+     }else{
+       for(const {flare} of this.units)if(flare&&hypot(a.x-flare.x,a.y-flare.y)<flare.r){
+         this.sparks(a,3,gold);this.score+=5;return false;
+       }
+       for(const p of this.units)if(p.hp&&hypot(a.x-p.x,a.y-p.y)<(p.bike?5:this.car?8:6)){
+         this.hurt(p);return false;
+       }
      }
      return true;
    });
@@ -303,16 +358,15 @@ class Convoy {
      return --a.life>0;
    });
  }
- engage(){
-   const p=this.p;
+ engage(p=this.p){
    switch(this.faction){
     case 0:p.shield=1;break;
     case 1:p.pierce=3;break;
     case 2:p.wingTime=90;break;
-    case 3:this.flare={x:p.x,y:p.y,r:0,hits:new Set()};break;
+    case 3:p.flare={x:p.x,y:p.y,r:0,hits:new Set()};break;
     case 4:
      for(const vx of [-4,-2,2,4])this.bullets.push({x:p.x,y:p.y,vx,vy:-2,
-       friend:true,life:66,damage:2,orb:true});
+       owner:p.seat,friend:true,life:66,damage:2,orb:true});
      break;
    }
    this.sparks(p,14,this.wing.color);
@@ -326,7 +380,7 @@ class Convoy {
    const a=this.gunship;
    if(!a)return;
    if(++a.age===54){
-     const x=this.p.x;
+     const x=this.target(this.index).x;
      this.lasers.push({x,t:69,raid:true});
      if(a.twin)this.lasers.push({x:x+(x<150?72:-72),t:69,raid:true});
      this.cue('chargeStart');
@@ -334,20 +388,20 @@ class Convoy {
    if(a.age>=174)this.gunship=null;
  }
  orbit(){
-   const {legTime:f,p}=this;
-   if(this.flare){
-     const a=this.flare;a.r+=4;
+   const {legTime:f}=this;
+   for(const p of this.units)if(p.flare){
+     const a=p.flare;a.r+=4;
      for(const e of this.enemies)if(!a.hits.has(e.id)&&hypot(e.x-a.x,e.y-a.y)<a.r+e.size){
-       a.hits.add(e.id);this.damage(e,4);
+       a.hits.add(e.id);this.damage(e,4,p);
      }
-     if(a.r>=115)this.flare=null;
+     if(a.r>=115)p.flare=null;
    }
    // A fixed path is visible for 49 frames before the orbital cannon fires.
    // The pilot can choose safe space or go for the gate to reset the dash.
    const period=189-floor(this.heat*3);
    if(f%period===112){
      const phase=(this.pattern+this.strike++%2)%3;
-     const center=clamp(p.x,38,262);
+     const center=clamp(this.target(this.strike-1).x,38,262);
      const beam=(x,slope)=>this.lasers.push({x,slope,t:69});
      if(phase===0){
        beam(center,0);beam(clamp(center+(center<150?68:-68),20,280),0);
@@ -362,7 +416,7 @@ class Convoy {
    if(f%219===44)this.rings.push({x:48+this.roll(5)*51,y:-8});
    this.rings=this.rings.filter(o=>{
      o.y+=1.48;
-     if(hypot(o.x-p.x,o.y-p.y)<19){
+     for(const p of this.units)if(p.hp&&hypot(o.x-p.x,o.y-p.y)<19){
        p.cd=0;this.beacons++;this.score+=150;
        p.reserve=min(ammoCap(this.final),p.reserve+magazine);
        if(this.beacons===2){this.score+=300;this.cue('charge')}else this.cue('beacon');
@@ -371,39 +425,58 @@ class Convoy {
      return o.y<253;
    });
  }
- step({x=0,y=0,fire=false,reload=false,dash=false,aim=0,guard=false}={}){
-   if(this.done)return;
-   const p=this.p;
-   this.f++;
-   for(const key of ['cd','dash','fire','inv','wingTime','guard','guardCD'])if(p[key])p[key]--;
+ controls(pads){
+   // Packets always stay in player order. Only the simulation folds the
+   // driver's steering and separate gunner's trigger into one vehicle.
+   const seat=i=>{
+     const [x,y,b]=pads[i];
+     return {x:x/100,y:y/100,fire:b&1,reload:b&2,dash:b&4};
+   };
+   if(!this.car)return this.units.map(p=>seat(p.seat));
+   const car=seat(this.driver);
+   if(this.gunner!==this.driver){
+     const gun=seat(this.gunner);car.aim=gun.x;car.fire=gun.fire;
+   }
+   return this.rider<0?[car]:[car,seat(this.rider)];
+ }
+ move(p,{x=0,y=0,reload=false,dash=false,aim=0,fire=false}){
+   for(const key of ['cd','dash','fire','inv','wingTime'])if(p[key])p[key]--;
    if(aim||p.aim)p.aim=clamp((p.aim||0)+clamp(aim-(p.aim||0),-.085,.085),-1,1);
-   // A short point-defence window clears nearby rounds. Beams and rams
-   // still need steering or a dash, even when the screen is active.
-   if(guard&&!p.guardCD){p.guard=12;p.guardCD=54;this.cue('block')}
+   if(p.overheat){
+     p.heat=100*(--p.overheat)/heatLock;
+     if(!p.overheat)this.cue('reload');
+   }else if(!fire&&!p.fire)p.heat=max(0,p.heat-1);
    if(p.reload&&!--p.reload){
-     const n=min(magazine-p.mag,p.reserve);
+     const n=min((p.bike?bikeMag:magazine)-p.mag,p.reserve);
      p.reserve-=n;p.mag+=n;
    }
-   if(reload||(!p.mag&&!p.fire))this.reload();
+   if(reload||(!p.mag&&!p.fire))this.reload(p);
    const scale=max(1,hypot(x,y));
    if(dash&&!p.cd){
      p.cd=cooldown;p.inv=max(p.inv,28);p.dash=10;
      p.dx=x/scale*4.05;p.dy=y/scale*4.05;
      this.sparks(p,15,aqua);this.cue(this.car?'flightThrust':'blink');
-     if(!this.car)this.engage();
+     if(!this.car)this.engage(p);
    }
-   p.x=clamp(p.x+(p.dash?p.dx:x/scale*2.47),17,283);
-   p.y=clamp(p.y+(p.dash?p.dy:y/scale*2.25),this.car?141:91,218);
+   const edge=p.bike?9:17;
+   p.x=clamp(p.x+(p.dash?p.dx:x/scale*(p.bike?3.24:2.47)),edge,300-edge);
+   p.y=clamp(p.y+(p.dash?p.dy:y/scale*(p.bike?2.8:2.25)),p.bike?74:this.car?141:91,218);
    p.lean+=(clamp(x,-1,1)-p.lean)*.28;
-   this.wave();this.advance();this.track();
+ }
+ step(input={}){
+   if(this.done)return;
+   const actions=Array.isArray(input)?input:[input];
+   this.f++;
+   this.units.forEach((p,i)=>{if(p.hp)this.move(p,actions[i]||{})});
+   this.wave();this.advance();
+   for(const p of this.units)if(p.hp)this.track(p);
    if(this.car){
      this.airRaid();
-     // Hit the luminous chevrons to ram traffic during an overdrive.
      if(this.f%197===66)this.ramps.push({x:58+this.roll(4)*61,y:0,
        repair:this.f>235&&this.roll(3)===0});
      this.ramps=this.ramps.filter(r=>{
        r.y+=1.72;
-       if(abs(p.x-r.x)<25&&abs(p.y-r.y)<14){
+       for(const p of this.units)if(p.hp&&abs(p.x-r.x)<25&&abs(p.y-r.y)<14){
          p.inv=max(p.inv,98);p.boost=98;p.cd=0;
          if(r.repair)p.hp=min(5,p.hp+1);
          this.score+=50;this.sparks(p,20,r.repair?'#84ff87':aqua);
@@ -411,20 +484,28 @@ class Convoy {
        }
        return r.y<251;
      });
-     if(p.boost)p.boost--;
+     for(const p of this.units)if(p.boost)p.boost--;
    }else this.orbit();
-   if(fire&&p.mag&&!p.fire&&!p.reload){
-     this.shoot();
-     if(!p.mag)this.reload();
-   }
+   this.units.forEach((p,i)=>{
+     if(p.hp&&actions[i]?.fire&&p.mag&&!p.fire&&!p.reload&&!p.overheat){
+       this.shoot(p);
+       if(!p.mag)this.reload(p);
+     }
+   });
    this.impacts();
-   if(!this.final&&p.hp&&this.remaining<=0){
-     // No panel changes here. Steering, shots, traffic, boosts and repairs
-     // all keep moving while the run records this section in the background.
-     this.score+=p.hp*40;
+   // Only a total wipe ends a multiplayer route. A surviving crew brings
+   // destroyed vehicles back at the next marker, never mid-boss.
+   const hp=max(...this.units.map(p=>p.hp));
+   if(!this.final&&hp&&this.remaining<=0){
+     this.score+=hp*40;
      this.startLeg(this.index+1);
-     // Top off the reserve without resetting the clip or reload timer.
-     if(!this.car)p.reserve=ammoCap(this.final);
+     for(const p of this.units){
+       if(!p.hp){
+         p.hp=1;p.inv=90;p.y=194;p.dash=p.boost=0;
+         this.sparks(p,22,aqua);this.cue('heal');
+       }
+       if(!this.car)p.reserve=ammoCap(this.final);
+     }
      if(this.onSegment){
        this.onSegment(this.payout);
        this.bank=this.score;
@@ -432,9 +513,9 @@ class Convoy {
      this.cue(this.final?'chargeStart':'beacon');
      return;
    }
-   this.won=!!p.hp&&this.final&&!this.boss.hp;
-   this.done=this.won||!p.hp||this.remaining<=0;
-   if(this.won)this.score+=p.hp*40+floor(this.remaining/12);
+   this.won=!!hp&&this.final&&!this.boss.hp;
+   this.done=this.won||!hp||this.remaining<=0;
+   if(this.won)this.score+=hp*40+floor(this.remaining/12);
  }
 }
 
@@ -504,15 +585,15 @@ function approach(g,x,y){
 // The final pursuit puts the camera behind the crew. The same perspective
 // projection places every tyre, laser edge and shot, even while steering or
 // pushing forward. World y increases towards the camera.
-function follow(g,reduce){
+function follow(g,reduce,p=g.p){
  const blend=g.final?1:reduce||g.index!==g.count-2?0:clamp(1-g.remaining/42,0,1);
  if(!blend)return null;
- const {w,h,p}=g,near=p.y*.72;
+ const {w,h}=g,near=p.y*.72;
  // Widen the field of view at close range to keep both boss hardpoints
  // on screen even when the pilot is steering along the opposite rail.
  const zoom=1.36-.20*clamp((141-p.y)/50,0,1);
  return {
-   mix:blend*blend*(3-2*blend),near,
+   mix:blend*blend*(3-2*blend),near,origin:p.x,
    x:w*(.5+(p.x-150)*.39/300),y:h*.09,
    drop:h*(.70+(p.y-194)*.0008),
    depth:p.y+near,width:w*zoom/300
@@ -522,7 +603,7 @@ function chase(g,x,y){
  const a=g.camera;
  // Clip things that have passed the vehicle before reaching the near plane.
  const perspective=a.near/max(a.depth-y,a.near*.42),k=a.width*perspective;
- return {x:a.x+(x-g.p.x)*k,y:a.y+perspective*a.drop,k};
+ return {x:a.x+(x-a.origin)*k,y:a.y+perspective*a.drop,k};
 }
 function at(g,x,y){
  const mix=g.camera?.mix||0;
@@ -571,11 +652,11 @@ function skyline(g){
  return tile;
 }
 function pursuit(c,g,t){
- const {car,w,h,camera:a,theme,p}=g;
+ const {car,w,h,camera:a,theme}=g;
  const top=floor(h*.28),col=palette[theme],light=car?col[6]:'#63d8ff';
  const b=(...args)=>box(c,...args);
  if(!g.skyline)g.skyline=skyline(g);
- c.drawImage(g.skyline,round(-48-(p.x-150)*.16),0);
+ c.drawImage(g.skyline,round(-48-(a.origin-150)*.16),0);
  const travel=t*(car?2.4:3.2);
  // Cast one ray per scanline onto the lane surface. Changes of pace and
  // steering move the entire road under the vehicle, including its verges.
@@ -583,7 +664,7 @@ function pursuit(c,g,t){
    const q=(y-a.y)/a.drop,k=q*a.width;
    const z=a.depth-a.near/q;
    const row=floor(z-travel),stripe=(row%72+72)%72;
-   const x=a.x+(150-p.x)*k,d=150*k;
+   const x=a.x+(150-a.origin)*k,d=150*k;
    const lit=stripe<32;
    if(car){
      b(lit?col[5]:col[4],0,y,w);
@@ -928,8 +1009,8 @@ function boss(c,car,t,e){
 
 // Each air wing inherits the silhouette of its carrier and mounts a
 // distinct set of articulated hardpoints around the pilot's cockpit.
-function interceptor(c,g,t){
- const {p,wing,faction:i}=g;
+function interceptor(c,g,t,p=g.p){
+ const {wing,faction:i}=g;
  const b=(...a)=>box(c,...a),bank=round(p.lean*2);
  const pulse=sin(t*.23)>.35?white:wing.color;
  for(const dir of [-1,1]){
@@ -995,8 +1076,8 @@ function interceptor(c,g,t){
 }
 // Aft view of the five squad hulls. Tail geometry, hardpoints and thruster
 // positions are distinct, with the white engine core marking the hurtbox.
-function stern(c,g,t){
- const {p,wing,faction:i}=g,[hull,metal,dark,mark]=bodies[i];
+function stern(c,g,t,p=g.p){
+ const {wing,faction:i}=g,[hull,metal,dark,mark]=bodies[i];
  const b=(...args)=>box(c,...args),bank=p.lean;
  const jet=(x,y,size)=>{
    const u=(p.dash?14:5)+round(2*sin(t*.46+x));
@@ -1049,11 +1130,28 @@ function stern(c,g,t){
  disk(c,navy,0,0,4);disk(c,wing.color,0,0,3);disk(c,white,0,0,1);
  c.restore();
 }
-function render(c,g,t,reduce=false){
- const {w,h,p,car}=g;
+// The bike leans into a turn. Its twin fork, helmet and moving tread
+// stay distinct from the road's green, single-gun enemy riders.
+function bike(c,p,t){
+ const b=(...a)=>box(c,...a),accent=marks[p.seat],lean=round(p.lean*4);
+ b('#09062091',-12,8,24,6);
+ for(const d of [-1,1]){
+   const x=d*7;
+   b(navy,x-2,-13,5,17);b('#8489b0',x-1,-12,3,12);b(white,x-1,-11,1,8);
+   b(navy,x-3,-3,7,9);b('#4c4d85',x-2,-2,5,7);b(accent,x-2,-2,5,2);
+   b('#288ae5',x-1,5,3,(p.dash||p.boost?11:4)+t%3);b(aqua,x,5,1,3+t%3);
+ }
+ b(navy,-4,3,9,13);b('#49567c',-2,5+t%4,5,2);b('#49567c',-2,9+t%4,5,2);
+ b(navy,-6,-5,13,14);b(accent,-5,-4,11,7);b('#922e57',-4,4,9,3);b(red,-3,4,7,2);
+ b(white,-2,4,5,1);
+ b(navy,lean-5,-11,11,11);b('#464073',lean-4,-10,9,8);b(white,lean-4,-10,9,2);
+ b(accent,lean-3,-6,7,3);b(white,lean-3,-6,2,2);
+}
+function render(c,g,t,reduce=false,viewer=g.p){
+ const {w,h,car}=g,p=viewer.hp?viewer:g.target(0);
  const scale=min(w/300,h/230);
  g.bend=reduce||!car?0:w*.078*sin(t/147+g.variant);
- const camera=g.camera=follow(g,reduce),mix=camera?.mix||0;
+ const camera=g.camera=follow(g,reduce,p),mix=camera?.mix||0;
  c.imageSmoothingEnabled=false;
  if(mix<1){
    if(car)road(c,g,reduce?0:t);
@@ -1103,8 +1201,8 @@ function render(c,g,t,reduce=false){
    disk(c,navy,0,0,8);
    b(aqua,-4,-3,9,2);b(aqua,-2,1,5,2);b(white,-1,4,3);
  });
- if(g.flare){
-   const a=g.flare;
+ for(const unit of g.units)if(unit.flare){
+   const a=unit.flare;
    for(let j=0;j<240;j++){
      const u=j*PI/120,v=point({x:a.x+a.r*cos(u),y:a.y+a.r*sin(u)});
      b(j%4?gold:white,v.x,v.y,2,2);
@@ -1130,7 +1228,7 @@ function render(c,g,t,reduce=false){
      if(e.hurt){
        b(white,-6,-1,13,3);b(white,-1,-6,3,13);
      }
-     if(e===g.lock)for(const i of [-1,1])for(const j of [-1,1]){
+     if(e===p.lock)for(const i of [-1,1])for(const j of [-1,1]){
        const x=(r+6)*i,y=(e.boss?21:16)*j;
        b(aqua,x,y,-5*i);b(aqua,x,y,1,-5*j);
      }
@@ -1152,36 +1250,66 @@ function render(c,g,t,reduce=false){
    if(x<0||x>300)break;
    const a=at(g,x,p.y-d);b(gold,a.x-1,a.y,3,2);
  }
- if(p.guard)for(let i=0;i<48;i++){
-   const a=at(g,p.x+35*cos(i*PI/24),p.y+35*sin(i*PI/24));
-   b(i%3?aqua:white,a.x-1,a.y,3,2);
- }
- sprite(p,()=>{
-   if(p.inv){
-     const radius=car?23:16;
-     for(let i=0;i<18;i++){
-       const a=i*PI/9+t/15;
-       b(p.inv>75&&!p.boost?red:aqua,radius*cos(a)-1,radius*sin(a)-1,2,2);
+ // Draw the local vehicle last so a wingmate can never hide its hurtbox.
+ const craft=u=>{
+   if(!u.hp)return;
+   const mark=marks[u.seat],own=u===p;
+   sprite(u,()=>{
+     if(!own)c.globalAlpha=.78;
+     if(u.inv){
+       const radius=u.bike?14:car?23:16;
+       for(let i=0;i<18;i++){
+         const a=i*PI/9+(reduce?0:t/15);
+         b(u.inv>75&&!u.boost?red:aqua,radius*cos(a)-1,radius*sin(a)-1,2,2);
+       }
+       if(!reduce&&u.inv%8<4)c.globalAlpha*=.58;
      }
-     if(!reduce&&p.inv%8<4)c.globalAlpha=.58;
+     if(u.dash&&!reduce)for(let i=-1;i<=1;i++){
+       b(mark+'75',i*6-1,4,3,6+u.dash*2);
+       b(white,i*6,7,1,4+u.dash);
+     }
+     if(u.bike)bike(c,u,reduce?0:t);
+     else if(car)coupe(c,g,t);
+     else if(mix===1)stern(c,g,reduce?0:t,u);
+     else if(!mix)interceptor(c,g,t,u);
+     else{
+       const alpha=c.globalAlpha;
+       c.globalAlpha=alpha*(1-mix);interceptor(c,g,t,u);
+       c.globalAlpha=alpha*mix;stern(c,g,t,u);
+       c.globalAlpha=alpha;
+     }
+     if(u.fire>=4){
+       const x=u.barrel*4,y=car?-19:-12;
+       b(gold,x-1,y-5,3,8);b(white,x-2,y,5);b(white,x,y-6,1,9);
+     }
+     if(u.reload){
+       const pct=1-u.reload/(u.bike?bikeLoad:charge);
+       b(navy,-16,16,33,4);b(gold,-15,17,31*pct,2);
+       if(u.bike&&!reduce){
+         const y=round(9-12*pct);b(navy,7,y,6,8);b(white,8,y+1,4,6);b(gold,8,y+1,4,2);
+       }
+     }
+     if(u.heat){
+       b(navy,-16,16,33,4);b(u.heat>75||u.overheat?red:gold,-15,17,31*u.heat/100,2);
+       if(u.overheat&&!reduce)for(const sign of [-1,1])for(let j=0;j<3;j++){
+         const rise=(t+j*9)%27;
+         disk(c,'#dfdfef8a',sign*(4+rise*.2)+sin(rise*.4),-16-rise,2+floor(rise/8));
+       }
+     }
+   });
+   if(g.units.length>1){
+     const duo=car&&!u.bike&&g.driver!==g.gunner,r=duo?16:10;
+     const a=point(u),x=clamp(round(a.x),r+1,w-r-2),y=clamp(round(a.y-26*a.k),17,h-10);
+     // The compact number/armour strip remains pinned at the edge when
+     // another pilot falls behind the local chase camera.
+     b(navy,x-r,y-5,2*r+1,12);b(mark,x-r+2,y+4,(2*r-4)*u.hp/5,2);
+     c.save();c.fillStyle=own?white:mark;c.font='9px Pixel,monospace';c.textAlign='center';
+     c.fillText('P'+(u.seat+1)+(duo?'/P'+(g.gunner+1):''),x,y+2);c.restore();
+     if(own){b(mark,x-r-1,y-4,2,10);b(mark,x+r,y-4,2,10)}
    }
-   if(car)coupe(c,g,t);
-   else if(mix===1)stern(c,g,reduce?0:t);
-   else if(!mix)interceptor(c,g,t);
-   else{
-     const alpha=c.globalAlpha;
-     c.globalAlpha=alpha*(1-mix);interceptor(c,g,t);
-     c.globalAlpha=alpha*mix;stern(c,g,t);
-     c.globalAlpha=alpha;
-   }
-   if(p.fire>=4){
-     const x=p.barrel*4,y=car?-19:-12;
-     b(gold,x-1,y-5,3,8);b(white,x-2,y,5);b(white,x,y-6,1,9);
-   }
-   if(p.reload){
-     b(navy,-16,16,33,4);b(gold,-15,17,31*(1-p.reload/charge),2);
-   }
- });
+ };
+ for(const u of g.units)if(u!==p)craft(u);
+ craft(p);
  for(const a of g.fx){
    const {x,y}=point(a);b(a.col,x,y,a.life>8?2:1,2);
  }
@@ -1192,8 +1320,9 @@ function render(c,g,t,reduce=false){
      if(a.orb){
        disk(c,'#9641b8',x,y,5);disk(c,g.wing.color,x,y,4);disk(c,white,x,y,2);continue;
      }
-     c.strokeStyle=car?[navy,aqua,'#78ff94',gold][p.power]:g.wing.color;
-     c.lineWidth=(a.pierced?7:a.wing?2:p.power+2)*k;
+     const source=g.unit(a.owner??0);
+     c.strokeStyle=g.units.length>1?marks[source.seat]:car?[navy,aqua,'#78ff94',gold][source.power]:g.wing.color;
+     c.lineWidth=(a.pierced?7:a.wing?2:source.power+2)*k;
      c.beginPath();c.moveTo(x,y);c.lineTo(u.x,u.y);c.stroke();
      b(white,x-1,y-3,2,5);
    }else{
@@ -1223,18 +1352,37 @@ class Vehicle{
    el.className='vh-screen '+(g.car?'vh-road':'vh-air');
    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
    el.setAttribute('aria-label',name(g.car));
+   const side=this.side=opt.coop?.side??0;
+   const mounted=g.unit(side);
+   const controls=i=>!g.car?pick('WASD 飞行 · J 扫射 · R 换弹 · Q 闪避','WASD fly · J fire · R reload · Q dash'):
+     i===g.rider?pick('WASD 绕行 · J 开火 · R 换弹 · Q 闪避','WASD ride · J fire · R reload · Q dash'):
+     g.driver===g.gunner?pick('WASD 驾驶 · J 机枪 · Q 闪避','WASD drive · J fire · Q dash'):
+     i===g.driver?pick('WASD 驾驶 · Q 闪避','WASD drive · Q dash'):
+     pick('← → 瞄准 · 按住 J 扫射','← → aim · Hold J to fire');
+   this.roles=g.roles.map((k,i)=>roleName(k)+' · '+controls(i));
+   this.keysHint=controls(side);
+   this.turret=g.car&&g.driver!==g.gunner&&side===g.gunner;
+   this.isMG=g.car&&!mounted.bike;
    const button=(key,label,hotkey='')=>'<button type="button" data-vh="'+key+'">'+label+(hotkey?'<small>'+hotkey+'</small>':'')+'</button>';
+   el.classList.toggle('vh-rider',mounted.bike);
    el.innerHTML=`<div class="vh-panel">
     <header><span class="vh-hull"></span><span class="vh-quota"></span><span class="vh-timer"></span>${button('pause','Ⅱ')}</header>
     <canvas></canvas>
+    <div class="vh-comms"><span role="status"></span></div>
     <div class="vh-dash"><span class="vh-mag"></span><span class="vh-level"></span><span class="vh-score"></span></div>
-    <footer>${g.car?'':button('reload',pick('换弹','Reload'),'R')}${button('dash',pick('闪避','Dash'),'Q')}${button('fire',pick('扫射','Fire'),'J')}</footer>
-   </div><div class="vh-overlay"></div>`;
+    <footer>${this.isMG?'':button('reload',pick('换弹','Reload'),'R')}${button('dash',pick('闪避','Dash'),'Q')}${button('fire',pick('扫射','Fire'),'J')}</footer>
+   </div><div class="vh-overlay"></div>
+   ${opt.coop?`<div class="vh-overlay vh-quit" role="alertdialog" aria-modal="true" aria-labelledby="vh-quit-title" aria-describedby="vh-quit-body" hidden>
+    <section><h2 id="vh-quit-title">${pick('退出组队？','Leave crew?')}</h2>
+    <p id="vh-quit-body">${pick('确认后全队将结束本次联机。确认期间战斗继续。','Leaving ends this session for everyone. Combat continues while you decide.')}</p>
+    <nav>${button('cancel',pick('取消','Cancel'))}${button('confirm',pick('全队退出','End session'))}</nav></section>
+   </div>`:''}`;
    parent.append(el);
    const q=k=>el.querySelector(k);
    this.canvas=q('canvas');this.c=this.canvas.getContext('2d');
    this.panel=q('.vh-overlay');this.dashButton=q('[data-vh=dash]');
    this.fireButton=q('[data-vh=fire]');
+   this.comms=q('.vh-comms span');
    if(!g.car){
      this.dashButton.firstChild.nodeValue=pick(...g.wing.power);
      this.dashButton.title='Q · '+pick(...g.wing.tip);
@@ -1242,48 +1390,57 @@ class Vehicle{
    const pause=q('[data-vh=pause]');
    pause.setAttribute('aria-label',pick('暂停','Pause'));
    if(opt.coop){
-     const {names,side}=opt.coop,three=names.length===3;
-     const drive=g.car?pick('驾驶','Drive'):pick('飞行','Fly');
-     const dash=g.car?pick('闪避','Dash'):pick(...g.wing.power);
-     const load=g.car?'':' · R '+pick('装填','Load');
-     this.roles=[
-       drive+' ↔ ↕'+(three?'':' · Q '+dash),
-       pick('左右瞄准 · J 扫射','← → aim · J fire')+(three?'':load),
-       'J '+pick('拦截','Guard')+' · Q '+dash+load
-     ];
-     this.guardSeat=side===2;
      this.el.classList.add('vh-crew');
-     pause.replaceWith(Object.assign(document.createElement('b'),{textContent:'P'+(side+1)+' '+[drive,pick('射手','Guns'),pick('护卫','Guard')][side]}));
-     this.dashButton.disabled=side!==(three?2:0);
-     this.fireButton.disabled=side===0;
-     if(!g.car)q('[data-vh=reload]').disabled=side!==(three?2:1);
-     if(this.guardSeat)this.fireButton.firstChild.nodeValue=pick('拦截','Guard');
+     const badge=Object.assign(document.createElement('b'),{textContent:'P'+(side+1)+' '+roleName(g.roles[side])});
+     badge.style.color=marks[side];
+     pause.before(badge);pause.textContent='×';
+     pause.dataset.vh='exit';
+     pause.title=pick('退出组队 (Esc)','Leave crew (Esc)');
+     pause.setAttribute('aria-label',pause.title);
+     this.exitButton=pause;
+     this.prompt=q('.vh-quit');
+     this.dashButton.disabled=this.turret;
+     this.fireButton.disabled=this.isMG&&side!==g.gunner;
    }
    this.fields=['hull','quota','timer','mag','level','score'].map(k=>q('.vh-'+k));
    this.resize();
    el.oncontextmenu=e=>e.preventDefault();
    el.onclick=e=>{
      const b=e.target.closest('[data-vh]')?.dataset.vh;
+     if(this.asking){
+       if(b==='confirm')this.exit();
+       else if(b==='cancel')this.askExit(false);
+       return;
+     }
      if(b==='go')this.play();
      else if(b==='pause')this.pause();
-     else if(b==='exit'&&this.mode!=='play')this.exit();
+     else if(b==='exit')this.askExit(true);
    };
    el.onpointerdown=e=>{
-     if(this.mode!=='play'||e.button!==0)return;
+     if(this.mode!=='play'||this.asking||e.button!==0)return;
      const button=e.target.closest('button');
      if(button?.disabled)return;
      const b=button?.dataset.vh;
      if(b==='dash')this.dash=true;
      else if(b==='reload')this.reload=true;
      else if(b==='fire'){this.trigger=e.pointerId;this.tapFire=true}
-     else if(b||this.drag||this.guardSeat)return;
-     else this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+     else if(b||this.drag)return;
+     else{
+       this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+       if(this.turret)this.drag.aim=0;
+       // A tap between shared input samples still fires once.
+       if(!this.fireButton.disabled&&e.target===this.canvas)this.tapFire=true;
+     }
      el.setPointerCapture(e.pointerId);e.preventDefault();
    };
    el.onpointermove=e=>{
      const d=this.drag;
      if(d?.id!==e.pointerId)return;
      const r=this.canvas.getBoundingClientRect();
+     if(d.aim!=null){
+       // Keep the turret deflected while the gunner holds a steady finger.
+       d.aim=clamp((e.clientX-d.x)*5/r.width,-1,1);return;
+     }
      this.dx=clamp(this.dx+(e.clientX-d.x)*350/r.width,-44,44);
      this.dy=clamp(this.dy+(e.clientY-d.y)*290/r.height,-40,40);
      d.x=e.clientX;d.y=e.clientY;
@@ -1312,25 +1469,30 @@ class Vehicle{
    const objective=end?pick('击毁 ','Kills ')+g.kills+'　·　'+g.score+' PTS':goal;
    const coop=this.opt.coop;
    const info=end?g.won?pick('航道畅通，下一程准备出发。','Route clear. Ready to move on.'):
-     g.p.hp?pick('目标逃脱。对准青色锁定框开火。','Target escaped. Fire when the cyan lock appears.'):
+     g.units.some(p=>p.hp)?pick('目标逃脱。对准青色锁定框开火。','Target escaped. Fire when the cyan lock appears.'):
      pick('装甲损毁。用闪避穿过弹幕。','Hull down. Dash through enemy fire.'):
-     coop?pick('驾驶员拖动转向，射手左右拖动扫射。','The pilot drags to steer. The gunner drags sideways to aim and fire.')+
-      (coop.names.length===3?pick(' 按 J 拦截近身子弹。',' Guard with J as shots approach.'):''):
-     g.car?pick('一路直达首领，弹药无限。拖动驾驶并开火。','Drive straight to the boss with unlimited ammo. Drag to steer and fire.'):
-     pick('拖动扫射，每段自动补给。击毁达标可修复一格。','Drag to fire. Resupply each sector. Meet the quota to repair.');
-   const tip=g.car?pick('避开空袭红线。蓝带无敌冲撞，绿带额外修复一格。','Dodge red airstrikes. Blue strips let you ram. Green also repairs.'):
-     pick('避开红线。青环补一匣子弹并刷新闪避。','Evade red beams. Cyan gates refill one clip and reset dash.');
+     g.car?(g.driver===g.gunner?pick('驾驶兼管机枪。拖动驾驶并扫射。','Driver also fires. Drag to steer and fire.'):
+       pick('驾驶员拖动转向，机枪手左右拖住瞄准扫射。','Driver drags to steer. Gunner drags sideways and holds to aim and fire.'))+
+       pick('机枪连射 20 发后冷却 1.5 秒，松手散热。',' After 20 rounds the MG cools for 1.5s. Release to vent.')+
+       (g.rider<0?'':pick('摩托可绕行，8 发后自动换弹。',' Bike can flank. Reloads after 8 shots.')):
+     (coop?pick('敌机生命 ×'+g.strength+'。每人一机，独立装甲、弹药和闪避。','Enemy HP ×'+g.strength+'. One jet per pilot. Separate armour, ammo and dash. '):'')+
+       pick('拖动飞行并扫射，青环补备弹并刷新闪避。','Drag to fly and fire. Cyan gates refill reserves and reset dash.');
+   const tip=pick('避开红线。首领战切到尾随视角，操作不变。','Dodge red lines. Same controls in boss chase view.');
    const wing=g.car?'':`<div class="vh-craft" style="--paint:${g.wing.color}"><canvas width="54" height="48"></canvas>
      <div><b>${factionName(g.faction)}　·　${pick(...g.wing.name)}</b>
      <span>Q　${pick(...g.wing.tip)}</span></div></div>`;
-   const keys=g.car?pick('方向键 驾驶 · J 扫射 · Q 闪避','Arrows steer · J fire · Q dash'):'R '+pick('换弹','Reload')+'　·　Q '+pick('闪避','Dash');
+   const keys=this.keysHint;
+   const results=end&&g.units.length>1?'<div class="vh-totals">'+g.units.map(u=>{
+     const tag=g.car&&!u.bike?pick('战车','Car'):'P'+(u.seat+1);
+     return '<span>'+tag+pick(' 伤害 ',' DMG ')+u.hits+'</span>';
+   }).join('')+'</div>':'';
    panel.hidden=false;
    panel.innerHTML=`<section><small>${g.car?'HIGHWAY':'ORBIT　·　'+pick(...patterns[g.pattern])}　//　${pad(g.index+1)} – ${pad(g.count)}</small>
-     <h2>${title}</h2>${wing}<strong>${objective}</strong>
+     <h2>${title}</h2>${wing}<strong>${objective}</strong>${results}
      <p>${info}${end?'':' '+tip}</p>${end?'':'<div class="vh-keys">'+keys+'</div>'}
      <nav>${end?'':'<button data-vh="exit">'+(coop?pick('全队退出','End session'):pick('退出','Exit'))+'</button>'}
       <button data-vh="go">${ready?pick('出发','Launch'):pick('继续','Continue')} ▶</button></nav></section>`;
-   if(coop&&!end){
+   if(coop&&!end&&g.car){
      const list=panel.querySelector('.vh-keys');list.replaceChildren();
      coop.names.forEach((name,i)=>{
        const row=document.createElement('div');
@@ -1366,6 +1528,17 @@ class Vehicle{
    if(this.opt.coop)return;
    this.mode='pause';this.overlay();
  }
+ askExit(show){
+   if(!this.opt.coop){this.exit();return}
+   // Never pause or change the shared simulation epoch for a local dialog.
+   // Release held controls; the party keeps exchanging neutral frames.
+   if(show)this.pause();
+   this.asking=show;
+   this.prompt.hidden=!show;
+   const focus=show?this.prompt.querySelector('[data-vh=cancel]'):
+     this.mode==='play'?this.exitButton:this.panel.querySelector('[data-vh=go]');
+   focus.focus({preventScroll:true});
+ }
  exit(){
    if(this.closed)return;
    this.closed=true;this.opt.onExit();
@@ -1375,16 +1548,30 @@ class Vehicle{
  key(e){
    if(this.closed||e.repeat)return true;
    const k=e.code;
+   if(this.asking){
+     if(k==='Escape'||k==='KeyP')this.askExit(false);
+     else if(['Tab','ArrowLeft','ArrowRight'].includes(k)){
+       const confirm=this.prompt.querySelector('[data-vh=confirm]');
+       (document.activeElement===confirm?this.prompt.querySelector('[data-vh=cancel]'):confirm).focus();
+     }else if(['Enter','NumpadEnter','Space'].includes(k)){
+       if(document.activeElement===this.prompt.querySelector('[data-vh=confirm]'))this.exit();
+       else this.askExit(false);
+     }
+     return true;
+   }
+   if(k==='Escape'&&this.opt.coop&&this.mode!=='result'){
+     this.askExit(true);return true;
+   }
    if(this.mode==='play'){
      if(k==='Escape'||k==='KeyP')this.pause();
      else if(k==='KeyQ')this.dash=true;
-     else if(k==='KeyR'&&!this.g.car)this.reload=true;
+     else if(k==='KeyR'&&!this.isMG)this.reload=true;
      else{this.keys.add(k);if(this.opt.coop)this.taps.add(k);if(k==='KeyJ'||k==='Space')this.tapFire=true}
    }else if(['Enter','NumpadEnter','Space'].includes(k)){
-     if(document.activeElement===this.panel.querySelector('[data-vh=exit]'))this.exit();
+     if(document.activeElement===this.panel.querySelector('[data-vh=exit]'))this.askExit(true);
      else this.play();
    }else if(k==='Escape'||k==='KeyP'){
-     if(this.mode==='ready')this.exit();else this.play();
+     if(this.mode==='ready')this.askExit(true);else this.play();
    }else if(['Tab','ArrowLeft','ArrowRight'].includes(k)){
      const q=this.panel.querySelector('[data-vh=exit]');
      (q&&q!==document.activeElement?q:this.panel.querySelector('[data-vh=go]')).focus();
@@ -1395,7 +1582,8 @@ class Vehicle{
  read(){
    const k=(a,b)=>this.keys.has(a)||this.keys.has(b)||this.taps.has(a)||this.taps.has(b);
    let x=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),y=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');
-   if(this.dx||this.dy){
+   if(this.drag?.aim!=null){x=this.drag.aim;y=0}
+   else if(this.dx||this.dy){
      const d=max(1,hypot(this.dx/2.47,this.dy/2.25));
      x=this.dx/2.47/d;y=this.dy/2.25/d;
      this.dx=d===1?0:this.dx-x*2.47;this.dy=d===1?0:this.dy-y*2.25;
@@ -1412,32 +1600,46 @@ class Vehicle{
  netValid(p){
    return Array.isArray(p)&&p.length===3&&p.every(Number.isInteger)&&abs(p[0])<=100&&abs(p[1])<=100&&p[2]>=0&&p[2]<=7;
  }
- netStep([pilot,guns,guard]){
+ netStep(pads){
    if(this.closed||this.mode!=='play')return;
    if(this.portrait!==(innerWidth<innerHeight))this.resize();
-   this.step({x:pilot[0]/100,y:pilot[1]/100,aim:guns[0]/100,fire:guns[2]&1,
-     reload:(guard||guns)[2]&2,dash:(guard||pilot)[2]&4,guard:guard&&guard[2]&1});
+   this.step(this.g.controls(pads));
    this.draw();
  }
  step(input=this.read()){
    this.g.step(input);
-   this.fireButton.classList.toggle('active',!!(this.guardSeat?input.guard:input.fire));
-   if(this.g.done){this.mode='result';sound.play(this.g.won?'win':'lose');this.overlay()}
+   const active=Array.isArray(input)?input[this.g.units.indexOf(this.g.unit(this.opt.coop.side))]:input;
+   this.fireButton.classList.toggle('active',!!active?.fire&&!this.fireButton.disabled);
+   if(this.g.done){
+     if(this.asking)this.askExit(false);
+     this.mode='result';sound.play(this.g.won?'win':'lose');this.overlay();
+   }
  }
  draw(){
-   const {g}=this,{p}=g;
-   render(this.c,g,this.mode==='ready'?floor(this.time):g.f,this.opt.reduce);
+   const {g}=this,p=g.unit(this.side);
+   render(this.c,g,this.mode==='ready'?floor(this.time):g.f,this.opt.reduce,p);
    const stats=[
      '◆'.repeat(p.hp)+'◇'.repeat(5-p.hp),
      g.final?pick('首领 ','BOSS ')+round((g.boss?g.boss.hp/g.boss.health:1)*100)+'%':
        g.car?pick('击毁 ','K.O. ')+g.kills:pick('击毁 ','K.O. ')+g.sectorKills+'/'+g.quota+(g.sectorKills>=g.quota?' ✓':''),
      g.car&&!g.final?g.meters+' m':(g.remaining/60).toFixed(1)+'s',
-     g.car?pick('无限弹药','∞ AMMO'):p.reload?pick('装填中','Reloading'):pad(p.mag)+' / '+pad(p.reserve),
+     this.isMG?p.overheat?pick('冷却 ','VENT ')+(p.overheat/60).toFixed(1)+'s':pick('热量 ','HEAT ')+round(p.heat)+'%':
+       p.reload?pick('装填中','Reloading'):pad(p.mag)+' / '+(p.bike?'∞':pad(p.reserve)),
      'MG '+['','I','II','III'][p.power]+(g.car?'':'   ◎ '+g.beacons),g.score+' PTS'
    ];
    this.fields.forEach((el,i)=>{if(stats[i]!==el.textContent)el.textContent=stats[i]});
+   const cue=!p.hp?(g.final?pick('载具损毁 · 观战中','Hull down · Spectating'):pick('载具损毁 · 下一路标归队','Hull down · Rejoin at next marker')):
+     g.cameraCue||(p.overheat?pick('机枪过热 · 暂停射击散热','Overheat · Cooling down'):'');
+   const hint=cue||this.keysHint;
+   if(this.comms.textContent!==hint){
+     this.comms.textContent=hint;
+     this.comms.classList.toggle('vh-alert',!!cue);
+   }
    this.dashButton.style.setProperty('--cool',100-100*p.cd/cooldown+'%');
-   if(this.guardSeat)this.fireButton.style.setProperty('--guard',100-100*(p.guardCD||0)/54+'%');
+   if(this.isMG){
+     this.fireButton.classList.toggle('vh-hot',!!p.overheat);
+     this.fireButton.style.setProperty('--heat',p.heat+'%');
+   }
  }
  tick(t,ms){
    if(this.closed||this.opt.coop&&this.mode==='play')return;

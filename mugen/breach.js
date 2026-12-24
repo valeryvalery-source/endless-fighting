@@ -48,24 +48,44 @@ class Boarding{
   this.opt=opt;this.rand=MugenRoute.random(opt.seed^0x1e7f2a);
   this.layout=floor(this.rand()*3);this.area=(opt.theme+this.layout)%areas.length;
   this.walls=map(this.rand,this.layout);
-  this.p={x:2.1,y:6.5,a:0,pitch:0};
+  // Every seat owns its aim, body, magazine and cooldowns. Simulation order
+  // is always P1..P3. Render views below never switch the simulation's seat.
+  this.slot=0;
+  this.team=Array.from({length:opt.coop?.names.length||1},(_,slot)=>({
+   slot,hero:opt.crew?.[slot]?.hero||opt.hero||'pan',
+   p:{x:2.1,y:6.5+[0,-.82,.82][slot],a:0,pitch:0},
+   hp:100,mag:10,reserve:40,ads:0,hit:0,damaged:0,recoil:0,cool:0,reload:0,pulse:0,ring:0,bob:0,kills:0
+  }));
   this.door={x:15.62,y:6.5};
-  this.hp=100;this.mag=10;this.reserve=40;this.tick=0;this.heat=min(10,opt.stage-1);
+  this.tick=0;this.heat=min(10,opt.stage-1);
   this.danger=min(.65,(opt.pressure||0)*.02);
-  this.ads=0;this.score=0;this.done=false;this.won=false;
-  this.hit=this.damaged=this.recoil=this.cool=this.reload=this.pulse=this.ring=this.bob=0;
+  this.score=0;this.done=false;this.won=false;
   this.foes=[];this.shots=[];this.fx=[];this.sfx=opt.sfx||(()=>{});
   this.nextHeavy=0;
+  this.batch=6+min(4,floor(opt.stage/2)+floor(opt.index/5));
+  this.total=this.batch*3;this.kills=this.wave=this.intermission=0;
+  this.deploy();
+  this.radar=new Int16Array(MW*MH);
+  this.queue=new Int16Array(MW*MH);
+ }
+ deploy(){
+  this.wave++;
   const pool=[[5.9,6.15],[8.6,6.95],[3.6,1.7],[13.7,10.6],[12.5,3.55],[5.4,11.42],[9.5,1.5],[14,6.7],[3.5,9.6],[7.5,8.6]];
-  const n=this.total=6+min(4,floor(opt.stage/2)+floor(opt.index/5));
-  for(let i=0;i<n;i++){
+  for(let i=0;i<this.batch;i++){
    const [x,y]=pool.splice(i<2?0:floor(this.rand()*pool.length),1)[0];
    const at=this.empty(x,y)?{x,y}:{x:clamp(x,2.5,14),y:y<6?1.5:11.5};
+   // Avoid a reinforcement spawning on top of someone who moved forward.
+   if(this.wave>1&&this.team.some(h=>h.hp&&dist(h.p,at)<2)){
+    for(let k=0;k<MW*MH;k++){
+     const x=k%MW+.5,y=floor(k/MW)+.5;
+     if(this.empty(x,y)&&!this.team.some(h=>h.hp&&dist(h.p,{x,y})<3)&&
+        !this.foes.some(m=>dist(m,{x,y})<1.5)){at.x=x;at.y=y;break}
+    }
+   }
    const type=i===0?0:(i+this.layout)%3;
    this.foes.push({...at,type,hp:enemyTypes[type].hp,phase:this.rand()*6,charge:0,cool:66+i*28,flash:0,stun:0});
   }
-  this.radar=new Int16Array(MW*MH);
-  this.queue=new Int16Array(MW*MH);
+  if(this.wave>1)this.sfx('round');
  }
  tile(x,y){return this.walls[floor(x)+MW*floor(y)]}
  empty(x,y,r=.24){
@@ -83,16 +103,17 @@ class Boarding{
  // All robots share a distance field. No aiming or attacks through walls.
  flood(){
   const d=this.radar,q=this.queue;d.fill(-1);
-  q[0]=floor(this.p.x)+floor(this.p.y)*MW;
-  d[q[0]]=0;
-  let end=1;
+  let end=0;
+  for(const {hp,p} of this.team)if(hp){
+   const index=floor(p.x)+floor(p.y)*MW;
+   if(d[index]<0){q[end++]=index;d[index]=0}
+  }
   for(let i=0;i<end;i++)for(const k of [q[i]+1,q[i]-1,q[i]+MW,q[i]-MW]){
    if(!this.walls[k]&&d[k]<0){q[end++]=k;d[k]=d[q[i]]+1}
   }
  }
  height(e){return e.type===2?.56:.78+.07*sin(this.tick*.06+e.phase)}
- aim(assist=false){
-  const p=this.p;
+ aim(assist=false,p=this.p){
   let best=Infinity,target=null;
   for(const e of this.foes){
    if(!e.hp)continue;
@@ -103,28 +124,28 @@ class Boarding{
   }
   return target;
  }
- hurt(e,n){
+ hurt(e,n,h){
   if(!e.hp)return;
-  e.hp=max(0,e.hp-n);e.flash=6;this.hit=8;
+  e.hp=max(0,e.hp-n);e.flash=6;h.hit=8;
   if(!e.hp){
-   this.score+=120;this.hit=13;
+   this.score+=120;h.hit=13;h.kills++;this.kills++;
    if(this.foes.every(m=>!m.hp)){this.shots=[];this.sfx('beacon')}
    else this.sfx('smash');
   }else this.sfx('hit');
   for(let i=0;i<(e.hp?5:17);i++)this.fx.push({x:e.x,y:e.y,z:this.height(e),a:this.rand()*2*PI,t:16+round(this.rand()*5)});
  }
- load(){
-  if(this.reload||!this.reserve||this.mag===10)return;
-  this.reload=57;this.sfx('reload');
+ load(h){
+  if(h.reload||!h.reserve||h.mag===10)return;
+  h.reload=57;this.sfx('reload');
  }
- windUp(e,a){
+ windUp(e,a,h){
   // One warning at a time. A lone survivor alternates with regular fire.
   const heavy=this.tick>=this.nextHeavy&&!e.lastHeavy;
   e.lastHeavy=heavy;
-  e.aim=a;
+  e.aim=a;e.target=h.slot;
   if(heavy){
    e.heavy=heavyAttacks[e.type];
-   e.mark={x:this.p.x,y:this.p.y};
+   e.mark={x:h.p.x,y:h.p.y};
    e.charge=e.heavy.wind;
    this.nextHeavy=this.tick+e.charge+100;
    this.sfx('chargeStart');
@@ -146,31 +167,39 @@ class Boarding{
   else if(d<5)this.sfx('needle');
   e.heavy=e.mark=null;
  }
- impact(s){
-  if(this.damaged)return;
-  this.damaged=33;this.hp=max(0,this.hp-s.dmg);this.sfx('smash');
-  this.bearing=atan2(-s.dy,-s.dx);
+ impact(s,h){
+  if(h.damaged)return;
+  h.damaged=33;h.hp=max(0,h.hp-s.dmg);this.sfx('smash');
+  h.bearing=atan2(-s.dy,-s.dx);
  }
  advance(s){
-  if(this.guard&&dist(s,this.p)<1.6&&this.visible(s,this.p)){
-   this.score+=5;this.sfx('block');return false;
-  }
   const radius=s.heavy?.radius;
   if(radius&&dist(s,s.mark)<=s.heavy.speed){
    // The shell lands at the original mark, never on an updated aim point.
-   if(dist(this.p,s.mark)<=radius&&this.visible(this.p,s.mark))this.impact(s);
+   for(const h of this.team)if(h.hp&&dist(h.p,s.mark)<=radius&&this.visible(h.p,s.mark))this.impact(s,h);
    this.sfx('sunquake');
    for(let i=0;i<32;i++)this.fx.push({...s.mark,z:.07,a:i*PI/16,t:18,blast:true});
    return false;
   }
   s.x+=s.dx;s.y+=s.dy;
   if(this.tile(s.x,s.y))return false;
-  if(radius||dist(this.p,s)>.285||!this.visible(this.p,s))return true;
-  this.impact(s);
-  return false;
+  if(!radius)for(const h of this.team)if(h.hp&&dist(h.p,s)<=.285&&this.visible(h.p,s)){
+   this.impact(s,h);return false;
+  }
+  return true;
  }
  enemy(e){
-  const p=this.p,d=dist(p,e),a=atan2(p.y-e.y,p.x-e.x);
+  let target=e.charge?this.team[e.target]:null;
+  if(!target?.hp){
+   if(e.charge){this.cancel(e,0);return}
+   let best=Infinity;
+   for(const h of this.team)if(h.hp){
+    const cost=dist(h.p,e)+(this.visible(h.p,e)?0:100);
+    if(cost<best){target=h;best=cost}
+   }
+   if(!target)return;
+  }
+  const p=target.p,d=dist(p,e),a=atan2(p.y-e.y,p.x-e.x);
   if(e.flash)e.flash--;
   if(e.stun){e.stun--;return}
   const see=this.visible(p,e);
@@ -180,7 +209,7 @@ class Boarding{
    else if(e.heavy)return; // Hold position so the telegraph stays accurate.
   }else if(see){
    if(e.cool>0)e.cool--;
-   if(d<8.5&&e.cool===0){this.windUp(e,a);return}
+   if(d<8.5&&e.cool===0){this.windUp(e,a,target);return}
    const f=d>4?.021:d<1.8?-.024:0,side=sin(this.tick*.026+e.phase)*.019;
    this.move(e,cos(a)*f-sin(a)*side,sin(a)*f+cos(a)*side);
   }else if(this.tick>60){
@@ -196,45 +225,48 @@ class Boarding{
    this.move(e,(e.x-m.x)*.028,(e.y-m.y)*.028);
   }
  }
- step(k={}){
-  if(this.done)return;
-  const p=this.p;
-  this.tick++;
-  const scale=1/(1+this.ads*.58);
+ control(h,k){
+  const p=h.p;
+  const scale=1/(1+h.ads*.58);
   p.a=angle(p.a+clamp((k.turn||0)*.044+(k.pan||0),-.65,.65)*scale);
   p.pitch=clamp(p.pitch+(k.tilt||0)*scale,-.22,.22);
   if(!k.tilt)p.pitch*=.935;
-  this.ads+=(Number(!!k.scope)-this.ads)*.24;
+  h.ads+=(Number(!!k.scope)-h.ads)*.24;
   const x=k.side||0,y=k.forward||0,speed=.063*scale/max(1,hypot(x,y));
   this.move(p,(cos(p.a)*y-sin(p.a)*x)*speed,(sin(p.a)*y+cos(p.a)*x)*speed);
-  this.bob+=hypot(x,y)*.16;
-  if(this.tick%12===1)this.flood();
-  for(const key of ['hit','damaged','cool','recoil','pulse','ring','guard','guardCD'])if(this[key])this[key]--;
-  if(k.guard&&!this.guardCD){this.guard=14;this.guardCD=66;this.sfx('block')}
-  if(this.reload&&!--this.reload){
-   const n=min(10-this.mag,this.reserve);
-   this.mag+=n;this.reserve-=n;
+  h.moving=!!(x||y);
+  h.bob+=hypot(x,y)*.16;
+  for(const key of ['hit','damaged','cool','recoil','pulse','ring'])if(h[key])h[key]--;
+  if(h.reload&&!--h.reload){
+   const n=min(10-h.mag,h.reserve);
+   h.mag+=n;h.reserve-=n;
    this.sfx('beacon');
   }
-  if(k.q&&!this.pulse){
-   this.ring=19;this.pulse=195;this.sfx('blink');
+  if(k.q&&!h.pulse){
+   h.ring=19;h.pulse=195;this.sfx('blink');
    for(const e of this.foes)if(e.hp&&dist(e,p)<4.3&&this.visible(p,e)){
-    this.crit=false;this.hurt(e,3);this.cancel(e,70);
+    h.crit=false;this.hurt(e,3,h);this.cancel(e,70);
    }
    this.shots=this.shots.filter(s=>dist(s,p)>4.3);
   }
-  if(k.reload||!this.mag)this.load();
-  if(k.fire&&!this.reload&&!this.cool&&this.mag){
-   this.cool=9;this.mag--;this.recoil=7;this.sfx('rifle');
-   const target=this.aim(k.assist);
+  if(k.reload||!h.mag)this.load(h);
+  if(k.fire&&!h.reload&&!h.cool&&h.mag){
+   h.cool=9;h.mag--;h.recoil=7;this.sfx('rifle');
+   const target=this.aim(k.assist,p);
    if(target){
-    const {e,crit}=target;this.crit=crit;
-    this.hurt(e,crit?2:1);
+    const {e,crit}=target;h.crit=crit;
+    this.hurt(e,crit?2:1,h);
     if(crit&&e.heavy&&e.hp){this.cancel(e,45);this.sfx('reloadCancel')}
     if(crit)this.score+=25;
    }
-   if(!this.mag)this.load();
+   if(!h.mag)this.load(h);
   }
+ }
+ step(...pads){
+  if(this.done)return;
+  this.tick++;
+  for(const h of this.team)if(h.hp)this.control(h,pads[h.slot]||{});
+  if(this.tick%12===1)this.flood();
   this.fx=this.fx.filter(s=>{
    const speed=s.blast ? .075 : .035;
    s.x+=speed*cos(s.a);s.y+=speed*sin(s.a);s.z+=(s.t-10)*.006;
@@ -243,11 +275,33 @@ class Boarding{
   this.foes=this.foes.filter(e=>e.hp);
   for(const e of this.foes)this.enemy(e);
   this.shots=this.shots.filter(s=>this.advance(s));
-  if(!this.hp)this.done=true;
-  if(!this.foes.length&&dist(p,this.door)<1.15){
-   this.done=this.won=true;this.score+=this.hp*3+max(0,840-floor(this.tick/3));this.sfx('win');
+  const alive=this.team.filter(h=>h.hp>0);
+  if(!alive.length){this.done=true;return}
+  if(!this.foes.length&&this.kills===this.wave*this.batch&&this.kills<this.total){
+   if(!this.intermission){
+    this.intermission=48;
+    for(const h of this.team){
+     h.hp=h.hp?min(100,h.hp+20):40;
+     h.reserve+=20;h.damaged=0;
+    }
+   }else if(!--this.intermission)this.deploy();
+  }else if(this.kills===this.total&&alive.some(h=>dist(h.p,this.door)<1.15)){
+   this.done=this.won=true;
+   this.score+=round(this.team.reduce((s,h)=>s+h.hp,0)*3/this.team.length)+max(0,840-floor(this.tick/3));
+   this.sfx('win');
   }
  }
+ // View state is local. Enemy logic never reads which human owns the screen.
+ view(slot){
+  const follow=()=>this.team[slot].hp?slot:(this.team.find(h=>h.hp)?.slot??slot);
+  return Object.create(this,{slot:{get:follow}});
+ }
+}
+for(const key of ['p','hp','ads','mag','reserve','reload','recoil','damaged','bearing','bob','hit','crit','pulse','ring','cool']){
+ Object.defineProperty(Boarding.prototype,key,{
+  get(){return this.team[this.slot][key]},
+  set(v){this.team[this.slot][key]=v}
+ });
 }
 window.MugenBoarding=Boarding;
 
@@ -395,6 +449,17 @@ class Render{
   this.depth=new Float32Array(W);
   this.panels=Array.from({length:7},(_,i)=>texture(i,this.pal));
   this.sprites=Array.from({length:3},(_,i)=>[drone(i),drone(i,true),drone(i,false,true)]);
+  this.pilots=g.team.map(()=>surface(104,94));
+ }
+ soldier(c,h){
+  const g=this.g,frame=g.opt.reduce?0:g.tick;
+  const pose=h.damaged>25?'hurt':h.recoil?'light':h.moving?'walk':'idle';
+  c.clearRect(0,0,104,94);
+  c.save();c.translate(40,91);
+  const suit={id:h.hero,face:1,ground:true,charge:0,fieldGun:'court',ammo:h.mag,maxAmmo:10,
+   vx:h.moving?2:0,action:h.recoil?{start:3,time:3+7-h.recoil,pitch:-h.p.pitch}:null};
+  drawFighter(c,h.hero,pose,frame,h.recoil?(7-h.recoil)/8:0,suit);
+  c.restore();
  }
  draw(){
   const {c,g,pixels,depth,panels}=this,p=g.p,f=F*(1+g.ads*.58),jolt=g.opt.reduce?0:g.recoil*.48+min(6,g.damaged>26?g.damaged%6:0);
@@ -462,10 +527,34 @@ class Render{
     }
    }
   }
+  for(const ally of g.team){
+   if(!ally.hp)continue;
+   this.soldier(this.pilots[ally.slot],ally);
+   if(ally.slot!==g.slot&&dist(ally.p,g.p)>.7)project(ally.p,.58,1.2,ally);
+  }
   for(const e of g.foes)project(e,g.height(e),enemyTypes[e.type].height,'bot');
   for(const s of g.shots)project(s,s.heavy?.radius ? .84 : .69,s.heavy ? .104 : .064,'orb');
   for(const s of g.fx)project(s,s.z,s.blast ? .052 : .022,'spark');
   for(const {x,y,size,d,s,kind} of list.sort((a,b)=>b.d-a.d)){
+   if(typeof kind==='object'){
+    const h=kind,w=round(size*104/94),left=x-(w>>1),top=y-(size>>1);
+    const dir=sin(h.p.a-p.a)<0?-1:1;
+    c.save();c.beginPath();
+    for(let i=max(0,left);i<min(W,left+w);i++)if(depth[i]>=d)c.rect(i,0,1,H);
+    c.clip();c.translate(x,top);c.scale(dir,1);
+    c.globalAlpha=d<2?.48:.9;
+    c.drawImage(this.pilots[h.slot].canvas,-round(w/2),0,w,size);
+    if(h.ring){
+     c.strokeStyle=ice;c.lineWidth=2;c.globalAlpha=h.ring/20;
+     c.beginPath();c.ellipse(0,size*.87,size*(1-h.ring/20),size*.18,0,0,2*PI);c.stroke();
+    }
+    c.restore();
+    if(depth[x]>=d){
+     b(ink,x-11,top-5,22,4);b(ice,x-10,top-4,round(h.hp/5),2);
+     c.fillStyle=ice;c.textAlign='center';c.font='bold 10px monospace';c.fillText('P'+(h.slot+1),x,top-7);
+    }
+    continue;
+   }
    if(kind!=='bot'){
     if(d>depth[x])continue;
     const rad=clamp(size,1,14);
@@ -551,7 +640,7 @@ class Render{
  }
  hud(heavy){
   const {g,c,tint}=this,{b,p,dot}=pens(c),me=g.p,x=W/2,y=mid;
-  const active=g.foes.length>0;
+  const active=g.kills<g.total;
   if(g.damaged){
    const angle=g.bearing-me.a;
    c.save();c.globalAlpha=g.damaged/34;
@@ -561,13 +650,10 @@ class Render{
    c.translate(x,y);c.rotate(angle);
    p(hot,-13,-42,0,-49,13,-42,0,-44);c.restore();
   }
-  if(g.guard){
-   c.save();c.strokeStyle=ice;c.lineWidth=2;
-   for(let i=0;i<6;i++){
-    const a=i*PI/3;
-    c.beginPath();c.arc(x,y,32,a+.08,a+.94);c.stroke();
-   }
-   c.restore();
+  if(g.intermission){
+   b(ink,x-70,9,140,21);b(ice,x-70,28,140*(1-g.intermission/48),2);
+   c.fillStyle=pearl;c.textAlign='center';c.font='bold 12px monospace';
+   c.fillText(pick('补给 +20 · 增援接近','SUPPLY +20 · INCOMING'),x,23);
   }
   if(g.ring){
    c.save();c.globalAlpha=g.ring/20;c.strokeStyle=ice;c.lineWidth=4;
@@ -621,6 +707,11 @@ class Render{
    c.restore();
   }
   for(const e of g.foes)b(e.charge?gold:hot,8+e.x*3,8+e.y*3,3,3);
+  for(const h of g.team)if(h.hp&&h.slot!==g.slot)b(ice,8+h.p.x*3,8+h.p.y*3,3,3);
+  // Keep your own animated, armed fighter in view even in first person.
+  b('#07132edc',5,H-58,59,54);b(tint,5,H-58,16,1);
+  c.drawImage(this.pilots[g.slot].canvas,7,H-56,55,49);
+  b(tint,6,H-5,round(57*g.hp/100),2);
   c.save();c.translate(px,py);c.rotate(me.a);p(pearl,5,0,-2,-2,-1,0,-2,2);c.restore();
   // Highlight wind-ups outside the viewport before the first shot.
   for(const e of g.foes){
@@ -662,34 +753,23 @@ class Breach{
    <section class="br-overlay"></section>`;
   root.append(el);
   this.context=el.querySelector('canvas');
-  this.render=new Render(this.context.getContext('2d',{alpha:false}),this.g);
+  this.render=new Render(this.context.getContext('2d',{alpha:false}),this.g.view(opt.coop?.side||0));
   this.hp=el.querySelector('.br-stats b');this.rounds=el.querySelector('em');
   this.count=el.querySelector('.br-bar strong');this.stick=el.querySelector('.br-move i');
   this.power=el.querySelector('[data-br=q]');this.panel=el.querySelector('.br-overlay');
+  this.me=this.g.team[opt.coop?.side||0];
   if(opt.coop){
-   const {names,side}=opt.coop,three=names.length===3;
    this.el.classList.add('br-crew');
-   const move=pick('移动','Move'),guns=pick('射击','Aim'),support=pick('护卫','Guard');
-   const load=' · R '+pick('装填','Load');
-   this.roles=['WASD '+move+(three?'':' · Q EMP'),
-    pick('鼠标或 ← → 瞄准 · J 开火','Mouse / ← → aim · J fire')+(three?'':load),
-    'J '+support+' · Q EMP'+load];
-   this.guardSeat=side===2;
-   el.querySelector('.br-stats span').textContent='P'+(side+1)+' · '+[move,guns,support][side];
-   el.querySelector('[data-br=pause]').remove();
-   this.stick.parentElement.classList.toggle('br-off',side!==0);
-   this.power.disabled=side!==(three?2:0);
-   el.querySelector('[data-br=r]').disabled=side!==(three?2:1);
-   this.fireButton=el.querySelector('[data-br=fire]');
-   this.fireButton.disabled=side===0;
-   if(this.guardSeat)this.fireButton.firstChild.nodeValue=pick('拦截 ','GUARD ');
+   el.querySelector('[data-br=pause]').textContent='×';
+   el.querySelector('[data-br=pause]').ariaLabel=pick('退出组队','Leave crew');
   }
+  this.identity=el.querySelector('.br-stats span');
   this.keys=new Set();this.taps=new Set();this.mode='ready';this.clear();
   this.el.addEventListener('contextmenu',e=>e.preventDefault());
   this.el.addEventListener('click',e=>{
    const k=e.target.closest('[data-br]')?.dataset.br;
    if(k==='go')this.play();
-   if(k==='exit')this.leave(true);
+   if(k==='exit')this.askExit();
    if(k==='pause')this.pause();
   });
   const down=e=>{
@@ -749,23 +829,25 @@ class Breach{
  }
  overlay(){
   const {g,opt}=this,end=this.mode==='result',ready=this.mode==='ready';
-  const title=end?(g.won?pick('通道已清空','Deck clear'):pick('突入受阻','Breach failed')):ready?pick('破舱突入','Breach'):pick('已暂停','Paused');
-  const text=end?(g.won?'+'+g.score+' PT':pick('当前队员 −24 HP','Active hero −24 HP')):
-   pick('击毁巡逻机，跟随箭头进入青色舱门。','Destroy the drones. Follow the arrow to the cyan exit.');
+  const title=end?(g.won?pick('通道已清空','Deck clear'):pick('突入受阻','Breach failed')):ready?pick('破舱突入','Breach'):opt.coop?pick('全队等待中 · 退出会结束组队','Leave and end the session?'):pick('已暂停','Paused');
+  const text=end?(g.won?'+'+g.score+' PT':(opt.coop?'P'+(opt.lead+1):pick('当前队员','Active hero'))+' −'+(opt.loss??24)+' HP'):
+   pick('每人一枪，清除三批巡逻机。任一生还者抵达青色舱门即可撤离。','Each pilot has a rifle. Clear three squads. Any survivor can reach the cyan exit.');
   this.panel.innerHTML=`<div><small>BREACH &nbsp; // &nbsp; ${opt.index+1} / ${opt.count}</small>
    <h2>${title}</h2><p>${text}</p>
-   ${end?'':`<aside>${pick('WASD 移动 · 鼠标或 ← → 转向 · J 开火 · Shift 聚焦','WASD move · mouse or ← → turn · J fire · Shift focus')}<br>${pick('左摇杆移动，右手拖动画面瞄准，按住开火也能转向。','Move with the pad. Drag the view or FIRE to aim.')}<br>${pick('独立备弹 40 发 · R 装弹 · Q 震退弹幕，击晕近敌','40 spare rounds · R reload · Q stun & clear shots')}<br>${pick('强攻预警时横移躲避，射击发光核心可打断蓄力。','Strafe on warning. Shoot the glowing core to interrupt.')}</aside>`}
+   ${end?'':`<aside>${pick('WASD 移动 · 鼠标或 ← → 转向 · J 开火 · Shift 聚焦','WASD move · mouse or ← → turn · J fire · Shift focus')}<br>${pick('左摇杆移动，右手拖动画面瞄准，按住开火也能转向。','Move with the pad. Drag the view or FIRE to aim.')}<br>${pick('R 换弹 · Q 清弹震晕 · 每批结束补 20 弹、回血、救回队友','R reload · Q stun & clear shots · Regroup for ammo, health and revives')}<br>${pick('强攻预警时横移躲避，射击发光核心可打断蓄力。','Strafe on warning. Shoot the glowing core to interrupt.')}</aside>`}
    <footer>${end?'':'<button data-br="exit">'+(opt.coop?pick('全队退出','End session'):pick('保存离开','Save & exit'))+'</button>'}<button data-br="go">${ready?pick('进入战斗','Engage'):pick('继续','Continue')}</button></footer></div>`;
-  if(opt.coop&&!end){
+  if(!end){
    const list=this.panel.querySelector('aside');
-   list.replaceChildren();
-   opt.coop.names.forEach((name,i)=>{
-    const row=document.createElement('div');
-    row.textContent='P'+(i+1)+' '+name+' · '+this.roles[i];
-    row.classList.toggle('br-mine',i===opt.coop.side);list.append(row);
-   });
-   list.append(pick('射手拖动画面瞄准或按 Shift 聚焦。击中发光核心打断蓄力。','Drag to aim. Shift to focus. Shoot glowing cores to interrupt attacks.'));
-   if(opt.coop.names.length===3)list.append(pick(' 护卫在弹幕靠近时按 J 拦截。',' The guard can press J to block incoming shots.'));
+   const roster=document.createElement('div');roster.className='br-lineup';
+   for(const h of g.team){
+    const item=document.createElement('span'),cv=document.createElement('canvas');
+    cv.width=104;cv.height=94;item.append(cv);
+    const name=window.I18n?.cast?.find(a=>a.id===h.hero)?.name||h.hero;
+    item.append('P'+(h.slot+1)+' '+name);
+    item.classList.toggle('br-mine',h===this.me);
+    this.render.soldier(cv.getContext('2d'),h);roster.append(item);
+   }
+   list.before(roster);
   }
   this.panel.hidden=false;
  }
@@ -773,17 +855,27 @@ class Breach{
   const g=this.g;
   this.render.draw();
   const put=(e,s)=>{if(e.textContent!==s)e.textContent=s};
-  put(this.count,g.foes.length?pick('击破 ','KILLS ')+(g.total-g.foes.length)+' / '+g.total:pick('前往青色舱门','REACH EXIT'));
-  put(this.hp,'+ '+g.hp+' HP');this.hp.style.color=g.hp<=30?hot:ice;
-  put(this.rounds,g.reload?pick('装填中','LOADING'):g.reserve||g.mag?g.mag+' / '+g.reserve:pick('使用脉冲','USE Q'));
-  put(this.power,g.pulse?(g.pulse/60).toFixed(1)+'s':pick('脉冲 Q','EMP Q'));
-  this.power.classList.toggle('spent',!!g.pulse);
-  if(this.guardSeat)this.fireButton.style.setProperty('--guard',100-100*(g.guardCD||0)/66+'%');
+  const h=this.me;
+  put(this.count,g.kills<g.total?pick('第 ','WAVE ')+g.wave+' / 3   '+g.kills+' / '+g.total:pick('前往青色舱门','REACH EXIT'));
+  put(this.identity,'P'+(h.slot+1)+' · '+(h.hp?'VX-10':pick('观战 P','Watching P')+(this.render.g.slot+1)));
+  put(this.hp,'+ '+h.hp+' HP');this.hp.style.color=h.hp<=30?hot:ice;
+  put(this.rounds,h.reload?pick('装填中','LOADING'):h.reserve||h.mag?h.mag+' / '+h.reserve:pick('使用脉冲','USE Q'));
+  put(this.power,h.pulse?(h.pulse/60).toFixed(1)+'s':pick('脉冲 Q','EMP Q'));
+  this.power.classList.toggle('spent',!!h.pulse);
  }
  play(){
   if(this.closed)return;
+  if(this.mode==='confirm'){this.mode='ready';this.overlay();return}
   if(this.mode==='result'){this.leave(false);return}
   this.clear();this.mode='play';this.panel.hidden=true;sound.play('reload');
+ }
+ askExit(){
+  if(this.opt.coop&&this.mode==='ready'){
+   this.mode='confirm';this.overlay();
+   this.panel.querySelector('[data-br=go]').focus();
+   return;
+  }
+  this.leave(true);
  }
  leave(save){
   if(this.closed)return;
@@ -791,7 +883,7 @@ class Breach{
   if(save)this.opt.onExit();else this.opt.onFinish(this.g.won,this.g.score);
  }
  destroy(){this.closed=true;this.el.remove()}
- pause(){if(this.mode==='play'){this.clear();if(this.opt.coop)return;this.mode='pause';this.overlay()}}
+ pause(){if(this.mode==='play'){this.clear();this.mode='pause';this.overlay()}}
  blur(){this.pause()}
  key(e){
   if(this.closed||e.repeat)return true;
@@ -802,9 +894,9 @@ class Breach{
    else if(k==='KeyR')this.load=true;
    else{this.keys.add(k);if(this.opt.coop)this.taps.add(k);if(k==='KeyJ'||k==='Space')this.tap=true}
   }else if(['Enter','NumpadEnter','KeyJ','Space'].includes(k)){
-   if(document.activeElement?.dataset.br==='exit')this.leave(true);else this.play();
+   if(document.activeElement?.dataset.br==='exit')this.askExit();else this.play();
   }else if(['Escape','KeyP'].includes(k)){
-   if(this.mode==='ready')this.leave(true);else this.play();
+   if(this.mode==='ready')this.askExit();else this.play();
   }else if(k==='Tab'&&this.mode!=='result'){
    this.panel.querySelector(document.activeElement?.dataset.br==='exit'?'[data-br=go]':'[data-br=exit]').focus();
   }
@@ -830,10 +922,12 @@ class Breach{
   return Array.isArray(p)&&p.length===6&&p.every(Number.isInteger)&&abs(p[0])<=100&&abs(p[1])<=100&&abs(p[2])<=1&&
    abs(p[3])<=10000&&abs(p[4])<=10000&&p[5]>=0&&p[5]<=15;
  }
- netStep([move,aim,guard]){
+ netStep(pads){
   if(this.closed||this.mode!=='play')return;
-  this.g.step({forward:move[0]/100,side:move[1]/100,turn:aim[2],pan:aim[3]/10000,tilt:aim[4]/10000,
-   fire:aim[5]&1,scope:aim[5]&2,assist:true,reload:(guard||aim)[5]&4,q:(guard||move)[5]&8,guard:guard&&guard[5]&1});
+  this.g.step(...pads.map(([forward,side,turn,pan,tilt,b])=>({
+   forward:forward/100,side:side/100,turn,pan:pan/10000,tilt:tilt/10000,
+   fire:b&1,scope:b&2,assist:true,reload:b&4,q:b&8
+  })));
   this.update();
  }
  update(){

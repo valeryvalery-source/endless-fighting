@@ -70,7 +70,7 @@ for (const [type,defend] of [['block',()=>({guard:true})],['parry',t=>({parry:t=
   assert.equal(result.events.some(e=>e.type==='daze'&&e.owner===0&&e.duration===30),type==='parry');
   assert.equal(result.rolls,0);
 }
-const armor = fight('river','heavy',0,{foe:'lee',defend:t=>({special:t===0})});
+const armor = fight('river','heavy',0,{foe:'lee',target:{flurry:3,flurryTimer:108},defend:t=>({special:t===0})});
 assert.equal(armor.hits[0].stun,0);
 assert.equal(armor.rolls,0);
 const third = fight('pan','light',1,{target:{dazeHits:2,dazeWindow:80}});

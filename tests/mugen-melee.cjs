@@ -24,7 +24,7 @@ function arena(id,...traits){
  }
  return {g,h,m,hit,tick};
 }
-const melee=endlessCast.map(({id})=>MugenSquad.make(id)).filter(h=>h.id!=='x'&&['blade','fist'].includes(h.system));
+const melee=endlessCast.filter(h=>!h.versusOnly).map(({id})=>MugenSquad.make(id)).filter(h=>h.id!=='x'&&['blade','fist'].includes(h.system));
 assert.equal(melee.length,8);
 for(const {id,system} of melee){
  const {g,h,m,tick}=arena(id);

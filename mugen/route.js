@@ -122,7 +122,10 @@ function make(level,index,node){
  const gate=boss?5:[level%2?1:0,3,0,2,4,4,5,2][theme];
  const task=boss?'boss':mission(level,index,node);
  const scene=node?.scenes?.[index]||'fight',intro=level===1&&!index&&(!node||node.depth===0);
- const width=boss?1040:task==='rush'?1152:task==='hold'?1240:level===1&&!index?1260:1320+Math.floor(rand()*7)*80;
+ const span=boss?1040:task==='rush'?1152:task==='hold'?1240:level===1&&!index?1260:1320+Math.floor(rand()*7)*80;
+ // Only side-scrolling fights use this span. Build the platforms, field
+ // objectives, hazards, formations and exit in the new coordinate space.
+ const width=!boss&&scene==='fight'?Math.round(span*2/3):span;
  const platforms=[],objects=[],waves=[];
  const put=(kind,x,y=308,props={})=>{const o={kind,x:Math.round(x),y,active:false,pulse:0,dir:1,...props};objects.push(o);return o};
  const platform=(cx,y,w)=>{const a={x:Math.round(cx-w/2),y,w};platforms.push(a);return a};
@@ -146,7 +149,9 @@ function make(level,index,node){
  if(boss)atop(low[1],'cell');
  if(!boss&&level+index>1){
    const pad=high[0]||platforms.find(p=>p.y<195);
-   put('pad',pad.x-26);
+   // The shortened room still spawns the lead at x=160. Keep all three
+   // starting positions clear of the automatic spring trigger (±20 px).
+   put('pad',Math.max(190,pad.x-26));
  }
  // Reserve a lane around the beacon and jump pads. Spikes, vents and beams
  // have independent wind-ups, not a frame-perfect mandatory cycle.

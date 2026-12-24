@@ -53,8 +53,50 @@ try{
       if(defense==='miss')assert.equal(events('hit').length,0);
       assert.equal(a.gunHits,0);
       assert.equal(events('xAssist').length,0);
+      assert(!a.redRush&&!a.rushWait);
+      assert(!events('attack').some(e=>e.route==='R'));
     }
 
+    // A free X can switch to the sword on either ally's arrival. Choose
+    // Zoe for guard tests, because Fei's pull interrupts a held guard.
+    for(const [roll,guard] of [[.499,false],[.5,false],[.74999,true],[.75,true]]){
+      Math.random=()=>roll;
+      const {a,b,tick,live,shot,events}=match(side);
+      const from=a.x,facing=a.face;
+      shot('light');shot('heavy');
+      assert.equal(a.gunHits,2);assert(!a.redRush);
+      shot('light');
+      assert.equal(a.gunHits,0);assert.equal(a.hp,a.maxHp);
+      assert.equal(a.supports[0].kind,roll<.5?'fei':'zoe');
+      live(17);assert(a.gunMode&&!a.redRush);
+      live(1);assert(a.redRush&&a.rushWait);
+      const impacts=[];
+      for(let j=0;j<125;j++){
+        const frame=tick({},{guard});
+        if(a.variant==='redRush'){
+          assert(!a.gunMode&&a.redRush);
+          assert.equal(a.route,'R');assert(a.action.def.greatsword);
+          assert.equal(a.action.def.length,62);
+        }
+        for(const e of frame)if(e.route==='R'&&(e.type==='hit'||e.type==='block')){
+          assert(e.greatsword&&e.owner===side);
+          impacts.push([a.action.time,e.type,!!e.guardBreak]);
+        }
+      }
+      assert.equal(events('attack').filter(e=>e.route==='R').length,1);
+      assert.equal(events('xAssist').length,1);
+      assert.equal(events('fire').length,7);
+      assert((a.x-from)*facing>0&&b.hp<b.maxHp);
+      assert(!a.gunMode&&!a.redRush&&!a.rushWait);
+      const crack=guard&&roll<.75;
+      assert.equal(events('guardBreak').length,Number(crack));
+      assert.deepEqual(impacts,[23,31,40,51].map((t,j)=>[
+        t,guard&&!(j===3&&crack)?'block':'hit',j===3&&crack
+      ]));
+    }
+
+    // An existing bind can prevent the dash. In this case the original
+    // unassisted ally trajectory, control durations and timings still apply.
     for(const [roll,hero] of [[.499,'fei'],[.5,'zoe']]){
       Math.random=()=>roll;
       const {a,b,tick,shot,events,live}=match(side);
@@ -69,6 +111,7 @@ try{
       assert.deepEqual(events('xAssist').map(e=>[e.owner,e.hero]),[[side,hero]]);
       assert.equal(a.supports.length,1);
       const guest=a.supports[0],start=b.x;
+      a.bind=85;
       assert.equal(guest.kind,hero);
       assert.equal(guest.age,0);
       live(17);
@@ -121,6 +164,8 @@ try{
       live(1);
       assert.equal(a.supports.length,0);
       assert.equal(events('xAssist').length,1);
+      assert(!events('attack').some(e=>e.route==='R'));
+      assert(!a.redRush&&!a.rushWait&&a.gunMode);
       assert.equal(a.gunHits,0);
     }
 
@@ -146,6 +191,8 @@ try{
       assert.equal(events('hit').filter(e=>e.route==='K').length,5);
       assert.equal(a.gunHits,0);
       assert.deepEqual(a.supports.map(g=>g.kind),['fei']);
+      // Keep the original gun and guest exclusion scenario in isolation.
+      a.bind=85;
       live(93);
       if(repeat){
         for(let i=0;i<3;i++)shot('light');
@@ -161,4 +208,4 @@ try{
     }
   }
 }finally{Math.random=random}
-console.log('X pistol assists, volleys, misses, guard, parry, pull, daze, bind and Zhou exclusion passed.');
+console.log('X pistol assists, guard, parry, pull, bind, Zhou exclusion, automatic rush and final-only 75% guard break passed.');

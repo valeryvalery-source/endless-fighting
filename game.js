@@ -25,7 +25,7 @@ function adjacentHero(i,dir){
  return (i+(dir?1:-1)+heroes.length)%heroes.length;
 }
 const previewStage={pan:0,zoe:2,river:2,sample:3,jessie:1,lee:0,nikolaos:3,scarlett7:4,x:5,yang:4,
- leo:0,tony:2,seer:5,leoni:3,lily:1,james:4,fei:0,zenith:3,steve:6};
+ leo:0,tony:2,seer:5,leoni:3,lily:1,james:4,fei:0,zenith:3,steve:6,jiahui:2};
 const classes={gun:'枪炮',orbit:'异能',blade:'兵器',fist:'徒手',bow:'弓矢'};
 const guide=h=>window.FightGuide[h.id];
 const weaponGuide=f=>f.rulerMode?guide(f).ruler:guide(f);
@@ -52,6 +52,7 @@ const num=(key,max,def=0)=>Math.max(0,Math.min(max,parseInt(get(key,def),10)||0)
 let campusCleared=get('campusCleared','0')==='1',campusFrom=0;
 let page='home',modal='',versus=false,selected=[Math.max(0,heroes.findIndex(h=>h.id===get('fighter','pan'))),1],active=0,unlocked=num('cleared',6),
  stage=0,choice=0,muted=get('muted','0')==='1',stageArt=new Image(), clock=0,toastTimer;
+window.FightingStageArt=stageArt;
 stageArt.src='arenas.webp?v=ac2de';
 const campusArt=new Image();
 campusArt.src='campus.webp?v=ac2de';
@@ -84,7 +85,7 @@ const digits=n=>String(n).padStart(2,'0');
 const tag=(action,label,classes='')=>'<button class="'+classes+'" data-action="'+action+'">'+label+'</button>';
 const portrait=(i,cls='')=>{
  const id=heroes[i]?.id;
- if(id==='fei'||id==='zenith'||id==='steve')return '<div aria-hidden="true" class="face '+id+' '+cls+'"></div>';
+ if(id==='fei'||id==='zenith'||id==='steve'||id==='jiahui')return '<div aria-hidden="true" class="face '+id+' '+cls+'"></div>';
  return '<div aria-hidden="true" class="face '+cls+'" style="--col:'+i%4+';--row:'+Math.floor(i/4)+'"></div>';
 };
 const heroName=i=>heroes[i].name;
@@ -95,6 +96,7 @@ const controlLabels=()=>['左移','右移','跳跃','防御','轻击','重击','
 let labels=controlLabels();
 const hints=[['A','D','W','S','J','K','L','U','Q','E','I','H','C'],['←','→','↑','↓','1','2','3','4','5','6','0','7','8']];
 function weaponAction(h){
+ if(h.id==='jiahui')return h.onFoot?pick('登盘','Mount'):pick('离盘','Land');
  return h.gunMode?tr('换弹'):h.rulerMode?tr('弹反'):({blade:tr('弹反'),fist:tr('闪步'),gun:tr('换弹'),bow:tr('收弓'),orbit:tr('异能')})[guide(h).system]||'';
 }
 const kb=x=>'<kbd>'+x+'</kbd>';
@@ -200,8 +202,8 @@ function desc(h,p=0){
 }
 function abilityNotes(h,details=false){
  if(h.id==='steve')return pick(
-  'J 快速弹壶，高伤害、高硬直。K 蓄力泼酒，L 飞壶回收。U 酒幕移动 10 秒，打断并封锁敌人 L 和必杀。走出光幕即可解除。',
-  'J hits fast and hard with high hitstun. Charge K to spray. L throws and recalls. U moves for 10s, interrupting and locking enemy L and Supers until they leave.'
+  'J 弹壶重击退，K 聚束水炮。L 近身踢起再发波，远处飞壶击退。U 酒幕移动 10 秒，打断并封锁敌人 L 和必杀。走出光幕即可解除。',
+  'J strikes with the shaker. K fires a water cannon. L kicks into a wave up close or throws the shaker at range. U moves for 10s, interrupting and locking enemy L and Supers until they leave.'
  )+(details?pick(' Q 引杯击退敌人。星轨会强化 L 的去程。',' Q repels the enemy. Stars power up the outgoing shaker.'):'');
  if(h.id==='fei')return pick(
   'J 挥钩，K 蓄力砸钩，L 拉近。三招命中甩钩，连段打完有 25% 概率召来周姐。U 拔出背上的霰弹枪旋转扫射。',
@@ -516,7 +518,7 @@ function showMusic(){
 }
 function selectDisc(index,start=true){
  disc=(index+heroes.length)%heroes.length;playing=start;
- const h=heroes[disc],track=sound.music[h.id],panel=$('.jukebox');
+ const h=heroes[disc],track=sound.music[sound.theme(h.id)],panel=$('.jukebox');
  panel.style.setProperty('--accent',h.color);
  panel.classList.toggle('playing',start);
  $$('.track-grid button').forEach((el,i)=>el.setAttribute('aria-pressed',i===disc));
@@ -568,8 +570,8 @@ function help(){
    "<strong>X</strong>　按 E 或 6 切换星陨巨剑和手枪。巨剑出招慢、距离远，轻击突刺，重击劈砍。剑身无法被弹反，命中防御时有 75% 概率破盾并击晕 0.5 秒。手枪轻击单发，重击散射。",
    "<strong>X</strong> E or 6 swaps between the Starfall Greatsword and pistol. The slow, long-reaching thrust and cleave cannot be parried. Each sword hit has a 75% chance to break guard and stun for 0.5s. The pistol fires single shots or a heavy spread."),
   pick(
-   "<strong>X 的援护</strong>　手枪 J、K 合计命中三次，随机触发一组援护。飞哥拉回对手，周姐一拳眩晕半秒，或佐伊用引力球束缚 2 秒。同一枪只计一次，格挡不计。",
-   "<strong>X’s assists</strong> Land three pistol attacks with J or K. Fei reels the foe in for Zhou’s 0.5s stun, or Zoe binds them for 2s. A spread counts once. Blocked shots do not count."),
+   "<strong>X 的援护</strong>　手枪 J、K 合计命中三次，随机触发一组援护。飞哥拉回对手，周姐一拳眩晕半秒，或佐伊用引力球束缚 2 秒。同一枪只计一次，格挡不计。援军落地时，X 自动换大剑，突进四连斩，只有最后一击能破盾。",
+   "<strong>X’s assists</strong> Land three pistol attacks with J or K. Fei reels the foe in for Zhou’s 0.5s stun, or Zoe binds them for 2s. A spread counts once. Blocked shots do not count. When allies land, X draws the greatsword and rushes in for four cuts. Only the last can break guard."),
   pick(
    "<strong>山姆波尔</strong>　按 E 或 6 切换指令手枪和长钢尺。两种武器共用头像下的三格油彩，每命中一招点亮一格，连射只算一招。集满后钢尺从天而降，看到落点标记可走开、防御或弹反。",
    "<strong>Samplè</strong> E or 6 swaps between pistol and steel ruler. Both fill the three paint marks on her portrait. Each landed move counts once, even a burst. When full, a ruler drops on the marked spot. Step away, block or parry it."),
@@ -577,8 +579,8 @@ function help(){
    "<strong>蓄力重击</strong>　按住 K、2 或「重」蓄力，松手出招。0.7 秒蓄满，最高增伤 75%，可边走边蓄力，按防御取消。连招、搓招和空中追击中的重击仍可快速接续。",
    "<strong>Charged Heavy</strong> Hold K, 2 or Heavy, then release. Full charge takes 0.7s for up to 75% more damage. Move while charging or guard to cancel. Heavy inputs in combos and air chases stay quick."),
   pick(
-   "<strong>异能粒子</strong>　轻击连射三枚中近距离粒子。每颗穿透防御造成 1 点伤害，可用弹反反射。每轮首次命中积蓄一枚星轨。",
-   "<strong>Psyche</strong> Light fires three short-range particles. Each deals 1 HP through a guard. A well-timed parry can reflect them. The first hit of each burst builds one Star."),
+   "<strong>异能</strong>　粒子轻击连射三枚，每颗 2 点，格挡时穿透 1 点，可弹反。史蒂夫用弹壶，佐伊用快拳。K 远炮，佐伊近身改为上勾拳。斯佳丽 L 跳起向下轰，读心大师 L 展书护身。",
+   "<strong>Psyche</strong> Light fires three particles for 2 each, 1 through guard. Parry to reflect. Steve uses his shaker, Zoe uses quick jabs. K fires a cannon or Zoe’s close uppercut. Scarlett dives on L. The Seer opens a shield book."),
   pick(
    "<strong>抓投</strong>　靠近对手点「抓」，靠近货箱点「拿」。选好方向后再点「抛」。左右换向，上高抛，下低抛。超时会自动投出。键盘用 H 或 7。",
    "<strong>Throws</strong> Tap Grab near a rival or Lift by a crate. Steer, then tap Throw. Left and right set the direction, up throws high and down throws low. Wait too long and your fighter throws automatically. Use H or 7 on a keyboard."),
@@ -589,11 +591,11 @@ function help(){
    "杰西卡 J 挥特斯拉电棍，K 蓄力 14 帧升为两箭，28 帧升为三箭。直箭眩晕 0.2 至 0.8 秒。L 命中随机燃烧 4 秒、冰冻 1 秒或眩晕 0.9 秒。莉莉用刀近战，L 毒箭每次未被格挡时叠一层毒，持续 406 帧。每层每秒扣 1 点生命，下一箭每层增伤 2 点。",
    "Jessica swings a Tesla baton on J. Hold K for 14 or 28 frames to fire two or three straight arrows. Stun grows from 0.2 to 0.8s. L burns for 4s, freezes for 1s or stuns for 0.9s. Lily uses a blade. Each unblocked L stacks poison for 406 frames. Each stack deals 1 HP per second and adds 2 to the next arrow."),
   pick(
-   "箭飞得越远，伤害越高，最多增加 60%。上方和两侧的反射板可让箭反弹两次，反弹前后的路程合并计算。",
-   "Longer flights deal up to 60% extra damage. Arrows can bounce twice off the mirrors above and on either side. The full path counts."),
+   "直射箭随距离最多增伤 60%。杰西卡的箭反弹后取消距离增伤，首次反弹减伤 25%，第二次减伤 45%。",
+   "Direct arrows gain up to 60% at range. Jessica’s bank shots lose this bonus and deal 25% less on one bounce or 45% less on two."),
   pick(
-   "<strong>其他武器动作</strong>　Q 或 5 可收弓、徒手闪步或给枪械换弹。",
-   "<strong>More weapon actions</strong> Q or 5 lowers a bow, dodges with fists or reloads a gun."),
+   "<strong>其他武器动作</strong>　Q 或 5 可收弓、徒手闪步或给枪械换弹。按住后方向可后闪。家惠按 Q 下盘，20 秒后可再按 Q 登盘。",
+   "<strong>More weapon actions</strong> Q or 5 lowers a bow, dodges with fists or reloads a gun. Hold back to retreat. Jiahui dismounts and can mount again after 20s."),
   pick(
    "士官长在地面按重击使出「膝巨」，近身上顶，不耗弹。异能系用 Q 或 5 施展专属异能，不消耗星轨。",
    "Mitos uses a close-range Knee Strike on the ground without spending ammo. Psyche fighters have a unique power on Q or 5. It costs no Stars."),
@@ -1026,9 +1028,9 @@ function updateWeaponPad(d,p){
  if(skill) {
   const sealed=f.mute||f.silence||f.barLocked||f.lLock;
   skill.classList.toggle('on-cooldown',!!f.cd);
-  skill.classList.toggle('cool',!!(sealed||f.cd));
+  skill.classList.toggle('cool',!!(sealed||f.cd||f.barbell));
   if(f.cd)skill.style.setProperty('--ready',Math.round(100*(1-f.cd/f.cdMax))+'%');
-  setText(skill,sealed?tr('封锁'):f.cd?(Math.ceil(f.cd/6)/10).toFixed(1):tr(f.system==='bow'?'拉弓':'技'));
+  setText(skill,sealed?tr('封锁'):f.barbell?pick('投','Toss'):f.cd?(Math.ceil(f.cd/6)/10).toFixed(1):tr(f.system==='bow'?'拉弓':'技'));
  }
  const returning=d.canReturn?.(f);
  const actions=[['q',8,returning?pick('回弹','Return'):weaponAction(f)]];
@@ -1318,7 +1320,7 @@ function beginRound(relayHP=0){
  sound.scene('battle',team[theater?.p||0].id,theater?null:team[1]?.id);
  $('#hud').innerHTML=team.map((h,p)=>'<div class="status side'+p+'">'+(h.escort?'<canvas width="64" height="64" class="face v-unit"></canvas>':portrait(h.i))+
  '<div class="meters"><div class="name"><b>'+sideName(p)+'</b> '+h.name+
- (guide(h).power||['pan','yang','fei','zenith'].includes(h.id)?'<span class="power-name"></span>':'')+
+ (guide(h).power||['pan','yang','fei','zenith','jiahui'].includes(h.id)?'<span class="power-name"></span>':'')+
  (versus&&relay&&!theater?relay.badges(p,portrait):voyage&&p&&voyage.isBoss()?'<span class="relay-boss">BOSS</span>':'')+'</div>'+
  '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
@@ -1353,7 +1355,7 @@ function beginRound(relayHP=0){
    duel.fighters[0].x=320-spacing;duel.fighters[1].x=320+spacing;
    duel.fighters[theater.p].energy=100;
    const user=duel.fighters[theater.p];
-   if(['nikolaos','tony'].includes(user.id))user.hp-=20;
+   if(user.id==='nikolaos')user.hp-=20;
    theater.initialHP=user.hp;theater.elapsed=0;
  }else if(delay>118)versusIntro();else showRound();
  drawBattle();
@@ -1390,8 +1392,13 @@ function eventFX(e){
  switch(e.type){
  case 'attack':
   if(e.move==='ultimate'){
-   takes.push({h:team[p],p,t:0});banner((e.airSuper?pick('空追 · ','Air · '):'')+team[p].ult,90);
-  }else if(e.route==='P')banner(tr(guide(team[p]).power.name));
+   const h=e.variant==='detectives'?{...team[p],ult:pick('侦探投影','Detective Projection')}:team[p];
+   takes.push({h,p,t:0});banner((e.airSuper?pick('空追 · ','Air · '):'')+h.ult,90);
+  }else if(e.variant==='redRush')banner(pick('红怒 · 星陨四斩','Rage · Fourfold Starfall'),48);
+  else if(e.variant==='throwBar')banner('SUPER',40);
+  else if(e.variant==='wingChun')banner(pick('日字冲拳','Wing Chun'),40);
+  else if(e.variant==='spiralUpper'||e.route==='P'&&f.id==='jiahui')break;
+  else if(e.route==='P')banner(tr(guide(team[p]).power.name));
   else if(e.variant==='headbutt')banner(pick('头槌','Headbutt'),28);
   else if(e.variant==='knee')banner(tr('膝巨'),28);
   else if(e.route==='M')banner(tr(weaponGuide(f).motion.name));
@@ -1405,7 +1412,7 @@ function eventFX(e){
   if(e.throughGuard)banner(tr('粒子穿透'),32);
   if(e.bounces||e.rangeBonus){
    const shot=e.bounces===2?tr('二次反弹'):e.bounces?tr('反弹命中'):tr('远射');
-   banner(shot+(e.rangeBonus?' +'+e.rangeBonus+'%':''),38);
+   banner(shot+(e.rangeBonus?(e.rangeBonus>0?' +':' ')+e.rangeBonus+'%':''),38);
   }
   if(e.motion)banner(tr(e.motion)+pick(' · 挑空',' · Launch'));
   if(e.air)banner(e.route==='AJ'?tr('空中追击'):tr('重击下砸'));
@@ -1417,6 +1424,7 @@ function eventFX(e){
   }
   break;
  case 'switch':
+  if(f.id==='jiahui'){banner(e.onFoot?pick('拳斗 · 咏春','Wing Chun'):pick('圆盘 · 机械臂','Arm Cannons'),35);break}
   if(training()&&p===0){if(!station.link)station.ruler=e.rulerMode;station.completed=0;pinRoute()}
   banner(f.id==='sample'?tr(e.rulerMode?'长钢尺 · 可弹反':'指令手枪 · 点射'):
    tr(e.gunMode?'手枪 · 轻单发 / 重霰弹':'星陨巨剑 · 突刺 / 劈砍'),65);break;
@@ -1744,13 +1752,21 @@ function updateHUD(){
   meter.style.width=f.energy+'%';meter.classList.toggle('full',f.energy>=100);
   const cpu=!seat(p);
   if(!cpu)updateInteractPad(duel,p);
-  const skillName=f.rulerMode?tr(weaponGuide(f).skill):team[p].skill;
+  const skillName=f.barbell?pick('投掷','Toss'):f.onFoot?pick('日字冲拳','Wing Chun'):f.rulerMode?tr(weaponGuide(f).skill):team[p].skill;
   const skillKey=cpu?'':labelsFor(p)[6]+' ';
   setText(skill,skillKey+(f.lLock?tr('封锁')+' '+remaining(f.lLock):skillName+(f.cd?' '+remaining(f.cd):'')));
   const powerSealed=f.silence>0||f.mute>0,sealed=powerSealed||f.barLocked;
-  skill.classList.toggle('cool',f.cd>0||sealed||f.lLock>0);
+  skill.classList.toggle('cool',f.cd>0||sealed||f.lLock>0||!!f.barbell);
   const power=guide(team[p]).power;
-  if(power){
+  if(f.id==='jiahui'){
+   const cd=f.mountCD?Math.ceil(f.mountCD/60)+'s':'';
+   setText(powerName,(cpu?'':labelsFor(p)[8]+' ')+weaponAction(f)+(powerSealed?pick(' 封锁',' locked'):cd?' '+cd:''));
+   powerName.classList.toggle('waiting',powerSealed||!!cd);
+   if(!cpu){
+    const key=$('#touch .pad'+p+' .t8');
+    if(key){setText(key,powerSealed?tr('封锁'):cd||weaponAction(f));key.classList.toggle('cool',powerSealed||!!cd)}
+   }
+  }else if(power){
    const cd=f.powerCD?Math.ceil(f.powerCD/60)+'s':'';
    setText(powerName,(cpu?'':labelsFor(p)[8]+' ')+tr(power.name)+(powerSealed?pick(' 封锁',' locked'):cd?' '+cd:''));
    powerName.classList.toggle('waiting',powerSealed||!!f.powerCD);
@@ -1786,13 +1802,14 @@ function updateHUD(){
   const counter=incoming&&duel.canCounter(f,other);
   const keyHint=cpu?'':labelsFor(p)[7]+' ';
   let prompt=Math.floor(f.energy)+'%';
+  if(f.onFoot)prompt=pick('投影 ','Projection ')+prompt;
   if(f.beast)prompt=keyHint+tr('还原');
   else if(sealed)prompt=tr('已封锁');
   else if(serving)prompt=pick('酒幕 ','Bar ')+remaining(f.bar.life-f.bar.age);
   else if(low)prompt=tr('血量不足');
   else if(counter)prompt=keyHint+tr('反制');
   else if(incoming&&other.system==='orbit'&&f.system!=='orbit')prompt=tr('异能优先');
-  else if(ready&&!incoming)prompt=cpu?tr('必杀就绪'):keyHint+tr('必杀!');
+  else if(ready&&!incoming)prompt=f.onFoot?keyHint+pick('侦探投影','Detectives'):cpu?tr('必杀就绪'):keyHint+tr('必杀!');
   setText(ult,prompt);
   ult.classList.toggle('ready',counter||ready&&!incoming||!!f.beast);
   if(!cpu){
@@ -1931,6 +1948,7 @@ function drawBattle(){
   ctx.save();ctx.translate(x,y);ctx.scale(f.face,1);
   if(p===1&&training()){
    if(f.haulFrame)window.haulTransform(ctx,f);
+   if(f.backToss)window.backTossTransform(ctx,f);
    drawDummy(ctx,f,clock);ctx.restore();return;
   }
   if(p===1&&team[0]===team[1])ctx.filter='hue-rotate(140deg)';

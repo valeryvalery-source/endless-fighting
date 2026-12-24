@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const pick=(zh,en)=>window.I18n?.en?en:zh;
-const cast=()=>window.I18n?.cast||window.endlessCast;
+const cast=()=>(window.I18n?.cast||window.endlessCast).filter(h=>!h.versusOnly);
 const button=(id,text,extra='')=>'<button type="button" data-demo="'+id+'" '+extra+'>'+text+'</button>';
 class Rehearsal{
  constructor(id,move){
@@ -17,6 +17,8 @@ class Rehearsal{
    const g=this.g=new MugenRun(ids);
    this.frame=0;this.hits=0;this.elapsed=0;
    this.length=phantom?330:move==='u'?({sample:530,pan:344,steve:679,zenith:470,james:290,leoni:210,yang:228}[id]||176):move==='l'&&id==='zenith'?243:131;
+   if(id==='seer'&&move==='l')this.length=220;
+   if(id==='zoe'&&move==='k')this.length=160;
    g.seed=512;g.rand=MugenRoute.random(7815);
    g.stop='';g.cabin=null;g.banner=null;g.preview=true;
    g.room.theme=cast().find(a=>a.id===main).i%8;
@@ -24,14 +26,16 @@ class Rehearsal{
    g.follow=()=>({dir:0});
    if(phantom){
      g.room.rival='x';g.room.boss=true;
-     g.spawn(32,625,308);g.arena=new MugenArena(g);
-     for(const h of g.heroes){h.hp=h.maxHp=9999}
+     g.spawn(32,625,308);
+     if(window.MugenPhantom)g.phantom=new MugenPhantom(g);
+     else g.arena=new MugenArena(g);
+     for(const h of g.heroes)h.hp=h.maxHp;
      return;
    }
    const h=g.player,healer=['sample','pan','lee','james','steve','tony','nikolaos','zoe'].includes(id);
    Object.assign(h,{x:298,y:308,ground:true,inv:0,energy:100,face:1});
    g.heroes.slice(1).forEach((a,i)=>Object.assign(a,{x:healer&&!i?235:-500,y:308,ground:true,inv:0,hp:45,face:1}));
-   const ranged=['seer','scarlett7','zoe','tony','sample'].includes(id)||
+   const ranged=['seer','tony','sample'].includes(id)||id==='zoe'&&move!=='j'||id==='scarlett7'&&move!=='l'||
      (move!=='j'&&['jessie','lily'].includes(id))||id==='nikolaos'&&move!=='k'||
      move==='l'&&['fei','zenith','steve','leo'].includes(id);
    for(const [i,dx] of [ranged?113:51,ranged?176:105,205].entries()){
@@ -44,13 +48,22 @@ class Rehearsal{
    if(this.frame>=this.length)this.reset();
    const {g,frame,move}=this;
    const key={dir:0};
+   if(g.phantom){key.dir=frame<138?1:0;key.j=frame>=138&&frame<196;key.l=frame===206}
    if(this.id!=='x'){
      if(move==='j')key.j=frame>=10&&frame<85;
      else if(move==='k')key.k=frame>=10&&frame<60;
      else key[move]=frame>=10&&frame<15;
+     if(this.id==='lee'&&move==='l'&&frame===68)key.l=true;
+     if(this.id==='zoe'&&move==='k'&&frame===103){
+       g.mobs[0].x=g.player.x+48;key.k=true;
+     }
+     if(this.id==='seer'&&move==='l'&&[29,87,143].includes(frame)){
+       const m=g.mobs[0];
+       g.enemyShot(m,m.x,m.y-27,-4,0,5);
+     }
    }
    g.step(key);
-   if(!g.arena){
+   if(!g.arena&&!g.phantom){
      g.cam=0;g.banner=null;
      this.hits=g.bestCombo;
      this.damage=g.mobs.reduce((n,m)=>n+m.maxHp-m.hp,0);
@@ -98,15 +111,17 @@ class Legends{
    const fac=x?'BOSS':I18n.t(Factions.fullNames[Factions.names.indexOf(hero.faction)]||hero.faction);
    root.querySelector('.lg-head').innerHTML='<strong>'+hero.name+'</strong><span>'+fac+'　/　'+(kit?.role||pick('幻影','Phantom'))+'</span>';
    root.querySelector('.lg-flag').textContent=x?pick('首领观察','BOSS STUDY'):pick('技能预览','SKILL PREVIEW');
-   const keys=x?[]:[['j',pick('轻击','Light')],['k',pick('蓄力','Charge')],['l',kit.skill],['u',kit.ult]];
+   const keys=x?[]:[['j',pick('轻击','Light')],['k',pick('重击','Heavy')],['l',kit.skill],['u',kit.ult]];
    root.querySelector('.lg-keys').innerHTML=keys.map(([k,title])=>button(k,'<b>'+k.toUpperCase()+'</b>'+title,'aria-pressed="'+(k===move)+'"')).join('')+
      button('pause','Ⅱ','aria-label="'+pick('暂停或播放','Pause or play')+'"')+button('replay','↻','aria-label="'+pick('重播','Replay')+'"');
    const a=this.sim.g.player;
-   this.description=x?pick('只能在未知信号中遭遇浅蓝色的 X 幻影。无法在 MUGEN 编队。','The phantom of X haunts unknown signals. X cannot join a MUGEN squad.'):
-     ({j:pick('连续轻击，观察有效距离和连段。','Watch the reach and timing of repeated light attacks.'),
-       k:pick('蓄力后松开重击，观察蓄力时间与攻击范围。','Hold Heavy, then release to see the timing and reach.'),
+   this.description=x?pick('未知信号触发 X 幻影时，所有真人进入同屏格斗，共同挑战 X。单人可用 Tab 换人。','A Phantom X signal takes all pilots to a shared fighting stage. Tag with Tab in solo play.'):
+     ({j:id==='zoe'?pick('重力手套近身快拳，可连按 J、J、K 接转身上勾拳。','Quick glove strikes. Chain J, J, K into a spinning uppercut.'):
+         pick('连续轻击，观察有效距离和连段。','Watch the reach and timing of repeated light attacks.'),
+       k:id==='zoe'?pick('远距离可按住 K 蓄力，松开发射异能球。近身改为转身上勾拳击飞。','Hold and release K at range to shoot an orb. Up close, spin into a launching uppercut.'):
+         pick('轻点 K 重击，长按蓄力后松开。附加效果取决于武器和天赋。','Tap K for Heavy or hold and release to charge. Bonus effects depend on your weapon and talents.'),
        l:kit.skillInfo+'　'+pick('冷却 ','Cooldown ')+(a.cdMax/60).toFixed(1)+'s',u:kit.ultInfo})[move]+
-     (a.system==='orbit'&&move!=='u'?pick('　命中击退，特殊技推得更远。','　Hits repel. Skills push farther.'):'');
+     (a.system==='orbit'&&id!=='zoe'&&['j','k'].includes(move)?pick('　命中击退。','　Hits repel.'):'');
    this.text();this.draw();
  }
  text(){
@@ -131,10 +146,10 @@ class Legends{
  draw(){
    const s=this.sim,g=s.g;
    MugenView.draw(this.off.getContext('2d'),g,false,this.cab.io.reduce,true);
-   if(g.arena)this.ctx.drawImage(this.off,0,34,640,306,0,0,452,216);
+   if(g.arena||g.phantom)this.ctx.drawImage(this.off,0,g.phantom?0:34,640,g.phantom?320:306,0,0,452,216);
    else this.ctx.drawImage(this.off,144,113,452,216,0,0,452,216);
    const count=this.el.querySelector('.lg-counter');
-   count.textContent=g.arena?'X':s.hits+' HIT　'+s.damage+' DMG';
+   count.textContent=g.arena||g.phantom?'X':s.hits+' HIT　'+s.damage+' DMG';
    this.el.querySelector('.lg-stage i').style.transform='scaleX('+s.frame/s.length+')';
  }
  tick(t,ms){

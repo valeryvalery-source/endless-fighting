@@ -105,7 +105,7 @@ for(const id of Object.keys(MugenGear.blades)){
   assert(resumed.arena&&resumed.mobs[0].boss);
   assert.equal(resumed.player.meleeId,'axe');
 }
-for(const {id} of endlessCast.filter(h=>h.id!=='x')){
+for(const {id} of endlessCast.filter(h=>!h.versusOnly&&h.id!=='x')){
   const g=start('plasma',id),p=g.player,m=g.mobs[0];
   p.x=m.x;p.z=-67;
   p.energy=100;
@@ -128,7 +128,7 @@ for(const {id} of endlessCast.filter(h=>h.id!=='x')){
   };
   const base=MugenBeasts.rival('x');
   assert.equal(base.hp,1);
-  const factor=1.55+g.heat*.7;
+  const factor=1.55*(1+.04*(g.index/g.room.count));
   assert.equal(hurt(base),Math.round(20*factor));
   assert.equal(hurt(b),Math.round(30*factor));
   p.guard=true;p.guardAge=20;
@@ -186,7 +186,9 @@ for(const seed of [848,849]){
   for(let i=0;i<4400&&g.state==='run';i++){
     const p=g.player,dist=Math.hypot(p.x-boss.x,p.z-boss.z);
     const empty=p.primary&&!p.ammo&&!p.armory.rounds;
-    g.step({weapon:empty,jump:dist>(ranged&&!p.knife?165:65),j:true,u:p.energy>=100,l:dist<(ranged?185:88)&&!p.cd});
+    // Stay close enough for the greatsword to catch both summoned guards
+    // before Zhou falls and any surviving summons are dismissed.
+    g.step({weapon:empty,jump:dist>(ranged&&!p.knife?165:55),j:true,u:p.energy>=100,l:dist<(ranged?185:88)&&!p.cd});
   }
   assert.equal(boss.hp,0);assert(boss.enraged);
   assert.equal(g.state,'transit');g.arrive();

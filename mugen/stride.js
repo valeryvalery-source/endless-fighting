@@ -254,6 +254,18 @@ function draw(c,g,t=g.f){
        reach=active?11-5*abs(arc):5+3*abs(arc);
        lift=active?-3+6*arc-2*kick:4-5*arc;
      }
+     if(h.variant==='spiralUpper'&&h.action.time>=15&&h.action.time<24){
+       const tilt=(h.action.time-15)/9;
+       reach=7-16*tilt;lift=-9-5*sin(tilt*Math.PI);
+     }else if(h.variant==='gravityUpper'||h.variant==='spiralUpper'){
+       reach=active?7+4*drive:4;lift=active?10*wind-16*drive:2;
+     }else if(h.variant==='gloveJab'){
+       reach=active?5+10*drive:5;lift=active?1-4*drive:-3;
+     }else if(h.variant==='diveCannon'){
+       reach=active?6+5*drive:3;lift=active?5+8*drive-9*wind:2-7*drive;
+     }else if(p.side&&!p.special&&(h.variant==='catchBar'||h.barbell)){
+       reach=7;lift=-12;
+     }
      const loose=1-max(drive,wind,brace,follow);
      lift+=loose*(bounce-ahead*4);reach+=loose*ahead*2;
      if(block){reach=3;lift=-5}

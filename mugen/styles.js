@@ -13,7 +13,7 @@ const shared=[
  card('avenger','临危反击','Comeback','半血及以下，直接攻击伤害 +3。','Direct hits deal +3 damage at half HP or less.','assault'),
  card('relayArc','接力电弧','Tag spark','主动换上场时放电，周围敌人受到 8 点伤害。','Tag in to zap nearby enemies for 8 damage.','relay'),
  card('cover','交叉掩护','Cover fire','由电脑操控时，直接攻击伤害 +2。','Deal +2 direct damage while fighting as an AI ally.','relay'),
- card('rebound','逆震','Rebuff','成功弹反时，反击额外造成 6 点伤害。','A successful parry adds 6 damage to the counter.','chain'),
+ card('rebound','逆震','Rebuff','所有武器都能正面弹反。防御前 9 帧触发，近身反震基础伤害 +6。','Any weapon can parry. Guard a frontal hit in the first 9 frames for +6 base damage to the close counter.','chain'),
  card('runner','穿风','Slipstream','闪避后 2 秒内，直接攻击伤害 +2。','Direct hits deal +2 damage for 2s after a dash.','chain'),
  card('pursuit','追身','Pursuit','点按近战轻击，自动追上攻击范围外的敌人。突击距离 +60。','Tap a melee light attack to rush out-of-reach foes. Rush range +60.','chain',
    ['突击距离 +12','Rush range +12'])
@@ -25,7 +25,7 @@ const schools={
   card('bladeDraw','拔刀','Quickdraw','换上场后，第一次近身命中追加 14 点伤害。','Your first close hit after tagging in adds 14 damage.','relay')],
  fist:[
   card('ironRally','寸劲','One inch','贴身轻击额外造成 2 点伤害。','Close light strikes deal +2 damage.','chain'),
-  card('ironHeal','调息','Second wind','成功弹反时恢复 4 点生命。','Restore 4 HP on a successful parry.','sustain'),
+  card('ironHeal','调息','Second wind','正面防御前 9 帧弹反成功，恢复 4 点生命。','Parry a frontal hit in the first 9 guard frames to heal 4 HP.','sustain'),
   card('ironRoar','虎啸','Roar','重击首次命中时震伤附近敌人，造成 7 点伤害。','First heavy hit sends out a 7-damage wave.','assault')],
  orbit:[
   card('corePulse','潮汐','Tides','每次虹吸额外造成 2 点伤害。','Each drain pulse deals 2 extra damage.','chain'),
@@ -40,6 +40,9 @@ const schools={
   card('gunBurst','火花塞','Igniter','每五发子弹命中引爆目标，范围伤害 9。','Every fifth bullet hit creates a 9-damage blast.','assault'),
   card('gunStock','战术整备','Refit','完成换弹或滑铲装填时，恢复 2 点生命。','Reload or slide-load successfully to recover 2 HP.','sustain')]
 };
+// Co-op seats are fixed, so human players never tag or hand control to the AI.
+// Keep these cards in the catalogue for solo runs and existing save data.
+const soloOnly=new Set(['relayArc','cover','bladeDraw']);
 // Per-rank additions after learning a signature move. No growing proc counts.
 const mastery={
  bloodWard:['护盾上限 +4','Shield limit +4'],bloodOath:['绝境近战伤害 +3','Last stand melee damage +3'],
@@ -57,10 +60,16 @@ const valid=n=>Number.isSafeInteger(n)&&n>0?n:0;
 function blast(g,h,m,r,n,color){
  const y=m.y-(m.boss?42:24);
  g.ring(m.x,y,color,r);g.burst(m.x,y,color,9);
- for(const other of g.mobs)if(other.hp&&Math.hypot(other.x-m.x,other.y-m.y)<r)
+ for(const other of g.mobs)if(other.hp&&Math.hypot(other.x-m.x,other.y-m.y,(other.z||0)-(m.z||0))<r)
    g.damage(h,other,n,{color,proc:true,super:true,stun:7});
 }
 class Styles{
+ static range(a,b){return Math.hypot(a.x-b.x,(a.z||0)-(b.z||0))}
+ static bowTier(origin,m){
+   if(origin.frost)return 3;
+   const d=Styles.range(origin,m);
+   return d>=280?3:d>=180?2:1;
+ }
  static register(system,spec){
    for(const c of spec.cards){c.up=mastery[c.id];c.family='signature'}
    spec.cards=spec.cards.concat(schools[system],shared);
@@ -104,12 +113,15 @@ class Styles{
  // existing one. A new roll is seeded once per defeated boss and hero.
  offers(i){
    const h=this.g.heroes[i],spec=h&&Styles.get(h);
-   if(!spec||!this.pending)return [];
+   if(!spec||!this.pending||this.g.coop&&!this.g.controlled(h))return [];
    const rng=MugenRoute.random(this.g.seed^Math.imul(28411,this.rank+1)^Math.imul(95087,i+1)^this.roomSeed);
    const pick=pool=>pool[Math.floor(rng()*pool.length)];
-   const lane=spec.cards.filter(c=>!shared.includes(c));
-   const hand=[pick(lane),pick(shared)];
-   const pool=spec.cards.filter(c=>!hand.includes(c));
+   // Filter before every draw, including the upgrade-biased third pick.
+   // Parry works with every weapon; melee gear can be drawn from reserve.
+   const cards=this.g.coop?spec.cards.filter(c=>!soloOnly.has(c.id)):spec.cards;
+   const lane=cards.filter(c=>!shared.includes(c));
+   const hand=[pick(lane),pick(cards.filter(c=>shared.includes(c)))];
+   const pool=cards.filter(c=>!hand.includes(c));
    const upgrades=pool.filter(c=>h.traits.has(c.id));
    hand.push(pick(upgrades.length&&rng()<.45?upgrades:pool));
    for(let n=2;n>0;n--){const j=Math.floor(rng()*(n+1));[hand[n],hand[j]]=[hand[j],hand[n]]}
@@ -129,7 +141,8 @@ class Styles{
    return true;
  }
  choose(i,id){
-   if(!this.pending||!Number.isInteger(i)||!this.offers(i).some(c=>c.id===id))return false;
+   if(!Number.isInteger(i)||this.g.coop&&i!==this.g.localSlot)return false;
+   if(!this.offers(i).some(c=>c.id===id))return false;
    this.slots[i].add(id);
    this.levels[i][id]=(this.levels[i][id]||0)+1;
    this.rank++;this.queue--;
@@ -142,18 +155,18 @@ class Styles{
  // Direct damage receives flat additions. Secondary hits cannot trigger
  // more talent hits and ranks never multiply the number of projectiles.
  bonus(h,m,o){
-   const t=h.talents,range=Math.abs(h.x-m.x);
+   const t=h.talents,range=Styles.range(h,m);
    return (m.boss||m.elite?2*(t.breacher||0):0)+(m.hp===m.maxHp?6*(t.opening||0):0)+
     (this.g.chain>=5?2*(t.redline||0):0)+(!this.g.controlled(h)?2*(t.cover||0):0)+
     (this.g.t<h.style.windUntil?2*(t.runner||0):0)+(2*h.hp<=h.maxHp?3*(t.avenger||0):0)+
     (h.system==='blade'&&2*h.hp<=h.maxHp&&range<=120?3*h.extra('bloodOath'):0)+
     (o.light&&range<=96?2*(t.ironRally||0):0)+(o.stride? t.gunStride||0:0)+
     (o.volley?.sun?5*h.extra('sunpiercer'):0)+(o.volley?.frost?4*h.extra('froststep'):0)+
-    (o.volley&&(o.volley.frost||Math.abs(o.volley.x-m.x)>=180)?4*(t.farShot||0):0);
+    (o.volley&&Styles.bowTier(o.volley,m)>1?4*(t.farShot||0):0);
  }
  proc(h,m,o){
    const g=this.g,t=h.talents,s=h.style;
-   if(h.system==='blade'&&Math.abs(h.x-m.x)<=120){
+   if(h.system==='blade'&&Styles.range(h,m)<=120){
      if(t.bladeRend&&(s.rend=(s.rend||0)+1)%3===0&&m.hp){
        g.fx('crosscut',m.x,m.y-26,'#ff6d9b',10,{dir:h.face});
        g.damage(h,m,10*t.bladeRend,{proc:true,super:true,color:'#ff6d9b'});

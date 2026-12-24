@@ -67,7 +67,7 @@ class Run {
  }
  enter(party,restoring=false){
    if(!restoring)this.depot.paid.clear();
-   this.arena=null;this.queued=null;this.serial=0;this.bossDown=false;this.itemEffects=[];
+   this.arena=null;this.phantom=null;this.queued=null;this.serial=0;this.bossDown=false;this.itemEffects=[];
    const room=this.room=R.make(this.level,this.index,this.node);
    this.intel=room.scene==='fight'?R.intel(this.level,this.node,this.seed):null;
    this.rank=room.rank;
@@ -81,7 +81,8 @@ class Run {
    this.heat=Math.min(1,(this.level-1)/12+this.index*.012);
    this.rand=R.random(room.seed+2813);
    this.t=0;this.freeze=this.shake=this.cam=this.wave=this.nextWave=this.tagCD=this.door=0;
-   this.chain=this.comboTime=this.roomHits=this.roomPoints=this.relay=0;
+   this.approachUntil=0;
+   this.chain=this.chainDamage=this.comboTime=this.roomHits=this.roomPoints=this.relay=0;
    this.lastSound={};this.effects=[];this.mobs=[];this.shots=[];
    this.prompts=[];this.open=false;this.banner=null;this.state='run';
    this.heroes=this.ids.map((id,i)=>{
@@ -97,7 +98,21 @@ class Run {
    });
    this.objects=room.objects;
    if(!room.boss&&room.scene==='fight'){
-     const x=310+room.seed%172;
+     // Preserve the seeded pickup when possible. In short rooms check the
+     // full saw sweep, not just the blade's position at the start of a frame.
+     const preferred=310+room.seed%172;
+     const clear={saw:135,spikes:76,laser:61,vent:67,pad:44,barrel:32,belt:89};
+     const near=this.objects.filter(o=>o.y===308&&clear[o.kind]);
+     let x=preferred;
+     for(const margin of [0,20,36]){
+       let best=Infinity;
+       for(let at=204;at<=room.width-70;at++){
+         if(Math.abs(at-preferred)>=best||near.some(o=>Math.abs(at-o.x)<clear[o.kind]-(o.origin?margin:0)))continue;
+         best=Math.abs(at-preferred);x=at;
+         if(!best)break;
+       }
+       if(best<Infinity)break;
+     }
      this.objects.push({kind:'valor',x,y:308,active:false});
    }
    this.locker?.bind();this.styles?.bind();
@@ -109,7 +124,8 @@ class Run {
      const b=this.mobs[0];
      this.notice(pick(b.zh+'   ·   背包强化',b.en+'   ·   Backpack upgrades'),gold);
      this.banner.life=138;
-     if(window.MugenArena)this.arena=new MugenArena(this);
+     if(room.rival==='x'&&window.MugenPhantom)this.phantom=new MugenPhantom(this);
+     else if(window.MugenArena)this.arena=new MugenArena(this);
    }
    this.entry=this.snapshot();
  }
@@ -118,6 +134,10 @@ class Run {
    const rand=R.random(this.room.seed^Math.imul(1777,this.wave));
    const squad=wave.map(a=>this.spawn(a.type,a.x,a.y,a.elite));
    if(normal){
+     // Only the field squad gets an approach window. Do not freeze movement,
+     // grant extra i-frames or change the clocks of bosses and their summons.
+     this.approachUntil=this.t+(this.wave===1?48:24);
+     for(const m of squad)m.openingAt=this.approachUntil;
      const count=wave.length>4&&rand()<.58?2:1;
      const arms=['rifle','shotgun','cannon'];
      for(let k=0;k<count&&squad.length;k++){
@@ -225,6 +245,18 @@ class Run {
  get quickStep(){return MugenGear.current(this.localPlayer)==='knife'&&this.localPlayer.meleeId==='knife'}
  hurt(h,damage,sourceX,opt={}){
    if(h.hp<=0||h.inv||h.invincible||this.open)return false;
+   if(h.grimoire&&opt.attacker&&!opt.dot&&!opt.environment){
+     const page=h.grimoire;
+     page.flash=10;
+     this.ring(h.x,h.y-33,'#ffc16b',37,h.z);this.sfx('block');
+     // A defensive L has no direct hit. Link the first successful block
+     // to its own siphon token without proccing an unrelated weapon hit.
+     if(page.coreCast&&!page.coreCast.used&&opt.attacker.hp){
+       MugenStyles.get(h).hit(this,h,opt.attacker,page);
+       page.coreCast.used=true;
+     }
+     return false;
+   }
    let blocked=h.guard&&(opt.frontal??((sourceX-h.x)*h.face>=-5));
    if(!blocked&&h.orbitBlade&&MugenSquad.intercept(this,h,sourceX))return false;
    const counter=blocked&&h.guardAge<=9;
@@ -285,11 +317,12 @@ class Run {
    this.gain(h,loss*.68);
    this.roomHits++;
    if(this.controlled(h)){
-     this.chain=this.comboTime=this.relay=0;
+     this.chain=this.chainDamage=this.comboTime=this.relay=0;
      this.shake=5;this.freeze=3;
    }
    if(!h.hp){
      h.vx=h.vy=h.drive=0;h.stun=h.inv=h.taunt=h.ward=0;h.signal=null;h.y=this.ground(h.x,h.y);
+     h.grimoire=h.well=null;h.barbell=false;
      if(this.coop){
        MugenSquad.reset(h);
        h.reload=h.bufferLife=h.guardAge=h.rescue=0;h.buffer='';
@@ -310,7 +343,7 @@ class Run {
  }
  resolveHit(h,m,base,opt){
    const cpu=!this.controlled(h);
-   const guard=m.shield>0&&(h.x-m.x)*m.face>0;
+   const guard=!opt.well&&m.shield>0&&(h.x-m.x)*m.face>0;
    const direct=this.styles&&!opt.proc&&!opt.environment&&!opt.dot;
    const wasBroken=m.broken,burning=m.burn;
    const before=m.hp,stylePower=direct?this.styles.on(h,'power',m,opt)??1:1;
@@ -350,6 +383,7 @@ class Run {
      if(opt.burn){m.burn=opt.burn;m.burner=h;m.noBurnMeter=this.noMeter}
      if(!opt.super)this.gain(h,Math.min(n*.48,8));
      this.comboTime=96;this.chain++;this.bestCombo=Math.max(this.chain,this.bestCombo);
+     this.chainDamage+=before-m.hp;
      // Only heroes actually driven by the player can extend a tag chain.
      if(!cpu&&!(this.relay&(1<<h.kit))){
        const first=!this.relay;
@@ -380,7 +414,7 @@ class Run {
      this.kills++;
      if(m.boss&&this.room.boss)this.bossDown=true;
      if(h.talents?.reserve)this.gain(h,3*h.talents.reserve);
-     if(h.talents?.bladeTithe&&Math.abs(h.x-m.x)<=120)this.heal(h,4*h.talents.bladeTithe);
+     if(h.talents?.bladeTithe&&MugenStyles.range(h,m)<=120)this.heal(h,4*h.talents.bladeTithe);
      const cash=(m.boss?75:m.elite?22:6)+2*(h.book.luck||0);
      if(this.depot.credit('k'+m.serial,cash,m.boss?1:0,h.kit))
        this.label(m.x,y-31,'+$'+cash+(m.boss?'  +0.4 ◆':''),gold);
@@ -883,7 +917,7 @@ class Run {
      if(kind==='duel'){
        const roster=window.I18n?.cast||window.endlessCast||[];
        const home=roster.find(a=>a.id===this.ids.find(id=>id!=='jessie'))?.faction;
-       const rivals=roster.filter(a=>a.faction!==home&&!this.ids.includes(a.id)&&a.id!=='x');
+       const rivals=roster.filter(a=>!a.versusOnly&&a.faction!==home&&!this.ids.includes(a.id)&&a.id!=='x');
        n.boss=draw<.74?'x':draw<.84?'zhou':any(rivals)?.id||'x';
        this.risk=1;
      }else if(kind==='arcade'){
@@ -898,8 +932,8 @@ class Run {
      // Keep most of the route on foot. Vary the position of each detour.
      const opening=this.level===1&&!this.path.length;
      const at=opening?1:1+Math.floor(rand()*(n.count-2));
-     // One forced combat detour covers the worst case of six five-room
-     // branches plus a one-room service stop (26 combat scenes out of 32).
+     // Keep one special encounter between the entry and the boss. Short
+     // three-scene runs don't have another interior slot for a cabin.
      if(n.count>2)n.scenes[at]=opening?'breach':!n.depth?any(['breach','swarm']):any(shuffle);
      // Keep travel hazards inside ordinary fights, separate from vehicle modes.
      const slots=n.scenes.flatMap((s,i)=>s==='fight'&&i!==0&&i<n.count-1?[i]:[]);
@@ -1011,6 +1045,7 @@ class Run {
      return;
    }
    if(this.state!=='run'||this.stop||this.styles?.pending)return;
+   if(this.phantom){this.phantom.step(pads);return}
    if(this.freeze){
      // Each pilot has a separate queue for short taps during hit-stop.
      this.queued??=pads.map(()=>({}));
@@ -1031,7 +1066,7 @@ class Run {
    this.t++;this.elapsed++;
    if(this.itemEffects.length)this.itemEffects=this.itemEffects.filter(e=>this.t-e.start<e.duration);
    if(this.banner&&!--this.banner.life)this.banner=null;
-   if(this.comboTime&&!--this.comboTime)this.chain=this.relay=0;
+   if(this.comboTime&&!--this.comboTime)this.chain=this.chainDamage=this.relay=0;
    dec(this,'shake');dec(this,'tagCD');
    this.effects=this.effects.slice(-180).filter(e=>{
      e.x+=e.vx;e.y+=e.vy;if(e.kind==='spark')e.vy+=.24;
@@ -1050,7 +1085,7 @@ class Run {
      if(k.item!=null)this.locker?.use(h.kit,k.item);
    }
    for(const m of this.mobs){
-     dec(m,'marked');dec(m,'weakened');
+     dec(m,'marked');dec(m,'weakened');dec(m,'scorched');
      const wave=m.repulsion;
      if(wave){
        const d=wave.left*2/(wave.time+1);

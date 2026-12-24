@@ -42,7 +42,7 @@ for(const [id,frame] of [['yang',12],['river',23],['lee',43],['sample',28],['leo
   const events=d.step({},U);
   assert(events.some(e=>e.type==='interrupt'&&e.owner===0));
   assert(!d.projectiles.length&&!a.action);
-  for(let t=0;t<100;t++)events.push(...d.step());
+  for(let t=0;t<120;t++)events.push(...d.step());
   assert(!events.some(e=>e.type==='hit'&&e.owner===0));
   assert(events.some(e=>e.type==='hit'&&e.owner===1&&e.finisher));
 }
@@ -85,7 +85,7 @@ for(const [id,frame] of [['nikolaos',8],['tony',8],['james',14]]){
 
 // An orbit ultimate only disrupts an ordinary armored attack upon contact.
 {
-  const d=match('zoe','lee'),[a,b]=d.fighters;
+  const d=match('seer','river'),[a,b]=d.fighters;
   b.x=a.x+44;
   for(let t=0;t<14;t++)d.step(t?{}:U,{special:t===12});
   assert(b.route==='L'&&b.action.time<b.action.def.armorTo);
