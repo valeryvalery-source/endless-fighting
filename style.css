@@ -665,11 +665,15 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 @media(max-height:480px){
  .panel.help{gap:.6em;padding:.7em 1em 1em}
 }
-.profile .bio{display:block;width:100%}
+.profile .bio{
+ display:-webkit-box;width:100%;overflow:hidden;
+ -webkit-box-orient:vertical;-webkit-line-clamp:5
+}
 .profile .bio svg{color:var(--accent);float:right;margin:.18em .1em .22em .48em}
 .profile .bio:hover,.profile .bio:focus-visible{color:white;border-color:var(--accent)}
 .panel.dossier{width:35em;padding:1.5em;gap:1.15em;font-size:clamp(15px,min(4.15vw,2.6dvh),25px)}
-.dossier article{text-align:left;width:100%}
+.dossier article{text-align:left;width:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.dossier nav{flex-shrink:0}
 .dossier header{display:flex;align-items:center;gap:1.1em;margin-bottom:1.1em}
 .dossier header .face{width:6.7em;flex-shrink:0;outline:2px solid var(--accent);box-shadow:0 .4em #0c0926}
 .dossier small{letter-spacing:.09em;color:var(--accent)}
@@ -702,7 +706,7 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
 @media(max-aspect-ratio:11/10){
  #game[data-page=archive] .choose .solo{gap:.7em}
  #game[data-page=archive] .solo .pick-center{width:min(24em,39dvh)}
- #game[data-page=archive] .profile .bio{font-size:max(11px,.87em);line-height:1.48}
+ #game[data-page=archive] .profile .bio{font-size:max(11px,.87em);line-height:1.48;-webkit-line-clamp:4}
  #game[data-page=archive] .choose .foot{margin-top:.6em}
 }
 .help .bindings>div{padding:.18em 0}
