@@ -203,7 +203,7 @@ class RoomLink{
  }
  consume(data){
   if(!this.stopped&&!this.box.receive(data,msg=>this.stopped||this.room.accept(msg))){
-   this.room.fail('version');
+   this.room.fail('sync');
   }
  }
  schedule(delay){
@@ -239,7 +239,7 @@ class RoomLink{
    if(this.stopped)return;
    if(data.error){
     if(data.error==='expired'&&!this.direct)this.room.fail(this.paired?'left':'expired');
-    if(data.error==='packet')this.room.fail('version');
+    if(data.error==='packet')this.room.fail('packet');
     return;
    }
    this.lastSuccess=performance.now();

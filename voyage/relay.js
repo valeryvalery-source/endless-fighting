@@ -73,13 +73,14 @@ function deck(){
 const messages={
  pin:['请输入四位数字。','Enter four digits.'],
  busy:['房间已满，请稍后重新创建。','Lobby busy. Try again shortly.'],
+ packet:['中继拒绝了对战数据，请重新建房。','Relay rejected the match data. Create a new room.'],
  signal:['无法连接大厅，请检查网络后重试。','Lobby unavailable. Check your connection and retry.'],
  missing:['PIN 有误、房间已满或已过期。','Check the PIN. This room may be full or expired.'],
  version:['双方版本不一致，请刷新后重新建房。','Incompatible session. Both players should refresh.'],
  expired:['房间已过期，请重新创建。','Room expired. Create another room.'],
  lost:['对手连接中断。','Connection lost.'],
  left:['对手已离开房间。','Opponent left the room.'],
- sync:['双方战况不同步，本场已停止。','The match fell out of sync and was stopped.']
+ sync:['双方对战数据不同步，请重新建房。','The match fell out of sync and was stopped.']
 };
 window.RelayLobby=class RelayLobby{
  constructor(io){

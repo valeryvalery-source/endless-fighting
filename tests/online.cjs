@@ -48,13 +48,31 @@ const prev=Math.random;
 assert.throws(()=>s.run(()=>{throw Error('interrupt')}));
 assert.equal(Math.random,prev);
 
+// Only different peer revisions should produce the refresh-both-players prompt.
+let failure;
+const mismatch=new Room({line:[0,1,2],count:20,error:why=>{failure=why}});
+mismatch.state='connecting';
+assert(mismatch.accept(['hello','endless-relay-5',[0,1,19]]));
+assert(mismatch.closed);
+assert.equal(failure,'version');
+RoomLink.prototype.consume.call({room:{fail:why=>{failure=why}},box:new RoomLink.Mailbox()},
+ {base:4,ack:0,packets:[]});
+assert.equal(failure,'sync');
+async function checkRejection(){
+ const link={pending:0,seq:0,room:{fail:why=>{failure=why}},box:new RoomLink.Mailbox(),
+  lanes:{request:async()=>({error:'packet'})}};
+ await RoomLink.prototype.exchange.call(link);
+ assert.equal(failure,'packet');
+}
+checkRejection().catch(e=>{console.error(e);process.exitCode=1});
+
 const pair=[0,1].map(side=>new Room({pin:side?'0041':undefined,line:side?[9,8,3]:[2,0,16],
  count:19,stages:7,changed(){},start(room){assert.equal(room.stage,4)},error:assert.fail}));
 const [host,guest]=pair;
 for(const room of pair){
  room.state='connecting';
  const other=pair[1-room.side];
- assert(!room.accept(['hello','endless-relay-5',other.teams[other.side]]));
+ assert(!room.accept(['hello',null,other.teams[other.side]]));
  assert.equal(room.state,'connecting');
  other.send=packet=>assert(room.accept(structuredClone(packet)));
  other.greet();

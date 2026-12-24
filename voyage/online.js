@@ -86,7 +86,10 @@ class Room{
   if(!Array.isArray(data)||data.length>5)return false;
   const [type,a,b,c]=data,other=1-this.side;
   if(type==='leave'){this.fail('left');return true}
-  if(type==='hello'&&this.state==='connecting'&&a===protocol&&this.valid(b)){
+  if(type==='hello'&&this.state==='connecting'){
+   if(typeof a!=='string')return false;
+   if(a!==protocol){this.fail('version');return true}
+   if(!this.valid(b))return false;
    clearTimeout(this.timer);
    this.state='select';this.teams[other]=b;
    this.lastRx=performance.now();
