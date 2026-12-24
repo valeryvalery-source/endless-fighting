@@ -2378,11 +2378,47 @@
   window.greatswordTip=(f,time)=>projectBlade(true,bladeStrike(true,f,time,strikes.indexOf(f.pose)));
   window.rulerTip=(f,time)=>projectBlade(false,bladeStrike(false,f,time,strikes.indexOf(f.pose)));
 
-  // The die leaves the open palm on frame 10 and lands back on 30.
-  window.xDieHand=k=>steelFrames([
-    [0,[17,-45]],[6,[22,-33]],[10,[30,-61]],[13,[25,-76]],[23,[27,-53]],
-    [30,[30,-55]],[33,[25,-43]],[38,[27,-54]],[52,[22,-48]]
+  // The same wrist keys place the die and vial. Release on 5 and 20.
+  window.xDieHand=(k,vial)=>steelFrames([
+    [0,[20,-43]],[3,[24,-34]],[5,[32,-64]],[8,[25,-78]],[12,[31,-60]],
+    [15,[34,-54]],[17,[24,-47]],...(vial?[
+      [18,[14,-66]],[20,[41,-58]],[23,[36,-49]],[30,[24,-43]],[41,[19,-45]]
+    ]:[[22,[27,-38]],[26,[19,-44]]])
   ],k);
+
+  // The free knee folds against the floor while the planted hand absorbs
+  // the impact. Leave the tip buried and let the shoulders keep breathing.
+  function apparitionPose(k){
+    const breath=sin((k-20)*.15);
+    return steelFrames([
+      [0,[-4,-39,-8,-62,-10,-74,-135,0,.9]],
+      [8,[-4,-40,-7,-63,-7,-78,-123,0,1.1]],
+      [11,[1,-39,6,-60,18,-81,-73,6,1.3]],
+      [13,[5,-36,11,-55,32,-61,-16,9,1.6]],
+      [15,[3,-29,10,-49,35,-53,47,11,1.9]],
+      [16,[1,-22,8,-44,32,-51,78,10,1.9]],
+      [19,[-1,-19,10,-38,30,-46,88,8,1.4]],
+      [26,[-2,-23,5,-44+breath,29,-52,88,7,.24]],
+      [76,[-2,-23,5,-44+breath,29,-52,88,7,.24]]
+    ],k);
+  }
+
+  // One half turn every eight ticks. The blade crosses the horizontal
+  // diameter exactly on the five damaging beats of the event horizon.
+  window.xStormAngle=k=>(k-36)*PI/8;
+  function stormPose(k){
+    const a=window.xStormAngle(k),x=abs(cos(a)),y=sin(a);
+    const swing=[-4+7*x,-34+3*y,7*x,-55+4*y,round(15*x),-55+16*y,
+      Math.atan2(y,x)*180/PI,9*x,1.7];
+    if(k<32)return steelFrames([
+      [23,[1,-40,3,-62,-13,-48,-103,0,.3]],
+      [27,[-7,-28,-3,-48,-14,-49,-143,2,1.3]],
+      [32,[0,-36,1,-57,0,-71,-90,0,1.7]]
+    ],k);
+    if(k<69)return swing;
+    return steelFrames([[68,[3,-34,7,-55,15,-55,0,9,1.7]],
+      [72,[6,-30,8,-50,24,-41,20,12,1.2]],[82,swordReady]],k);
+  }
 
   function steelFighter(id,pose,tick,p,f,rig) {
     const sword=id==='x',stage=strikes.indexOf(pose);
@@ -2422,12 +2458,17 @@
       [hx,hy,cx,cy,x,y,degrees,shift,wind]=blendPose(start,
         sword?[1,-41,0,-64,22,-66,-62,3,.36]:[2,-43,-1,-65,18,-78,-53,0,.28],win);
     }
-    const tossing=sword&&f.variant==='xDie';
-    if(tossing){
+    const tossing=sword&&(f.variant==='xDie'||f.variant==='xVial');
+    const vial=f.variant==='xVial',kneel=f.variant==='xKneel',storm=f.variant==='xStorm';
+    if(kneel||storm){
+      [hx,hy,cx,cy,x,y,degrees,shift,wind]=kneel?apparitionPose(k):stormPose(k);
+    }else if(tossing){
       [hx,hy,cx,cy,x,y,degrees,shift,wind]=steelFrames([
-        [0,[-7,-37,-7,-58,-19,-44,-112,1,.9]],[6,[3,-32,4,-52,-17,-39,-122,2,.8]],
-        [12,[1,-43,1,-65,-15,-52,-106,0,.6]],[30,[1,-40,3,-62,-13,-48,-103,0,.3]],
-        [33,[4,-36,5,-58,-15,-44,-110,3,.6]],[39,[1,-40,3,-62,-13,-48,-103,0,.3]]
+        [0,[-7,-37,-7,-58,-19,-44,-112,1,.9]],[3,[3,-32,4,-52,-17,-39,-122,2,.8]],
+        [6,[1,-43,1,-65,-15,-52,-106,0,.6]],[15,[1,-40,3,-62,-13,-48,-103,0,.3]],
+        ...(vial?[[18,[-4,-36,-5,-60,-18,-50,-120,1,.5]],
+          [20,[6,-35,13,-54,-7,-43,-128,9,1.1]],[24,[5,-34,11,-54,-9,-42,-120,8,.9]]]:[]),
+        [31,[1,-40,3,-62,-13,-48,-103,0,.3]]
       ],k);
     }
     // On weapon change the pommel clears the holster first.
@@ -2450,8 +2491,23 @@
     }
     equipment(id,rig,cx,cy,hx,hy,t,wind,true);
     tails(id,rig,hx,hy,cx,cy,t,wind,false);
-    leg(id,rig,true,hx,hy,round((hx+bx)/2+4),round((hy+by)/2),bx,by);
-    leg(id,rig,false,hx,hy,round((hx+fx)/2+11),round((hy+fy)/2-4),fx,fy);
+    if(kneel){
+      const [backX,backY,frontX,frontY,kneeX,kneeY,toeX,toeY]=steelFrames([
+        [0,[-13,-28,-25,-15,16,-39,11,-18]],[12,[-15,-23,-32,-14,19,-37,18,-19]],
+        [16,[-8,-7,-28,-5,21,-25,19,-5]],[19,[-9,-6,-30,-5,20,-22,20,-5]],
+        [26,[-8,-6,-29,-5,19,-26,20,-5]]
+      ],k).map(round);
+      leg(id,rig,true,hx,hy,backX,backY,frontX,frontY);
+      leg(id,rig,false,hx,hy,kneeX,kneeY,toeX,toeY);
+    }else{
+      if(storm&&k>26){
+        const u=clamp((k-26)/6),twist=cos(window.xStormAngle(k));
+        bx=round(-16-u*9*twist);by=round(-5-u*(15-6*twist));
+        fx=round(16+u*7*twist);fy=round(-5-u*(17+8*twist));
+      }
+      leg(id,rig,true,hx,hy,round((hx+bx)/2+4),round((hy+by)/2),bx,by);
+      leg(id,rig,false,hx,hy,round((hx+fx)/2+11),round((hy+fy)/2-4),fx,fy);
+    }
     tails(id,rig,hx,hy,cx,cy,t,wind,true);
     function hand(far,u,v,open=false) {
       const sx=cx+(far?rig.width:-rig.width),sy=cy+2;
@@ -2475,20 +2531,21 @@
       greatsword(x,y,angle,t,load,f.redRush||rush);
     }
     const overheadGrip=sword&&y<headY-9;
-    if(d)tiltedHead(id,rig,headX,headY+round(d.drop*3),t,wind,d.tilt);
+    if(kneel&&k>=16)tiltedHead(id,rig,headX,headY+4,t,wind,.41+.13*clamp((k-16)/8),false);
+    else if(d)tiltedHead(id,rig,headX,headY+round(d.drop*3),t,wind,d.tilt);
     else if(!overheadGrip){at(headX,headY);face(id,rig,t,wind,hit);}
     if(sword) {
       // Curl both hands around the same hilt. The sliver of exposed grip
       // between them stays visible as the rear elbow changes sides.
       if(tossing){
         hand(false,x,y);
-        const [u,v]=window.xDieHand(k);
+        const [u,v]=window.xDieHand(k,vial);
         hand(true,round(u),round(v),true);
       }else hand(false,rearX,rearY);
       at(x,y);tile(ink,0,0,5);tile(steel[2],0,0,4);tile(steel[3],1,-1,3);
       for(let j=-1;j<=1;j++)line(steel[1],-2,j*2,4,j*2);
       rect(aqua[3],-3,-3,2,5);dot(white,-3,-3);
-      if(overheadGrip){at(headX,headY);face(id,rig,t,wind,false);}
+      if(overheadGrip&&!(kneel&&k>=16)){at(headX,headY);face(id,rig,t,wind,false);}
     } else {
       steelRuler(x,y,angle,f.paint,load,t);
       hand(false,x,y);
@@ -3560,6 +3617,27 @@
       ];
       pose=keyPose(rig,10,block,k);
       flash=band(0,3,6,9);
+    } else if(river&&def?.variant==='carVault'&&k>=def.jumpAt-2) {
+      // Extend through take-off, lead with one knee over the bonnet, then
+      // open the stance before the boots meet the floor (or moving deck).
+      const rise=def.jumpAt,landing=def.landingAt??rise+35;
+      const s=k-rise,drop=landing-rise;
+      const tuck=band(rise,rise+9,landing-15,landing-2);
+      const leanOut=band(rise+7,rise+15,landing-7,landing);
+      pose=keyPose(rig,drop+10,[
+        [1,5,-22,21,-38,-2,-39,34,-44,0,8,1.2],
+        [4,4,-38,13,-58,-10,-35,29,-75,0,6,1.5],
+        [10,1,-38,10,-58,-17,-44,25,-74,0,0,1.6],
+        [18,-3,-36,5,-54,21,-44,26,-61,0,0,1.4],
+        [drop-2,-2,-35,1,-56,13,-49,30,-35,0,3,.7],
+        [drop+3,8,-21,23,-37,33,-24,13,-47,0,5,1.2],
+        [drop+6,3,-29,10,-50,16,-40,29,-44,0,3,.5]
+      ],s+2);
+      bx=round(mix(-stride,-31,tuck));by-=round(21*tuck);
+      fx=round(mix(stride-4,8+23*leanOut,tuck));fy-=round(28*tuck);
+      kx=round(mix(18,27,tuck));ky=round(mix(-20,-48,tuck));
+      rx=round(mix(-7,-13,tuck));ry=round(mix(-17,-24,tuck));
+      flash=tuck*.65;
     } else if(dash&&def?.retreat) {
       // Push off the lead foot. Keep the gloves up to screen the face.
       const skip=band(0,5,8,14);

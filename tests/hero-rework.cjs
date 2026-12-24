@@ -95,8 +95,10 @@ try{
     step({parry:true});live(45);
     assert(events('hit').some(e=>e.effect==='mindBall'));
     assert((b.x-a.x)*a.face>185&&d.projectiles[0].banks);
+    assert.equal(Math.hypot(d.projectiles[0].vx,d.projectiles[0].vy),13);
     for(let i=0;i<220&&!a.goldTime;i++)live(1);
     assert.equal(a.goldTime,180);
+    assert.equal(events('hit').filter(e=>e.effect==='mindBall').length,2);
     assert(!d.projectiles.length);
     b.x=a.x+a.face*110;
     const hp=b.hp;
@@ -113,12 +115,15 @@ try{
     assert(b.mindLift);
     live(24);assert(b.y<200&&b.stun);
     assert.equal(d.projectiles.filter(q=>q.kind==='pyre').length,3);
-    live(18);assert.equal(b.y,303);assert.equal(b.scorch,180);
+    live(18);assert.equal(b.y,303);assert.equal(b.scorch,480);
+    assert.equal(b.maxHp-b.hp,25);
+    assert.equal(events('hit').at(-1).damage,10);
+    assert.equal(events('tickDamage').find(e=>e.status==='mindSlam').damage,15);
     const hits=events('hit').length;
     step({light:true});live(48);
     assert.deepEqual(events('hit').slice(hits).map(e=>e.damage),[3,3,3]);
     live(b.scorch);
-    assert.equal(events('tickDamage').filter(e=>e.status==='scorch'&&e.damage===1).length,6);
+    assert.equal(events('tickDamage').filter(e=>e.status==='scorch'&&e.damage===1).length,16);
     assert(events('tickDamage').some(e=>e.status==='pyre'&&e.damage===1));
     assert.equal(a.hp,a.maxHp);
   }

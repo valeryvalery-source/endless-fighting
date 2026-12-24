@@ -786,20 +786,36 @@
 
   // The two laughs are one locally synthesised performance (Piper, LJ Speech).
   // Decode before the cue, never start a late clip after a reset or mute.
-  let laughBuffer,laughLoading=false,laughSource;
-  async function loadLaugh() {
-    if(laughBuffer||laughLoading||!ctx?.decodeAudioData||typeof fetch!=='function')return;
-    laughLoading=true;
-    try {
-      const response=await fetch('zhou-haha.wav');
-      if(response.ok)laughBuffer=await ctx.decodeAudioData(await response.arrayBuffer());
-    }catch{/* Retry on Zhou's next entrance if the sound was unavailable. */}
-    finally{laughLoading=false}
+  const samples={
+    zhouLaugh:{url:'zhou-haha.wav'},
+    xKneel:{url:'x-breath.wav'},
+    riverWarning:{url:'river-pass.wav'}
+  };
+  async function preload(sample){
+    if(sample.buffer||sample.loading||!ctx?.decodeAudioData||typeof fetch!=='function')return;
+    sample.loading=true;
+    try{
+      const res=await fetch(sample.url);
+      if(res.ok)sample.buffer=await ctx.decodeAudioData(await res.arrayBuffer());
+    }catch{/* An unavailable sound must not delay the simulation. */}
+    finally{sample.loading=false}
   }
-  function stopLaugh(){
-    if(!laughSource)return;
-    laughSource.stop();
-    laughSource=null;
+  const playing=new Map();
+  function stopSamples(){
+    for(const src of playing.values())src.stop();
+    playing.clear();
+  }
+  function playSample(name,side,dest,t){
+    const sample=samples[name];
+    if(!sample.buffer){preload(sample);return}
+    const key=name+':'+(side??0);
+    playing.get(key)?.stop();
+    const src=ctx.createBufferSource();
+    src.buffer=sample.buffer;
+    src.connect(dest);
+    playing.set(key,src);
+    src.onended=()=>{if(playing.get(key)===src)playing.delete(key)};
+    src.start(t);
   }
   function unlock() {
     if (!enabled) return;
@@ -810,7 +826,7 @@
         ctx = new Audio();
         waveforms.clear();
         bus = buildMixer();
-        loadLaugh();
+        Object.values(samples).forEach(preload);
         sync();
       }
       if (ctx.state !== 'running') ctx.resume().then(schedule).catch(() => {});
@@ -824,7 +840,7 @@
   function enable(value) {
     const wasMuted = !enabled;
     enabled = !!value;
-    if(!enabled)stopLaugh();
+    if(!enabled)stopSamples();
     if (wasMuted && enabled) unlock();
     if (!ctx) return;
     output.gain.setTargetAtTime(enabled ? 0.88 : 0, ctx.currentTime, 0.008);
@@ -833,7 +849,7 @@
 
   let battleTheme='pan';
   function scene(name,first,second) {
-    if(name!=='battle')stopLaugh();
+    if(name!=='battle')stopSamples();
     if(name==='battle'&&first)battleTheme=theme(first,second);
     const next=name==='battle'?battleTheme:name==='preview'?theme(first):name==='menu'?'menu':tune;
     if (name===sceneName&&next===tune)return;
@@ -1567,19 +1583,12 @@
         tone('sine',2380,1870,.068,.048,.254);
         break;
       }
-      case 'zhouLaugh': {
-        if(!laughBuffer)break;
-        stopLaugh();
-        const src=laughSource=ctx.createBufferSource();
-        src.buffer=laughBuffer;
-        src.connect(dest);
-        src.onended=()=>{if(laughSource===src)laughSource=null};
-        src.start(t);
+      case 'xKneel':case 'riverWarning':case 'zhouLaugh':
+        playSample(event,fighter?.side,dest,t);
         break;
-      }
       case 'zhouRun':
       case 'zhouDrop':
-        loadLaugh();
+        preload(samples.zhouLaugh);
         riff([76,83],.068,.158,.155);
         note(dest,t,pulse,51,.322,.203,194,.19,.76);
         rush(330,2750,.319,.32,.231);
@@ -1909,7 +1918,13 @@
     const wave=kind==='rift'&&(laser||effect==='saber');
     const steel=e.greatsword||kind==='rift'&&(f?.id==='x'||effect==='split');
     switch(type) {
+      case 'xDrop':preload(samples.xKneel);return;
+      case 'riverWarning':case 'xKneel':
       case 'xGrunt':return contact(type);
+      case 'tickDamage':
+        if(e.status==='mindSlam')contact('arenaSlam');
+        if(e.status==='goldSlam')contact('laserLand');
+        return;
       case 'steveCall':case 'steveBeat':case 'lLock':return contact(type);
       case 'bottleBreak':return contact('bottleDrop');
       case 'glassToss':case 'shakerToss':case 'barReady':

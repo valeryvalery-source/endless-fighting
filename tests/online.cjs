@@ -54,7 +54,7 @@ const [host,guest]=pair;
 for(const room of pair){
  room.state='connecting';
  const other=pair[1-room.side];
- assert(!room.accept(['hello','endless-relay-3',other.teams[other.side]]));
+ assert(!room.accept(['hello','endless-relay-4',other.teams[other.side]]));
  assert.equal(room.state,'connecting');
  other.send=packet=>assert(room.accept(structuredClone(packet)));
  other.greet();

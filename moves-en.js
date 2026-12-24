@@ -179,7 +179,7 @@ window.moveEnglish = {
   "连击后回复少量生命并发射电脉冲": "Recover some HP and fire an electric pulse",
   // seer
   "回响念珠": "Echo Pearl",
-  "念珠撞边反弹，沿飞行方向弹开对手。接回念珠后金光强化轻重击 3 秒。": "The pearl bounces off walls and knocks foes along its path. Catch it to power up Light and Heavy for 3s.",
+  "念珠高速追敌，碰撞后直线弹射，最多命中两次。接回强化轻重击 3 秒。": "The fast pearl homes until contact, then bounces. Up to two hits. Catch it to boost Light and Heavy for 3s.",
   "噤声咒": "Hush",
   "发出咒焰，命中后禁言2秒，封锁技能、必杀和异能。": "On hit, cursed fire seals Skills, Supers and Psyche for 2s.",
   "焚心柱": "Soulflare",
@@ -332,8 +332,8 @@ window.moveEnglish = {
     "Sword resists parries. 75% guard break and stun. Air K dives, L blinks. E / 6 draws the pistol. Three J or K hits call Fei and Zhou or Zoe.");
   tip("按 E / 6 切换手枪和长钢尺。手枪可换弹，钢尺可弹反。每命中三招，钢尺从对手上方落下。",
     "E / 6 swaps weapons. Reload with the pistol or parry with the ruler. Every third landed move drops a ruler from above.", gun);
-  tip("光剑攻击距离更远。必杀收招后获得 3 秒霸体。弹反后按重击突进反击。",
-    "The saber reaches farther. Gain armor for 3s after your Super ends. Parry, then press Heavy to dash in and counter.", blade);
+  tip("地面 K 蓄满必破普通防御并击飞，仍可弹反。U 收招后获得 3 秒霸体。弹反后按 K 突进反击。",
+    "Fully charge grounded K to break guard and launch. It can still be parried. U grants 3s of armor on recovery. K after a parry rushes in.", blade);
   tip("连招命中召一把飞剑，各持续 7 秒，最多五把。三把起改用刺剑，J 左右交替突刺，按住 K 横剑蓄力，松开五连刺。",
     "Land a combo to call a rapier for 7s, up to five. At three, J alternates thrusts. Hold K to level the blade and release for five thrusts.", blade);
   tip("J 挥特斯拉电棍。K 蓄力直射 1 至 3 箭，眩晕 0.2 至 0.8 秒。按住 L 瞄准，命中随机燃烧、冰冻或眩晕。",
@@ -356,26 +356,26 @@ window.moveEnglish = {
     "Throw the roast chicken to catch jumps, then the salamander to silence for 1.5s. Blink behind with Shadow Pierce or parry just before impact.", blade);
   tip("铁肩冲撞有霸体并能击晕。超级猩猩释放震波后，近战伤害提高35%，移速提高25%，拳程更远。每秒消耗6点生命，剩1点时解除。再按必杀可提前解除。",
     "Shoulder Rush has armor and can stun. After its shockwave, Super Gorilla gains 35% melee damage, 25% speed and longer reach. It drains 6 HP/s and ends at 1 HP. Press Super again to end it early.");
-  tip("J 快拳，K 近勾远炮。Q 牵引，L 闪近。连招有 50% 概率召来 X 幻影，命中眩晕 1 秒、禁言 2 秒。U 黑洞有 50% 概率触发掷骰，4–6 点追加 25 点剑刃风暴，1–3 点获得 3 秒 50% 吸血。",
-    "J jabs. K uppercuts or fires at range. Q pulls and L warps in. Combos have a 50% chance to call Phantom X for a 1s stun and 2s silence. U opens a black hole with a 50% chance to roll a die. 4–6 adds a 25-damage sword storm. 1–3 grants 50% life steal for 3s.");
-  tip("Q 前闪，反向加 Q 后闪。L 回旋上勾拳，顶飞对手后双手向后抛出。",
-    "Q dashes in. Back + Q slips away. L launches with a spinning uppercut, then throws the foe behind you.");
+  tip("Q 牵引，L 闪近。连招有 50% 概率召来 X 穿台跳劈，命中眩晕 1 秒、禁言 2 秒。U 有 50% 概率让 X 掷骰。4–6 点在黑洞中心挥剑，最多 25 点。1–3 点抛药瓶，3 秒内吸血 50%。",
+    "Q pulls, L blinks. Combos have a 50% chance to call X through platforms for a 1s stun and 2s silence. U has a 50% chance to roll. On 4–6, X spins in the core for up to 25 damage. On 1–3, his vial grants 50% life steal for 3s.");
+  tip("Q 前冲有 30% 概率召来飞车，自动跳过车身。车撞 10 点，可跳开或格挡。反向 Q 后闪。L 上勾拳接过肩摔。",
+    "Dash forward with Q for a 30% chance to vault a speeding car. It hits for 10. Jump or block to defend. Back + Q retreats. L uppercuts into a throw.");
   tip("J 挥特斯拉电棍。K 蓄力直射 1 至 3 箭，眩晕 0.2 至 0.8 秒。按住 L 瞄准，命中随机燃烧、冰冻或眩晕。 弹射一轮减伤 25%，两轮以上减伤 45%。",
     "J swings a Tesla baton. Charge K for 1–3 straight arrows and a 0.2–0.8s stun. Hold L to aim. Hits burn, freeze or stun. One bounce cuts damage by 25%, two or more by 45%.");
   tip("Q 前闪，反向加 Q 后闪。L 接杠铃，持有时增伤 30%。再次按 L 横投，出手后开始冷却。",
     "Q dashes in. Back + Q slips away. L catches a barbell for +30% damage. Press L again to throw it and start the cooldown.");
-  tip("J 短炮，K 蓄力远炮。近身连招使对手 3 秒内受到的普攻伤害提高 25%。Q 星弹击退，L 起跳下轰。U 发射 3–7 枚黄金螺旋追踪弹，每枚反弹追敌，命中造成 7 点伤害并打断 0.25 秒。",
-    "J fires a burst. K charges a cannon. Close combos increase normal attack damage by 25% for 3s. Q knocks back. L fires downward. U rains 3–7 bouncing golden spiral homing missiles, each dealing 7 damage and interrupting for 0.25s.");
+  tip("近身连招使普攻增伤 25%，持续 3 秒。Q 击退，L 下轰。U 发射 3–7 枚黄金追踪弹，各打 7 点并打断 0.25 秒。另有 5 颗金星绕身，每次轻击发射一颗，各打 5 点。",
+    "Close combos boost normal damage by 25% for 3s. Q pushes, L dives. U fires 3–7 bouncing homing missiles for 7 damage and a 0.25s interrupt each. Gain five orbiting stars. Each light attack fires one for 5 damage.");
   tip("巨剑无法弹反，75% 破盾并击晕。空中 K 跳劈，L 闪现。E / 6 换手枪，J、K 合计命中三次召来飞哥与周姐或佐伊，自动换大剑突进四连斩。",
     "Greatsword strikes resist parries and have a 75% chance to break guard and stun. Air K dives. L blinks. E / 6 draws the pistol. The third gun hit calls Fei and Zhou or Zoe, then rushes in for four sword strikes.");
   tip("K 蓄力炮命中施毒，每秒 1 点，持续 3 秒。近身连招施加双倍毒素。Q 水花盾持续 3 秒，40% 概率反弹飞弹。U 喷射泡泡，留下三瓶汽水，触碰麻痹 1 秒。",
     "K poisons for 1 damage per second for 3s. Close combos double the dose. Q gives a 40% chance to reflect each projectile for 3s. U fires bubbles and leaves three sodas that stun for 1s.");
   tip("水花环绕自身 3 秒，每发飞行投射物有 40% 概率被弹回。",
     "Surround yourself with water for 3s. Each incoming projectile has a 40% chance to bounce back.");
-  tip("Q 接回反弹念珠，强化 J 和 K 3 秒。L 展书格挡 3 秒。近身连招或 U 落地施加 3 秒心火，普攻增伤 50%。心火每秒打断起手并封锁技能和必杀。",
-    "Q bounces a pearl. Catch it to boost J and K for 3s. L blocks for 3s. Close combos and the U slam inflict 3s of Mindfire, increasing normal damage by 50%. Each second it breaks windups and seals skills and supers.");
+  tip("Q 高速念珠先追敌，反弹后可再命中一次。接回强化轻重击 3 秒。L 开书防御 3 秒。U 抬升砸落共 25 点，心火 8 秒，近身连招心火 3 秒。心火期间普攻增伤 50%，每秒打断起手并封招。",
+    "Q homes, then bounces for a second hit. Catch to boost J/K for 3s. L shields for 3s. U lifts and slams for 25, then burns for 8s. Close combos burn for 3s. Mindfire boosts normal damage by 50%, cancels windups and seals skills every second.");
   tip("Q 前闪，反向加 Q 后闪。铁肩冲撞有霸体并能击晕。超级猩猩释放震波后，近战伤害提高35%，移速提高25%，拳程更远。每秒消耗6点生命，剩1点时解除。再按必杀可提前解除。",
     "Q dashes in. Back + Q slips away. Shoulder Rush has armor and can stun. Super Gorilla gives +35% melee damage, +25% speed and longer reach. It drains 6 HP/s until 1 HP. Press Super again to end it early.");
-  tip("盘上 K 远射近砸，蓄满发射大炮，造成 20 点伤害并眩晕 1 秒。U 佛祖飞旋三轮合计 25 点伤害，6 秒内霸体、减伤 60%，轻重击改投飞旋。Q 离盘拔绳镖，L 套索命中后 1.5 秒内连按 3 次 L 拖拽。离盘 U 贝克街还魂。20 秒后可再按 Q 登盘。",
-    "On the disc, fully charge K for 20 damage and a 1s stun. U hits for 25 total with three wheels, then grants armor, 60% damage reduction and wheel attacks for 6s. Q draws a rope dart. Land L, then tap L three times in 1.5s to pull. U calls Baker Street Revival. Remount after 20s.");
+  tip("盘上 K 蓄满打出 20 点并眩晕 1 秒。U 三轮加 3 秒金光五击，全中 30 点。6 秒霸体、减伤 60%，轻重击投轮。Q 离盘，L 套住后 1.5 秒内再按三次 L 拖拽。离盘 U 贝克街还魂。20 秒后可登盘。",
+    "On disc, full K deals 20 and stuns for 1s. U sends three wheels and five light strikes over 3s for 30 total. Gain armor, 60% damage reduction and wheel attacks for 6s. Q draws the dart. Land L, then tap L three times in 1.5s to pull. U calls Baker Street Revival. Remount after 20s.");
 })();

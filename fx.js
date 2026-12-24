@@ -185,6 +185,7 @@
   // player and back into view. Only the filled stars count as stored charges.
   function satellites(c,f,t,front) {
     const scar=f.id==='scarlett7', count=f.orbits??0;
+    const charged=scar&&f.phiOrbs>0;
     if(!scar && !count) return;
     const w=scar?43:34, h=scar?14:11;
     const radius=w+(f.pose==='ultimate'?6*sin(f.progress*PI):0);
@@ -194,7 +195,7 @@
       const u=cos(roll), v=sin(roll);
       const color=scar?(j===1?gold:cyan):f.id==='zoe'?'#ff98ef':colors[f.id];
       c.fillStyle=color;
-      c.globalAlpha=alpha*(scar?(front ? .39:.72):.34);
+      c.globalAlpha=alpha*(charged?(front?.13:.27):scar?(front ? .39:.72):.34);
       for(let i=0;i<160;i++) {
         const a=start+PI*i/160, x=radius*cos(a), y=h*sin(a);
         c.fillRect(round(x*u-y*v),round(x*v+y*u),1,1);
@@ -205,13 +206,13 @@
         for(let i=5;i>=0;i--) {
           const x=radius*cos(a-.085*i), y=h*sin(a-.085*i);
           const px=x*u-y*v,py=x*v+y*u;
-          c.globalAlpha=alpha*(1-i*.15);
+          c.globalAlpha=alpha*(1-i*.15)*(charged?.76:1);
           if(i) box(c,px,py,2,2,color);
           else {
             glow(c,px,py,9,9,color);
             if(scar) {
-              diamond(c,px,py,4,gold);
-              star(c,px,py,5,6,white);
+              diamond(c,px,py,4,charged?cyan:gold);
+              star(c,px,py,charged?3:5,charged?4:6,white);
             } else if(f.id==='tony')cross(c,px,py,4,color);
             else if(f.id==='seer') {
               shard(c,px,py,2,-8,5,flame);
@@ -226,6 +227,76 @@
       }
     }
     c.globalAlpha=alpha;
+  }
+
+  // Five-point stars share the same golden ratio as the super's spiral.
+  // Cyan charge diamonds still belong to the ordinary three-orbit meter.
+  function phiStar(c,x,y,r,angle) {
+    glow(c,x,y,r+6,r+6,gold);
+    // The inner vertices of a regular pentagram are 1/phi² of its radius.
+    for(let i=0;i<10;i++){
+      const a=angle+i*PI/5,b=a+PI/5;
+      const u=i%2?r*.382:r,v=i%2?r:r*.382;
+      line(c,x+cos(a)*u,y+sin(a)*u,x+cos(b)*v,y+sin(b)*v,ink,3);
+    }
+    for(let i=0;i<5;i++){
+      const a=angle+i*TAU/5;
+      shard(c,x,y,cos(a)*r,sin(a)*r,4,gold);
+    }
+    diamond(c,x,y,3,flame,white);
+    star(c,x,y,2,2,'#fffad9');
+  }
+  function phiHalo(c,f,front){
+    const t=f.phiAge,phase=reduced?0:t*TAU/100;
+    // World-space slots are shared with the firing code. Facing changes
+    // must neither swap the next star nor mirror its launch position.
+    c.save();
+    const alpha=c.globalAlpha;
+    for(let i=0;i<f.phiOrbs;i++){
+      const p=window.phiPoint(f,i);
+      if((p.depth>0)!==front)continue;
+      const x=round(p.x),y=round(p.y);
+      const r=6+Number(front),angle=phase+i*TAU/5;
+      const bloom=reduced||f.action?.name!=='ultimate'?0:1-clamp((t-i)/13);
+      if(!reduced){
+        let u=x,v=y;
+        for(let j=1;j<=6;j++){
+          const trail=window.phiPoint(f,i-j*.072);
+          c.globalAlpha=alpha*(1-j/7)*.85;
+          line(c,u,v,trail.x,trail.y,j>3?flame:gold,j>2?1:2);
+          u=trail.x;v=trail.y;
+        }
+      }
+      c.globalAlpha=alpha;
+      if(bloom>0){
+        const w=7+10*(1-bloom);
+        c.globalAlpha=alpha*bloom;
+        for(let j=0;j<3;j++)arc(c,x,y,w,w,gold,angle+j*TAU/3,1.25);
+        c.globalAlpha=alpha;
+      }
+      phiStar(c,x,y,r,angle);
+      if(i===f.phiOrbs-1){
+        // Brackets mark the next projectile, even with motion reduced.
+        for(const s of [-1,1])arc(c,x,y,r+2,r+2,'#fff7ca',phase+s*PI/2,1.22);
+      }
+    }
+    c.restore();
+  }
+  function phiShot(c,p){
+    const r=p.r,phase=reduced?0:p.age*.29;
+    c.save();
+    c.translate(round(p.x),round(p.y));
+    c.rotate(Math.atan2(p.vy,p.vx));
+    const length=min(32,p.age*11);
+    if(length>0){
+      shard(c,0,0,-length,0,7,flame);
+      shard(c,0,0,-length*.82,0,4,gold);
+      shard(c,0,0,-length*.62,0,2,white);
+      for(const s of [-1,1])shard(c,-4,s*5,-length*.62,s*sin(phase)*3,1,gold);
+    }
+    phiStar(c,0,0,r,phase);
+    arc(c,0,0,r+2,r+2,white,-.95,1.9);
+    c.restore();
   }
 
   function shield(c,f,t,color) {
@@ -569,6 +640,7 @@
   }
   function actor(c,f,pal,t,front) {
     if(f.pose==='ko') return;
+    if(f.phiOrbs>0)phiHalo(c,f,front);
     if(!front&&f.beast&&f.route!=='U')beastAura(c,f);
     c.save();
     c.translate(round(f.x),round(f.y)-42);
@@ -1867,7 +1939,7 @@
   }
   function pyre(c,p,front) {
     const t=reduced?0:p.age, r=p.r;
-    const strength=clamp(min((p.age+3)/8,(150-p.age)/12));
+    const strength=clamp(min((p.age+3)/8,(p.life-p.age)/12));
     c.save();c.globalAlpha*=strength;
     if(!front){
       glow(c,0,-13,r+9,37,ember);
@@ -1897,7 +1969,7 @@
     const d=f.beast?53:32,x=f.x<d+10?d:f.x>630-d?-d:-d*f.face;
     c.save();c.translate(round(f.x),round(f.y));
     if(!reduced)for(let i=0;i<7;i++){
-      const k=(180-f.scorch+i*5)%29/29;
+      const k=(f.scorchSpan-f.scorch+i*5)%29/29;
       const u=(i%2?1:-1)*(12+6*sin(i+9*k));
       box(c,u,-7-42*k,2,3,i%3?flame:gold);
     }
@@ -1910,7 +1982,7 @@
     }
     box(c,-1,-5,2,6,gold);
     line(c,-3,-1,0,2,white);line(c,3,-1,0,2,white);
-    durationBar(c,10,f.scorch/180,crimson);
+    durationBar(c,10,f.scorch/f.scorchSpan,crimson);
     c.restore();
   }
   function coral(c,x,y,h,s) {
@@ -3691,28 +3763,47 @@
   }
 
   function phantomDive(c,p){
-    const t=p.age,fall=clamp(t/16),k=t-16,face=p.x<85?-1:p.x>555?1:p.face;
-    const x=p.x-face*61,y=p.y-(1-fall*fall)*min(p.y,198);
-    c.save();c.translate(round(p.x),round(p.y));
-    c.globalAlpha*=clamp((42-t)/13);
-    if(k<0){
-      arc(c,0,-2,36,7,cyan,.14*t,TAU,2);
-      for(let i=-2;i<=2;i++)shard(c,i*10,-9,0,-18-10*cos(t*.33+i),2,ice);
-    }else if(p.hit&&k<20){
-      const r=ease(k/18);
-      for(const s of [-1,1]){
-        shard(c,0,-4,s*(20+76*r),-7,7*(1-r),blue);
-        for(let i=0;i<4;i++)
-          shard(c,s*11*i,-6,s*(12+i*8)*r,(14*i-80)*r,6*(1-r),i%2?ice:cyan);
-      }
-      arc(c,0,-2,18+64*r,8+r*6,ice,0,TAU,2);
-    }
-    c.translate(round(x-p.x),round(y-p.y));c.scale(face,1);
+    const t=p.age,k=t-p.land,drop=clamp(t/p.land),sink=clamp((p.leave-t)/13);
+    const height=(1-drop*drop)*min(p.y-73,220);
+    c.save();c.translate(round(p.x),round(p.y));c.scale(p.face,1);
+    c.globalAlpha*=sink;
+    // The falling silhouette crosses the deck. Clip the buried tip only
+    // at the actual surface where the knee lands.
+    c.save();
+    c.beginPath();c.rect(-134,-350,270,352);c.clip();
+    c.translate(0,-round(height));
     if(k<0&&!reduced)for(let i=0;i<5;i++)shard(c,i*9-19,-22+4*i,-4,-32-(t*6+13*i)%49,2,blue);
-    const actor={id:'x',phantom:true,variant:'plunge',route:'AK',y,face,
-      action:{time:t,landedAt:k<0?null:16,def:{length:42,hits:[{start:16,reach:97}]}}};
-    c.globalAlpha*=clamp(t/5);
-    window.drawFighter?.(c,'x','heavy',t,t/41,actor);
+    if(k>-6&&k<2){
+      const a=(k+5)*PI/7-1.5;
+      arc(c,8,-53,86,86,indigo,a-1.2,1.2,5);
+      arc(c,8,-53,87,87,ice,a-.9,.9,2);
+    }
+    c.globalAlpha*=clamp((t+1)/4)*(k<6?1:.88);
+    window.drawFighter?.(c,'x','idle',t,t/p.leave,{id:'x',variant:'xKneel',
+      phantom:true,face:p.face,action:{time:t}});
+    c.restore();
+    if(k<0){
+      arc(c,30,-2,33,7,cyan,.14*t,TAU,2);
+      for(let i=-2;i<=2;i++)shard(c,30+i*10,-9,0,-18-10*cos(t*.33+i),2,ice);
+    }else{
+      const r=ease(k/18);
+      oval(c,1,0,31,3,'#160e4166');
+      arc(c,30,-1,17,3,cyan,0,TAU);
+      star(c,30,0,11,6,ice);
+      if(k<19){
+        for(const sign of [-1,1]){
+          shard(c,30,-4,sign*(20+76*r),-7,7*(1-r),blue);
+          for(let i=0;i<4;i++)
+            shard(c,30+sign*11*i,-6,sign*(12+i*8)*r,(14*i-80)*r,6*(1-r),i%2?ice:cyan);
+        }
+        c.globalAlpha*=1-k/19;
+        arc(c,30,-2,18+64*r,8+r*6,ice,0,TAU,2);
+        if(p.hit)star(c,44,-39,13,24,white);
+      }else if(!reduced)for(let i=0;i<9;i++){
+        const u=(k*2+i*11)%59;
+        box(c,(i*17)%54-24,-u,2,2,i%3?cyan:white);
+      }
+    }
     c.restore();
   }
 
@@ -3728,52 +3819,116 @@
     if(n%2)box(c,-2,-2,5,5,crimson);
   }
 
+  // This is a visual assist only. The flask can cross platforms or
+  // opponents and its last sample follows Zoe's chest on the drain tick.
+  function drainBottle(c,p,t){
+    const dx=(p.catchX-p.guestX)*p.guestFace,dy=p.catchY-p.guestY;
+    if(t>=30){
+      const u=clamp((t-30)/14);
+      c.save();c.translate(round(dx),round(dy));c.globalAlpha*=1-u;
+      glow(c,0,0,38,36,mint);
+      arc(c,0,0,9+32*u,9+32*u,aqua,0,TAU,2);
+      for(let i=0;i<8;i++){
+        const a=TAU*i/8;
+        cross(c,cos(a)*38*u,sin(a)*38*u,3,i%2?white:mint);
+      }
+      c.restore();return;
+    }
+    const [x,y]=window.xDieHand(min(20,t),true);
+    const u=clamp((t-20)/10);
+    const point=v=>[x+(dx-x)*v,y+(dy-y)*v-4*v*(1-v)*min(76,abs(dx)*.22+11)];
+    const [uX,uY]=point(u);
+    if(u>0&&!reduced)for(let i=1;i<=5;i++){
+      const [sx,sy]=point(max(0,u-.028*i));
+      const [ex,ey]=point(max(0,u-.028*(i-1)));
+      line(c,sx,sy,ex,ey,i>2?aqua:white,6-i);
+    }
+    c.save();c.translate(round(uX),round(uY));c.rotate(-PI/2+u*TAU);
+    const size=.75+.48*ease((t-16)/4);
+    c.scale(size,size);
+    glow(c,0,0,21,19,mint);
+    greenBottle(c,0,0,0);
+    box(c,-9,-4,10,9,'#10b784');
+    box(c,-9,-4,9,4,'#80fa6e');
+    box(c,-5,-3,2,7,white);box(c,-8,-1,8,2,white);
+    line(c,-10,-4,-1,-4,ice);
+    star(c,11,-1,4,3,white);
+    c.restore();
+  }
+
+  function stormSword(c,t,front){
+    const a=window.xStormAngle(t);
+    const power=clamp(min((t-29)/6,(80-t)/10));
+    c.save();c.globalAlpha*=power;
+    if(front){
+      // The visible edge crosses the target at 36, 44, 52, 60 and 68.
+      const beat=clamp(1-abs((t-32)%8-4)/3);
+      if(beat&&t<=70){
+        c.globalAlpha*=beat;
+        const dx=88*cos(a),dy=88*sin(a);
+        shard(c,dx*.16,dy*.16,dx*.87,dy*.87,7,blue);
+        shard(c,dx*.16,dy*.16,dx*.87,dy*.87,3,ice);
+        star(c,dx,dy,8,16,white);
+      }
+    }else{
+      for(let i=0;i<2;i++){
+        const tail=a+i*PI;
+        arc(c,0,0,88,88,indigo,tail-2.72,2.72,5);
+        arc(c,0,0,88,88,i?blue:ice,tail-1.6,1.6,2);
+        if(!reduced)for(let j=0;j<5;j++){
+          const angle=tail-j*.31,r=90+7*sin(angle*4);
+          diamond(c,cos(angle)*r,sin(angle)*r,3-j*.45,i?blue:gold);
+        }
+      }
+    }
+    c.restore();
+  }
+
   function gamblersRift(c,p,front){
     const t=p.age-1,storm=p.die>3,col=storm?gold:aqua;
-    if(storm&&t>=30&&t<77){
-      // A split ring passes in front of and behind both combatants.
-      const k=clamp(min((t-29)/7,(77-t)/8)),spin=reduced?0:t*.21;
-      c.save();c.globalAlpha*=k;
-      for(let i=0;i<5;i++){
-        const a=spin+i*TAU/5;
-        if((sin(a)>0)!==front)continue;
-        const x=cos(a)*88,y=sin(a)*84;
-        arc(c,0,0,88,84,indigo,a-.87,.87,4);
-        arc(c,0,0,88,84,cyan,a-.77,.77,2);
-        shard(c,x*.52,y*.52,x*.48,y*.48,8,ink);
-        shard(c,x*.53,y*.53,x*.47,y*.47,5,blue);
-        shard(c,x*.55,y*.55,x*.45,y*.45,2,ice);
-        line(c,x*.51-7*sin(a),y*.51+7*cos(a),x*.51+7*sin(a),y*.51-7*cos(a),gold,3);
-        star(c,x,y,4,4,white);
+    if(t<0||t>=(storm?84:47))return;
+    // Dice, scabbard and vial use a common guest coordinate frame. The
+    // storm's whirlwind then carries X's grip to the world-space core.
+    const side=p.guestFace*p.face;
+    const entry=reduced?0:30*(1-ease(t/6));
+    const x=(p.guestX-p.x)*p.face-side*entry,y=p.guestY-p.y;
+    if(storm&&t>=30){
+      c.save();c.scale(side,1);stormSword(c,t,front);c.restore();
+    }
+    const spin=storm&&t>=24;
+    if(front===spin){
+      const dash=spin?ease((t-24)/8):0;
+      const dir=spin&&t>=32&&t<69&&cos(window.xStormAngle(t))<0?-1:1;
+      c.save();
+      c.translate(round(x*(1-dash)),round(y+(55-y)*dash));
+      c.scale(dir*side,1);
+      c.globalAlpha*=clamp((t+1)/5)*clamp(((storm?84:47)-t)/10)*(spin?.91:1);
+      if(!spin)arc(c,0,-2,31,5,ice,0,TAU,2);
+      if((t<8||dash>0&&dash<1)&&!reduced)
+        for(let i=0;i<5;i++)shard(c,-13,-i*12,-30-i*3,-1,3,cyan);
+      window.drawFighter?.(c,'x','idle',t,clamp(t/84),{
+        variant:spin?'xStorm':storm?'xDie':'xVial',face:p.guestFace*dir,action:{time:t}});
+      c.restore();
+    }
+    if(front){
+      c.save();c.translate(round(x),round(y));c.scale(side,1);
+      if(!storm&&t>=16&&t<=44)drainBottle(c,p,t);
+      if(t<46){
+        const [hx,hy]=window.xDieHand(min(15,t),!storm);
+        const lift=sin(PI*clamp((t-5)/10)),up=ease((t-15)/6);
+        c.translate(round(hx+lift*17-34*up),round(hy-13-lift*min(67,max(0,p.guestY-152))-52*up));
+        const size=t<5?.56:t<15?.66+.38*lift:1+.16*sin(PI*clamp((t-15)/5));
+        c.scale(size,size);
+        c.globalAlpha*=clamp((46-t)/8);
+        if(!reduced&&t>=5&&t<15)c.rotate((t-5)*TAU/10);
+        if(t>=15){
+          glow(c,0,0,25,25,col);
+          for(let j=0;j<8;j++)shard(c,cos(j*PI/4)*15,sin(j*PI/4)*15,cos(j*PI/4)*6,sin(j*PI/4)*6,2,col);
+        }
+        dieFace(c,t>=15?p.die:1+Math.floor(t/3)%6,t>=15?col:blue);
       }
       c.restore();
     }
-    if(t<0||t>=56)return;
-    // Lift the guest clear of either edge. Draw the die in front of
-    // fighters even if Zoe walks between the guest and the black hole.
-    const face=p.x>=320?1:-1,side=face*p.face;
-    const enter=reduced?1:ease(t/8),u=clamp((t-10)/20);
-    const x=-side*(99+33*(1-enter)),y=min(floor-p.y,78);
-    c.save();c.translate(round(x),round(y));c.scale(side,1);
-    c.globalAlpha*=clamp(min((t+1)/6,(56-t)/10));
-    if(!front){
-      arc(c,0,-2,31,5,ice,0,TAU,2);
-      if(t<8||t>=46)for(let i=0;i<5;i++)shard(c,-13,-i*12,-30-i*3,-1,3,cyan);
-      window.drawFighter?.(c,'x','idle',t,t/56,{variant:'xDie',face,action:{time:t}});
-    }else{
-      const [hx,hy]=window.xDieHand?.(t)||[30,-55];
-      const lift=sin(PI*u);
-      c.translate(round(hx+lift*17),round(hy-13-lift*min(73,max(0,p.y+y-146))));
-      const size=t<10?.57:t<30?.7+.33*lift:1+sin(PI*clamp((t-30)/7))*.18;
-      c.scale(size,size);
-      if(!reduced&&t>=10&&t<30)c.rotate(u*TAU*1.75);
-      if(t>=30){
-        glow(c,0,0,25,25,col);
-        for(let j=0;j<8;j++)shard(c,cos(j*PI/4)*15,sin(j*PI/4)*15,cos(j*PI/4)*6,sin(j*PI/4)*6,2,col);
-      }
-      dieFace(c,t>=30?p.die:1+Math.floor(t/3)%6,t>=30?col:blue);
-    }
-    c.restore();
   }
 
   function phiMissile(c,p){
@@ -4765,14 +4920,17 @@
     window.drawBarbell(c,0,0,angle);
     star(c,a,-8,5,6,white);
   }
+  const riverCar=window.createRiverCar?.({box,line,oval,shard,glow,star,reduced});
   function projectile(c,p,pal,front,t,id) {
     const {kind,r}=p;
+    if(kind==='riverCar')return riverCar?.(c,p,front);
     if(!front&&p.reflected)returnPath(c,p);
     if(!front&&kind==='ruler'&&!p.reflected)rulerWarning(c,p);
     if(!front && kind!=='singularity' && kind!=='gravity' && kind!=='beacon' && kind!=='pyre') return;
     if(front&&p.reflected)reflected(c,p);
     if(kind==='ruler')return descendingRuler(c,p);
     if(kind==='phi')return phiMissile(c,p);
+    if(p.effect==='phiOrb')return phiShot(c,p);
     if(jiahuiFX?.missile(c,p,t))return;
     c.save();
     c.translate(round(p.x),round(p.y));
@@ -6193,7 +6351,7 @@
       }
       for(const p of duel.projectiles) {
         const {color,light}=this.palettes[p.owner];
-        if(p.launched===false||p.straight) continue;
+        if(p.launched===false||p.straight||p.kind==='riverCar') continue;
         if(p.kind==='chicken'||p.kind==='salamander'||p.kind==='particle'||p.kind==='splash'||p.kind==='laserKnife')continue;
         if(p.kind==='beacon' && p.age>=22) {
           this.add('spark',p.x+random()*84-42,p.y+29,20,pick([lilac,white,rose]),{
@@ -6283,7 +6441,7 @@
             break;
           case 'guardBreak':
             this.add(type,x,y,17,crimson,pos);
-            if(e.greatsword){
+            if(e.greatsword||e.panLaunch){
               this.add('shock',x,y,17,cyan,{...pos,face:-face,front:false});
               this.scatter(x,y,8,[lilac,blue,gold],6,.29);
             }
@@ -6345,10 +6503,15 @@
             }
             break;
           case 'xDrop':
-            this.xWord('phantom',f.xDrop?.x-61*f.xDrop?.face<320?465:175);
+            this.xWord('phantom',x<320?465:175);
             break;
           case 'tickDamage':
-            if(e.status==='bladeStorm'){
+            if(e.status==='mindSlam'){
+              this.add('shock',x,y+39,18,ember,{...pos,front:false});
+              this.scatter(x,y+36,reduced?5:18,[flame,crimson,gold],6,.21);
+            }else if(e.status==='goldSlam'){
+              this.scatter(x,y+22,reduced?3:8,[gold,white,flame],4,.18);
+            }else if(e.status==='bladeStorm'){
               this.add('flash',x,y,6,ice,{radius:14});
               this.scatter(x,y,6,[white,blue,ice],5,.11);
             }
@@ -6461,6 +6624,10 @@
             });
             break;
           case 'fire': {
+            if(e.effect==='phiOrb'){
+              this.scatter(x,y,4,[white,gold,flame],2,-.06);
+              break;
+            }
             if(kind==='phi'){
               this.add('flash',x,y,9,gold,{radius:20});
               break;
@@ -6561,6 +6728,15 @@
           case 'hit':
           case 'block':
           case 'ko': {
+            if(e.effect==='phiOrb'&&type!=='ko'){
+              const tint=type==='block'?cyan:gold;
+              this.add('flash',x,y,6,tint,{radius:9});
+              for(let i=0;i<5;i++){
+                const a=i*TAU/5-PI/2;
+                this.add('spark',x,y,9,i%2?tint:white,{dx:3*cos(a),dy:3*sin(a),gravity:0,size:2});
+              }
+              break;
+            }
             if(kind==='gravity'&&type==='hit'){
               // Do not stack a full-screen shock on every six-frame pulse.
               this.add('flash',x,y,5,color,{radius:8});
@@ -6727,10 +6903,10 @@
       const guest=duel.fighters[0].steveAssist||duel.fighters[1].steveAssist;
       if(!front){
         xTitlesDraw(c,this.xWords,guest?.age<40||duel.fighters.some(h=>h.zhou||h.variant==='spray'));
-        for(const h of duel.fighters)if(h.xDrop)phantomDive(c,h.xDrop);
         const rising=duel.fighters.find(h=>h.variant==='spiralUpper'&&h.action);
         if(rising)upperTitle(c,rising.action.time);
       }
+      if(front)for(const h of duel.fighters)if(h.xDrop)phantomDive(c,h.xDrop);
       if(!front&&guest){
         const split=duel.fighters.some(h=>h.zhou&&h.zhou.age>=h.zhou.impact-17&&h.zhou.age<=h.zhou.impact+19);
         guestCall(c,guest,split);

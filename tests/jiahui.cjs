@@ -120,7 +120,8 @@ for(const side of [0,1]){
     assert.deepEqual(events('fire').map(e=>e.k),[12,18,24]);
     assert(events('fire').every(e=>e.kind==='goldWheel'));
     assert.deepEqual(events('hit').map(e=>e.damage),[8,8,9]);
-    assert.equal(b.hp,b.maxHp-25);
+    assert.equal(b.hp,b.maxHp-27);
+    assert.equal(events('tickDamage').filter(e=>e.status==='goldSlam').length,2);
     assert.equal(returned.size,3);
     assert.equal(d.projectiles.length,0);
     a.ammo=0;
@@ -227,13 +228,15 @@ for(const side of [0,1]){
   assert.equal(cannon.damage,8);
   assert.equal(cannon.stun,0);
   assert.equal(a.hp,a.maxHp-8);
-  assert.equal(b.hp,b.maxHp-25);
+  while(a.goldSlam)hits.push(...duel.step());
+  assert.equal(b.hp,b.maxHp-30);
+  assert.deepEqual(hits.filter(e=>e.status==='goldSlam').map(e=>e.damage),[1,1,1,1,1]);
   for(let i=0;i<10;i++)duel.periodic(b,a,1,'pyre');
   assert.equal(a.hp,a.maxHp-12);
   assert(a.wheelTime>0&&!b.wheelTime);
   duel.step({parry:true});
   for(let i=0;i<10;i++)duel.step();
-  assert(a.onFoot&&!a.wheelTime);
+  assert(a.onFoot&&!a.wheelTime&&!a.goldSlam);
 }
 {
   const duel=new Duel('jiahui','zoe'),[a,b]=duel.fighters;
@@ -243,7 +246,7 @@ for(const side of [0,1]){
   assert(duel.projectiles.length>0);
   const events=duel.step({},{ultimate:true});
   assert(events.some(e=>e.type==='interrupt'&&e.owner===0));
-  assert(!a.wheelTime&&!duel.projectiles.some(p=>p.kind==='goldWheel'));
+  assert(!a.wheelTime&&!a.goldSlam&&!duel.projectiles.some(p=>p.kind==='goldWheel'));
 }
 // Hand a confirmed L to the CPU or interrupt its caster. The CPU still
 // has to produce all three edges; a broken link cannot resume on its own.

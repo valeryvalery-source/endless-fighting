@@ -47,8 +47,19 @@ try {
         step({},guard);
       }
       assert.equal(b.stun,0);
+      const launch=id==='pan' && held===43;
+      if(launch){
+        // The charged saber launches above ordinary recovery height.
+        assert.equal(b.pose,'jump');
+        for(let n=0;n<16&&b.pose!=='guard';n++)step({},guard);
+      }
       assert.equal(b.pose,'guard');
       const block=match(id,side).attack(key,held,()=>guard);
+      if(launch){
+        assert.equal(block.type,'hit');
+        assert(block.guardBreak && block.bladeStagger===extra);
+        continue;
+      }
       assert.equal(block.type,'block');
       assert.equal(block.bladeStagger,0);
       assert.equal(block.stun,0);

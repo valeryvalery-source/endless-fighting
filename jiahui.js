@@ -675,7 +675,8 @@ window.createJiahuiFX=({box,line,oval,arc,glow,star,shard,diamond,ease,clamp,red
   }
 
   function buddha(c,f,k) {
-    const appear=ease((k+1)/13),fade=clamp((54-k)/14),spin=reduced?0:k*.037;
+    const appear=ease((k+1)/13),spin=reduced?0:k*.037;
+    const fade=f.goldSlam?clamp((54-k)/14)*.78+.22*clamp((73-k)/18):clamp((54-k)/14);
     const x=max(88,min(552,round(f.x-50*f.face)));
     const y=max(270,round(f.y)-14)+(reduced?0:round((1-appear)*40-4*sin(k*.14)));
     c.save();c.translate(x,y);c.scale(f.face,1);c.globalAlpha*=appear*fade;
@@ -704,6 +705,154 @@ window.createJiahuiFX=({box,line,oval,arc,glow,star,shard,diamond,ease,clamp,red
       box(c,v,-n-11,1,3+i%6,'#ffd36190');
       if(i%3===0)diamond(c,v,-n-11,2,gold);
     }
+    c.restore();
+  }
+  // The warning's two pointed uprights are the actual limits of the hit.
+  // Only the near lip of the seal is drawn above the character sprites.
+  function slamSeal(c,k,front){
+    const locked=k>=18,side=front?0:PI,impact=k>=24;
+    const rim=impact?ivory:locked?lemon:gold;
+    arc(c,0,-2,42,9,shadow,side,PI,3);
+    arc(c,0,-2,42,9,rim,side,PI,locked?2:1);
+    arc(c,0,-2,37,6,locked?scarlet:bronze,side,PI);
+    const progress=clamp((k+1)/18);
+    arc(c,0,-2,40,8,locked?ivory:scarlet,side,PI*progress,2);
+    for(const s of [-1,1]){
+      const x=s*42;
+      if(front){
+        diamond(c,x,-2,4,shadow,rim);
+        if(locked)star(c,x,-2,4,2,ivory);
+      }else{
+        const h=locked?25:8+round(progress*7);
+        shard(c,x,-1,0,-h,4,terra);shard(c,x,-1,0,-h,2,rim);
+        if(locked){
+          line(c,x,-h+3,x+s*4,-h-1,gold);
+          line(c,x,-h+3,x-s*4,-h-1,gold);
+        }
+      }
+    }
+  }
+  function slamCrown(c,y,k,wave,final){
+    const rotation=reduced?0:(wave%2?-1:1)*k*.078;
+    const lock=ease((k-13)/5),r=round(16+13*ease(k/12)-8*lock)+(final?9:0);
+    const count=final?12:8;
+    c.save();c.translate(0,y);
+    glow(c,0,0,r+22,20,gold);
+    oval(c,0,0,r,8,shadow);
+    for(let i=0;i<count;i++){
+      const a=rotation+i*tau/count,x=r*cos(a),v=8*sin(a);
+      const h=(i%2?10:18)+(final?5:0);
+      shard(c,x,v,x*.28,-h,5,bronze);
+      shard(c,x,v,x*.28,-h,3,gold);
+      line(c,x,v,x*1.28,v-h,lemon);
+      arc(c,0,0,r+5,10,lemon,a,.65*tau/count,2);
+      if(final)diamond(c,x*1.3,v-h,2,scarlet);
+    }
+    arc(c,0,0,r,8,gold,0,tau,2);
+    arc(c,0,0,r-3,6,lemon);
+    arc(c,0,0,r+2,9,ivory,rotation,PI*.73);
+    // Five lamps are spent one by one. The current lamp burns white.
+    for(let i=0;i<5;i++){
+      const x=(i-2)*9;
+      diamond(c,x,-14,4,ink,bronze);
+      diamond(c,x,-14,3,i<wave?terra:gold,i<wave?shadow:i===wave?ivory:scarlet);
+    }
+    const length=k<18?7+9*lock:23;
+    shard(c,0,0,0,length,12,scarlet);
+    shard(c,0,0,0,length,7,lemon);
+    star(c,0,0,k>=18?26:11,8,ivory);
+    c.restore();
+  }
+  function slamLight(c,top,k,final){
+    // Six frames from lock to impact. The head accelerates downwards,
+    // leaving a solid ivory core and thinner amber side shafts.
+    const drop=clamp((k-18)/6),hit=k>=24;
+    const y=round(top*(1-drop*drop)),power=hit?clamp((34-k)/7):drop;
+    const width=round((final?27:18)*(hit?power:.3+.7*power));
+    const height=y-top;
+    if(height>0){
+      box(c,-width-9,top,2*width+19,height,'#ff8f2729');
+      box(c,-width,top,2*width+1,height,'#ff912f96');
+      const w=round(width*.6);
+      box(c,-w,top,2*w+1,height,gold);
+      box(c,-round(w*.56),top,2*round(w*.56)+1,height,ivory);
+      for(const s of [-1,1]){
+        box(c,s*(width+3),top,2,height,lemon);
+        for(let i=0;i<(final?5:3);i++){
+          const x=s*(width+8+i*4),v=round((k*11+i*43)%height);
+          box(c,x,top+v,1,min(height-v,18+i*7),i%2?gold:ivory);
+        }
+      }
+      // A pair of ribbon-like helices travel down the column. Break the
+      // ribbons on the rear arc so the white centre stays luminous.
+      const steps=final?4:3;
+      for(let j=0;j<steps;j++){
+        const phase=(j+(reduced?.5:k*.082)%1)/steps;
+        const v=round(top+phase*height);
+        if(v>y-11||v<top+11)continue;
+        const w=width+6+3*sin(k*.54+j);
+        const tilt=final&&j%2?.23:-.19;
+        arc(c,0,v,w+1,5,bronze,0,PI,2,tilt);
+        arc(c,0,v-1,w,5,lemon,0,PI,2,tilt);
+        const s=j%2?1:-1;
+        diamond(c,s*w,v+tilt*s*w,3,gold,ivory);
+      }
+    }
+    if(!hit){
+      arc(c,0,y,width+8,6,lemon,0,tau,2);
+      star(c,0,y,17,9,ivory);
+      for(const s of [-1,1])shard(c,0,y,s*(width+5),-15,4,gold);
+    }
+  }
+  function slamBloom(c,k,final){
+    const age=k-24,p=ease((age+1)/10),r=round((final?89:65)*p);
+    const rays=final?14:8;
+    glow(c,0,-5,r+18,final?30:20,gold);
+    oval(c,0,-3,round(41*(1-age/14)),5,lemon);
+    for(let j=0;j<rays;j++){
+      const a=PI*(j+.5)/rays,u=cos(a),v=sin(a),length=r*(j%2?.96:1.24);
+      const x=u*length,y=-v*length*.82;
+      // Gold facets open like the petals under the statue.
+      shard(c,u*13,-5,x,y,final?12:8,red);
+      shard(c,u*13,-5,x,y,final?8:5,gold);
+      shard(c,u*13,-5,x*.97,y*.97,2,ivory);
+      if(!reduced){
+        const d=age*(final?8:6)+28,px=u*d,py=-v*d*(1.6+j%3*.14)+age*age*.42;
+        diamond(c,px,py-5,j%3===0?4:2,j%2?scarlet:gold);
+        if(final&&j%3===0)star(c,px,py-5,6,4,ivory);
+      }
+    }
+    for(const s of [-1,1]){
+      shard(c,s*21,-3,s*r,-6,6,gold);
+      shard(c,s*21,-3,s*r,-6,3,ivory);
+    }
+    arc(c,0,-2,r,round(r*.18),lemon,0,tau,2);
+    if(final){
+      arc(c,0,-3,r+10,round(r*.22),gold,0,tau,2);
+      for(let i=0;i<3;i++)arc(c,0,-10,r*.81,r*.81,lemon,PI+i*PI/3,.76);
+    }
+  }
+  function goldenSlam(c,slam,front){
+    const {age,x,y}=slam,k=age%36,wave=Math.floor(age/36),final=wave===4;
+    const top=-max(26,min(173,round(y)-108));
+    c.save();c.translate(round(x),round(y));
+    c.globalAlpha*=min(clamp((k+2)/5),clamp((36-k)/6));
+    if(!front){
+      if(k<24){
+        const w=round(42-30*ease(k/18));
+        for(const s of [-1,1]){
+          box(c,s*w,top,1,-top,k>=18?lemon:'#ffd5667a');
+          if(!reduced)for(let j=0;j<5;j++){
+            const v=(12*j*j+k*4)%(-top);
+            box(c,s*(w+7+j*3),top+v,1,min(-top-v,5+j),j%2?gold:lemon);
+          }
+        }
+      }
+      if(k>=18)slamLight(c,top,k,final);
+      if(k>=24)slamBloom(c,k,final);
+      if(top<=-56)slamCrown(c,top,k,wave,final);
+    }
+    slamSeal(c,k,front);
     c.restore();
   }
   function wheel(c,r,t,back){
@@ -737,7 +886,7 @@ window.createJiahuiFX=({box,line,oval,arc,glow,star,shard,diamond,ease,clamp,red
           shard(c,-4,d,-27,-28*bend+v-d,1,i?'#ffda72aa':lemon);
         }
       }
-      wheel(c,r,(reduced?.09:.31)*t+(p.index||0),p.returning);
+      wheel(c,r,(reduced?.09:.31)*t+(p.item?.index??p.index??0),p.returning);
     }else{
       glow(c,0,0,r*2,r*1.5,ice);
       for(let i=-2;i<=2;i++){
@@ -809,6 +958,8 @@ window.createJiahuiFX=({box,line,oval,arc,glow,star,shard,diamond,ease,clamp,red
     if(f.pose==='ko')return;
     const k=f.action?.time||0,v=f.variant;
     if(!front&&v==='buddhaSpin')buddha(c,f,k);
+    else if(!front&&f.goldSlam&&f.goldSlam.age<73)buddha(c,f,f.goldSlam.age);
+    if(f.goldSlam)goldenSlam(c,f.goldSlam,front);
     if(front&&f.dartFlash>0)flashTitle(c,f);
     c.save();c.translate(round(f.x),round(f.y));c.scale(f.face,1);
     if(f.wheelTime>0){

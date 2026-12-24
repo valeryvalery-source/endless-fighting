@@ -333,6 +333,7 @@ class Dojo {
   if(this.shot)SuperArts.draw(c,this.shot,this.reduceMotion);
   const demo=this.mode==='demo',weapon=this.mode==='weapon';
   const message=a.lassoTime?pick('连按 ','Tap ')+this.hints[6]+' ×'+(3-a.lassoTaps)+' · '+(Math.ceil(a.lassoTime/6)/10).toFixed(1)+'s':
+    a.phiOrbs?pick('环绕金星 ','Orbiting stars ')+a.phiOrbs+'/5':
     a.wheelTime?pick('霸体 减伤60% ','Armor −60% ')+(Math.ceil(a.wheelTime/6)/10).toFixed(1)+'s':
     a.charging?(a.drawing?this.drawHelp:this.chargeHelp):weapon?this.drillHint():this.step===5?(this.shot?pick('接入必杀','Super follow-up'):pick('空追必杀成功','Air Super landed')):
     demo?pick('演示中 · 可直接按键','Demo · Press a key to play'):this.history.length?this.history.join(' '):pick('满能量 · 按方向起手','Full meter · Enter a direction');

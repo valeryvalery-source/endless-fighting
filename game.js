@@ -1437,6 +1437,11 @@ function eventFX(e){
   else if(e.route==='M')banner(tr(weaponGuide(f).motion.name));
   else if(e.move==='special')banner(f.rulerMode?tr(weaponGuide(f).skill):team[p].skill);
   break;
+ case 'tickDamage':
+  if(!reduceMotion&&e.status==='mindSlam'){
+    shake=Math.max(shake,10);zoom=Math.max(zoom,14);focusX=Math.max(120,Math.min(520,e.x));
+  }
+  break;
  case 'hit':
   if(e.kind==='bottle'&&!reduceMotion){
     zoom=Math.max(zoom,21);focusX=e.x;shake=Math.max(shake,11);flash=Math.max(flash,3);
@@ -1516,7 +1521,7 @@ function eventFX(e){
   break;
  }
  case 'chain':banner(tr(e.name),55);break;
- case 'guardBreak':banner(tr('破盾'),44);shake=Math.max(6,shake);break;
+ case 'guardBreak':banner(e.panLaunch?pick('破盾击飞','Guard launch'):tr('破盾'),44);shake=Math.max(6,shake);break;
  case 'interrupt':
   banner(e.tie?tr('必杀抵消'):e.duration?tr('必杀被打断'):tr('弹幕被打断'),55);shake=Math.max(6,shake);break;
  case 'beast':
@@ -1879,7 +1884,7 @@ function updateHUD(){
   if(f.mechanic){
    const role=f.system==='fist'?(f.slipCD?pick('闪步 ','Dodge ')+(f.slipCD/60).toFixed(1)+'s':tr('闪步就绪')):'';
    const charge=f.charging?f.charge:null;
-   const resource=f.beast?pick('生命 ','HP ')+f.hp+(f.beastPause?pick(' 免耗',' Hold'):'  −6/s'):(f.gunMode?pick('枪 ','Gun '):'')+tr(f.mechanic.label)+(role?' · '+role:'');
+   const resource=f.phiOrbs?pick('金星 ','Stars ')+f.phiOrbs+'/5 · '+tr(f.mechanic.label):f.beast?pick('生命 ','HP ')+f.hp+(f.beastPause?pick(' 免耗',' Hold'):'  −6/s'):(f.gunMode?pick('枪 ','Gun '):'')+tr(f.mechanic.label)+(role?' · '+role:'');
    setText(reserve,charge===null?resource:(f.id==='jessie'&&!f.drawing?(1+Number(charge>=1/3)+Number(charge>=2/3))+pick(' 箭 ',' × '):tr('蓄力')+' ')+Math.round(charge*100)+'%');
    reserve.classList.toggle('charging',charge!==null);
    reserve.classList.toggle('draining',!!f.beast);
