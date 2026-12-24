@@ -130,6 +130,7 @@ class Cabinet {
    // label. Test the actual fingertip and capture each thumb independently.
    const hit=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]');
    on(root,'pointerdown',e=>{
+     if(this.net&&e.target.closest('[data-key=tag],.mg-net-hud'))return;
      if(this.mode!=='game'||e.button!==0)return;
      const b=e.target.closest('[data-key]'),ride=this.run.state==='transit';
      if(!ride&&(!b||b.getAttribute('aria-disabled')==='true'))return;
@@ -326,7 +327,10 @@ class Cabinet {
      this.root.classList.add('mg-linked');
      this.root.querySelector('.mg-belt>div:nth-of-type(2)').className='mg-net-hud';
      this.root.querySelectorAll('.mg-trio button span').forEach((el,i)=>el.textContent=this.run.coop.names[i]||'CPU');
-     this.root.querySelector('.mg-pad [data-key=tag]').disabled=true;
+     for(const control of this.root.querySelectorAll('.mg-pad [data-key=tag],.mg-net-hud')){
+       control.setAttribute('aria-label',pick('服务器','Servers'));
+       control.onclick=()=>{this.clear();GameLanes.panel(this.net)};
+     }
    }
    this.c=this.root.querySelector('.mg-view canvas').getContext('2d');
    this.belt=[...this.root.querySelectorAll('.mg-belt button')];
@@ -610,7 +614,7 @@ class Cabinet {
    if(this.net){
      this.sheet('pause',pick('联机小队','Online squad'),this.stats()+'<p>'+
        pick('队伍正在等待你。离开将结束全队任务，单人存档不受影响。','Your crew is waiting. Leaving ends the mission for everyone. Your solo save is safe.')+'</p>',
-       btn('unpause',pick('继续','Resume'),'gold')+btn('rules',pick('玩法','Guide'))+btn('dock',pick('退出组队','Leave crew')));return;
+       btn('unpause',pick('继续','Resume'),'gold')+btn('servers',pick('服务器','Servers'))+btn('rules',pick('玩法','Guide'))+btn('dock',pick('退出组队','Leave crew')));return;
    }
    if(this.run.state==='transit'){
      this.run.arrive();this.root.classList.remove('ride');
@@ -692,6 +696,7 @@ class Cabinet {
    if(key==='exit'){this.io.exit();return}
    if(key==='dock'){this.hangar();return}
    if(key==='pause'){this.pause();return}
+   if(key==='servers'&&this.net){GameLanes.panel(this.net);return}
    if(key==='unpause'){this.resume();return}
    if(key==='intel'&&this.mode==='pause'&&this.run.intel){this.briefing();return}
    if(key==='bank'){

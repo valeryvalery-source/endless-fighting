@@ -164,6 +164,7 @@ window.RelayLobby=class RelayLobby{
  }
  act(key){
   sound.play(key==='back'?'back':'select');
+  if(key==='servers'){GameLanes.panel(this.room?.link);return}
   if(key==='network'){GameLanes.settings();return}
   if(key==='online'){
    this.online=true;this.edit=false;this.error='';this.show();return;
@@ -236,7 +237,7 @@ window.RelayLobby=class RelayLobby{
   }).join('');
   this.root.classList.toggle('rl-online',online);
   this.root.innerHTML='<section class="rl-wrap '+(this.edit?'editing':'waiting')+'"><header>'+
-   btn('back',icon('back')+pick('返回','Back'))+'<h2>'+ (online?pick('在线对战','ONLINE'):pick('对战大厅','VS LOBBY'))+'</h2><strong>3 × 3</strong></header>'+
+   btn('back',icon('back')+pick('返回','Back'))+'<h2>'+ (online?pick('在线对战','ONLINE'):pick('对战大厅','VS LOBBY'))+'</h2>'+(online&&room?btn('servers',pick('服务器','Servers')):'<strong>3 × 3</strong>')+'</header>'+
    '<div class="rl-scene"><canvas width="640" height="154"></canvas><strong>VS</strong></div>'+
    (online&&!this.edit?this.connectPanel():this.edit?
     '<div class="rl-lineup">'+row(0)+'<div class="rl-cards t'+side+'">'+cards+'</div>'+row(1)+'</div>'+

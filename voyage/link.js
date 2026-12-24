@@ -66,7 +66,7 @@ class RoomLink{
   this.pending=0;
   this.lastSuccess=performance.now();
   this.lastRequest=-Infinity;
-  this.direct=false;
+  this.rtcActive=false;
   this.stopped=false;
   this.resume=()=>{
    if(document.hidden||this.stopped||!this.session)return;
@@ -113,7 +113,7 @@ class RoomLink{
   if(window.GameLanes){
    this.lanes=new GameLanes(this.session,true,(_i,_seq,data)=>{
     this.lastSuccess=performance.now();this.consume(data);
-   });
+   },this.preference);
   }
   this.room.greet();
   if(window.EndlessWire&&window.RTCPeerConnection)this.native=new EndlessWire.Channel(
@@ -151,7 +151,7 @@ class RoomLink{
  bind(conn){
   if(!conn||this.stopped)return;
   this.conn=conn;
-  this.iceTimer=setTimeout(()=>{if(!this.direct)this.fallback()},12000);
+  this.iceTimer=setTimeout(()=>{if(!this.direct&&!this.lanes?.pinned)this.fallback()},12000);
   const opened=()=>{
    if(conn!==this.conn||this.stopped)return;
    this.pair();
@@ -161,9 +161,9 @@ class RoomLink{
   conn.on('data',batch=>{
    if(conn!==this.conn||this.stopped)return;
    this.pair();
-   this.directRx=performance.now();
-   if(!this.direct){
-    this.direct=true;
+   this.directRx=this.lastSuccess=performance.now();
+   if(!this.rtcActive&&!this.lanes?.pinned){
+    this.rtcActive=true;
     clearTimeout(this.iceTimer);
     if(this.room.state==='select')this.room.io.changed();
    }
@@ -178,13 +178,15 @@ class RoomLink{
   const peer=this.peer;
   this.peer=null;
   if(peer&&!peer.destroyed)peer.destroy();
-  if(!this.direct||this.stopped)return;
-  this.direct=false;
+  if(!this.rtcActive||this.stopped)return;
+  this.rtcActive=false;
   this.lastSuccess=performance.now();
   if(this.room.state==='select')this.room.io.changed();
   this.schedule(0);
  }
+ get direct(){return this.rtcActive&&!this.lanes?.pinned}
  sendDirect(){
+  if(this.lanes?.pinned){this.directCursor=undefined;this.rtcActive=false;return}
   if(!this.conn?.open)return;
   // The reliable data channel already retransmits in order. Only HTTP
   // snapshots need the whole unacknowledged window.
@@ -223,7 +225,7 @@ class RoomLink{
   if(!this.direct&&this.paired&&time-this.lastSuccess>15000){this.room.fail('signal');return}
   // Keep the registration alive during direct play. Pipeline short batches
   // during relayed play so a single slow HTTP response cannot block the next.
-  if(!this.direct)this.lanes?.startRegions();
+  this.lanes?.startRegions();
   const regional=this.lanes?.best;
   // Re-send pending snapshots after a regional switch or a lost last
   // input. A full local queue stops generating frames until one arrives.

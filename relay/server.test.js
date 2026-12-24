@@ -152,7 +152,7 @@ test('three players use half the sum of the two longest relay RTTs', async t => 
     }));
   }
   await waitFor(() => players.every(ws => ws.received('route').length >= 2));
-  for (const ws of players) assert.deepEqual(ws.received('route')[1], ['route', 100]);
+  for (const ws of players) assert.deepEqual(ws.received('route')[1].slice(0,2), ['route', 100]);
 });
 
 test('rejects duplicate seats and invalid grants without displacing a player', async t => {

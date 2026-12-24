@@ -5,7 +5,8 @@
   "workers_dev": true,
   "assets": {
     "directory": ".",
-    "run_worker_first": ["/health", "/apac/play", "/weur/play", "/eeur/play", "/apac-ne/play", "/apac-se/play", "/oc/play", "/wnam/play", "/enam/play"]
+    "run_worker_first": ["/health", "/apac/play", "/weur/play", "/eeur/play", "/apac-ne/play", "/apac-se/play", "/oc/play", "/wnam/play", "/enam/play",
+      "/apac/ping", "/weur/ping", "/eeur/ping", "/apac-ne/ping", "/apac-se/ping", "/oc/ping", "/wnam/ping", "/enam/ping"]
   },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }]

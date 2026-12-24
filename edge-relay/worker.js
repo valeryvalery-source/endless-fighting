@@ -35,8 +35,20 @@ export default {
     if (url.pathname === '/health') {
       return Response.json({ok:true}, {headers:{'Cache-Control':'no-store'}});
     }
-    const route = /^\/([a-z-]+)\/play$/.exec(url.pathname);
+    const route = /^\/([a-z-]+)\/(play|ping)$/.exec(url.pathname);
     if (!route || !hints.has(route[1])) return reject(404);
+    if (route[2] === 'ping') {
+      const origin = request.headers.get('Origin') ||
+        (request.headers.get('Sec-Fetch-Site') === 'same-origin' ? url.origin : '');
+      if (!GAME_ORIGINS.has(origin)) return reject(403);
+      // Separate destination from all game rooms. No ticket or seat required.
+      const region = route[1];
+      const probe = env.ROOMS.get(env.ROOMS.idFromName(region + ':probe'), {locationHint:region});
+      const result = await probe.fetch('https://room.internal/ping');
+      return new Response(null, {status:result.status, headers:{
+        'Access-Control-Allow-Origin':origin, 'Vary':'Origin', 'Cache-Control':'no-store'
+      }});
+    }
     if (!GAME_ORIGINS.has(request.headers.get('Origin')) ||
         request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reject(403);
     const protocols = request.headers.get('Sec-WebSocket-Protocol') || '';
@@ -101,6 +113,7 @@ export class GameRoom {
     try { ws.send(data); } catch { ws.close(1011); }
   }
   fetch(request) {
+    if (new URL(request.url).pathname === '/ping') return reject(204);
     const side = Number(request.headers.get('X-Seat'));
     const count = Number(request.headers.get('X-Count'));
     const peers = this.peers();
@@ -153,8 +166,10 @@ export class GameRoom {
     const ms = Math.max(1,Math.min(10000,Math.round((times[0]+times[1])/2)));
     // All seats must test the same routes, even for intercontinental parties.
     const extra = [...new Set(seats.map(p => p.hint).filter(h => h && h !== 'apac' && h !== 'weur'))].sort();
-    const message = JSON.stringify(['route',ms,Math.max(1,Math.min(10000,times[0])),extra]);
-    for (const ws of peers) this.send(ws, message);
+    const worst = Math.max(1, Math.min(10000, times[0]));
+    peers.forEach((ws,i) => this.send(ws, JSON.stringify([
+      'route',ms,worst,extra,Math.max(1, Math.min(10000, seats[i].rtt))
+    ])));
   }
   webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > LIMIT) return ws.close(1009);
@@ -177,6 +192,14 @@ export class GameRoom {
       p.probe = null;
       ws.serializeAttachment(p);
       if (first) this.announce();
+      return;
+    }
+    if (op === 'prefer' && msg.length === 3 && p.side === 0 && uint(seq) && seq &&
+        ['auto','AP','EU','NEA','SEA','EE','OC','NA-E','NA-W'].includes(data)) {
+      if (seq <= (p.choice || 0)) return ws.serializeAttachment(p);
+      p.choice = seq;
+      ws.serializeAttachment(p);
+      for (const peer of this.peers()) if (peer !== ws) this.send(peer, raw);
       return;
     }
     if (op !== 'input' || msg.length !== 3 || !uint(seq) || !seq ||

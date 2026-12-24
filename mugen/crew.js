@@ -146,7 +146,7 @@ class Crew{
  }
  room(){
    const {el,state}=this;
-   const {side,names,ids,ready,pin,faction,direct}=state;
+   const {side,names,ids,ready,pin,faction}=state;
    const pool=this.api.pool(faction),host=side===0,locked=ready[side],mine=hero(ids[side]);
    const count=names.filter(Boolean).length;
    const all=count>1&&names.every((name,i)=>!name||
@@ -154,14 +154,19 @@ class Crew{
    const hint=count<2?pick('再邀请至少一名队友','Invite at least one teammate'):
      all?host?pick('全员准备就绪','Everyone is ready'):pick('等待房主出发','Waiting for the host'):
      locked?pick('等待队友准备','Waiting for teammates'):mine?pick('选好后请准备','Ready up to confirm'):pick('选择你的英雄','Pick your hero');
-   const link=count<2?pick('等待加入','Waiting'):direct?pick('直连','Direct'):pick('中继','Relay');
-   el.innerHTML=`
+   // A seat update can land between pointerdown and pointerup. Preserve
+   // the server selector, PIN and leave controls while the roster changes.
+   const lobby=el.querySelector('.mc-lobby');
+   if(!lobby)el.innerHTML=`
     <section class="mc-lobby">
      <header>${button('cancel',icon('back')+pick('离开','Leave'))}
-       <b>${pick('组队大厅','Co-op lobby')}</b><span>${link}</span>
+       <b>${pick('组队大厅','Co-op lobby')}</b>${button('servers',pick('服务器','Servers'))}
        ${button('copy','PIN <b></b><small>'+pick('复制','Copy')+'</small>')}
      </header>
-     <div class="mc-console">
+    </section>`;
+   const section=lobby||el.querySelector('.mc-lobby');
+   while(section.lastElementChild!==section.firstElementChild)section.lastElementChild.remove();
+   section.insertAdjacentHTML('beforeend',`<div class="mc-console">
       <section class="mc-line">
        <h3>${pick('远征小队','Squad')}<span>${count} / 3</span></h3>
        ${[0,1,2].map(i=>this.seat(i)).join('')}
@@ -186,8 +191,7 @@ class Crew{
       ${button('ready',locked?pick('取消准备','Unready'):icon('tick')+pick('准备','Ready'),!mine?'disabled':locked?'':'class="gold"')}
       ${host?button('start',pick('出发','Launch')+icon('next'),all?'class="gold"':'disabled'):''}
      </footer>
-     <p role="alert"></p>
-    </section>`;
+     <p role="alert"></p>`);
    // Only local strings and game assets go through HTML. Treat room data as text.
    el.querySelector('[data-crew=copy] b').textContent=pin;
    el.querySelectorAll('.mc-seat b').forEach((el,i)=>{if(names[i])el.textContent=names[i]});
@@ -216,6 +220,7 @@ class Crew{
  act(b){
    const {api,state}=this;
    switch(b.dataset.crew){
+     case 'servers':return GameLanes.panel(api);
      case 'network':return GameLanes.settings();
      case 'back':return api.back();
      case 'cancel':return api.cancel();

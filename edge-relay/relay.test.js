@@ -164,3 +164,29 @@ test('mixed regions get common candidates without coordinates and can play in ea
     assert.deepEqual(b.messages('input')[0],['input',0,1,data]);
   }
 });
+
+test('isolated regional probes need no game ticket and only expose timing',async () => {
+  for (const hint of ['apac','weur','apac-ne','apac-se','eeur','oc','enam','wnam']) {
+    const r=await service.dispatchFetch(base+'/'+hint+'/ping',{headers:{Origin:origin}});
+    assert.equal(r.status,204);
+    assert.equal(r.headers.get('Access-Control-Allow-Origin'),origin);
+    assert.equal(r.headers.get('Cache-Control'),'no-store');
+  }
+  assert.equal((await service.dispatchFetch(base+'/weur/ping',{headers:{Origin:'https://example.org'}})).status,403);
+  assert.equal((await service.dispatchFetch(base+'/other/ping',{headers:{Origin:origin}})).status,404);
+});
+
+test('seat zero controls the room preference, stale and forged switches do not propagate',async t => {
+  const [a,b,c]=await Promise.all([0,1,2].map(i=>connect(t,grant('8a',i,3))));
+  await waitUntil(()=>[a,b,c].every(s=>s.messages('route').length));
+  for(const s of [a,b,c])assert(s.messages('route')[0][4]>0);
+  a.send(['prefer',2,'NEA']);
+  a.send(['prefer',1,'EU']);
+  a.send(['prefer',3,'auto']);
+  await waitUntil(()=>[b,c].every(s=>s.messages('prefer').length>=2));
+  for(const s of [b,c])assert.deepEqual(s.messages('prefer'),[['prefer',2,'NEA'],['prefer',3,'auto']]);
+  b.send(['prefer',4,'OC']);
+  await waitUntil(()=>a.messages('offline').length>0&&b.ws.readyState!==1);
+  assert.equal(a.messages('prefer').length,0);
+  assert.equal(c.messages('prefer').length,2);
+});

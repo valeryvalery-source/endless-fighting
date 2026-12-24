@@ -537,9 +537,9 @@ html[lang=en] .mg-team-kit{font-size:.74em}
 .mg-online-rows{display:grid;gap:6px;margin:.9em 0}
 .mg-online-rows p{display:flex;justify-content:space-between;gap:2em;border-left:3px solid var(--gold);background:#1e2143;color:#fff;padding:.55em 1em;margin:0}
 .mg-online-rows b{color:#79f9ed}
-.mg-linked .mg-pad [data-key=tag]:disabled{color:#9affed;font-size:clamp(9px,1.6vmin,14px);opacity:.9;pointer-events:none;white-space:nowrap}
+.mg-linked .mg-pad [data-key=tag]{color:#9affed;font-size:clamp(9px,1.6vmin,14px);opacity:.9;cursor:pointer;white-space:nowrap}
 .mg-linked .mg-trio button span{max-width:10ch;overflow:hidden;text-overflow:ellipsis}
 .mg-linked .pk-member:disabled{opacity:.6;cursor:default}
 @media(max-width:620px){.mg-wrap header .mg-record{visibility:hidden;width:0;overflow:hidden}}
-.mg-linked .mg-net-hud{font-size:.93em;font-variant-numeric:tabular-nums}
+.mg-linked .mg-net-hud{cursor:pointer;pointer-events:auto;font-size:.93em;font-variant-numeric:tabular-nums}
 .mg-net-wait{position:absolute;z-index:325;inset:17% auto auto 50%;transform:translateX(-50%);background:#080e28ed;color:#9bfff6;border:1px solid #46cab9;padding:.55em 1em;max-width:90%;font:bold clamp(11px,2vmin,21px) monospace;pointer-events:none}

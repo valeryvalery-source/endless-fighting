@@ -86,8 +86,9 @@ function createServer({
     const times = room.seats.map(p => p.rtt).sort((a, b) => b - a);
     const ms = times.includes(null) ? 1000 :
       Math.max(1, Math.min(10000, Math.round((times[0] + times[1]) / 2)));
-    const route = JSON.stringify(['route', ms]);
-    for (const p of room.seats) send(p, route);
+    for (const p of room.seats) send(p, JSON.stringify([
+      'route', ms, Math.ceil(times[0]), [], Math.max(1, Math.round(p.rtt))
+    ]));
   }
 
   function ping(peer) {
@@ -168,6 +169,13 @@ function createServer({
         if (!room) {
           if (joining || op !== 'join' || msg.length !== 2 || !hexID(serial)) return ws.close(1008);
           join(serial).catch(() => ws.close(1008));
+          return;
+        }
+        if (op === 'prefer' && side === 0 && msg.length === 3 && uint(serial) && serial &&
+            ['auto','SG','FRA'].includes(value)) {
+          if (serial <= (peer.choice || 0)) return;
+          peer.choice = serial;
+          for (const p of room.seats) if (p && p !== peer) send(p, raw.toString());
           return;
         }
         if (op !== 'input' || msg.length !== 3 || !uint(serial) || !serial) return ws.close(1008);

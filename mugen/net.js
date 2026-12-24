@@ -50,7 +50,7 @@ class Network{
  }
  entry(error=''){
   this.stop();
-  this.live=true;this.locking=null;this.sequence=0;this.rev=-1;this.latest=triple(-1);
+  this.preference='auto';this.live=true;this.locking=null;this.sequence=0;this.rev=-1;this.latest=triple(-1);
   this.roster=triple(null);this.wire=new Stream();this.side=0;this.names=triple('');
   this.local=this.roster[0]={f:this.cab.faction,h:null,r:false};
   this.sockets=[];this.lastRx=triple(0);this.rtcRx=triple(0);this.viaRx=triple(0);this.fast=false;this.pending=0;
@@ -129,7 +129,7 @@ class Network{
      !this.names.every((v,i)=>!v||this.readySeats[i]))return;
   const ids=this.ids.slice();
   if(!ids[2])ids[2]=this.pool(this.local.f).find(id=>!ids.includes(id));
-  this.locking={seed:crypto.getRandomValues(new Uint32Array(1))[0]||1,f:this.local.f,ids,rev:this.rev};
+  this.locking={route:this.preference,seed:crypto.getRandomValues(new Uint32Array(1))[0]||1,f:this.local.f,ids,rev:this.rev};
   this.lastPoll=-Infinity;this.pump();
  }
  ingest(row){
@@ -162,6 +162,7 @@ class Network{
   if(!this.party){
    if(!Number.isInteger(data.f)||!Factions.names[data.f]){this.fail('sync');return}
    this.roster[i]={f:data.f,h:data.h,r:data.r===true};
+   if(i===0&&this.side)this.preference=data.route;
    if(i===0&&data.go&&this.side)this.launch(data.go);
   }
   if(this.party&&!this.wire.receive(i,this.side,this.party.count,data,msg=>this.party.accept(i,msg)))this.fail('sync');
@@ -181,7 +182,7 @@ class Network{
   if(window.GameLanes){
    this.lanes=new GameLanes(this.session,false,(i,seq,data)=>{
     if(this.live&&this.party&&i<this.party.count){this.success=now();this.receive(i,seq,data)}
-   });
+   },go.route);
   }
   this.cab.start({ids,name:names[side],seed,path:[],stop:'atlas',depot:{seed},perks:MugenRoute.traits.map(()=>0)});
   this.lastPoll=-Infinity;
@@ -223,19 +224,20 @@ class Network{
     if(!this.viaRx[i]||time-this.viaRx[i]>=750)this.fast=false;
    }
    this.direct=this.missing===0;
+   if(this.lanes?.pinned)this.direct=this.fast=false;
   }
   if(!this.fast&&time-this.success>18000){this.fail('service');return}
   const playing=party?.active;
-  // A two-seat P2P match can skip both sleeping relays. A three-seat
-  // party needs everyone available if just one pair cannot connect.
-  if(!this.fast||party?.count===3)this.lanes?.startRegions();
+  // Keep a control path available for host switches during direct play.
+  this.lanes?.startRegions();
   const regional=this.lanes?.best;
   const interval=this.fast?8000:regional?4000:playing?(this.lanes?.streaming?40:55):party?190:this.phase==='waiting'?550:250;
   const poll=time-this.lastPoll>interval&&this.pending<(playing?7:2);
-  const rtc=party&&time-this.lastDirect>(playing?14:170)&&this.sockets.some(ch=>ch?.open);
+  const rtc=party&&!this.lanes?.pinned&&time-this.lastDirect>(playing?14:170)&&this.sockets.some(ch=>ch?.open);
   const forward=regional&&!this.fast&&time-this.lastDirect>(playing?14:150);
   if(!poll&&!rtc&&!forward)return;
   const seq=++this.sequence,data={...this.local,protocol,...this.wire.snapshot()};
+  if(!party&&!this.side)data.route=this.preference;
   if(forward){this.lastDirect=time;this.lanes.send(seq,data)}
   if(rtc){
    this.lastDirect=time;

@@ -665,7 +665,7 @@ function pause(){
   clearInputs();
   showModal('netExit','<h2>'+pick('离开联机对战？','Leave match?')+'</h2><p>'+
    pick('联机对战仍在继续。离开后双方将断开连接。','The match is still running. Leaving disconnects both players.')+'</p>'+
-   tag('resume',pick('继续战斗','Keep playing'),'primary')+tag('versus',pick('退出房间','Leave room')));
+   tag('resume',pick('继续战斗','Keep playing'),'primary')+tag('servers',pick('服务器','Servers'))+tag('versus',pick('退出房间','Leave room')));
   return;
  }
  clearInputs();opening.stop();sound.scene('pause');
@@ -832,6 +832,7 @@ function action(a){
  case 'back':case 'close':back();break;
  case 'skip':skipIntro();break;
  case 'pause':pause();break;
+ case 'servers':if(online)GameLanes.panel(online.link);break;
  case 'resume':if(online){clearInputs();hideModal()}else resume();break;
  case 'roster':active=0;versus?action('lobby'):to('roster');break;
  case 'home':to('home');break;
@@ -1360,6 +1361,12 @@ function beginRound(relayHP=0){
  '<div class="combo"></div><div class="move"></div></div>').join('')+
  (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(voyage?digits(voyage.target+1)+' / 07　'+voyage.port.name+'　'+pick('队员 ','Crew ')+(voyage.pilot+1)+'/'+voyage.crew.length:(versus?pick('第 '+round+' 局','Round '+round):stage===campusStage?tr('支线'):pick('第 '+(stage+1)+' 关','Stage '+(stage+1)))+'　'+stages[stage][0])+'</div>'+
  '<button class="pause-btn" data-action="pause" aria-label="'+tr('暂停')+'">'+icon('pause')+'</button>');
+ if(online){
+  const loc=$('#hud .location');
+  loc.classList.add('server-toggle');
+  loc.title=pick('服务器','Servers');
+  loc.onclick=()=>{clearInputs();GameLanes.panel(online.link)};
+ }
  if(team[1]?.escort){
    team[1].portrait=$('#hud .v-unit');
    RelicArt.machine(team[1].portrait);
