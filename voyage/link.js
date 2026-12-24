@@ -62,7 +62,7 @@ class RoomLink{
   this.room=room;
   this.box=new Mailbox();
   this.key=token();
-  this.seq=0;
+  this.seq=1;
   this.pending=0;
   this.lastSuccess=performance.now();
   this.lastRequest=-Infinity;
@@ -194,11 +194,15 @@ class RoomLink{
    this.directCursor=batch.base+batch.packets.length;
   }catch{this.fallback()}
  }
+ pushRegion(node){
+  this.lastNode=node;this.lastRegional=performance.now();
+  this.lanes.send(this.seq++,this.box.snapshot());
+ }
  send(packet){
   if(this.stopped)return;
   if(!this.box.enqueue(packet)){this.room.fail('lost');return}
   this.sendDirect();
-  if(!this.direct&&this.lanes?.best)this.lanes.send(this.seq++,this.box.snapshot());
+  if(!this.direct&&this.lanes?.best)this.pushRegion(this.lanes.best);
   if(!this.direct&&packet[0]!=='f'&&packet[0]!=='check')this.schedule(0);
  }
  consume(data){
@@ -221,6 +225,12 @@ class RoomLink{
   // during relayed play so a single slow HTTP response cannot block the next.
   if(!this.direct)this.lanes?.startRegions();
   const regional=this.lanes?.best;
+  // Re-send pending snapshots after a regional switch or a lost last
+  // input. A full local queue stops generating frames until one arrives.
+  if(regional&&!this.direct&&this.box.packets.length&&
+     (regional!==this.lastNode||time-this.lastRegional>Math.max(120,regional.ms*2))){
+   this.pushRegion(regional);
+  }
   const interval=this.direct?15000:regional?4000:!this.paired?900:playing?(this.lanes?.streaming?39:60):300;
   const due=time-this.lastRequest>=interval-2;
   const urgent=!playing&&!this.direct&&!regional&&this.box.packets.length>0&&time-this.lastRequest>80;

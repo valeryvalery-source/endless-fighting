@@ -9,6 +9,23 @@ const uint = n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
 const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const reject = status => new Response(null, {status});
 
+// Only the coarse relay hint lives in the socket attachment. Do not forward
+// the incoming IP, country, city or coordinates to the room or other players.
+const hints = new Set(['apac','weur','eeur','apac-ne','apac-se','oc','wnam','enam']);
+function nearby(cf) {
+  if (!cf) return '';
+  const {country, continent, timezone = ''} = cf;
+  if (['JP','KR','TW','CN','MN'].includes(country)) return 'apac-ne';
+  if (['SG','ID','MY','VN','TH','PH','BN','KH','LA','MM','HK','MO','TL'].includes(country)) return 'apac-se';
+  if (['PL','CZ','UA','RO','BG','HU','SK','LT','LV','EE','MD','RS','BY','GR','FI','TR'].includes(country)) return 'eeur';
+  if (continent === 'EU') return 'weur';
+  if (continent === 'OC') return 'oc';
+  if (continent === 'NA') return /Los_Angeles|Denver|Phoenix|Vancouver|Edmonton|Tijuana|Anchorage|Honolulu/.test(timezone) ? 'wnam' : 'enam';
+  if (continent === 'SA') return 'enam';
+  if (continent === 'AS') return 'apac';
+  return '';
+}
+
 // Redeem a single-use seat before choosing a room. Never forward the
 // potentially sensitive original handshake, protocol list or URL.
 export default {
@@ -18,8 +35,8 @@ export default {
     if (url.pathname === '/health') {
       return Response.json({ok:true}, {headers:{'Cache-Control':'no-store'}});
     }
-    const route = /^\/(apac|weur)\/play$/.exec(url.pathname);
-    if (!route) return reject(404);
+    const route = /^\/([a-z-]+)\/play$/.exec(url.pathname);
+    if (!route || !hints.has(route[1])) return reject(404);
     if (!GAME_ORIGINS.has(request.headers.get('Origin')) ||
         request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return reject(403);
     const protocols = request.headers.get('Sec-WebSocket-Protocol') || '';
@@ -42,16 +59,21 @@ export default {
     const id = env.ROOMS.idFromName(region + ':' + seat.room);
     const room = env.ROOMS.get(id, {locationHint:region});
     return room.fetch('https://room.internal/', {
-      headers:{Upgrade:'websocket', 'X-Seat':String(seat.side), 'X-Count':String(seat.count)}
+      headers:{Upgrade:'websocket', 'X-Near':nearby(request.cf), 'X-Seat':String(seat.side), 'X-Count':String(seat.count)}
     });
   }
 };
 
 function validSnapshot(v, count) {
   if (!record(v)) return false;
-  const keys = Object.keys(v).length;
+  let keys = Object.keys(v).length;
   if (Array.isArray(v.packets)) {
     return count === 2 && keys === 3 && uint(v.base) && uint(v.ack) && v.packets.length <= 128;
+  }
+  // Updated MUGEN clients include a numeric revision alongside their input.
+  if (v.protocol !== undefined) {
+    if (!uint(v.protocol)) return false;
+    keys--;
   }
   return uint(v.b) && Array.isArray(v.a) && v.a.length >= count && v.a.length <= 3 &&
     v.a.every(uint) && Array.isArray(v.q) && v.q.length <= 180 && uint(v.f) &&
@@ -88,7 +110,8 @@ export class GameRoom {
     })) return reject(409);
     const [client, ws] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(ws);
-    ws.serializeAttachment({side, count, latest:0, time:Date.now(), frames:0, bytes:0, probe:null, rtt:null});
+    const hint = request.headers.get('X-Near');
+    ws.serializeAttachment({side, count, hint:hints.has(hint)?hint:'', latest:0, time:Date.now(), frames:0, bytes:0, probe:null, rtt:null});
     this.start();
     this.tick();
     return new Response(null, {
@@ -124,10 +147,14 @@ export class GameRoom {
       return;
     }
     this.waitingSince = 0;
-    const times = peers.map(ws => ws.deserializeAttachment().rtt).sort((a,b) => b-a);
+    const seats = peers.map(ws => ws.deserializeAttachment());
+    const times = seats.map(p => p.rtt).sort((a,b) => b-a);
     if (times.includes(null)) return;
     const ms = Math.max(1,Math.min(10000,Math.round((times[0]+times[1])/2)));
-    for (const ws of peers) this.send(ws, JSON.stringify(['route',ms]));
+    // All seats must test the same routes, even for intercontinental parties.
+    const extra = [...new Set(seats.map(p => p.hint).filter(h => h && h !== 'apac' && h !== 'weur'))].sort();
+    const message = JSON.stringify(['route',ms,Math.max(1,Math.min(10000,times[0])),extra]);
+    for (const ws of peers) this.send(ws, message);
   }
   webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > LIMIT) return ws.close(1009);

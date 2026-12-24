@@ -239,7 +239,9 @@ class Party{
    const mine=this.frames[this.side];
    // Avoid pre-recording a long string of idle frames while teammates
    // read a briefing or wait at the start of a special encounter.
-   const lead=this.ticks===0?4:this.net.fast?12:Math.min(42,Math.ceil(this.net.rtt*.06)+10);
+   const node=this.net.lanes?.best;
+   const lead=this.ticks===0?4:this.net.fast?12:node?
+    Math.min(42,Math.ceil((node.ms+node.jitter)*.06)+6):Math.min(42,Math.ceil(this.net.rtt*.06)+10);
    if(mine.length<lead){
     const value=this.read(panel);
     this.publish('f',this.epoch,value);

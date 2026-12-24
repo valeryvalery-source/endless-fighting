@@ -30,9 +30,9 @@ function grant(room, side, count = 2) {
   grants.set(token, {room:room.padStart(32,'0'),side,count});
   return token;
 }
-function join(token, path = '/apac/play', source = origin) {
+function join(token, path = '/apac/play', source = origin, cf) {
   return service.dispatchFetch(base+path,{
-    headers:{Origin:source, Upgrade:'websocket','Sec-WebSocket-Protocol':'endless, ticket.'+token}
+    cf, headers:{Origin:source, Upgrade:'websocket','Sec-WebSocket-Protocol':'endless, ticket.'+token}
   });
 }
 async function waitUntil(predicate) {
@@ -42,8 +42,8 @@ async function waitUntil(predicate) {
     await sleep(5);
   }
 }
-async function connect(t, token, path) {
-  const response = await join(token,path);
+async function connect(t, token, path, cf) {
+  const response = await join(token,path,origin,cf);
   assert.equal(response.status,101);
   assert.equal(response.headers.get('Sec-WebSocket-Protocol'),'endless');
   const ws = response.webSocket;
@@ -104,7 +104,7 @@ test('three-person MUGEN waits for a full room, then broadcasts both ways',async
     clients.push(await connect(t,grant('4',seat,3),'/weur/play'));
   }
   await waitUntil(() => clients.every(c => c.messages('route').length));
-  const frame = {a:[0,0,0],b:0,q:[],f:0,h:'pan',r:true};
+  const frame = {protocol:2,a:[0,0,0],b:0,q:[],f:0,h:'pan',r:true};
   clients[2].send(['input',1,frame]);
   await waitUntil(() => clients[0].messages('input').length && clients[1].messages('input').length);
   assert.deepEqual(clients[0].messages('input'),[['input',2,1,frame]]);
@@ -116,13 +116,14 @@ test('three-person MUGEN waits for a full room, then broadcasts both ways',async
 
 test('rejects malformed frames, private credential fields and oversized payloads',async t => {
   for (const [index,msg] of [
-    ['join','1234'], ['input',1,{ack:0,base:0,packets:[],key:'bogus'}],
+    ['join','1234'], ['input',1,{protocol:'2',b:0,a:[0,0],q:[],f:0,h:null,r:true}],
+    ['input',1,{protocol:2,b:0,a:[0,0],q:[],f:0,h:null,r:true,key:'no'}], ['input',1,{ack:0,base:0,packets:[],key:'bogus'}],
     ['input',1,{ack:0,base:0,packets:['x'.repeat(16384)]}]
   ].entries()) {
     const client = await connect(t,grant(String(5+index),0));
     const closed = new Promise(resolve => client.ws.addEventListener('close',e => resolve(e.code)));
     client.send(msg);
-    assert.equal(await closed,index===2?1009:1008);
+    assert.equal(await closed,JSON.stringify(msg).length>16384?1009:1008);
   }
 });
 
@@ -137,4 +138,29 @@ test('route stays fresh on a quiet connection, then a replacement seat can rejoi
   await waitUntil(() => c.messages('route').length);
   a.send(['input',1,{packets:[],ack:0,base:0}]);
   await waitUntil(() => c.messages('input').length);
+});
+
+test('mixed regions get common candidates without coordinates and can play in each',async t => {
+  const party = [
+    {country:'JP',continent:'AS',city:'Tokyo'},
+    {country:'PL',continent:'EU'},
+    {country:'SG',continent:'AS'}
+  ];
+  const seats=[];
+  for (const [i,cf] of party.entries()) seats.push(await connect(t,grant('21',i,3),'/apac/play',cf));
+  await waitUntil(()=>seats.every(s=>s.messages('route').length));
+  for (const peer of seats) {
+    const [,ms,slowest,regions] = peer.messages('route')[0];
+    assert(slowest>=ms);
+    assert.deepEqual(regions,['apac-ne','apac-se','eeur']);
+  }
+  for (const hint of ['apac-ne','apac-se','eeur','oc','enam','wnam']) {
+    const a = await connect(t,grant('22',0),'/'+hint+'/play');
+    const b = await connect(t,grant('22',1),'/'+hint+'/play');
+    await waitUntil(()=>b.messages('route').length);
+    const data={protocol:2,a:[0,0,0],b:0,q:[],f:0,h:'pan',r:true,go:{rev:3}};
+    a.send(['input',1,data]);
+    await waitUntil(()=>b.messages('input').length);
+    assert.deepEqual(b.messages('input')[0],['input',0,1,data]);
+  }
 });

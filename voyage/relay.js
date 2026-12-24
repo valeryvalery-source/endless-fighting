@@ -241,7 +241,7 @@ window.RelayLobby=class RelayLobby{
    (online&&!this.edit?this.connectPanel():this.edit?
     '<div class="rl-lineup">'+row(0)+'<div class="rl-cards t'+side+'">'+cards+'</div>'+row(1)+'</div>'+
     (active?
-     '<div class="rl-note">'+(side+1)+'P · '+(room.link.direct?pick('直连','Direct'):pick('中继','Relay'))+' · '+
+     '<div class="rl-note">'+(side+1)+'P · <b class="rl-route"></b> · '+
      (locked?pick('等待对手准备','Waiting for opponent'):pick('选择第 '+(slot+1)+' 位英雄','Pick fighter '+(slot+1)))+
      '<span class="rl-keys"> · WASD / JKLU</span></div>'+
      '<footer>'+btn('random',pick('随机','Shuffle'),'',locked?'disabled':'')+
@@ -262,6 +262,12 @@ window.RelayLobby=class RelayLobby{
  }
  frame(t){
   const n=Math.floor(t/41);if(this.tick===n)return;this.tick=n;
+  if(this.online&&this.edit&&this.room&&n%6===0){
+   const link=this.room.link,node=link.lanes?.best;
+   const label=link.direct?pick('直连','Direct'):node?node.label+' '+node.ms+'ms':pick('中继','Relay');
+   const badge=this.root.querySelector('.rl-route');
+   if(badge&&badge.textContent!==label)badge.textContent=label;
+  }
   const c=this.ctx;c.imageSmoothingEnabled=false;c.drawImage(this.canvas,0,0);
   for(let p=0;p<2;p++)for(const j of [2,1,0]){
    const actor=this.actors[p][j];

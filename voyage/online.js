@@ -145,7 +145,11 @@ class Room{
   if(this.closed||this.state!=='playing')return null;
   if(performance.now()-this.lastFrame>15000){this.fail('lost');return null}
   // The HTTP path delivers inputs in batches and may span more than 18 ticks.
-  const packet=this.stream.local(read,this.link&&!this.link.direct?32:18);
+  // Bound queued inputs on short routes, with extra headroom for jitter.
+  const region=this.link&&!this.link.direct&&this.link.lanes?.best;
+  const lead=region?Math.min(32,Math.ceil((region.ms+region.jitter)*.06)+5):
+   this.link&&!this.link.direct?32:18;
+  const packet=this.stream.local(read,lead);
   if(packet)this.send(packet);
   return this.stream.take();
  }

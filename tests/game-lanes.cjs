@@ -73,7 +73,26 @@ async function cloud(){
  assert.equal(ap.sent,undefined);
  ap.message(['probe',1750000000123]);assert.deepEqual(ap.sent,['echo',1750000000123]);
  ap.message(['route',85]);eu.message(['route',57]);assert.equal(lane.best.label,'EU');
- eu.close();assert.equal(lane.best.label,'AP');lane.close();
+ eu.close();assert.equal(lane.best.label,'AP');
+ // Only a trusted base URL may be used for the team's candidate regions.
+ ap.message(['route',85,150,['apac-ne','eeur','wss://bad.example']]);
+ ap.message(['route',85,150,['apac-ne','eeur','apac-ne']]);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(sockets.length,2);
+ const [nea,ee]=sockets.splice(0);
+ assert.equal(nea.url,'wss://endless.team.workers.dev/apac-ne/play');
+ assert.equal(ee.url,'wss://endless.team.workers.dev/eeur/play');
+ await Promise.all([nea.start(),ee.start()]);
+ nea.message(['route',80,155,[]]);ee.message(['route',84,86,[]]);
+ assert.equal(lane.best.label,'EE','more balanced route even if its mean is slightly higher');
+ ee.bufferedAmount=35000;
+ assert.notEqual(lane.best.label,'EE');
+ ee.bufferedAmount=0;assert.equal(lane.best.label,'EE');
+ for(const ms of [325,250,279])ee.message(['route',ms,ms,[]]);
+ assert.notEqual(lane.best.label,'EE','leave a deteriorating route');
+ nea.close();assert.equal(lane.best.label,'AP');
+ ap.message(['offline']);assert.equal(lane.best.label,'EE');
+ lane.close();
  const waiting=new GameLanes({side:1,key:'local-only'},false,()=>{});
  waiting.startRegions();waiting.close();
  await new Promise(resolve=>setImmediate(resolve));assert.equal(sockets.length,1);

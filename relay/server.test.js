@@ -9,7 +9,7 @@ const { createServer } = require('./server');
 const origin = 'https://valeryvalery-source.github.io';
 const hex = n => n.toString(16).padStart(32, '0');
 const vs = { base: 0, ack: 0, packets: [] };
-const mugen = { b: 0, a: [0, 0, 0], q: [], f: 0, h: 'pan', r: false };
+const mugen = { protocol: 2, b: 0, a: [0, 0, 0], q: [], f: 0, h: 'pan', r: false };
 
 async function waitFor(check) {
   const deadline = Date.now() + 2000;

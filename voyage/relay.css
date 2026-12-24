@@ -117,7 +117,8 @@
 .rl-online .rl-wrap .rl-go{min-width:6em}
 .rl-online .rl-go:disabled{background:#5ffff1;box-shadow:0 .24em #277088;border-color:#caffff}
 .rl-online button:disabled{cursor:default}
-.rl-online .rl-note{min-height:1.35em}
+.rl-online .rl-note{display:block;min-height:1.35em}
+.rl-route{color:#83f5e9;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (pointer:coarse){.rl-online .rl-keys{display:none}}
 .rl-online .rl-note,.rl-online .rl-wrap footer{margin-top:.25em}
 .rl-online{overflow:auto}

@@ -22,9 +22,14 @@ async function redeemTicket(token, signal) {
 // The games own command semantics. Bound their transport envelopes only.
 function validSnapshot(v, count) {
   if (!record(v)) return false;
-  const keys = Object.keys(v).length;
+  let keys = Object.keys(v).length;
   if (Array.isArray(v.packets)) {
     return count === 2 && keys === 3 && uint(v.base) && uint(v.ack) && v.packets.length <= 128;
+  }
+  // Updated MUGEN clients include a numeric revision alongside their input.
+  if (v.protocol !== undefined) {
+    if (!uint(v.protocol)) return false;
+    keys--;
   }
   return uint(v.b) && Array.isArray(v.a) && v.a.length >= count && v.a.length <= 3 &&
     v.a.every(uint) && Array.isArray(v.q) && v.q.length <= 180 && uint(v.f) &&

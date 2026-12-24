@@ -17,6 +17,9 @@ function cloudAddress(value){
  return m?m[1].toLowerCase():'';
 }
 const defaults={cloud:'endless-fighting.viktorxu1551.workers.dev'};
+// Region names are suggestions, never server URLs. Only connect to the
+// already selected Worker and never send it an address supplied by a peer.
+const nearby=new Map([['apac-ne','NEA'],['apac-se','SEA'],['eeur','EE'],['oc','OC'],['enam','NA-E'],['wnam','NA-W']]);
 function saved(){
  try{
   const data=JSON.parse(localStorage.getItem(setting));
@@ -40,13 +43,13 @@ function settings(){
  el.innerHTML=`<form>
  <small>ONLINE　 /　 VS + MUGEN</small>
  <h2 id="lane-title">${pick('联机线路','Network routes')}</h2>
- <p>${pick('优先直连。区域节点按整队延迟择优，连不上时自动走公共中继。','Direct play first. Regions are ranked by team latency. The public relay covers unavailable nodes.')}</p>
+ <p>${pick('优先直连。中继会按全队延迟和波动选线，故障时自动切换。','Direct play first. Relays adapt to team latency and jitter, with automatic failover.')}</p>
  <fieldset>
  <legend>${pick('区域服务器','Regional servers')}</legend>
  <select aria-label="${pick('线路','Route')}">
-  <option value="auto">${pick('自动 · 推荐','Automatic · Recommended')}</option>
+  <option value="auto">${pick('自动 · 就近测速','Automatic · Nearby regions')}</option>
   <option value="render">Render · SG / FRA</option>
-  <option value="cloud">Cloudflare · AP / EU</option>
+  <option value="cloud">Cloudflare · Auto</option>
   <option value="public">${pick('仅直连和公共中继','Direct and public relay only')}</option>
  </select>
  <label data-mode="render">${pick('新加坡','Singapore')}<input aria-label="SG" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="96" placeholder="… .onrender.com"></label>
@@ -72,7 +75,7 @@ function settings(){
   error.textContent='';
   for(const label of el.querySelectorAll('[data-mode]'))label.hidden=label.dataset.mode!==select.value;
   el.querySelector('.lane-help').textContent=select.value==='auto'?
-   pick('内置亚太和西欧节点，按全队延迟选区。服务可见 IP 和对局操作。','Built-in Asia-Pacific and Western Europe routes are ranked by team latency. Nodes see IP addresses and inputs.'):
+   pick('按网络接入地区推荐节点，无需 GPS。队内共享候选区域。节点可见 IP 和对局操作。','Network region suggests routes without GPS. The team sees candidate regions. Relays see IPs and inputs.'):
    select.value==='public'?
    pick('无需填写地址。房主和队员建议使用相同的线路设置。','No addresses needed. Use matching settings across the team.'):
    pick('所有队员填写相同的服务根地址。只使用可信节点，节点可见 IP 和对局操作。','Use identical trusted service addresses on all devices. Nodes see IP addresses and game inputs.');
@@ -123,7 +126,7 @@ class GameLanes{
  constructor(session,duel,receive){
   this.session=session;this.duel=duel;this.receive=receive;
   this.inflight=new Map();this.nodes=[];this.failures=0;
-  this.regionsAfter=now()+(window.RTCPeerConnection?2500:0);
+  this.regionsAfter=now()+(window.RTCPeerConnection?600:0);
   this.open();
  }
  open(){
@@ -182,7 +185,7 @@ class GameLanes{
   if(this.closed)return;
   if(!this.nodes.includes(node))this.nodes.push(node);
   const retry=()=>{
-   node.stamp=null;node.ms=0;
+   node.stamp=null;node.ms=0;node.jitter=0;node.score=0;
    if(!this.closed&&node.retries++<2)node.timer=setTimeout(()=>this.dial(node),node.retries*5000);
   };
   // A Worker chooses the room before upgrading. Render can redeem the
@@ -209,9 +212,26 @@ class GameLanes{
    if(cloud&&kind==='probe'&&Number.isSafeInteger(i)){
     try{ws.send(JSON.stringify(['echo',i]))}catch{ws.close()}
    }else if(kind==='route'&&valid(i)&&i>0&&i<=10000){
+    // Route samples are shared by every seat. Weight the slowest player
+    // and penalize unstable paths, without inflating the displayed latency.
+    const prev=node.ms;
     node.stamp=now();
-    node.ms=node.ms&&node.ms!==1000?Math.round(node.ms*.6+i*.4):i;
-   }else if(kind==='offline')node.stamp=null;
+    const warm=prev&&prev!==1000;
+    node.ms=warm?Math.round(prev*.6+i*.4):i;
+    node.jitter=warm?node.jitter*.75+Math.abs(i-prev)*.25:0;
+    const worst=valid(seq)&&seq>=i&&seq<=10000?seq:i;
+    const cost=i+.25*(worst-i);
+    node.cost=warm?node.cost*.6+cost*.4:cost;
+    node.score=node.cost+Math.min(node.jitter*.45,node.ms*.4);
+    if(cloud&&Array.isArray(data)&&data.length<=3){
+     const origin=new URL(node.url).origin;
+     for(const hint of data){
+      const label=nearby.get(hint);
+      if(!label||this.nodes.length>=5||this.nodes.some(n=>n.label===label))continue;
+      this.dial({label,url:origin+'/'+hint+'/play',retries:0});
+     }
+    }
+   }else if(kind==='offline'){node.stamp=null;node.ms=0;node.jitter=0}
    else if(kind==='input'&&valid(i)&&i<(this.duel?2:3)&&i!==this.session.side&&
      valid(seq)&&data&&typeof data==='object')this.receive(i,seq,data);
   };
@@ -219,11 +239,11 @@ class GameLanes{
  }
  get best(){
   const time=now();
-  const candidates=this.nodes.filter(n=>n.ws?.readyState===1&&n.stamp!=null&&time-n.stamp<5500);
-  const best=candidates.sort((a,b)=>a.ms-b.ms)[0];
-  // Use the measured two slowest routes in the squad. Small fluctuations
-  // shouldn't cause a region change on every heartbeat.
-  if(best&&candidates.includes(this.chosen)&&this.chosen.ms<=best.ms+12)return this.chosen;
+  const candidates=this.nodes.filter(n=>n.ws?.readyState===1&&(n.ws.bufferedAmount||0)<32768&&
+   n.stamp!=null&&time-n.stamp<5500);
+  const best=candidates.sort((a,b)=>a.score-b.score||a.label.localeCompare(b.label))[0];
+  // Stay put when two healthy regions trade places by a few milliseconds.
+  if(best&&candidates.includes(this.chosen)&&this.chosen.score<=best.score+Math.min(12,4+best.score*.08))return this.chosen;
   return this.chosen=best;
  }
  send(seq,data){
