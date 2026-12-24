@@ -266,6 +266,8 @@ kbd{min-width:1.6em;display:inline-block;padding:0 .23em;line-height:1.38;text-a
 .wins s.lit{background:var(--gold);border-color:white;box-shadow:0 0 5px var(--gold)}
 .health,.gauge{background:#17112b;height:1.72em;position:relative;box-shadow:0 0 0 .15em #d5d7ed,0 0 0 .34em #0b0822;overflow:hidden}
 .health>div,.gauge>div{position:absolute;top:0;bottom:0;left:0}
+.hp-count{position:absolute;inset:0;display:grid;place-items:center;color:white;font:bold 1.25em/1 monospace;text-shadow:0 1px 2px #090621,1px 0 #090621,-1px 0 #090621,0 -1px #090621}
+.side1 .hp-count{transform:scaleX(-1)}
 .lost{background:#ed523e}
 .life{background:linear-gradient(white 0 11%,var(--player) 11% 66%,var(--dark) 66%)}
 .life.low{background:linear-gradient(#ffdba4 0 10%,#ff623d 10% 65%,#ae1339 65%)}
@@ -613,8 +615,14 @@ button.line{display:inline-flex;gap:.33em;align-items:center;justify-content:cen
 h3 .seal{width:1.35em;height:1.35em;vertical-align:-.25em;margin-right:.18em}
 .choose .grid{position:relative}
 .faction{width:32em}
+.faction>*{flex-shrink:0;max-width:100%}
+.faction .crests{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:.25em}
+.panel.faction .crests button{min-width:0;padding-inline:0}
+.faction .crests button span{white-space:normal;overflow-wrap:anywhere}
+.faction .crest-main h2{white-space:normal}
 .crest-main .seal{width:8.3em;display:block;margin:0 auto .6em}
 .crest-main p{margin-top:1.1em;text-align:left}
+.crest-main .assignment{color:var(--gold);margin-top:.7em}
 .members{gap:1em;flex-wrap:wrap}
 .members button{font-size:.83em;color:var(--blue)}
 .members .face{width:4em;margin:0 auto .3em;outline:2px solid #8580bb}
@@ -908,6 +916,7 @@ button.line svg,.intro-quote svg,.lead-copy svg{flex-shrink:0}
  #battle:not(.station) .name{font-size:3vw;gap:.28em;letter-spacing:0;white-space:nowrap;margin-bottom:1.3vw}
  #battle:not(.station) .name .wins{font-size:2.35vw}
  #battle:not(.station) .health{height:3.3vw}
+ .hp-count{font-size:2.7vw}
  #battle:not(.station) .gauge{height:1.2vw;margin-top:1.4vw}
  #battle:not(.station) .skills{position:absolute;top:11.9vw;left:0;width:100%;font-size:2.65vw;margin:0;background:none}
  #battle:not(.station) .reserve{position:absolute;top:4.3vw;padding-inline:0}

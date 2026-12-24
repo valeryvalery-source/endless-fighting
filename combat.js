@@ -19,6 +19,13 @@
   const bladeOpeners={J:4,K:6,L:4};
 
   // Weapon reach is the tip distance, before adding the opponent's hurtbox.
+  // Extra percentage points on top of the 20% VS increase.
+  const versusBonus = {
+    nikolaos:15, leo:15,
+    tony:10, lily:10,
+    steve:5, scarlett7:5
+  };
+
   const profiles = {
     jiahui:   { system:'gun', hp:159, speed:3.12, jump:10.4, width:14, light:55, heavy:62, windup:5, mag:8, reloadFrames:60 },
     pan:      { system: 'blade', hp: 155, speed: 3.10, jump: 10.1, width: 14, light: 66, heavy: 77, windup: 5 },
@@ -1513,6 +1520,15 @@
       this.events=[];
       this.freeze=0;
       this.winner=null;
+    }
+
+    // Apply to fresh fighters before the relay restores a survivor's HP.
+    prepareVersus() {
+      for (const f of this.fighters) {
+        const percent = 120 + (versusBonus[f.id] || 0);
+        f.maxHp = Math.round(f.s.hp * percent / 100);
+        f.hp = f.maxHp;
+      }
     }
 
     // The campaign and versus screens explicitly opt in. Replays, the

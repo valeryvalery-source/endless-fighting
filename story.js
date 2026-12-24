@@ -53,17 +53,17 @@ window.campaignText=()=>{
   '起义军要公开军方资助 X 的证据。读心大师拦在讲台前。“卷宗里有学生的记忆。连我都得先问他们一句，你们问过吗？”',
   'The Rebels want to prove the army funded X. The Mind Reader bars the podium. “My students’ memories are in there. Even I ask permission. Did you?”')];
  const factionNotes=pick([
-  '世纪战争停火仅七天，联合体与皇朝仍在洛克洛格武装对峙。联合体各军以同志相称，隔着战线喊话也沿用这个称呼。议会命东方号前往白洞，抢在皇朝之前夺取列夫金芯片。',
-  '艾克努阿斯皇朝掌管白洞外的星门。XU INDUSTRIES 曾招募摄政王里奥等人登上重力号。停火后，公司与山姆叔叔军火联合会合资成立联合公司。里奥奉大帝之命，派佐伊驾驶帝王引擎，活捉失踪的 X 教授。',
-  '旧共和国封锁供氧航线后，边境驻军脱离政府，组建起义军。他们沿线设置监听站，掩护医院船通行。停火后，皇朝和联合体同时向白洞调兵。逆潮号奉命查清两军各自的目标。',
-  '太阳兄弟会的修士守着航道沿线的灯塔和客舍。每逢军方征船，他们就到列欧尼的农家菜馆登记滞留的平民。引灯号即将驶向白洞，那里还有人等着撤离。',
-  '各族代表在尤大星的火山口缔结了异星联盟。皇朝随后摧毁了那座火山，双方至今敌对。余烬号这次要救出 X，也要警告各方，让士兵共享感官的技术一旦失控，会危及所有接入的人。'
+  '阿特拉斯联合体拥有最先进的空间工程技术，能在白洞喷流的间隙架设星门。作为扇区最稳固的政治联盟，联合体以超视马克思主义为纲，让改造人与各星际族裔在白洞事物上享有同等表决权，而他们将以东方号的名义探查白洞。',
+  '艾克努阿思皇朝与联合公司扼守旧帝国的宇航通道。停火后，皇朝虽折损大半舰队，仍是最令人胆寒的人类帝国。停战后，大帝密令帝王引擎活捉失踪的 X 教授，追查列夫金芯片。传闻那枚芯片能打开一条通往旧地的航道。',
+  '旧共和国覆灭后，边境星球带的驻军率先脱离政府，组建义军抵抗皇朝的暴政。可在筹建联合体时，那些自由派仍希望分道而行。他们现在叫自己起义军，沿航道架设监听站，借求救频段掩护医院船，继续为建立共和国的理想而战。',
+  '太阳兄弟会是一群被流放的罪犯组建的，几百年后，他们是银河里最受人敬重的修士。兄弟会的成员守着航道沿线的灯塔和客舍，为贫民和旅人提供援助，帮助滞留的难民。而这次引灯号驶向白洞，也是因为那里还有人等着撤离。',
+  '各族代表在尤大星的火山口缔结了异星联盟。皇朝摧毁了那座火山，也摧毁了人类和各族裔之间的信任。有通灵能力的利平戈人早就意识到星际力量所追逐的列夫金芯片只会让一切继续失控。而余烬号此行唯一的目的就是不遗余力地阻止所有人...'
  ],[
-  'Seven days after the Century War ceasefire, Union and Dynasty guns still face each other at Locklog. Union troops address everyone as Comrade, even across enemy lines. Parliament has sent Vostok to the White Hole to secure the Levkin chip before the Dynasty can.',
-  'The Aknuas Dynasty controls the gate outside the White Hole. XU INDUSTRIES recruited Regent Leo and his team for Gravity. After the ceasefire, the firm and Uncle Sam Arms formed the Joint Company. On the emperor’s orders, Leo sent Zoe aboard Imperial Engine to capture the missing Professor X alive.',
-  'When the old republic cut off oxygen shipments, border garrisons broke away to form the Rebellion. They built listening posts to protect hospital ships. Both the Dynasty and the Union are sending forces to the White Hole. Riptide must learn what each army wants there.',
-  'The Brotherhood of Sunlight stations monks at beacons and hostels along the shipping lanes. When the military takes the ferries, stranded civilians put their names down at Leoni’s restaurant. Lamplighter is bound for the White Hole to evacuate those still waiting.',
-  'The Intergalactic Alliance was founded in a volcanic crater on Judah. The Dynasty destroyed the volcano, and the two remain enemies. Ember’s crew must rescue X and warn every fleet that the technology for sharing soldiers’ senses can endanger everyone on the link.'
+  'The Atlas Union leads the sector in space engineering. Its crews can build stargates in the gaps between jets from the White Hole. Guided by Hypervision Marxism, the sector’s most stable political alliance gives augmented humans and every interstellar people an equal vote on White Hole affairs. Their expedition flies under the name Vostok.',
+  'The Aknuas Dynasty and the Joint Company control the old empire’s shipping lanes. Even after losing most of its fleet, the Dynasty remains the most feared human empire. After the ceasefire, the emperor secretly ordered Imperial Engine to capture the missing Professor X alive and track down the Levkin chip. Rumour has it the chip can open a passage to Old Earth.',
+  'When the old republic fell, the frontier garrisons were the first to break away and take up arms against the Dynasty. As plans for the Union took shape, the liberals among them chose to go their own way. Now known as the Rebels, they build listening posts along the shipping lanes and use distress frequencies to cover hospital ships. They still fight for a republic.',
+  'A band of exiled convicts founded the Brotherhood of Sunlight. Centuries later, its monks are among the most respected in the galaxy. They tend beacons and hostels along the shipping lanes, care for the poor and passing travellers, and shelter stranded refugees. Lamplighter is bound for the White Hole because people there are still waiting for evacuation.',
+  'Delegates from across the stars formed the Intergalactic Alliance in a volcanic crater on Judah. When the Dynasty destroyed the volcano, it shattered the trust between humanity and the other peoples of the galaxy. The psychic Lipingo saw the danger long ago. The Levkin chip that every power covets would only send events spiralling further out of control. Ember has one mission now. Stop them all, whatever it takes...'
  ]);
  const alternateStories=alternates.map(([,story])=>story);
  return {stages,alternateStories,factionNotes,alternates,campusBackup};

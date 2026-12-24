@@ -176,8 +176,12 @@ function drawSeals(t){
 function showFaction(i){
  clearTimeout(speakerTimer);opening.stop();sound.play('move');
  const members=heroes.filter(h=>faction(h)===i);
+ const route=VoyageLog().routes[i];
+ const heading=pick(i===1?'皇朝':Factions.fullNames[i],route.name);
  showModal('faction','<div class="crest-main" style="--fc:'+Factions.colors[i]+'">'+sigil(i)+
-  '<h2>'+tr(Factions.fullNames[i])+'</h2><p>'+factionNotes[i]+'</p></div>'+
+  '<h2>'+heading+'</h2><p>'+factionNotes[i]+'</p>'+
+  '<p class="assignment">'+pick('飞船','Ship')+' · '+route.ship+'<br>'+
+  pick('远征任务','Mission')+' · '+route.mission+'</p></div>'+
   (members.length?'<div class="members">'+members.map(h=>tag('member'+h.i,portrait(h.i)+'<span>'+h.name+'</span>')).join('')+'</div>':'')+
   seals(i)+tag('close',tr('返回选角'),'primary'));
  drawSeals(performance.now());
@@ -1324,7 +1328,10 @@ function beginRound(relayHP=0){
    if(team[1].escort)duel.fighters[1].escort=true;
    if(team[1].riverbound)Object.assign(duel.fighters[1],{riverbound:true,stillThreads:reduceMotion});
    if(!theater)duel.enablePlatforms();
-   if(versus&&relay&&!theater)relay.restore(duel.fighters);
+   if(versus&&!theater){
+    duel.prepareVersus();
+    relay?.restore(duel.fighters);
+   }
    if(voyage){
     if(voyage.isBoss()){
      const enemy=duel.fighters[1];
@@ -1347,7 +1354,8 @@ function beginRound(relayHP=0){
  '<div class="meters"><div class="name"><b>'+sideName(p)+'</b> '+h.name+
  (guide(h).power||['pan','yang','fei','zenith','jiahui'].includes(h.id)?'<span class="power-name"></span>':'')+
  (versus&&relay&&!theater?relay.badges(p,portrait):voyage&&p&&voyage.isBoss()?'<span class="relay-boss">BOSS</span>':'')+'</div>'+
- '<div class="health"><div class="lost"></div><div class="life"></div></div>'+
+ '<div class="health"><div class="lost"></div><div class="life"></div>'+
+ (versus&&!theater?'<span class="hp-count"></span>':'')+'</div>'+
  '<div class="gauge"><div></div></div><div class="skills"><span></span><em class="reserve"></em><strong></strong></div></div>'+
  '<div class="combo"></div><div class="move"></div></div>').join('')+
  (practice?stationPanel():'<div id="timer">60</div><div class="location">'+(voyage?digits(voyage.target+1)+' / 07　'+voyage.port.name+'　'+pick('队员 ','Crew ')+(voyage.pilot+1)+'/'+voyage.crew.length:(versus?pick('第 '+round+' 局','Round '+round):stage===campusStage?tr('支线'):pick('第 '+(stage+1)+' 关','Stage '+(stage+1)))+'　'+stages[stage][0])+'</div>'+
@@ -1364,7 +1372,7 @@ function beginRound(relayHP=0){
      face.removeAttribute('aria-hidden');
      face.innerHTML='<div class="paint-meter" role="meter" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="3"><i></i><i></i><i></i></div>';
    }
-   return ['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve','.power-name','.paint-meter'].map(s=>el.querySelector(s));
+   return ['.lost','.life','.gauge>div','.skills span','.skills strong','.combo','.move','.reserve','.power-name','.paint-meter','.hp-count'].map(s=>el.querySelector(s));
  });
  announce.className='';
  if(!practice&&!voyage&&!versus&&!theater)Tutorial.begin(duel,stage,$('#hud .location'));
@@ -1776,7 +1784,8 @@ function updateHUD(){
  }
  duel.fighters.forEach((f,p)=>{
   if(station&&p===1)return;
-  const [lost,life,meter,skill,ult,combo,move,reserve,powerName,paint]=huds[p];
+  const [lost,life,meter,skill,ult,combo,move,reserve,powerName,paint,hpCount]=huds[p];
+  if(hpCount)setText(hpCount,f.hp+' / '+f.maxHp);
   if(paint){
    const marks=f.id==='x'?f.gunHits:f.id==='fei'?(f.hookSpin?3:f.hookMarks):f.paint||(duel.projectiles.some(q=>q.kind==='ruler'&&q.owner===p&&!q.reflected)?3:0);
    if(paint.ariaValueNow!==String(marks)){

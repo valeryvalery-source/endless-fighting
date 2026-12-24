@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 // Lockstep peers must run the same combat rules.
-const protocol='endless-relay-5';
+const protocol='endless-relay-6';
 const uint=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 const between=(n,max)=>Number.isInteger(n)&&n>=0&&n<max;
 const keys=['left','right','jump','guard','light','heavy','special','ultimate',

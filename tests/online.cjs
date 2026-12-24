@@ -54,7 +54,7 @@ const [host,guest]=pair;
 for(const room of pair){
  room.state='connecting';
  const other=pair[1-room.side];
- assert(!room.accept(['hello','endless-relay-4',other.teams[other.side]]));
+ assert(!room.accept(['hello','endless-relay-5',other.teams[other.side]]));
  assert.equal(room.state,'connecting');
  other.send=packet=>assert(room.accept(structuredClone(packet)));
  other.greet();
@@ -80,6 +80,7 @@ assert.equal(guest.state,'playing');
 
 const duels=pair.map(r=>r.stream.run(()=>new Duel('pan','yang',0,4)));
 for(const d of duels){
+ d.prepareVersus();
  d.enablePlatforms();
  d.fighters[1].energy=100;
 }

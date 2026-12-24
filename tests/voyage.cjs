@@ -56,7 +56,7 @@ for(const i of [0,1,3])assert.equal(account.buyRandom(i).index,i);
 const flight=create(),visited=new Set();
 assert.equal(flight.routes.length,5);
 const firstShips=v=>v.routes.slice(0,2).map(({name,ship})=>[name,ship]);
-assert.deepEqual(firstShips(flight),[['联合体','东方号'],['艾克努阿斯皇朝','帝王引擎']]);
+assert.deepEqual(firstShips(flight),[['联合体','东方号'],['艾克努阿思皇朝','帝王引擎']]);
 I18n.toggle();
 const english=create(),routesEN=english.routes;
 assert.deepEqual(firstShips(english),[['Union','Vostok'],['Aknuas Dynasty','Imperial Engine']]);

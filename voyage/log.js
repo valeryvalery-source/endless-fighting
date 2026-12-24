@@ -22,7 +22,7 @@ window.VoyageLog = () => {
         mission:pick('夺取列夫金芯片','Secure the Levkin chip'), captain:'pan', stops:[2,0,4,5,8,9,11], chapters:VoyageChapters.pan()
       },
       {
-        name:t('艾克努阿斯皇朝'), title:pick('带他回家','Bring Him Home'), ship:pick('帝王引擎','Imperial Engine'),
+        name:t('艾克努阿思皇朝'), title:pick('带他回家','Bring Him Home'), ship:pick('帝王引擎','Imperial Engine'),
         mission:pick('奉命将 X 活着带回','Bring X back alive'), captain:'zoe', stops:[0,2,4,5,6,9,11], chapters:VoyageChapters.zoe()
       },
       {
@@ -35,7 +35,7 @@ window.VoyageLog = () => {
       },
       {
         name:t('异星联盟'), title:pick('老师的警告','A Teacher’s Warning'), ship:pick('余烬号','Ember'),
-        mission:pick('救出 X，警告各方停用仿制芯片','Rescue X and warn the fleets'), captain:'seer', stops:[2,1,4,5,6,9,11], chapters:VoyageChapters.seer()
+        mission:pick('警告各方停用仿制芯片','Warn all sides to stop using replica chips'), captain:'seer', stops:[2,1,4,5,6,9,11], chapters:VoyageChapters.seer()
       }
     ]
   };
