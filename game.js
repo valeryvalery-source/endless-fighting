@@ -272,12 +272,16 @@ function rewardCredits(amount){
  const earned=fleet().earn(amount);
  if(earned)toast(Tutorial.credits(earned));
 }
-function openPortal(kind){
+function openPortal(kind,titleState){
  to('portal');station=null;voyage=null;
  const options={root:$('#portal'),cast:heroes,get,put,portrait,toast,
   onExit:h=>{if(h?.id)selected[0]=h.i;to('home');highlight(0)},
-  onLanguage:()=>{I18n.toggle();heroes=I18n.cast;({stages,factionNotes}=campaignText());labels=controlLabels();setSound();updateFullscreen();openPortal(kind)}};
- if(kind==='start')portal=new StarTitle(options);
+  onLanguage:()=>{
+    const state=kind==='start'?portal.snapshot():null;
+    I18n.toggle();heroes=I18n.cast;({stages,factionNotes}=campaignText());labels=controlLabels();setSound();updateFullscreen();
+    openPortal(kind,state);
+  }};
+ if(kind==='start')portal=new StarTitle({...options,titleState});
  else if(kind==='enlist')portal=new Enlist(options);
  else if(kind==='versus'){
   portal=new RelayLobby({...options,profile:fleet(),existing:relay,stages,lost:lostRoom,

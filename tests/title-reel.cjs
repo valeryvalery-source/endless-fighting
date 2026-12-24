@@ -1,0 +1,68 @@
+// node tests/title-reel.cjs — play, pause, hide, translate, skip, replay, exit.
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const offset=file=>html.indexOf('src="'+file+'.js?v=');
+for(const file of ['trailer-fights','trailer-sortie','trailer','voyage/start','mugen/vehicle','mugen/overflight','mugen/skylance'])
+ assert(offset(file)>0&&offset(file)<offset('game'),file);
+let reduced=false,exit=0,lang=0,clock=0;
+const listeners=new Map(),jobs=new Set(),nodes={},shots=new Set();
+global.window=global;
+global.matchMedia=()=>({matches:reduced});
+global.performance={now:()=>clock};
+global.I18n={pick:(a,b)=>a};
+global.icon=k=>k;
+global.Image=class {complete=true;naturalWidth=0};
+global.setTimeout=fn=>{jobs.add(fn);return fn};
+global.clearTimeout=fn=>jobs.delete(fn);
+global.sound={scene(){},play(){},enable(){},unlock(){}};
+const ctx=new Proxy({},{get:(o,k)=>o[k]??(()=>({addColorStop(){}}))});
+const node=()=>({getContext:()=>ctx,style:{},setAttribute(){},dataset:{}});
+global.document={hidden:false,activeElement:null,createElement:node,getElementById:node,
+ addEventListener:(k,f)=>listeners.set(k,f),removeEventListener:(k,f)=>{assert.equal(listeners.get(k),f);listeners.delete(k)}};
+global.TrailerFights=global.TrailerSortie={reset(){},draw(c,id,t){assert(t>=0);shots.add(id)}};
+global.drawJiahuiPortrait=()=>{};
+require('../trailer.js');require('../voyage/start.js');
+const root={querySelector:k=>nodes[k]??=node(),contains:x=>!!x,classList:{toggle(){},add(){},remove(){}}};
+const open=titleState=>new StarTitle({root,get:()=>0,onExit:()=>exit++,onLanguage:()=>lang++,titleState});
+const {duration,shotAt}=EndlessTrailer;
+assert.equal(duration,40*60);
+const frames=Array.from({length:duration},(_,t)=>shotAt(t));
+assert.equal(frames.filter(s=>s.id==='tank').length,96);
+assert.equal(frames.filter(s=>s.id==='flight').length,240);
+assert.equal(frames[0].id,'title');assert.equal(frames.at(-1).id,'title');
+assert.equal(frames.filter(s=>s.frame===0).length,15);
+const title=open();
+EndlessTrailer.assets[0].complete=false;
+title.frame(20000);title.frame(70000);assert.equal(title.elapsed,0);
+EndlessTrailer.assets[0].complete=true;
+title.frame(80000);title.frame(85000);assert.equal(title.elapsed,300);
+title.key('KeyP');title.frame(99000);assert.equal(title.elapsed,300);
+title.key('KeyM');title.key('KeyL');assert.equal(lang,1);
+const state=title.snapshot();title.leave();assert.equal(listeners.size,0);
+const resume=open(state);assert(resume.audio&&!resume.running);
+resume.key('KeyP');resume.frame(100000);resume.frame(101000);assert.equal(resume.elapsed,360);
+document.hidden=true;listeners.get('visibilitychange')();resume.frame(130000);
+document.hidden=false;listeners.get('visibilitychange')();resume.frame(133000);
+assert.equal(resume.elapsed,360);
+for(let i=1;i<=340;i++)resume.frame(133000+100*i);
+assert.equal(resume.elapsed,2400);assert(!resume.running);
+assert.equal(shots.size,7);
+resume.key('KeyP');assert(resume.running);assert.equal(resume.elapsed,0);
+resume.key('Enter');resume.key('Enter');assert.equal(jobs.size,1);
+for(const f of jobs)f();resume.leave();assert.equal(jobs.size,0);assert.equal(exit,1);
+reduced=true;
+const still=open();assert(!still.running);
+still.frame(0);assert.equal(still.elapsed,0);
+still.key('KeyP');clock=1000;still.frame(0);clock+=1000;still.frame(0);assert.equal(still.elapsed,60);
+still.key('KeyJ');still.leave();assert.equal(jobs.size,0);
+for(const key of ['Space','NumpadEnter','KeyJ','tap']){
+ const p=open();if(key==='tap')root.onclick({target:{closest:()=>null}});else p.key(key);
+ assert.equal(jobs.size,1);p.leave();
+}
+assert.equal(listeners.size,0);assert.equal(root.onclick,null);
+reduced=false;
+const precise=open();
+for(let i=0;i<=2400;i++)precise.frame(100+i*1000/60);
+assert.equal(precise.paintFrame,2400);assert(!precise.running);precise.leave();
+console.log('Title reel passed. 2400 frames, 15 cuts, 96 road frames, pause, hidden tab, language, replay, reduced motion, input and teardown.');

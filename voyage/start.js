@@ -122,75 +122,121 @@ function sky(w,h){
  }
  return {bg,stars,px,py:floorY+1,wet,cx};
 }
-function traveler(c,x,y,t){
- const {box,line,disk}=paint(c);
- c.save();c.translate(x,y);
- // Shoulder blade and boots, lit only on the side facing the city.
- for(let k=0;k<7;k++)line(k===0?'#ffb168':dark,-9+k,-26,15+k,-4,2);
- line('#572845',-3,-24,18,-5);
- line('#241831',-8,-31,-16,-38,3);
- line('#ffb56c',-7,-33,-14,-40);
- line(dark,-7,-24,1,-33,3);
- line(dark,-3,-14,-7,-2,5);line(dark,1,-15,6,-2,5);
- box(dark,-10,-1,8,3);box(dark,5,-1,8,3);
- box('#fc8b58',-7,-8,1,6);box('#6e3144',0,-10,3,1);
- box(dark,-6,-27,14,14);box(dark,-8,-27,16,6);box(dark,-8,-19,3,9);
- disk(dark,0,-33,5);box(dark,-5,-34,9,7);box(dark,4,-33,2,6);
- for(let i=0;i<6;i++)line(dark,-6+i*2,-37-i%3,-3+i*2,-34,2);
- box('#ffc568',-6,-35,1,4);box('#de6848',-6,-34,2,1);box('#ee7952',-9,-26,2,7);
- box('#54203e',-6,-16,13,2);box('#6e2c4b',4,-23,3,5);
- for(let i=-5;i<39;i++){
-  const z=max(0,i-3)/36,d=round(-29-z*(6+sin(t*4-i*.25)*5));
-  box('#8d1738',i,d,1,5-z*4);box('#fa3329',i,d-1,1,3-z);box('#ff9b4d',i,d-1);
- }
- c.restore();
-}
+const stopIcon='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2h4v12H3zm6 0h4v12H9z"/></svg>';
+const replayIcon='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6 2h6v2h2v2h1v5h-2v2h-2v1H5v-2H3v-2h3v1h5V9h1V6h-2V5H6v2H4V6H3V5H1V4h2V3h1V2h2z"/></svg>';
+const playIcon='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2v12h2v-1h2v-2h2v-1h2V9h2V7h-2V6h-2V5H8V3H6V2z"/></svg>';
 window.StarTitle=class StarTitle{
- constructor({root,onExit,onLanguage}){
+ constructor({root,onExit,onLanguage,get,titleState}){
   this.root=root;this.onExit=onExit;this.onLanguage=onLanguage;
+  this.reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  this.gameAudio=get('muted','0')!=='1';
+  this.audio=titleState?.audio??false;
+  this.running=titleState?.running??!this.reduced;
+  this.elapsed=titleState?.elapsed??0;
+  this.last=null;this.paintFrame=-1;
   root.className='star-title';
-  root.innerHTML='<canvas class="st-background"></canvas><button class="st-lang" data-start="lang">'+pick('EN','中文')+'</button>'+
-   '<h1><canvas width="202" height="42" aria-label="ENDLESS"></canvas><span>'+pick('无　垠','F I G H T I N G')+'</span></h1>'+
-   '<button data-start="play" class="st-play"><b>'+pick('开始游戏','PRESS START')+'</b></button>';
-  this.el=root.firstChild;
+  root.innerHTML='<div class="st-frame"><canvas width="640" height="360" aria-hidden="true" class="st-background"></canvas>'+
+   '<h1><canvas width="202" height="42" aria-label="ENDLESS"></canvas><span>'+pick('无　垠','F I G H T I N G')+'</span></h1></div>'+
+   '<div class="st-tools"><button data-start="audio"></button><button data-start="reel"></button>'+
+   '<button class="st-lang" data-start="lang" title="'+pick('Switch to English','切换为中文')+'">'+pick('EN','中文')+'</button></div>'+
+   '<button data-start="play" class="st-play"><b>'+pick('开始游戏','PRESS START')+'</b></button>'+
+   '<div class="st-progress" aria-hidden="true"></div>';
+  this.ctx=root.querySelector('.st-background').getContext('2d');
+  this.bar=root.querySelector('.st-progress');
+  this.stage=sky(640,360).bg;
   root.querySelector('h1 canvas').getContext('2d').drawImage(document.getElementById('title'),0,0);
-  root.onclick=e=>{if(e.target.closest('.st-lang'))this.key('KeyL');else this.key('KeyJ')};
-  this.frame(0);
+  root.onclick=e=>this.activate(e.target.closest('[data-start]')?.dataset.start||'play');
+  this.visibility=()=>{this.last=null;this.mix()};
+  document.addEventListener('visibilitychange',this.visibility);
+  this.tools();this.mix();this.frame(0);
+ }
+ snapshot(){return {running:this.running,audio:this.audio,elapsed:this.elapsed}}
+ tools(){
+  const label=(name,content,title)=>{
+   const el=this.root.querySelector('[data-start='+name+']');
+   el.innerHTML=content;el.setAttribute('aria-label',title);el.title=title;
+  };
+  const done=this.elapsed>=EndlessTrailer.duration;
+  label('reel',done?replayIcon:this.running?stopIcon:playIcon,done?pick('重播宣传片','Replay trailer'):
+    this.running?pick('暂停宣传片','Pause trailer'):pick('播放宣传片','Play trailer'));
+  label('audio',icon(this.audio?'sound':'mute'),this.audio?pick('关闭声音','Mute trailer'):pick('开启声音','Unmute trailer'));
+ }
+ mix(){
+  if(this.starting)return;
+  if(this.audio&&this.running&&!document.hidden){
+   sound.enable(true);sound.unlock();sound.scene('menu');
+  }else sound.scene('off');
  }
  key(code){
   if(this.starting)return true;
-  if(code==='KeyL'){this.onLanguage();return true}
-  if(!['Enter','Space','NumpadEnter','KeyJ'].includes(code))return false;
-  if(code!=='KeyJ'&&document.activeElement===this.root.querySelector('.st-lang')){this.onLanguage();return true}
-  sound.unlock();sound.play('beacon');this.starting=true;
-  this.root.classList.add('st-launch');
-  this.timer=setTimeout(()=>this.onExit(),this.reduced?0:480);
+  if(code==='KeyL')this.activate('lang');
+  else if(code==='KeyM')this.activate('audio');
+  else if(code==='KeyP')this.activate('reel');
+  else if(code==='KeyJ')this.activate('play');
+  else if(['Enter','Space','NumpadEnter'].includes(code)){
+   const focus=document.activeElement;
+   this.activate(this.root.contains(focus)&&focus.dataset.start||'play');
+  }else return false;
   return true;
  }
- leave(){clearTimeout(this.timer)}
+ activate(action){
+  if(this.starting)return;
+  if(action==='lang'){this.onLanguage();return}
+  if(action==='reel'||action==='audio'){
+   if(action==='audio')this.audio=!this.audio;
+   else{
+    if(this.elapsed>=EndlessTrailer.duration){this.elapsed=0;EndlessTrailer.reset()}
+    this.running=!this.running;this.last=null;
+   }
+   this.tools();this.mix();return;
+  }
+  this.starting=true;
+  sound.enable(this.gameAudio);sound.unlock();sound.play('beacon');
+  this.root.classList.add('st-launch');
+  this.timer=setTimeout(()=>this.onExit(),this.reduced?0:410);
+ }
+ leave(){
+  clearTimeout(this.timer);
+  document.removeEventListener('visibilitychange',this.visibility);
+  this.root.onclick=null;EndlessTrailer.reset();
+  sound.enable(this.gameAudio);sound.scene('menu');
+ }
  frame(ms){
-  const {el}=this,h=270,w=max(1,round(h*el.clientWidth/(el.clientHeight||h)));
-  if(!this.stage||el.width!==w){
-   el.width=w;el.height=h;this.stage=sky(w,h);
-  }else if(ms===this.last||ms-this.last<32)return;
-  this.last=ms;this.reduced=!ms&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const c=el.getContext('2d'),{box,line}=paint(c),t=ms*.001;
-  const {bg,stars,px,py,wet,cx}=this.stage;
-  c.drawImage(bg,0,0);
-  for(const [i,[x,y]] of stars.entries()){
-   if(sin(i*11+t*2)>.89){box('#fffbf4',x-1,y,3);box('#fffbf4',x,y-1,1,3)}
+  if(document.hidden||this.starting)return;
+  if(!ms&&this.reduced&&this.running)ms=performance.now();
+  const reel=EndlessTrailer;
+  // A cold cache must not consume the opening shot. A failed image still
+  // leaves the logo, the controls and the playable game available.
+  const ready=reel.assets.every(img=>img.complete);
+  if(!ready&&reel.assets[0].complete&&!this.artReady){this.artReady=true;this.paintFrame=-1}
+  if(this.ready!==ready){this.ready=ready;this.paintFrame=-1;this.last=null}
+  if(this.running&&ready&&ms){
+   if(this.last!==null)this.elapsed=min(reel.duration,this.elapsed+max(0,ms-this.last)*.06);
+   this.last=ms;
+   if(this.elapsed>=reel.duration-1e-6){
+    this.elapsed=reel.duration;this.running=false;this.tools();this.mix();
+   }
   }
-  for(let i=0;i<4;i++){
-   const x=((t*.072+i*.33)%1)*(w+120)-40,y=(.54-i*.095)*h-x*.14;
-   line('#ffdcdd66',x,y,x+29,y-5);
-   line('#fff4cb',x,y,x+10,y-2);box('#ffffff',x,y,2,2);
+  const f=floor(this.elapsed+1e-6);
+  if(this.paintFrame===f)return;
+  const old=this.paintFrame;this.paintFrame=f;
+  try{
+   const shot=reel.draw(this.ctx,f,this.stage,this.audio&&this.running);
+   this.root.classList.toggle('st-action',shot.id!=='title');
+   if(this.audio&&this.running&&old>=0&&f>old&&f-old<8){
+    if(shot.frame<f-old)sound.play('move');
+    else if(shot.id==='flight'&&[181,191,202].some(k=>shot.frame>=k&&shot.frame-k<f-old)||
+            shot.id==='tank'&&[27,68].some(k=>shot.frame>=k&&shot.frame-k<f-old))sound.play('hit');
+   }
+  }catch(err){
+   // An optional reel must never trap the user ahead of recruitment.
+   console.error('Endless title reel',err);
+   this.elapsed=reel.duration;this.running=false;
+   this.root.classList.remove('st-action');
+   this.ctx.setTransform(1,0,0,1,0,0);this.ctx.drawImage(this.stage,0,0);
+   this.paintFrame=reel.duration;this.tools();this.mix();
   }
-  for(let i=0;i<34;i++)box('#ffe999',cx-31+((i*37+floor(t*7))%58),wet+1+i%12,i%6+1);
-  traveler(c,px,py,t);
-  for(let i=0;i<36;i++){
-   const x=(i*47+t*14)%w,y=py+14-((i*29+t*10)%47)+sin(t*2+i)*3;
-   box(i%3?'#ffb063':'#ff763f',x,y,1+i%2);
-  }
+  this.bar.style.transform='scaleX('+this.elapsed/reel.duration+')';
  }
 };
 })();

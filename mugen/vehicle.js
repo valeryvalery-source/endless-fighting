@@ -1657,5 +1657,6 @@ class Vehicle{
 }
 Vehicle.Convoy=Convoy;
 Vehicle.projection={follow,at};
+Vehicle.art={boss,coupe,bike,truck,pursuit};
 window.MugenVehicle=Vehicle;
 })();
